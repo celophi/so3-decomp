@@ -247,10 +247,10 @@ void LibImageModel::bind_texture()
  * @brief Claim the next free cell of the referenced grid, searching on from next_cell, and place it.
  * @param position Position to give the cell.
  * @param cell Receives the cell.
- * @param value Receives the grid's value for the cell, when not null.
+ * @param sprite Receives the cell's sprite motion, when not null.
  * @return The cell index, or -1 when there is no grid or every cell is taken.
  */
-s32 LibImageModel::claim_cell(const LibVector4* position, LibCommonGridCell** cell, s32* value)
+s32 LibImageModel::claim_cell(const LibVector4* position, LibParticleCell** cell, LibSpriteMotion** sprite)
 {
     if (reference == 0)
     {
@@ -259,7 +259,7 @@ s32 LibImageModel::claim_cell(const LibVector4* position, LibCommonGridCell** ce
 
     s32 count = reference->get_cell_count();
     LibGridBitset* used = reference->get_live_cells();
-    LibCommonGridCell* claimed;
+    LibParticleCell* claimed;
 
     for (s32 i = 0; i < count; i++)
     {
@@ -274,15 +274,15 @@ s32 LibImageModel::claim_cell(const LibVector4* position, LibCommonGridCell** ce
         {
             *word = bits | ((u64)1 << bit);
             reference->get_columns();
-            claimed = reference->func_slot1c(next_cell);
+            claimed = reference->get_cell(next_cell);
 
-            if (value)
+            if (sprite)
             {
-                *value = reference->func_slot20(next_cell);
+                *sprite = reference->get_sprite_motion(next_cell);
             }
 
             *cell = claimed;
-            claimed->position.packed = *(const unsigned __int128*)position;
+            claimed->position.set(reinterpret_cast<const FieldVec4B&>(*position));
 
             if (++next_cell >= count)
             {
@@ -665,7 +665,7 @@ void LibImageModel::build_dma_chain()
         }
 
         cursor[0] = DMA_TAG(0xA, DMA_TAG_ID_REF, &setup);
-        s32 quadwords = (u32)(image->flag_count * (image->unk00 * 80)) / 16 + 1;
+        s32 quadwords = (u32)(image->flag_count * (image->frame_count * 80)) / 16 + 1;
         cursor[2] = DMA_TAG(quadwords, DMA_TAG_ID_REF, image->unkb0);
         cursor += 4;
     }
@@ -802,7 +802,7 @@ static inline void lib_mark_pass_ready(LibRendererPass* pass)
  */
 void LibImageModel::update()
 {
-    if (reference != 0 && reference->func_slotc0())
+    if (reference != 0 && reference->has_cells())
     {
         LibColorModel::update();
 
@@ -988,7 +988,7 @@ void LibImageModel::update()
         count *= stride;
         float seconds = g_frame_seconds;
         s32 steps = 1;
-        u8 interpolate;
+        bool interpolate;
 
         if (stride > 1)
         {
@@ -1039,7 +1039,7 @@ void LibImageModel::update()
         {
             if (step == steps - 1)
             {
-                reference->func_slot0c(this);
+                reference->begin_pass(this);
                 vu0_load_bounds(&D_0050CB90, &D_0050CBA0);
                 skip = 0;
 
@@ -1049,12 +1049,12 @@ void LibImageModel::update()
 
                     if (first)
                     {
-                        reference->func_slot10(count, scratch + 0x20, interpolate);
+                        reference->advance_sprites(count, scratch + 0x20, interpolate);
                     }
 
                     if (stride > 1)
                     {
-                        reference->func_slot14(count, scratch + 0x20, interpolate);
+                        reference->advance_trails(count, scratch + 0x20, interpolate);
                     }
 
                     s32 written = reference->fill_batch(count, scratch + 0x20);
@@ -1136,19 +1136,19 @@ void LibImageModel::update()
             }
             else
             {
-                reference->func_slot0c(this);
+                reference->begin_pass(this);
                 scratch = (u8*)EE_SCRATCHPAD;
 
                 do
                 {
                     if (first)
                     {
-                        reference->func_slot10(count, scratch + 0x20, interpolate);
+                        reference->advance_sprites(count, scratch + 0x20, interpolate);
                     }
 
                     if (stride > 1)
                     {
-                        reference->func_slot14(count, scratch + 0x20, interpolate);
+                        reference->advance_trails(count, scratch + 0x20, interpolate);
                     }
                 } while (reference->fill_batch(count, scratch + 0x20) != 0);
             }
@@ -1221,7 +1221,7 @@ void LibImageModel::render()
  */
 void LibImageModel::build_packet(const void* matrix, void* context)
 {
-    if (reference != 0 && reference->func_slotc0())
+    if (reference != 0 && reference->has_cells())
     {
         if (copied)
         {
@@ -1531,7 +1531,7 @@ void LibImageModel::clear_image()
 
     if (reference)
     {
-        reference->clear_grid_frame_resource(1);
+        reference->clear_sprite(1);
     }
 
     record.next_offset = 0;
@@ -1583,7 +1583,7 @@ void LibImageModel::set_image(LibResourceChunkHeader* resource, u32 index)
 
     if (reference)
     {
-        reference->bind_grid_frame_resource(image, image->pixels);
+        reference->bind_sprite(image, image->frames);
     }
 
     record.next_offset = 0;
@@ -1600,7 +1600,7 @@ void LibImageModel::set_image(LibResourceChunkHeader* resource, u32 index)
 /** @brief Size and allocate the packet buffers for the grid, and point the DMA chains at them. */
 void LibImageModel::allocate_packets()
 {
-    if (reference != 0 && reference->func_slotc0())
+    if (reference != 0 && reference->has_cells())
     {
         s32 unit = reference->get_columns();
         s32 batch = 0x30 / unit;
@@ -1685,7 +1685,7 @@ void lib_image_model_release(LibImageModel* object)
  * @param holder Object that keeps the reference.
  * @param reference Shared object to hold.
  */
-void lib_image_model_hold(LibImageModel* holder, LibGridBase* reference)
+void lib_image_model_hold(LibImageModel* holder, LibGrid* reference)
 {
     holder->hold_reference(reference);
 }

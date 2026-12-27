@@ -10,7 +10,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/effect_global.h"
 
-extern const char D_3E4BC0[];
+extern const char g_base_polygon_object_h_name[];
 
 /**
  * @brief Keep the handle of a sound that an effect has started.
@@ -24,7 +24,7 @@ static inline void set_magic_sound(BattleEffectOwner& effect, s32 index, s32 han
     {
         if (!(index < effect.sound_count))
         {
-            func_115C20(286, D_3E4BC0, 0x18A9F, 0, 0, 0, 0);
+            debug_report_error(286, g_base_polygon_object_h_name, 0x18A9F, 0, 0, 0, 0);
         }
 
         ((s32*)effect.sounds)[index] = handle;

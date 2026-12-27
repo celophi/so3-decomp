@@ -23,11 +23,11 @@
 #include "ee.h"
 #include "main/resident_data.h"
 
-typedef struct ByteClearOwnertext_004DD440
+struct ByteClearOwnertext_004DD440
 {
     u8 unk00[0xCB];
     u8 unkcb;
-} ByteClearOwnertext_004DD440;
+};
 
 // TODO: The game inlines the frame's destructor into the tooltip's, though the frame's copy is out of line too; a
 // scoped auto_inline on its definition, placed first, is the only way I've found to get both.

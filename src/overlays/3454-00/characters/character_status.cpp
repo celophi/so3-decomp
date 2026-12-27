@@ -25,12 +25,6 @@ extern u8 D_16F6AC[];
 extern u8 D_16F9C0[];
 extern u8 D_16F9EC[];
 
-struct Battle292CD0Object
-{
-    u8 unk00[0x250];
-    s8 unk250;
-};
-
 /**
  * @brief End poison.
  * @param quiet Nonzero to skip the checks and the sound.
@@ -70,11 +64,11 @@ void BattleActor::cure_poison(s32 quiet)
         }
     }
 
-    Battle292CD0Object* target = poison_effect;
+    BattlePoisonEffect* target = poison_effect;
 
     if (target != 0)
     {
-        target->unk250 = 1;
+        target->is_ending = 1;
         poison_effect = 0;
     }
 }
@@ -146,7 +140,7 @@ void BattleActor::poison_actor(s32 force)
                 {
                     if (target->start_poison_effect((BattleActor*)this) != 0)
                     {
-                        poison_effect = (Battle292CD0Object*)target;
+                        poison_effect = (BattlePoisonEffect*)target;
                         return;
                     }
 
@@ -285,22 +279,6 @@ void BattleActor::cure_petrification()
     }
 }
 
-struct Battle293600ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle293600Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-    u8 unk2c;
-    Battle293600ObjectBits2c unk2c_bits;
-    };
-};
-
 /**
  * @brief Try to petrify an actor.
  * @param self Actor to change.
@@ -310,7 +288,7 @@ void petrify_actor(BattleActor* self, s32 force)
 {
     float scale;
 
-    if (!is_status_immune((const BattleObjectB84*)self) && ((Battle293600Object*)g_battle)->unk2c_bits.bit7 == 0)
+    if (!is_status_immune((const BattleObjectB84*)self) && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
     {
         if (force == 0)
         {
@@ -439,22 +417,6 @@ void BattleActor::end_freeze(s32 shatter, s32 quiet)
     freeze_timer = 0.0f;
 }
 
-struct Battle293B60ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle293B60Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-    u8 unk2c;
-    Battle293B60ObjectBits2c unk2c_bits;
-    };
-};
-
 class Battle293B60Object3
 {
 public:
@@ -513,7 +475,7 @@ struct Battle293B60Object3LayoutMade : Battle293B60Object3LayoutInit
  */
 void BattleActor::freeze_actor(s32 force)
 {
-    if (!is_status_immune((const BattleObjectB84*)this) && (((Battle293B60Object*)g_battle)->unk2c_bits.bit7 == 0 || (u8)(s32)resident_next_random_word() > 0x80u))
+    if (!is_status_immune((const BattleObjectB84*)this) && (((BattleState*)g_battle)->unk2c_bits.is_versus == 0 || (u8)(s32)resident_next_random_word() > 0x80u))
     {
         if (force == 0)
         {
@@ -682,28 +644,6 @@ void* func_00293F60(Battle293F60Object* self, s16 free_memory)
     return self;
 }
 
-class Battle293FB0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-};
-
 /**
  * @brief End confusion.
  * @param quiet Nonzero to skip the checks and the sound.
@@ -725,11 +665,11 @@ void BattleActor::cure_confusion(s32 quiet)
         }
     }
 
-    Battle293FB0Object* effect = confusion_effect;
+    BattleConfusionEffect* effect = confusion_effect;
 
     if (effect != 0 && g_battle->status->phase <= 4)
     {
-        effect->func_slot28();
+        effect->stop();
         confusion_effect = 0;
     }
 
@@ -788,7 +728,7 @@ void BattleActor::confuse_actor()
             {
                 if (start_confusion_effect(target, this) != 0)
                 {
-                    confusion_effect = (Battle293FB0Object*)target;
+                    confusion_effect = (BattleConfusionEffect*)target;
                     return;
                 }
 
@@ -801,12 +741,6 @@ void BattleActor::confuse_actor()
     }
 }
 
-struct Battle2944F0Object
-{
-    u8 unk00[0x24C];
-    s8 unk24c;
-};
-
 /**
  * @brief End paralysis.
  * @param quiet Nonzero to skip the checks and the sound.
@@ -814,7 +748,7 @@ struct Battle2944F0Object
 void BattleActor::cure_paralysis(s32 quiet)
 {
     LibCharacterRecord* target2;
-    Battle2944F0Object* target;
+    BattleParalysisEffect* target;
 
     if ((quiet == 0 && character_flags(record) & 5) || is_out_of_battle((const BattleObjectB84*)this))
     {
@@ -835,7 +769,7 @@ void BattleActor::cure_paralysis(s32 quiet)
 
     if (target != 0)
     {
-        target->unk24c = 1;
+        target->is_ending = 1;
         paralysis_effect = 0;
     }
 
@@ -925,7 +859,7 @@ void BattleActor::paralyze_actor(bool force)
             {
                 if (start_paralysis_effect(target, this) != 0)
                 {
-                    paralysis_effect = (Battle2944F0Object*)target;
+                    paralysis_effect = (BattleParalysisEffect*)target;
                     return;
                 }
 

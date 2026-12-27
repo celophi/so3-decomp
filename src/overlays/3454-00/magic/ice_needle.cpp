@@ -1,6 +1,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"

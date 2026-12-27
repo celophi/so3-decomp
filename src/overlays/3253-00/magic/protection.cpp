@@ -24,7 +24,7 @@ void BattleProtectionEffect::update()
 
     position = ((BattleActor*)target)->position;
 
-    if (!battle_part_is_finished(&part_set))
+    if (!motion_player.is_finished())
     {
         BattleEffect::update();
     }
@@ -71,7 +71,7 @@ void BattleMagicScript::create_protection_effects()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleModelObject* target_actor = targets[index];
-        BattleProtectionEffect* effect = new (128, D_3E86E8) BattleProtectionEffect;
+        BattleProtectionEffect* effect = new (128, g_protection_cpp_name) BattleProtectionEffect;
 
         if (effect != 0)
         {
@@ -105,7 +105,7 @@ void BattleMagicScript::create_protection_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (153, D_3E86E8) BattleDebugText, D_3E8700);
+            battle_show_debug_text(new (153, g_protection_cpp_name) BattleDebugText, g_protection_object_text);
         }
 
         battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x16, 0, 0x100, 0, 0);
@@ -115,7 +115,7 @@ void BattleMagicScript::create_protection_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (160, D_3E86E8) BattleDebugText, D_3E8720);
+        battle_show_debug_text(new (160, g_protection_cpp_name) BattleDebugText, g_protection_sequencer_text);
     }
 }
 

@@ -398,7 +398,7 @@ void FieldStatusGaugeBuilder::draw_gauges()
  */
 void FieldStatusGaugeBuilder::draw_packet(u32 first, u32 depth, float value)
 {
-    FieldGsPacket* packet = gs_packet;
+    LibPacketBuffer* packet = gs_packet;
 
     if (packet == 0)
     {

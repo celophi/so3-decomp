@@ -104,7 +104,7 @@ void BattleTougaKunai::update()
                 {
                     LibParticleEmitter* emitter = emitter_list[index];
 
-                    if (emitter != 0 && (opacity = emitter->unk270.w * scale.w, emitter->unk270.w = opacity, opacity <= 24.0f))
+                    if (emitter != 0 && (opacity = emitter->unk270.w * this->color.w, emitter->unk270.w = opacity, opacity <= 24.0f))
                     {
                         stop_effect_emitters(&pool);
                         stops_particles = 1;
@@ -125,9 +125,9 @@ void BattleTougaKunai::update()
 
                 if (stops_particles && particle_emitter != 0)
                 {
-                    LibGridEmitter* grid = (LibGridEmitter*)particle_emitter->source->reference;
-                    grid->emission_kind = 1;
-                    grid->emission_value = 0;
+                    LibGrid* grid = particle_emitter->source->reference;
+                    static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition = LIB_PARTICLE_END_AGE;
+                    static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_limit = 0;
                 }
 
                 burst->func_slot5C(&last_position, 4);
@@ -139,7 +139,7 @@ void BattleTougaKunai::update()
                 }
 
                 particles = 0;
-                LibTransform* sound_place = new (129, D_3E3650) LibTransform;
+                LibTransform* sound_place = new (129, g_touga_object_cpp_name) LibTransform;
 
                 if (sound_place != 0)
                 {
@@ -148,7 +148,7 @@ void BattleTougaKunai::update()
                     sound_emitter = (LibTransform*)sound_place;
                 }
 
-                new_color = scale;
+                new_color = this->color;
                 new_color.w = 0.0f;
                 battle_effect_body_set_color((Battle270810Object6*)this, &new_color);
             }

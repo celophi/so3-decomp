@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -133,19 +132,31 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/lib/counted_list.h"
 
-void func_001E5080(void* object, s32 value);
-
-void func_001E5040(void* object)
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
 {
 }
 
-void func_001E5050(void* object)
+/**
+ * @brief Add the object's GS register writes to a packet; this class adds none.
+ * @param packet Packet to append to.
+ */
+void FieldGsRegisterTransform::add_gs_registers(ResidentPacket* packet)
 {
-    func_001E5080(object, 1);
 }
 
-s32 func_001E5070(void* object)
+/** @brief Release or delete up to six queued objects. */
+void FieldReleaseRings::update()
+{
+    release_queued(1);
+}
+
+/**
+ * @brief Report the queue's list kind.
+ * @return Always 8.
+ */
+s32 FieldReleaseRings::get_default_list_kind()
 {
     return 8;
 }

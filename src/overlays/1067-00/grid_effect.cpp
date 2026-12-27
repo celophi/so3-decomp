@@ -5,20 +5,7 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/field_loader.h"
-
-void FieldGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
-{
-}
-
-/**
- * @brief Do nothing: a plain grid has no trail samples to write.
- * @param capacity Output budget, counted in steps of the column count.
- * @param output Trail sample records.
- * @param stamp Nonzero to write the particle size into the control records.
- */
-void FieldGrid::fill_trail_samples(s32 capacity, void* output, u32 stamp)
-{
-}
+#include "overlays/lib/vector_inlines.h"
 
 /**
  * @brief Report this object's default list kind.
@@ -59,7 +46,7 @@ void FieldEffect::release_model_and_grid()
         }
     }
 
-    if (particle_grid != 0 && particle_grid->borrowed == 0)
+    if (particle_grid != 0 && particle_grid->user_count == 0)
     {
         delete particle_grid;
         particle_grid = 0;
@@ -102,15 +89,6 @@ void FieldEffect::set_hidden(s32 hidden)
     }
 }
 
-/**
- * @brief Report the cell features the emitters may fill in: every one.
- * @return The mask -1.
- */
-u32 FieldGrid::feature_mask()
-{
-    return -1;
-}
-
 /** @brief Destroy the object. */
 FieldParticleEffect::~FieldParticleEffect()
 {
@@ -122,22 +100,6 @@ void FieldEffect::setup_model(LibImageModel* target)
 
 void FieldEffect::emit_step()
 {
-}
-
-FieldGridSubElement::FieldGridSubElement()
-{
-}
-
-FieldGridSubElement::~FieldGridSubElement()
-{
-}
-
-FieldGridBitset::~FieldGridBitset()
-{
-    if (!borrowed)
-    {
-        delete[] bits;
-    }
 }
 
 /**
@@ -305,7 +267,7 @@ s32 FieldEffect::has_set_bits()
 {
     if (particle_grid != 0)
     {
-        FieldGridBitset* live_cells = particle_grid->get_live_cells();
+        LibGridBitset* live_cells = particle_grid->get_live_cells();
         s32 words = live_cells->words;
         u64* word = live_cells->bits;
 
@@ -361,7 +323,7 @@ LibImageModel* FieldEffect::create_model()
 {
     create_grid();
     image_model = new (0) LibImageModel;
-    lib_image_model_hold(image_model, reinterpret_cast<LibGridBase*>(particle_grid));
+    lib_image_model_hold(image_model, reinterpret_cast<LibGrid*>(particle_grid));
     static_cast<LibRenderer*>(g_renderer)->append_node(image_model, -1);
     setup_model(image_model);
     return image_model;
@@ -382,4 +344,18 @@ FieldEffect::FieldEffect()
     model_created = 0;
     released = 0;
     keep_on_release = 0;
+}
+
+// TODO: My guess is that the original file made a small grid somewhere: the game keeps its copies of the trail
+// element's and the bit set's functions between the effects. Nothing calls this, so the linker drops it.
+/**
+ * @brief Allocate the storage of a small trail grid.
+ * @param count Number of trail elements and of bits.
+ * @param live_cells Receives the bit set.
+ * @return The trail elements.
+ */
+LibTrailElement* field_effect_unused_trail_storage(s32 count, LibGridBitset** live_cells)
+{
+    *live_cells = new (0) LibGridBitset(count);
+    return new (0) LibTrailElement[count];
 }

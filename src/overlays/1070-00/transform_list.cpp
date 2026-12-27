@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/named_actor.h"
@@ -96,14 +94,17 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "sdk/main/libc_guess_00137290.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern FieldContextRef* D_001B64B0;
-
-void func_4F0EF0(void);
-
-void* func_00206AA0(void* object)
+/**
+ * @brief Return the list's bounding sphere.
+ * @return The sphere at offset 0x120.
+ */
+const LibVector4* FieldTransformList::get_bounding_sphere()
 {
-    return (u8*)object + 0x120;
+    return &bounding_sphere;
 }
 
 /** @brief Remove every object from the list. */
@@ -126,14 +127,10 @@ FieldTransformList::~FieldTransformList()
     }
 }
 
-/**
- * @brief Copy the shared vector, set the receiver's float limit, and update it.
- * @param object Receiver whose vector and limit fields are updated.
- */
-void func_00206B70(void* object)
+/** @brief Centre the bounding sphere on the context object's position, then update the list. */
+void FieldTransformList::update()
 {
-    unsigned __int128* vector = (unsigned __int128*)((u8*)D_001B64B0->context->unk14 + 0x250);
-    *(unsigned __int128*)((u8*)object + 0x120) = *vector;
-    *(float*)((u8*)object + 0x12C) = 100000.0f;
-    func_4F0EF0();
+    copy_vector(&bounding_sphere, reinterpret_cast<const LibVector4*>(&g_field_context_ref->context->camera->focus.current_position));
+    bounding_sphere.w = 100000.0f;
+    LibPacketList::update();
 }

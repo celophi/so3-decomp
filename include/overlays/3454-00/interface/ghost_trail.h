@@ -16,7 +16,8 @@ class LibVectorCurveTrack;
 struct LibEntryOutput;
 class LibTransform;
 
-class Battle25A650Object;
+class LibModelBase;
+
 class Battle25A650Object2;
 
 /** Fading trail behind an actor's weapon, with vtable D_15EA80 in main data. */
@@ -46,7 +47,7 @@ public:
     float unk1c;
     float unk20;
     s32 unk24;
-    Battle25A650Object* model;
+    LibModelBase* model;
     Battle25A650Object2* shape;
     s32 actor;
     u8 unk34[0xC];

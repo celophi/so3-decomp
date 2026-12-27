@@ -27,7 +27,7 @@ void BattleReflectionEffect::update()
     position = ((BattleActor*)this->target)->position;
     BattleEffect::update();
 
-    if (battle_part_is_finished(&part_set))
+    if (motion_player.is_finished())
     {
         is_finished = 1;
     }
@@ -70,7 +70,7 @@ void BattleMagicScript::create_reflection_effects()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleModelObject* target_actor = targets[index];
-        BattleReflectionEffect* effect = new (128, D_3E8528) BattleReflectionEffect;
+        BattleReflectionEffect* effect = new (128, g_reflection_cpp_name) BattleReflectionEffect;
 
         if (effect != 0)
         {
@@ -104,7 +104,7 @@ void BattleMagicScript::create_reflection_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (153, D_3E8528) BattleDebugText, D_3E8540);
+            battle_show_debug_text(new (153, g_reflection_cpp_name) BattleDebugText, g_reflection_object_text);
         }
 
         battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x1A, 0, 0x100, 0, 0);
@@ -114,7 +114,7 @@ void BattleMagicScript::create_reflection_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (160, D_3E8528) BattleDebugText, D_3E8560);
+        battle_show_debug_text(new (160, g_reflection_cpp_name) BattleDebugText, g_reflection_sequencer_text);
     }
 }
 

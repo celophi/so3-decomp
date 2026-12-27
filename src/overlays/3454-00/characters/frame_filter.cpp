@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 
@@ -155,34 +155,6 @@ struct Battle26D740Object7
     u64 unk250;
 };
 
-struct Battle26D740Object
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-};
-
-struct Battle26D740Object6
-{
-    u8 unk00[0x63];
-    s8 unk63;
-    u8 unk64[0x4C];
-    Battle26D740Object7* unkb0;
-    Battle26D740Object* unkb4;
-    s32 unkb8;
-    s32 unkbc;
-    s32 unkc0;
-    u8 unkc4[0x4];
-    u64 unkc8;
-    u64 unkd0;
-    float unkd8;
-    u8 unkdc[0x14];
-    FieldVec4A unkf0;
-    s32 unk100;
-    u8 unk104;
-};
-
 struct Battle26D740Registers
 {
     u64 register0 : 4;
@@ -221,14 +193,13 @@ static inline s64 pack_texel(float u, float v)
 /** @brief Build the packet that draws the picture over itself, shifted a little and tinted. */
 void BattleFrameFilter::build_packet(const void*, void*)
 {
-    Battle26D740Object6* self = (Battle26D740Object6*)this;
     FieldVec4B direction;
-    Battle26D740Object* list = self->unkb4;
-    s32 width = self->unkc0;
-    s32 height = self->unkbc;
-    list->unk08 = list->unk00 + 0x40;
-    list->unk0c = list->unk08;
-    u64* cursor = (u64*)resident_packet_reserve((ResidentPacket*)self->unkb4, 0);
+    ResidentPacket* list = packet;
+    s32 width = this->width;
+    s32 height = this->height;
+    list->unk08 = (u8*)(((s32)list->unk00) + 0x40);
+    list->unk0c = (u8*)(((s32)list->unk08));
+    u64* cursor = (u64*)resident_packet_reserve((ResidentPacket*)packet, 0);
     *cursor++ = 0;
     u32* words = (u32*)cursor;
     *words = 0x06008000;
@@ -240,14 +211,14 @@ void BattleFrameFilter::build_packet(const void*, void*)
     *cursor = 0;
     ((Battle26D740Registers*)cursor)->register0 = 0xE;
     cursor++;
-    *cursor++ = self->unkc8;
+    *cursor++ = texture_register;
     *cursor++ = 7;
-    *cursor++ = self->unkd0;
+    *cursor++ = clamp_register;
     *cursor++ = 9;
     *cursor++ = 0;
     *cursor++ = 0x48;
 
-    if (self->unk104 != 0)
+    if ((u8)is_textured != 0)
     {
         *cursor++ = 0x356;
     }
@@ -257,8 +228,8 @@ void BattleFrameFilter::build_packet(const void*, void*)
     }
 
     *cursor++ = 0;
-    u32 color = self->unk100 & 0xFFFFFF;
-    color |= (s32)(128.0f * self->unkd8) << 24;
+    u32 color = this->color & 0xFFFFFF;
+    color |= (s32)(128.0f * opacity) << 24;
     *cursor++ = color;
     *cursor++ = 1;
     *cursor++ = 0x8001 | (u64)0x44000000 << 32;
@@ -268,24 +239,24 @@ void BattleFrameFilter::build_packet(const void*, void*)
     ((Battle26D740Registers*)cursor)->register2 = 3;
     ((Battle26D740Registers*)cursor)->register3 = 5;
     cursor++;
-    direction.set(self->unkf0);
+    direction.set(offset);
     lib_normalize_vector3((float*)&direction);
     direction *= -1.0f;
     direction = direction * 0.5f + 0.5f;
 
-    if (!(self->unkf0.y < 0.0f))
+    if (!(offset.y < 0.0f))
     {
         *cursor++ = pack_texel(direction.x, direction.y);
-        *cursor++ = pack_position_269040(self->unkf0.x + left, self->unkf0.y + top);
+        *cursor++ = pack_position_269040(offset.x + left, offset.y + top);
         *cursor++ = pack_texel(width - direction.x, height + direction.y);
-        *cursor++ = pack_position_269040(left + (self->unkf0.x + width), top + (self->unkf0.y + height));
+        *cursor++ = pack_position_269040(left + (offset.x + width), top + (offset.y + height));
     }
     else
     {
         *cursor++ = pack_texel(width + direction.x, height + direction.y);
-        *cursor++ = pack_position_269040(left + (self->unkf0.x + width), top + (self->unkf0.y + height));
+        *cursor++ = pack_position_269040(left + (offset.x + width), top + (offset.y + height));
         *cursor++ = pack_texel(direction.x, direction.y);
-        *cursor++ = pack_position_269040(self->unkf0.x + left, self->unkf0.y + top);
+        *cursor++ = pack_position_269040(offset.x + left, offset.y + top);
     }
 
     *cursor++ = 0x8002 | GIF_TAG_NREG(1);
@@ -294,12 +265,12 @@ void BattleFrameFilter::build_packet(const void*, void*)
     cursor++;
     *cursor++ = 0;
     *cursor++ = 9;
-    *cursor++ = self->unkb0->unk250;
+    *cursor++ = ((Battle26D740Object7*)display)->unk250;
     *cursor++ = 0x48;
-    resident_packet_align_cursor((ResidentPacket*)self->unkb4, (u8*)cursor);
-    self->unkb8 = (s32)resident_packet_end_unmask_path3((ResidentPacket*)self->unkb4);
-    *size = (self->unkb8 - 2) | 0x51000000;
-    self->unk63 = 1;
+    resident_packet_align_cursor((ResidentPacket*)packet, (u8*)cursor);
+    packet_size = (s32)resident_packet_end_unmask_path3((ResidentPacket*)packet);
+    *size = (packet_size - 2) | 0x51000000;
+    packet_built = 1;
 }
 
 // TODO: only matches with this inline depth; I haven't worked out what the original did.
@@ -424,7 +395,7 @@ extern u8 D_15F464[];
 extern u8 D_15F490[];
 extern u8 D_15F504[];
 extern u8 D_15F514[];
-extern u8 D_3DFEA0[];
+extern const char g_eye_text[];
 
 void* func_0026DD20(Battle26DD20Object2* self, s16 value);
 

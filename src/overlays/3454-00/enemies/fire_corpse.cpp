@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/fire_corpse.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -11,7 +11,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/characters/support_auto_complement.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -152,11 +151,11 @@ class LibTransform;
 
 class BattleEnemyActor;
 class BattleFireCorpseActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle34C9E0Object2;
 
-extern u8 D_3DD9D0[];
+extern const char g_emitter00_text[];
 extern s8 D_3DD9D8[];
 extern u8 D_3E1BE0[];
 extern u8 D_3E1C30[];
@@ -391,8 +390,6 @@ struct Battle34C620Object2
     Battle34C620Object6 unk00[1];
 };
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /** @brief Run skill 2: blow up with an explosion, then jump to a late part of the defeated motion. */
 void BattleFireCorpseActor::update_skill_2()
 {
@@ -406,7 +403,7 @@ void BattleFireCorpseActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[19]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             enemy_create_attack((Battle27BF90Object6*)((void*)((s32)((Battle34C620Object2*)D_3E1BE0) + variant * 0x10)), 4,
                                        (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, (s32)model, 0, 65535.0f);
@@ -418,7 +415,7 @@ void BattleFireCorpseActor::update_skill_2()
     case 1:
         BattleActionTiming* timing2 = &action_data[19]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             resident_sound_play_at(g_sound, 0x1BA, sound_emitter, 0, 0, 0x7F, 0x1770);
             action_step++;
@@ -426,13 +423,13 @@ void BattleFireCorpseActor::update_skill_2()
 
         break;
     case 2:
-        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
+        if ((motion_player.is_finished() & 0xFF) == 1)
         {
             set_motion(8, 0.0f, 0, 0);
-            BattlePartSet* motion = (BattlePartSet*)part_set.parts;
-            motion = (BattlePartSet*)((s32)motion + part_set.index * 4);
-            motion = (BattlePartSet*)((u8*)motion + 0);
-            battle_set_part_frame(&part_set, *(float*)((u8*)((BattleBodyPart*)((void*)*(s32*)((u8*)motion)))->get_motion_section(6)));
+            BattleMotionPlayer* motion = (BattleMotionPlayer*)motion_player.motions;
+            motion = (BattleMotionPlayer*)((s32)motion + motion_player.index * 4);
+            motion = (BattleMotionPlayer*)((u8*)motion + 0);
+            motion_player.set_frame(*(float*)((u8*)((BattleMotion*)((void*)*(s32*)((u8*)motion)))->get_motion_section(6)));
             action_step++;
         }
 
@@ -462,7 +459,7 @@ void BattleFireCorpseActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[18] + 40);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             u8 shot_count = action_counter2;
 
@@ -582,7 +579,7 @@ void BattleFireCorpseActor::update()
                     for (s32 part_number = 0; part_number < 5; part_number++)
                     {
                         D_3DD9D8[0] = part_number + 0x30;
-                        Battle34C9E0Object* part = (Battle34C9E0Object*)((LibScene*)model)->func_00473040((char*)D_3DD9D0);
+                        Battle34C9E0Object* part = (Battle34C9E0Object*)((LibScene*)model)->find_emitter(g_emitter00_text);
 
                         if (part != 0)
                         {

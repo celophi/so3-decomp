@@ -25,8 +25,6 @@ extern float D_3DC8B8[];
 extern FieldVec4B D_3E65F0;
 extern FieldVec4B D_3E6600;
 
-void func_004CE980(void* object0, const void* object1);
-
 void func_004CF6C0(void* object0, const void* object1, const void* object2);
 
 s32 func_004E29E0(void* object0, void* object1);
@@ -163,7 +161,6 @@ static inline void set_viewport(LibCamera* target, float x, float y, float near_
  */
 BattleCameraElement::BattleCameraElement(void* display)
 {
-    BattleCameraElement* self = (BattleCameraElement*)this;
     LibCamera* camera = (LibCamera*)operator new(0x880, 0);
 
     if (camera != 0)
@@ -171,14 +168,14 @@ BattleCameraElement::BattleCameraElement(void* display)
         camera = (LibCamera*)func_004E29E0(camera, display);
     }
 
-    clear_vector((LibVector4*)&self->position);
-    clear_vector((LibVector4*)&self->target);
-    self->roll = 0.0f;
-    self->distance_scale = 1.0f;
-    self->display_scale = 1.0f;
-    self->filter_step = 0;
-    self->hidden_actor_filter = 0;
-    self->is_display_scaled = 0;
+    clear_vector((LibVector4*)&position);
+    clear_vector((LibVector4*)&target);
+    roll = 0.0f;
+    distance_scale = 1.0f;
+    display_scale = 1.0f;
+    filter_step = 0;
+    hidden_actor_filter = 0;
+    is_display_scaled = 0;
     set_viewport(camera, ((BattleState*)g_battle)->viewport_left, ((BattleState*)g_battle)->viewport_top, 70.0f, 1.0f, ((BattleState*)g_battle)->viewport_right,
                  ((BattleState*)g_battle)->viewport_bottom, 50000.0f, 1.0f);
     camera->far_plane_z = 100;
@@ -199,5 +196,5 @@ BattleCameraElement::BattleCameraElement(void* display)
     }
 
     camera->centre_depth_scale = 0.4f;
-    self->camera = camera;
+    this->camera = camera;
 }

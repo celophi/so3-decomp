@@ -66,7 +66,7 @@ void* construct_explosion(Battle3907D0Object* self)
  */
 void BattleMagicScript::create_explosion()
 {
-    BattleGeneralAttack* effect = (BattleGeneralAttack*)operator new(0x4A0, 128, D_3E8FE0);
+    BattleGeneralAttack* effect = (BattleGeneralAttack*)operator new(0x4A0, 128, g_explosion_cpp_name);
 
     if (effect != 0)
     {
@@ -117,14 +117,14 @@ void BattleMagicScript::create_explosion()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (167, D_3E8FE0) BattleDebugText, D_3E8FF0);
+        battle_show_debug_text(new (167, g_explosion_cpp_name) BattleDebugText, g_explosion_object_text);
     }
 
     this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
     if (this->sequencer == 0)
     {
-        battle_show_debug_text(new (171, D_3E8FE0) BattleDebugText, D_3E9010);
+        battle_show_debug_text(new (171, g_explosion_cpp_name) BattleDebugText, g_explosion_sequencer_text);
     }
 
     BattleSequencer* sequencer = this->sequencer;

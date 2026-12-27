@@ -36,7 +36,7 @@
 #include "overlays/lib/draw_widget.h"
 
 /** Partial text resource fields and the inherited redraw flag. */
-typedef struct LibTextResourceState
+struct LibTextResourceState
 {
     u8 pad00[0x3C];
     u8 redraw;
@@ -45,7 +45,7 @@ typedef struct LibTextResourceState
     u32 key;
     u8 flag;
     u8 pending;
-} LibTextResourceState;
+};
 
 /**
  * @brief Point the text widget at a keyed text of one of the runtime's resource slots and lay it out once.
@@ -110,7 +110,7 @@ s32 LibTextWidget::func_004C6910(s32 capacity)
     return 1;
 }
 
-typedef struct LibTextBoundsState
+struct LibTextBoundsState
 {
     u8 pad00[0x70];
     void* drawing;
@@ -123,7 +123,7 @@ typedef struct LibTextBoundsState
     u32 key;
     u8 flag;
     u8 pending;
-} LibTextBoundsState;
+};
 
 /**
  * @brief Refresh the text layout and return its measured bounds.
@@ -1051,7 +1051,7 @@ LibGlyphDraw6C::LibGlyphDraw6C()
     unk68 = 0;
 }
 
-typedef struct LibTextRectangleState
+struct LibTextRectangleState
 {
     u8 pad00[0xF8];
     u8 flag;
@@ -1059,7 +1059,7 @@ typedef struct LibTextRectangleState
     void* allocation;
     u8 pad100[0x11];
     u8 pending;
-} LibTextRectangleState;
+};
 
 /**
  * @brief Initialize the text rectangle and clear its allocation and pending flag.

@@ -8,13 +8,13 @@ class LibContainer;
 struct LibWidget;
 
 /** Widget rectangle: top-left corner and size. */
-typedef struct LibUiRect
+struct LibUiRect
 {
     float x;
     float y;
     float width;
     float height;
-} LibUiRect;
+};
 /** Partial 0x40-byte widget base, with MAIN vtable D_178600. */
 struct LibWidget : public LibListObject
 {

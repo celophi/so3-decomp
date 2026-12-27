@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_models.h"
@@ -18,6 +18,8 @@
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
 
 /**
  * @brief Stop Pulse Emission: release its sounds and end the effect.
@@ -66,7 +68,7 @@ void BattleMariaActor::update_maria_pulse_emission()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
@@ -76,10 +78,10 @@ void BattleMariaActor::update_maria_pulse_emission()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (67, D_3E3D70) BattleDebugText, D_3E3D90);
+            battle_show_debug_text(new (67, g_pulse_emission_cpp_name) BattleDebugText, g_pulse_emission_sequencer_text);
         }
 
-        BattleRootParticle* particles = new (70, D_3E3D70) BattleRootParticle;
+        BattleRootParticle* particles = new (70, g_pulse_emission_cpp_name) BattleRootParticle;
 
         if (particles != 0)
         {
@@ -113,7 +115,7 @@ void BattleMariaActor::update_maria_pulse_emission()
 
         if (particles == 0)
         {
-            battle_show_debug_text(new (93, D_3E3D70) BattleDebugText, D_3E3DB0);
+            battle_show_debug_text(new (93, g_pulse_emission_cpp_name) BattleDebugText, g_pulse_emission_particle_text);
         }
 
         s32 level = get_ability_level(0x2D);
@@ -162,14 +164,14 @@ void BattleMariaActor::update_maria_pulse_emission()
         FieldVec4A position;
         FieldVec4A direction;
         bool fires = 0;
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if ((s32)marker > action_counter2)
         {
             action_counter2++;
             fires = 1;
             Battle2B2050Object* gun_node = (Battle2B2050Object*)control_joint3;
-            check_node(gun_node, 146, D_3E3D70);
+            check_node(gun_node, 146, g_pulse_emission_cpp_name);
 
             if (gun_node->unk61 == 0)
             {
@@ -198,7 +200,7 @@ void BattleMariaActor::update_maria_pulse_emission()
 
         if (fires)
         {
-            BattleGeneralLaser* shot = create_laser(192, D_3E3D70);
+            BattleGeneralLaser* shot = create_laser(192, g_pulse_emission_cpp_name);
 
             if (shot != 0)
             {
@@ -238,7 +240,7 @@ void BattleMariaActor::update_maria_pulse_emission()
                     direction.x = sine_cosine.unk08;
                     direction.z = sine_cosine.unk0c;
                     pitch += 0.017453292f * (6.0f - 12.0f * battle_random_fraction());
-                    direction.y = func_004E70B0(pitch);
+                    direction.y = lib_sine_degree9(pitch);
                     lib_normalize_vector3((float*)&direction);
                 }
 
@@ -247,7 +249,7 @@ void BattleMariaActor::update_maria_pulse_emission()
                 shot->takes_rotation_direction = 0;
                 FieldVec4A angles;
                 clear_vector((LibVector4*)&angles);
-                func_004E9850(&angles, &direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&shot->rotation, (const float*)&angles);
                 BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                 s32 shape_data = battle_get_indexed_entry(data, 1);
@@ -276,12 +278,12 @@ void BattleMariaActor::update_maria_pulse_emission()
 
             if (shot == 0)
             {
-                battle_show_debug_text(new (268, D_3E3D70) BattleDebugText, D_3E3DD0);
+                battle_show_debug_text(new (268, g_pulse_emission_cpp_name) BattleDebugText, g_pulse_emission_object_text);
             }
 
             if (shot != 0)
             {
-                BattleFaintLightModel* glow = new (272, D_3E3D70) BattleFaintLightModel;
+                BattleFaintLightModel* glow = new (272, g_pulse_emission_cpp_name) BattleFaintLightModel;
 
                 if (glow != 0)
                 {
@@ -317,7 +319,7 @@ void BattleMariaActor::update_maria_pulse_emission()
 
                 if (glow == 0)
                 {
-                    battle_show_debug_text(new (292, D_3E3D70) BattleDebugText, D_3E3DF0);
+                    battle_show_debug_text(new (292, g_pulse_emission_cpp_name) BattleDebugText, g_pulse_emission_faint_light_text);
                 }
             }
 
@@ -352,7 +354,7 @@ void BattleMariaActor::update_maria_pulse_emission()
             ability_effect.object = 0;
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

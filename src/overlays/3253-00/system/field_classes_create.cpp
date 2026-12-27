@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_manager.h"
-#include "overlays/3253-00/characters/color_cycling_field.h"
+#include "overlays/3454-00/characters/color_cycling_field.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/interface/battle_collection_counter.h"
 #include "overlays/3253-00/interface/battle_kernel.h"
@@ -19,7 +19,6 @@ class BattleEnemyActor;
 
 struct Battle221920Object2;
 struct Battle23DAE0Object6;
-struct Battle266080Object2;
 /** The battle app's copies of the party's records and equipment. */
 struct BattlePartyRecords
 {
@@ -48,24 +47,15 @@ void create_stage_and_party(BattleSetup* self)
 
     if (stage < 0 || stage >= 0x36)
     {
-        func_115C20(45, D_3DFA50, 0x186CA, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(45, g_field_classes_create_cpp_name, 0x186CA, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     switch (stage)
     {
     case 0:
-    {
-        void* memory = operator new(0x1E0, 55, D_3DFA50);
-
-        if (memory != 0)
-        {
-            memory = func_00270090((Battle266080Object2*)memory);
-        }
-
-        field = memory;
+        field = new (55, g_field_classes_create_cpp_name) BattlePlainStage;
         break;
-    }
     case 2:
     case 4:
     case 5:
@@ -73,16 +63,10 @@ void create_stage_and_party(BattleSetup* self)
     case 0xD:
     case 0xF:
     case 0x2A:
-        field = new (65, D_3DFA50) BattleRockyField(stage);
+        field = new (65, g_field_classes_create_cpp_name) BattleRockyField(stage);
         break;
     default:
-        field = operator new(0x1E0, 69, D_3DFA50);
-
-        if (field != 0)
-        {
-            field = (void*)construct_battle_height_grid((Battle266080Object2*)field);
-        }
-
+        field = new (69, g_field_classes_create_cpp_name) BattleStage;
         break;
     }
 
@@ -157,10 +141,10 @@ void create_stage_and_party(BattleSetup* self)
 
     if (self->app->kernel == 0)
     {
-        self->app->kernel = new (2199, D_3DFA28) BattleKernel;
+        self->app->kernel = new (2199, g_init_cpp_name) BattleKernel;
     }
 
-    void* menu = operator new(0x24, 2203, D_3DFA28);
+    void* menu = operator new(0x24, 2203, g_init_cpp_name);
 
     if (menu != 0)
     {
@@ -169,7 +153,7 @@ void create_stage_and_party(BattleSetup* self)
 
     self->app->menu = (BattleMenuControl*)menu;
     BattleStatus* status = g_battle->status;
-    void* trophies = operator new(0x100, 2215, D_3DFA28);
+    void* trophies = operator new(0x100, 2215, g_init_cpp_name);
 
     if (trophies != 0)
     {
@@ -178,7 +162,7 @@ void create_stage_and_party(BattleSetup* self)
 
     status->trophies = (BattleTrophies*)trophies;
     g_update_list->append_node(status->trophies, -1);
-    BattleNoticePanel* notices = new (2223, D_3DFA28) BattleNoticePanel;
+    BattleNoticePanel* notices = new (2223, g_init_cpp_name) BattleNoticePanel;
     ((LibRenderer*)g_renderer)->append_node(notices, -1);
     g_battle->app->notices = notices;
     FlushCache(0);
@@ -188,7 +172,7 @@ void create_stage_and_party(BattleSetup* self)
  * @brief Get the equipment of an actor that has none.
  * @return Always zero.
  */
-s32 BattleActor::get_equipment()
+LibCharacterEquipment* BattleActor::get_equipment()
 {
     return 0;
 }

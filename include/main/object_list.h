@@ -23,7 +23,7 @@ void resident_image_object_set_unk2b4(void* object, u8 flag, u32 value);
 
 #ifdef __cplusplus
 /** Four float components, aligned for 128-bit copies. */
-typedef struct ResidentVector4
+struct ResidentVector4
 {
     /**
      * @brief Copy all four components at once.
@@ -40,7 +40,7 @@ typedef struct ResidentVector4
     float y;
     float z;
     float w;
-} __attribute__((aligned(16))) ResidentVector4;
+} __attribute__((aligned(16)));
 
 /** Four aligned rows of a 4x4 matrix, copied a row at a time. */
 class ResidentMatrix
@@ -313,7 +313,7 @@ public:
 };
 
 /** Resource record as Lib's render data loaders keep it; data can hold an offset or a resolved pointer. */
-typedef struct ResidentRenderDataRecord
+struct ResidentRenderDataRecord
 {
     u32 next_offset;
     s16 storage_kind;
@@ -325,7 +325,7 @@ typedef struct ResidentRenderDataRecord
     u8 unk24[4];
     u8* data;
     u32 unk2c;
-} ResidentRenderDataRecord;
+};
 
 /** Lib's image-sequence channel (0x60 bytes) that animates a bound FIS record. */
 class ResidentImageSequenceChannel
@@ -343,20 +343,20 @@ public:
 };
 
 /** Image header whose texture size is stored as powers of two. */
-typedef struct ResidentImageHeader
+struct ResidentImageHeader
 {
     u8 unk00[0xE];
     u8 width_log2;
     u8 height_log2;
     u8 unk10[0x58];
-} ResidentImageHeader;
+};
 
 /** Partial display manager at g_renderer, holding the shared image headers. */
-typedef struct ResidentDisplayManager
+struct ResidentDisplayManager
 {
     u8 unk0000[0xB3C8];
     ResidentImageHeader images[1];
-} ResidentDisplayManager;
+};
 
 /**
  * Resident transform object (vtable D_0014FD30) that draws an image from its render data record. It registers its

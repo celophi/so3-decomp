@@ -1,6 +1,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -90,10 +90,10 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
             action_counter2 = 1;
         }
 
-        if (get_motion_marker(&part_set, (float*)((void*)&marker)))
+        if (motion_player.get_marker((float*)((void*)&marker)))
         {
             action_step = 6;
-            set_motion_hold(&part_set, (u8)1);
+            motion_player.set_hold((u8)1);
             release_sequencer(20);
 
             sequencer = battle_start_sequencer(
@@ -109,7 +109,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             BattleGeneralAttack* first_attack = skill_effect.object;
 
@@ -128,11 +128,11 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (g_battle->status->phase < 6 && action_counter2 != 0 && ((BattlePlayerActor*)((void*)this))->pay_skill_step_fury((s32)0x1A, (s32)0, (s32)1) != 0)
             {
-                battle_set_part_frame(&part_set, (float)93.0f);
+                motion_player.set_frame((float)93.0f);
 
                 if (first_attack != 0)
                 {
-                    battle_set_part_frame(&first_attack->part_set, (float)93.0f);
+                    first_attack->motion_player.set_frame((float)93.0f);
                     first_attack->windows[2].is_enabled = 1;
                     first_attack->windows[3].is_enabled = 1;
                 }
@@ -155,18 +155,18 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (ends_first)
             {
-                battle_set_part_frame(&part_set, (float)190.0f);
+                motion_player.set_frame((float)190.0f);
 
                 if (first_attack != 0)
                 {
-                    battle_set_part_frame(&first_attack->part_set, (float)190.0f);
+                    first_attack->motion_player.set_frame((float)190.0f);
                 }
 
                 skill_effect.object = 0;
                 action_step = 5;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
             return;
         }
 
@@ -177,7 +177,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             BattleGeneralAttack* second_attack = skill_effect.object;
 
@@ -196,12 +196,12 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (g_battle->status->phase < 6 && action_counter2 != 0 && ((BattlePlayerActor*)((void*)this))->pay_skill_step_fury((s32)0x1A, (s32)0, (s32)1) != 0)
             {
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, (float)55.0f);
+                motion_player.skip_movement();
+                motion_player.set_frame((float)55.0f);
 
                 if (second_attack != 0)
                 {
-                    battle_set_part_frame(&second_attack->part_set, (float)55.0f);
+                    second_attack->motion_player.set_frame((float)55.0f);
                     second_attack->windows[0].is_enabled = 1;
                     second_attack->windows[1].is_enabled = 1;
                     FieldVec4A heading;
@@ -229,28 +229,28 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (ends_second)
             {
-                battle_set_part_frame(&part_set, (float)142.0f);
+                motion_player.set_frame((float)142.0f);
 
                 if (second_attack != 0)
                 {
-                    battle_set_part_frame(&second_attack->part_set, (float)190.0f);
+                    second_attack->motion_player.set_frame((float)190.0f);
                 }
 
                 skill_effect.object = 0;
                 action_step = 4;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
             return;
         }
 
         break;
     case 4:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             ability_active = 0;
-            set_motion_hold(&part_set, (u8)0);
-            resume_motion(&part_set);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             BattleSequencer* held_sequencer = sequencer;
 
@@ -264,11 +264,11 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
         break;
     case 5:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
-            set_motion_hold(&part_set, (u8)0);
-            resume_motion(&part_set);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             BattleSequencer* finished_sequencer = sequencer;
 
@@ -287,7 +287,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
     case 6:
         Battle2B7510Object* turn = (Battle2B7510Object*)((s32)D_3E02C0 + (step - 6) * 0x10);
 
-        if (!(battle_get_part_frame(&part_set) < turn->unk00))
+        if (!(motion_player.get_frame() < turn->unk00))
         {
             turn_to_actor(target, turn->unk04);
             action_step += 4;
@@ -301,7 +301,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
     case 10:
         Battle2B17D0Object5* move = (Battle2B17D0Object5*)((s32)D_3E02C0 + (step - 10) * 0x10);
 
-        if (!(battle_get_part_frame(&part_set) < move->unk08))
+        if (!(motion_player.get_frame() < move->unk08))
         {
             BattleGeneralAttack* running_attack = skill_effect.object;
 

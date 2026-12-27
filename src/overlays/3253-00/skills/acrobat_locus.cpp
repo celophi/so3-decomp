@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -72,10 +72,10 @@ void BattleCliffActor::update_cliff_acrobat_locus()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (62, D_3E3ED0) BattleDebugText, D_3E3EF0);
+            battle_show_debug_text(new (62, g_acrobat_locus_cpp_name) BattleDebugText, g_acrobat_locus_sequencer_text);
         }
 
-        BattleAcrobatLocusEffect* effect = new (66, D_3E3ED0) BattleAcrobatLocusEffect;
+        BattleAcrobatLocusEffect* effect = new (66, g_acrobat_locus_cpp_name) BattleAcrobatLocusEffect;
 
         if (effect != 0)
         {
@@ -103,7 +103,7 @@ void BattleCliffActor::update_cliff_acrobat_locus()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);
+                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy05_text);
                     effect->hit_interval = 6.0f;
                     effect->add_window(8, 36.0f, 41.0f);
                     effect->add_window(4, 50.0f, 55.0f);
@@ -132,12 +132,12 @@ void BattleCliffActor::update_cliff_acrobat_locus()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (127, D_3E3ED0) BattleDebugText, D_3E3F10);
+            battle_show_debug_text(new (127, g_acrobat_locus_cpp_name) BattleDebugText, g_acrobat_locus_effect_text);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/ally_plan.h"
@@ -26,21 +26,22 @@
 #include "overlays/3253-00/skills/turrell_mine.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
 
 struct BattleIndexedDataBlock;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 extern u8 D_15B980[];
-extern u8 D_3E2D78[];
-extern u8 D_3E2D88[];
-extern u8 D_3E2D98[];
+extern const char g_amp_axe01_text[];
+extern const char g_amp_axe02_text[];
+extern const char g_axefx2_text[];
 extern u8 D_3E2DA0[];
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Update the ability Roger is using, unless the player cancels it into another one. */
 void BattleRogerActor::update_ability()
@@ -125,7 +126,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 110.0f))
+        if (!(motion_player.get_frame() < 110.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -133,7 +134,7 @@ void BattleRogerActor::update_roger_long_heavy_attack()
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 122.0f))
+        if (!(motion_player.get_frame() < 122.0f))
         {
             rush_timer = 8.0f;
             action_step++;
@@ -146,11 +147,11 @@ void BattleRogerActor::update_roger_long_heavy_attack()
         target_position = target->position;
         target_position.y = 0.0f;
         position.y = 0.0f;
-        func_004E7600(&rotation, &forward);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
         turn_direction_toward(&position, &target_position, &forward, 0.08726646f, 0);
         clear_vector((LibVector4*)&angles);
         angles.w = 1.0f;
-        func_004E9850(&angles, &forward, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&forward, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
         float speed = vector_distance(&position, &target_position);
         speed /= rush_timer;
@@ -190,7 +191,7 @@ s32 BattleRogerActor::update_roger_light_chain()
         if (step == 0)
         {
             action_step = step + 1;
-            BattleEffect* effect = new (283, D_3E2D18) BattleEffect;
+            BattleEffect* effect = new (283, g_roger_cpp_name) BattleEffect;
 
             if (effect != 0)
             {
@@ -199,7 +200,7 @@ s32 BattleRogerActor::update_roger_light_chain()
                 effect->rotation = rotation;
                 effect->set_actors(this, this);
                 bool has_failed = 1;
-                set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+                set_indexed_data(&records, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
 
                 if (effect->load((void*)battle_get_indexed_entry(&records, 0x1B), battle_get_indexed_entry(&records, 0x1C), 0, 0) & 0xFF)
                 {
@@ -233,12 +234,12 @@ s32 BattleRogerActor::update_roger_light_chain()
 
             if (effect == 0)
             {
-                battle_show_debug_text(new (321, D_3E2D18) BattleDebugText, D_3E2D30);
+                battle_show_debug_text(new (321, g_roger_cpp_name) BattleDebugText, g_kikousyou_emitter_text);
             }
         }
     }
 
-    if (action_counter2 == 0 && action_counter3 == 0 && !(battle_get_part_frame(&part_set) < 20.0f))
+    if (action_counter2 == 0 && action_counter3 == 0 && !(motion_player.get_frame() < 20.0f))
     {
         if (player_controlled)
         {
@@ -279,13 +280,13 @@ s32 BattleRogerActor::update_roger_light_chain()
 
     if (action == 0)
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             attack_effect.object = 0;
             can_go_on = 1;
         }
     }
-    else if (!(battle_get_part_frame(&part_set) < 80.0f) && !target->is_down() &&
+    else if (!(motion_player.get_frame() < 80.0f) && !target->is_down() &&
              !is_out_of_battle((const BattleObjectB84*)target))
     {
         can_go_on = 1;
@@ -496,8 +497,8 @@ void BattleRogerActor::update()
 void BattleRogerActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    axe_shapes[0] = (void*)func_004A1120(model, (const char*)D_3E2D78);
-    axe_shapes[1] = (void*)func_004A1120(model, (const char*)D_3E2D88);
+    axe_shapes[0] = (void*)lib_find_renderable_entry(model, g_amp_axe01_text);
+    axe_shapes[1] = (void*)lib_find_renderable_entry(model, g_amp_axe02_text);
 }
 
 struct Battle2C5B80Object2

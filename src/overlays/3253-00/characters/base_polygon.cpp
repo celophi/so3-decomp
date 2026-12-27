@@ -2,11 +2,12 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/debug_label.h"
 #include "sdk/main/libc_guess_0013C948.h"
+#include "overlays/lib/scene.h"
 
 /** @brief Draw the label while the debug option for it is on. */
 void BattleDebugLabel::update()
@@ -78,8 +79,7 @@ class Battle270B40Object6;
 struct Battle270B40Object7;
 struct Battle270B40Object8;
 struct Battle270F90Object;
-extern u8 D_15E450[];
-extern u8 D_3E15F0[];
+extern const char g_root_text[];
 extern u8 D_51DE70[];
 extern Battle26BD50Contact D_51DEB0;
 
@@ -679,8 +679,6 @@ struct Battle2709E0Object
     };
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 /**
  * @brief Set one drawing flag on every part of a model, and count the models that have it.
  * @param is_enabled Whether to set the flag.
@@ -695,7 +693,7 @@ void BattleEffectBody::func_00278300(bool is_enabled, s32 force)
         return;
     }
 
-    Battle2709E0Object* part = (Battle2709E0Object*)func_004A1120(model, 0);
+    Battle2709E0Object* part = (Battle2709E0Object*)lib_find_renderable_entry(model, 0);
 
     while (part != 0)
     {
@@ -824,17 +822,17 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
 
     if (list_mode == 0)
     {
-        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, render_list, flag != 0);
-        func_0049FF00(self->model, 1);
-        func_0049FD50(self->model, 1);
+        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)render_list, flag != 0);
+        self->model->skip_static_model_updates(1);
+        lib_scene_enable_box_cull(self->model, 1);
     }
     else if (list_mode == 2 || list_mode == 3)
     {
         LibListSentinel* list_head = render_list->unk04;
-        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, render_list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)render_list, flag != 0);
 
-        func_0049FF00(self->model, 1);
-        func_0049FD50(self->model, 1);
+        self->model->skip_static_model_updates(1);
+        lib_scene_enable_box_cull(self->model, 1);
         bool done;
         Battle270B40Object7* node = (Battle270B40Object7*)list_head->next;
         done = false;
@@ -860,7 +858,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
     }
     else if (list_mode == 1)
     {
-        Battle270B40Object3* list = (Battle270B40Object3*)operator new(0xF980, 245, D_3E15E0);
+        Battle270B40Object3* list = (Battle270B40Object3*)operator new(0xF980, 245, g_base_polygon_cpp_name);
 
         if (list != 0)
         {
@@ -872,10 +870,10 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
             return 0;
         }
 
-        loaded = func_004A17F0(self->model, textures, resources, lights, shadow, list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)list, flag != 0);
 
-        func_0049FF00(self->model, 1);
-        func_0049FD50(self->model, 1);
+        self->model->skip_static_model_updates(1);
+        lib_scene_enable_box_cull(self->model, 1);
         Battle270B40Object8* node;
         Battle270B40Object8* next = list->unk04;
 
@@ -928,13 +926,13 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
         lights->ambient.z = blue;
     }
 
-    self->sound_emitter = (LibTransform*)func_004A0D10(self->model, D_3E15F0);
+    self->sound_emitter = (LibTransform*)lib_find_transform_entry(self->model, g_root_text);
     self->on_model_created();
     self->sound_emitter->set_orientation((const LibVector4*)((s32)&self->rotation));
     self->sound_emitter->set_scale_vector((const LibVector4*)((s32)&self->model_scale));
     self->sound_emitter->set_translation_vector((const LibVector4*)((s32)&self->position));
-    self->debug_label = new (303, D_3E15E0) BattleDebugLabel;
-    self->debug_label->followed = (void*)func_004A1120(self->model, 0);
+    self->debug_label = new (303, g_base_polygon_cpp_name) BattleDebugLabel;
+    self->debug_label->followed = (void*)lib_find_renderable_entry(self->model, 0);
     g_update_list->append_node(self->debug_label, LibUpdateList::DEFAULT_NODE_KIND);
     ((BattleEffectBody*)self)->func_00278300(0, 1);
     return 1;
@@ -976,7 +974,7 @@ void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
 {
     if (self->unk50 == 0)
     {
-        Battle270F90Object* model = (Battle270F90Object*)new (134, D_3E15E0) BattleScene;
+        Battle270F90Object* model = (Battle270F90Object*)new (134, g_base_polygon_cpp_name) BattleScene;
 
         self->unk50 = model;
     }
@@ -1041,13 +1039,13 @@ BattleModelObject::BattleModelObject()
     sound_emitter = 0;
     scene_data = 0;
     render_mode = 0;
-    scale = ones;
-    unk20 = ones;
+    this->color = ones;
+    view_color_factor = ones;
     color_factor = ones;
     model_registered = 0;
     pause_mask = 1;
     unkc0 = 0;
     has_part_flag = 0;
-    model = new (80, D_3E15E0) BattleScene;
+    model = new (80, g_base_polygon_cpp_name) BattleScene;
     debug_label = 0;
 }

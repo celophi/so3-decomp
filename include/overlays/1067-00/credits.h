@@ -25,7 +25,7 @@ enum
 };
 
 /** One line's fade: alpha, time left, fade time, drift, home position and step. */
-typedef struct FieldCreditsLineFade
+struct FieldCreditsLineFade
 {
     float alpha;
     float time;
@@ -34,7 +34,7 @@ typedef struct FieldCreditsLineFade
     float x;
     float y;
     s32 step;
-} FieldCreditsLineFade;
+};
 
 /**
  * @brief Initialize the settings record to its default values.

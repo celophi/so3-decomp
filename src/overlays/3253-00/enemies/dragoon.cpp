@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -33,7 +33,7 @@ class LibTransform;
 
 class BattleDragoonActor;
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle361930Object2;
 class Battle361A40Object3;
@@ -43,7 +43,7 @@ struct Battle3A1C20Object2;
 struct Battle3A3460Object2;
 
 extern u8 D_3E5000[];
-extern const char D_3E7F20[];
+extern const char g_dragoon_breath_text[];
 extern u8 D_3E4FA0[];
 extern u8 D_3E4FC0[];
 extern u8 D_3E4FE0[];
@@ -85,7 +85,7 @@ void BattleDragoonActor::start_dragoon_breath(Battle361930Object2* record, s32 s
 
     if (node == 0)
     {
-        func_115C20(734, D_3E7F08, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(734, g_dragoon_cpp_name, 0x18A89, 0, 0, 0, 0);
     }
 
     BattleIndexedData* records = &effect_records;
@@ -119,7 +119,7 @@ void BattleDragoonActor::start_dragoon_breath(Battle361930Object2* record, s32 s
 
     if (breath == 0)
     {
-        battle_show_debug_text(new (754, D_3E7F08) BattleDebugText, D_3E7F20);
+        battle_show_debug_text(new (754, g_dragoon_cpp_name) BattleDebugText, g_dragoon_breath_text);
     }
 }
 
@@ -184,7 +184,7 @@ void BattleDragoonActor::update_skill_3()
         case 1:
             BattleActionTiming* breath_timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)breath_timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)breath_timing->start_frame))
             {
                 start_dragoon_breath((Battle361930Object2*)((void*)((s32)D_3E5000 + (variant >> 4) * 0xC)), 0);
                 action_step++;
@@ -196,9 +196,9 @@ void BattleDragoonActor::update_skill_3()
         case 2:
             BattleActionTiming* charge_timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)charge_timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)charge_timing->start_frame))
             {
-                Battle361A40Object3* new_charge = (Battle361A40Object3*)operator new(0x6C, 546, D_3E7F08);
+                Battle361A40Object3* new_charge = (Battle361A40Object3*)operator new(0x6C, 546, g_dragoon_cpp_name);
 
                 if (new_charge != 0)
                 {
@@ -233,7 +233,7 @@ void BattleDragoonActor::update_skill_3()
         case 3:
             BattleActionTiming* breath_end_timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)breath_end_timing->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)breath_end_timing->end_frame))
             {
                 BattleBreathObject* breath2 = breaths[0];
 
@@ -256,7 +256,7 @@ void BattleDragoonActor::update_skill_3()
         case 4:
             BattleActionTiming* charge_end_timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)charge_end_timing->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)charge_end_timing->end_frame))
             {
                 void* charge3 = cast_effect;
 
@@ -320,7 +320,7 @@ void BattleDragoonActor::update_skill_3()
         case 1:
             BattleActionTiming* strike_timing = &action_data[action]->timings[2];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)strike_timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)strike_timing->start_frame))
             {
                 attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5060, 4, (Battle27BF90Object7*)&position,
                                                                                  (Battle27BF90Object8*)&rotation, (s32)model,
@@ -334,7 +334,7 @@ void BattleDragoonActor::update_skill_3()
         case 2:
             BattleActionTiming* strike_end_timing = &action_data[action]->timings[2];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)strike_end_timing->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)strike_end_timing->end_frame))
             {
                 this->attack.object = (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E5070, 4, (Battle27BF90Object7*)&position,
                                                                                        (Battle27BF90Object8*)&rotation, (s32)model,
@@ -362,7 +362,7 @@ void BattleDragoonActor::update_skill_3()
             {
                 jump_start = target->position;
                 jump_end = position;
-                jump_frame = battle_get_part_frame(&part_set);
+                jump_frame = motion_player.get_frame();
                 strike_step++;
             }
 
@@ -374,7 +374,7 @@ void BattleDragoonActor::update_skill_3()
             {
                 BattleActionTiming* sound_timing = &action_data[action]->timings[1];
 
-                if (!(battle_get_part_frame(&attack3->part_set) < (float)(u32)sound_timing->start_frame))
+                if (!(attack3->motion_player.get_frame() < (float)(u32)sound_timing->start_frame))
                 {
                     resident_sound_play_at(g_sound, 0x1CF, body_joint, 0, 0, 0x7F, 0);
                     resident_sound_play_at(g_sound, 0x1D2, body_joint, 0, 0, 0x7F, 0);
@@ -432,7 +432,7 @@ void BattleDragoonActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             s32 record_offset = (variant >> 4) * 0xC;
             start_dragoon_breath((Battle361930Object2*)((void*)((s32)D_3E4FC0 + record_offset)), 0);
@@ -446,7 +446,7 @@ void BattleDragoonActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             for (s32 j = 0; j < 2; j++)
             {
@@ -539,7 +539,7 @@ void BattleDragoonActor::update_skill_1()
         case 1:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 resident_sound_play_at(g_sound, 0x20E, sound_emitter, 0, 0, 0x7F, 0);
                 strike_step = 0;
@@ -550,7 +550,7 @@ void BattleDragoonActor::update_skill_1()
         case 2:
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step = 100;
             }
@@ -563,7 +563,7 @@ void BattleDragoonActor::update_skill_1()
         case 3:
             BattleActionTiming* impact_timing = (BattleActionTiming*)((s32)action_data[action] + 0x30);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)impact_timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)impact_timing->start_frame))
             {
                 impact = position;
                 impact.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
@@ -584,7 +584,7 @@ void BattleDragoonActor::update_skill_1()
             {
                 BattleActionTiming* sound_timing = (BattleActionTiming*)((s32)action_data[action] + 0x30);
 
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 30.0f + (float)(u32)sound_timing->start_frame))
+                if (!(motion_player.get_frame() < 30.0f + (float)(u32)sound_timing->start_frame))
                 {
                     resident_sound_play_at(g_sound, 0x1CF, body_joint, 0, 0, 0x7F, 0);
                     action_step++;
@@ -611,7 +611,7 @@ void BattleDragoonActor::update_skill_1()
         case 1:
             BattleActionTiming* effect_timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)effect_timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)effect_timing->start_frame))
             {
                 effect_position = position;
                 effect_position.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
@@ -625,8 +625,8 @@ void BattleDragoonActor::update_skill_1()
         case 3:
             BattleActionTiming* wave_timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if ((step == 2 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)wave_timing->start_frame)) ||
-                (action_step == 3 && !(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)wave_timing->end_frame)))
+            if ((step == 2 && !(motion_player.get_frame() < (float)(u32)wave_timing->start_frame)) ||
+                (action_step == 3 && !(motion_player.get_frame() < (float)(u32)wave_timing->end_frame)))
             {
                 wave_start = position;
                 wave_start.y = ((Battle3626D0Object14*)g_battle->app->stage_holder->stage)->func_slot38((s32)&position, 0);
@@ -720,7 +720,7 @@ void BattleDragoonActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 start_dragoon_breath((Battle361930Object2*)((void*)((s32)((Battle362F20Object3*)D_3E4FA0) + (variant >> 4) * 0xC)), 0);
                 action_step++;
@@ -730,7 +730,7 @@ void BattleDragoonActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 BattleBreathObject* breath2 = breaths[0];
 

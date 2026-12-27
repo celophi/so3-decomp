@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
@@ -22,38 +22,6 @@ struct Battle3B5E00Object;
 struct Battle3B5E00Object2;
 struct Battle3B5F70Object2;
 
-class Battle3B3DF0Task
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    float unk1c;
-    s32 unk20;
-    float unk24;
-    s32 unk28;
-    s8 unk2c;
-    s8 unk2d;
-    s8 unk2e;
-    u8 unk2f[0x1];
-    s32 unk30;
-    s32 unk34;
-    s8 unk38;
-    u8 unk39[0x3];
-    s32 unk3c;
-};
-
 class Battle3B3DF0Emitter
 {
 public:
@@ -70,9 +38,9 @@ public:
  * @brief Create an empty task.
  * @return The task.
  */
-static inline Battle3B3DF0Task* create_task()
+static inline BattleTimedSparkEmitter* create_task()
 {
-    return (Battle3B3DF0Task*)new (0) BattleTimedSparkEmitter;
+    return (BattleTimedSparkEmitter*)new (0) BattleTimedSparkEmitter;
 }
 
 /**
@@ -88,12 +56,12 @@ void BattleEffectOwner::show_hit_flash(const FieldVec4A* position)
         return;
     }
 
-    Battle3B3DF0Task* task = create_task();
+    BattleTimedSparkEmitter* task = create_task();
 
     if (task != 0)
     {
         BattleSparkSettings params;
-        ((Battle3B3DF0Emitter*)&task->unk30)->func_slot10(&params);
+        ((Battle3B3DF0Emitter*)(s32*)&task->model)->func_slot10(&params);
         u8 size = hit_flash_kind & 0xF0;
         u8 kind = hit_flash_kind & 0xF;
         s32 type;
@@ -170,24 +138,24 @@ void BattleEffectOwner::show_hit_flash(const FieldVec4A* position)
         params.trail_kind = 3;
         params.trail_step = 1.0f;
         params.trail_length = 1;
-        task->unk1c = 5.0f;
+        task->lifetime = 5.0f;
         bool failed = true;
 
-        if (((Battle3B3DF0Emitter*)&task->unk30)->func_slot0C(&params) != 0)
+        if (((Battle3B3DF0Emitter*)(s32*)&task->model)->func_slot0C(&params) != 0)
         {
             s32 slot = g_battle->app->effects->add(task, (s32)1, (s32)2);
 
             if (slot >= 0)
             {
                 failed = false;
-                task->unk14 = 2;
-                task->unk18 = slot;
+                task->pool = 2;
+                task->slot = slot;
             }
         }
 
         if (failed)
         {
-            task->func_slot10();
+            task->destroy();
             FlushCache(0);
         }
     }
@@ -225,13 +193,12 @@ struct Battle3B4180Object
  */
 void BattleEffectOwner::fade_out()
 {
-    BattleEffectOwner* self = this;
     s32 emitter_count;
 
-    if (self->fade_timer == 0.0f)
+    if (fade_timer == 0.0f)
     {
-        Battle3B4180Object* emitters = (Battle3B4180Object*)self->emitters;
-        emitter_count = self->emitter_count;
+        Battle3B4180Object* emitters = (Battle3B4180Object*)this->emitters;
+        emitter_count = this->emitter_count;
 
         if (emitters != 0)
         {
@@ -248,29 +215,6 @@ void BattleEffectOwner::fade_out()
         }
     }
 }
-
-struct Battle3B41F0Object2
-{
-    u8 unk00[0xA8];
-    Battle3B41F0Object* unka8;
-    u8 unkac[0x1C];
-    s32 unkc8;
-    s32 unkcc;
-    u8 unkd0[0x18];
-    float unke8;
-    float unkec;
-    s32 unkf0;
-    s32 unkf4;
-    s32 unkf8;
-    s32 unkfc;
-    s32 unk100;
-    float unk104;
-    u8 unk108;
-    u8 unk109[0x4];
-    s8 unk10d;
-    u8 unk10e[0xE];
-    u8 unk11c;
-};
 
 struct Battle3B41F0Object
 {
@@ -316,12 +260,12 @@ struct Battle3B41F0Object
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32 hit_actor)
+void hit_actor_with_effect(BattleEffectOwner* self, s32 origin, s32 point, s32 hit_actor)
 {
     ((BattleEffectOwner*)((void*)((s32)self)))->show_hit_flash((const FieldVec4A*)point);
     void* hit_origin = (void*)origin;
-    s32 overrides = self->unk108;
-    Battle3B41F0Object* attacker = self->unka8;
+    s32 overrides = self->hit_override_flags;
+    Battle3B41F0Object* attacker = ((Battle3B41F0Object*)self->attacker);
 
     if (overrides & HIT_IS_SILENT)
     {
@@ -332,38 +276,38 @@ void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32
     if (overrides & HIT_OVERRIDES_KNOCKBACK)
     {
         attacker->overrides_knockback = 1;
-        float up = self->unkec;
-        attacker->unk734 = self->unke8;
+        float up = self->hit_override.knockback_up;
+        attacker->unk734 = self->hit_override.knockback_forward;
         attacker->unk738 = up;
     }
 
     if (overrides & HIT_OVERRIDES_SOUND)
     {
         attacker->overrides_hit_sound = 1;
-        attacker->unk5bc = self->unkf0;
+        attacker->unk5bc = self->hit_override.sound;
     }
 
     if (overrides & HIT_OVERRIDES_KNOCKBACK_POWER)
     {
         attacker->overrides_knockback_power = 1;
-        attacker->unk5c0 = self->unkf4;
+        attacker->unk5c0 = self->hit_override.knockback_power;
     }
 
     if (overrides & HIT_OVERRIDES_KNOCKBACK_RESISTANCE)
     {
         attacker->overrides_knockback_resistance = 1;
-        attacker->unk5c4 = self->unkf8;
+        attacker->unk5c4 = self->hit_override.knockback_resistance;
     }
 
     if (overrides & HIT_OVERRIDES_DOWN_CHANCE)
     {
         attacker->unk542_2 = 1;
-        attacker->unk5c8 = self->unkfc;
+        attacker->unk5c8 = self->hit_override.down_chance;
     }
 
-    battle_apply_attack_hit(attacker, (void*)hit_actor, (void*)point, self->unkc8, self->unkcc, self->unk11c != 0 ? 0 : hit_origin,
-                            (s32)(self->unk104 * self->unk100), 0, 0);
-    self->unk10d = 1;
+    battle_apply_attack_hit(attacker, (void*)hit_actor, (void*)point, self->attack_kind, self->attack_index, self->unk3ac != 0 ? 0 : hit_origin,
+                            (s32)(self->power_rate * self->power), 0, 0);
+    self->is_finished = 1;
     attacker->overrides_silent_hit = 0;
     attacker->overrides_knockback = 0;
     attacker->overrides_hit_sound = 0;
@@ -441,9 +385,9 @@ void test_particle_hits(Battle3B4460Object8* self)
 
             if (image_model != 0)
             {
-                LibGridEmitter* grid = (LibGridEmitter*)image_model->reference;
+                LibGrid* grid = image_model->reference;
 
-                if (grid != 0 && grid->func_slotc0() != 0)
+                if (grid != 0 && grid->has_cells())
                 {
                     LibGridBitset* live_cells = grid->get_live_cells();
 
@@ -475,9 +419,9 @@ void test_particle_hits(Battle3B4460Object8* self)
 
                                     if ((live_cells->bits[word] >> bit) & 1)
                                     {
-                                        vu0_apply_matrix(&grid->unk60, &grid->func_slot1c(particle_index)->position, &particle_position);
+                                        vu0_apply_matrix(static_cast<LibGridEmitter<LibMovingCell>*>(grid)->transform_rows, &grid->get_cell(particle_index)->position, &particle_position);
 
-                                        if (battle_point_near_actor((Battle3ACC50Object*)&particle_position, (BattleActor*)actor, self->unke4))
+                                        if (battle_point_near_actor((FieldVec4A*)&particle_position, (BattleActor*)actor, self->unke4))
                                         {
                                             self->func_slot18(0, &particle_position, actor);
                                             hit_timer->unk00 = self->unkc0;
@@ -1508,7 +1452,7 @@ u8 BattleEffectOwner::has_live_particles()
 
             if (particles != 0)
             {
-                s32 kind = ((LibGridEmitter*)particles->reference)->func_slot3c();
+                s32 kind = particles->reference->feature_mask();
 
                 if (kind == 1 || kind == 0x21)
                 {
@@ -1516,9 +1460,9 @@ u8 BattleEffectOwner::has_live_particles()
                     continue;
                 }
 
-                LibGridEmitter* grid = (LibGridEmitter*)particles->reference;
+                LibGrid* grid = particles->reference;
 
-                if (grid->emission_kind != 0)
+                if (static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition != LIB_PARTICLE_END_NEVER)
                 {
                     LibGridBitset* cells = grid->get_live_cells();
 
@@ -1543,16 +1487,6 @@ u8 BattleEffectOwner::has_live_particles()
     }
 
     return 0;
-}
-
-/**
- * @brief Return minus one.
- * @param object Not used.
- * @return Always minus one.
- */
-s32 func_003B5DF0(void* object)
-{
-    return -1;
 }
 
 struct Battle3B5E00Object3

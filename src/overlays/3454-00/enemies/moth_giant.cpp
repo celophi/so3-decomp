@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -22,7 +22,7 @@ class BattleEffect;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle32B480Object;
 struct Battle32B8B0Object2;
@@ -267,8 +267,8 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
     forward.z = 1.0f;
     vu0_dot_matrix_rows(&rotation_matrix, &forward, &forward);
     Battle32B480Object3* flight = (Battle32B480Object3*)battle_enemy_create_flight_model(
-        (Battle27B870Object5*)self, (Battle27B870Object6*)D_3E2780, hit_value, (Battle27B870Object7*)&joint_position, (Battle27B870Object8*)self->get_unk90(),
-        (Battle27B870Object9*)D_3E27A0, 0);
+        (BattleEnemyActor*)self, (Battle27B870Object6*)D_3E2780, hit_value, &joint_position, (FieldVec4A*)self->get_unk90(),
+        (const FieldVec4A*)D_3E27A0, 0);
 
     if (flight != 0)
     {
@@ -318,17 +318,17 @@ void BattleMothGiantActor::update_skill_1()
 
         if (is_other_object(effect, 0) != 0)
         {
-            skill_emitter_node = (s32)((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
+            emitter_nodes[2] = (LibParticleEmitter*)((LibScene*)effect->model)->find_emitter(g_emitter00_text_4);
         }
 
         resident_sound_play_at(g_sound, 0x247, sound_emitter, 0, 0, 0x7F, 0);
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
-            skill_emitter_node = 0;
+            emitter_nodes[2] = 0;
         }
 
         break;
@@ -385,7 +385,7 @@ void BattleMothGiantActor::update_attack()
     }
 
     Battle32B8B0Object2* timing = self->unkbf8[self->unk561];
-    float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+    float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
     u8 action = self->unk561;
 
     if (action == 0)
@@ -460,7 +460,7 @@ void BattleMothGiantActor::on_state_change(u8 new_state, u8 previous_state)
             target->is_fading = 1;
             target->fade_rate = 0.035714287f;
             skill_effect.object = 0;
-            skill_emitter_node = 0;
+            emitter_nodes[2] = 0;
         }
     }
 
@@ -536,9 +536,9 @@ void BattleMothGiantActor::update()
 
                             if (emitter != 0)
                             {
-                                LibGridEmitter* particle_emitter = (LibGridEmitter*)emitter->reference;
+                                LibGrid* particle_emitter = emitter->reference;
 
-                                if (particle_emitter != 0 && particle_emitter->func_slotc0() != 0)
+                                if (particle_emitter != 0 && particle_emitter->has_cells())
                                 {
                                     LibGridBitset* particles = particle_emitter->get_live_cells();
 
@@ -567,9 +567,9 @@ void BattleMothGiantActor::update()
                                                             while (i3 < particle_count)
                                                             {
                                                                 if (is_slot_used(particles, i3) &&
-                                                                    (vu0_apply_matrix(&particle_emitter->unk60,
-                                                                                      &particle_emitter->func_slot1c(i3)->position, &hit_position),
-                                                                     battle_point_near_actor((Battle3ACC50Object*)&hit_position, (BattleActor*)member,
+                                                                    (vu0_apply_matrix(static_cast<LibGridEmitter<LibMovingCell>*>(particle_emitter)->transform_rows,
+                                                                                      &particle_emitter->get_cell(i3)->position, &hit_position),
+                                                                     battle_point_near_actor((FieldVec4A*)&hit_position, (BattleActor*)member,
                                                                                              1.0f)))
                                                                 {
                                                                     s32 attack_action = 5;
@@ -644,7 +644,7 @@ void BattleMothGiantActor::on_model_created()
     }
 
     find_model_joints((Battle2A1390Object4*)this);
-    emitter_node = (s32)((LibScene*)model)->func_00473040((char*)D_3E2F58);
-    emitter_node2 = (s32)((LibScene*)model)->func_00473040((char*)D_3E3CE8);
-    skill_emitter_node = 0;
+    emitter_nodes[0] = (LibParticleEmitter*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
+    emitter_nodes[1] = (LibParticleEmitter*)((LibScene*)model)->find_emitter(g_emitter01_text);
+    emitter_nodes[2] = 0;
 }

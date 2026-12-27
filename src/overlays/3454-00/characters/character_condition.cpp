@@ -171,22 +171,22 @@ s32 BattleActor::try_survive_defeat()
 
         if (effects & 0x8000)
         {
-            consumed = ::try_break_factor_item((Battle2AC310Object6*)this, 0x83, 0, 0);
+            consumed = ::try_break_factor_item((BattleActor*)this, 0x83, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x10000)
         {
-            consumed = ::try_break_factor_item((Battle2AC310Object6*)this, 0x84, 0, 0);
+            consumed = ::try_break_factor_item((BattleActor*)this, 0x84, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x20000)
         {
-            consumed = ::try_break_factor_item((Battle2AC310Object6*)this, 0x85, 0, 0);
+            consumed = ::try_break_factor_item((BattleActor*)this, 0x85, 0, 0);
         }
 
         if (consumed == 0 && effects & 0x40000)
         {
-            ::try_break_factor_item((Battle2AC310Object6*)this, 0x86, 0, 0);
+            ::try_break_factor_item((BattleActor*)this, 0x86, 0, 0);
         }
     }
     else
@@ -538,7 +538,7 @@ public:
  * @param effect Sequencer to change, or null.
  * @param step Step to store.
  */
-static inline void stop_effect(Battle26FA20Object5* effects, Battle2A4430Object* effect, s32 step)
+static inline void stop_effect(BattleSequencerManager* effects, Battle2A4430Object* effect, s32 step)
 {
     if (effect != 0)
     {
@@ -546,7 +546,7 @@ static inline void stop_effect(Battle26FA20Object5* effects, Battle2A4430Object*
 
         if (index >= 0 && index <= 0x23)
         {
-            effects->unka4[index] = step;
+            effects->release_ticks[index] = step;
         }
     }
 }
@@ -568,7 +568,7 @@ void release_actor_effects(void* actor)
 
     if (sequencer != 0)
     {
-        stop_effect((Battle26FA20Object5*)g_battle->app->sequencers, sequencer, 3);
+        stop_effect((BattleSequencerManager*)g_battle->app->sequencers, sequencer, 3);
         self->unkbb8 = 0;
     }
 
@@ -616,41 +616,23 @@ void release_actor_effects(void* actor)
     self->are_effects_released = 1;
 }
 
-class Battle2A4580Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x10];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x9];
-    u8 unk25;
-};
-
 /** @brief Take an effect out of the effect manager, or delete it if it was never added. This happens only once. */
 void BattlePooledEffect::release()
 {
-    Battle2A4580Object* self = (Battle2A4580Object*)this;
-
-    if (self->unk25 == 0)
+    if ((u8)is_released == 0)
     {
-        s32 slot = self->unk18;
+        s32 slot = this->slot;
 
         if (slot >= 0)
         {
-            g_battle->app->effects->remove(self->unk14, slot);
+            g_battle->app->effects->remove(pool, slot);
         }
         else
         {
-            self->func_slot10();
+            destroy();
         }
 
-        self->unk25 = 1;
+        is_released = 1;
     }
 }
 

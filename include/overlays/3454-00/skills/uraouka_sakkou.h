@@ -18,15 +18,12 @@ public:
 
     virtual void update();
 
+    /** @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run. */
+    void start_strikes();
+
     u8 unk600[0x4];
     void* strike_sequence;
     u8 unk608[0x8];
 };
-
-/**
- * @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run.
- * @param self Attack effect.
- */
-void start_uraouka_sakkou_strikes(Battle2D0C20Object* self);
 
 #endif

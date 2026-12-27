@@ -5,6 +5,7 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_camera.h"
+#include "overlays/lib/quaternion.h"
 
 /**
  * @brief Run the camera's current mode, then move the camera towards the goals the mode has set.
@@ -325,7 +326,7 @@ void BattleCamera::update_battle_camera()
         axis.y = 1.0f;
         axis.z = 0.0f;
         axis.w = angle;
-        func_004E8230(&rotation, axis_ptr);
+        lib_quaternion_from_axis_angle((FieldVec4B*)&rotation, (const LibVector4*)axis_ptr);
         func_004E93A0(&matrix, &rotation);
         *(Battle24A850Matrix*)&orientation_matrix = matrix;
         view = *(Battle24A850Matrix*)&orientation_matrix;
@@ -2232,7 +2233,7 @@ FieldVec4A* BattleCamera::turn_by_yaw(FieldVec4A* direction)
         cosine /= length;
     }
 
-    func_004EA9A0(&matrix);
+    lib_clear_matrix((LibMatrix44Value*)&matrix);
     float square = cosine * cosine;
     float across = 2.0f * sine * cosine;
     float along = 1.0f - 2.0f * square;

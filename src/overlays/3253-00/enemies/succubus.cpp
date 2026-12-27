@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -23,8 +23,9 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
+#include "overlays/lib/scene.h"
 
-extern u8 D_3E8008[];
+extern const char g_card_text[];
 extern u8 D_3E8010[];
 
 struct Battle36B3F0Object3
@@ -91,8 +92,6 @@ struct Battle36B540Object
     s32 unk2d4;
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 /**
  * @brief Load the shot and look up its spinning node and its animated part.
  * @param self Shot to load.
@@ -107,8 +106,8 @@ s32 load_succubus_shot(Battle36B540Object* self, void* model_data, s32 shape_dat
 
     if (is_loaded != 0)
     {
-        self->unk2d0 = func_004A1120(self->unk50, (const char*)D_3E8008);
-        self->unk2d4 = func_004A1120(self->unk50, (const char*)D_3E8010);
+        self->unk2d0 = (s32)lib_find_renderable_entry((LibEntryManager*)self->unk50, g_card_text);
+        self->unk2d4 = (s32)lib_find_renderable_entry((LibEntryManager*)self->unk50, (const char*)D_3E8010);
     }
 
     return is_loaded;
@@ -120,7 +119,7 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle36B5B0Object3;
 struct Battle36B5B0Object5;
@@ -132,8 +131,8 @@ extern u8 D_3E4C00[];
 extern u8 D_3E4C10[];
 extern u8 D_3E4C20[];
 extern FieldVec4A D_3E4C30[];
-extern u8 D_3E8048[];
-extern u8 D_3E8050[];
+extern const char g_rfinger_text[];
+extern const char g_lfinger_text[];
 
 struct Battle36B5B0Object2Base
 {
@@ -210,7 +209,7 @@ void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, 
     void* records_table;
     s32 animation_data;
     BattleEffectManager* effects;
-    new_effect = new (677, D_3E8018) BattleSuccubusEffect;
+    new_effect = new (677, g_succubus_cpp_name) BattleSuccubusEffect;
     effect = new_effect;
 
     slot = -1;
@@ -507,7 +506,7 @@ void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record,
     FieldVec4A direction;
     FieldVec4A turn[4];
     FieldVec4A world_matrix[4];
-    Battle36BA60Object* shot = (Battle36BA60Object*)new (573, D_3E8018) BattleSuccubusShot;
+    Battle36BA60Object* shot = (Battle36BA60Object*)new (573, g_succubus_cpp_name) BattleSuccubusShot;
 
     if (shot != 0)
     {
@@ -577,7 +576,7 @@ void BattleSuccubusActor::update_skill_3()
         action_step = 100;
     }
 
-    bool is_finished = battle_part_is_finished(&part_set) != 0;
+    bool is_finished = motion_player.is_finished() != 0;
 
     switch (action_step)
     {
@@ -674,7 +673,7 @@ void BattleSuccubusActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame - 30.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 30.0f))
         {
             action_step++;
             turn_to_actor(this->target, 0.5f);
@@ -682,10 +681,10 @@ void BattleSuccubusActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
-            LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E8048);
+            LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_rfinger_text);
 
             if (!node->matrix_ready)
             {
@@ -737,7 +736,7 @@ void BattleSuccubusActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 65.0f))
+        if (!(motion_player.get_frame() < 65.0f))
         {
             resident_sound_play_at(g_sound, 0x196, body_joint, 0, 0, 0x7F, 0);
             action_step++;
@@ -746,7 +745,7 @@ void BattleSuccubusActor::update_skill_1()
         break;
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -759,7 +758,7 @@ void BattleSuccubusActor::update_skill_1()
         break;
     case 3:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -803,7 +802,7 @@ void BattleSuccubusActor::update_special_attack_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 56.0f))
+        if (!(motion_player.get_frame() < 56.0f))
         {
             resident_sound_play_at(g_sound, 0x1CF, body_joint, 0, 0, 0x7F, 0);
             action_step++;
@@ -811,7 +810,7 @@ void BattleSuccubusActor::update_special_attack_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             resident_sound_play_at(g_sound, 0x183, body_joint, 0, 0, 0x7F, 0);
             action_step++;
@@ -819,7 +818,7 @@ void BattleSuccubusActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -849,10 +848,10 @@ void BattleSuccubusActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[0].start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)action_data->timings[0].start_frame))
             {
                 action_step++;
-                LibTransform* node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E8050);
+                LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_lfinger_text);
 
                 if (!node->matrix_ready)
                 {
@@ -877,7 +876,7 @@ void BattleSuccubusActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data->timings[1].start_frame - 30.0f))
+            if (!(motion_player.get_frame() < (float)(u32)action_data->timings[1].start_frame - 30.0f))
             {
                 action_step++;
                 turn_to_actor(this->target, 0.5f);
@@ -887,10 +886,10 @@ void BattleSuccubusActor::update_attack()
         case 2:
             BattleActionTiming* timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                LibTransform* node2 = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E8048);
+                LibTransform* node2 = (LibTransform*)lib_find_named_entry(model, g_rfinger_text);
 
                 if (!node2->matrix_ready)
                 {
@@ -922,7 +921,7 @@ void BattleSuccubusActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+            if (motion_player.is_finished())
             {
                 effect.object = 0;
             }

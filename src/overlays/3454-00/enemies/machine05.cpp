@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -39,7 +39,7 @@ extern u8 D_3E2590[];
 extern u8 D_3E25A0[];
 extern u8 D_3E25B0[];
 extern u8 D_3E25C0[];
-extern u8 D_3E3DA0[];
+extern const char g_e2mma_bc0_text[];
 
 /** @brief Run skill 3: rise, fire four shots and land. */
 void BattleMachine05Actor::update_skill_3()
@@ -60,7 +60,7 @@ void BattleMachine05Actor::update_skill_3()
     switch (step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -94,7 +94,7 @@ void BattleMachine05Actor::update_skill_3()
     case 2:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             this->move_time = 0.0f;
@@ -233,7 +233,7 @@ void BattleMachine05Actor::update_skill_2()
     switch (step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -279,7 +279,7 @@ void BattleMachine05Actor::update_skill_2()
         lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)joint->get_unk90());
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (!(frame < (float)(u32)timing->start_frame))
         {
@@ -391,16 +391,16 @@ void BattleMachine05Actor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3860);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text_3);
         }
 
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             action_step++;
             move_start = this->position;
             move_end = this->target->position;
@@ -426,7 +426,7 @@ void BattleMachine05Actor::update_skill_1()
         faces_target = 1;
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             action_step++;
             LibTransform* body_joint = (LibTransform*)this->body_joint;
@@ -448,7 +448,7 @@ void BattleMachine05Actor::update_skill_1()
         if (!(move_time < charge_time))
         {
             action_step++;
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
         }
@@ -463,7 +463,7 @@ void BattleMachine05Actor::update_skill_1()
         this->move_time = move_time + g_frame_ticks;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -492,13 +492,13 @@ void BattleMachine05Actor::update_special_attack_1()
     switch (step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
             move_end = move_start = this->position;
-            move_end.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&move_end), 0) - 1000.0f;
+            move_end.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&move_end), 0) - 1000.0f;
             this->move_time = 0.0f;
         }
 
@@ -527,7 +527,7 @@ void BattleMachine05Actor::update_special_attack_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 59.0f))
+        if (!(motion_player.get_frame() < 59.0f))
         {
             action_step++;
             this->move_time = 0.0f;
@@ -576,7 +576,7 @@ void BattleMachine05Actor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }
@@ -619,11 +619,11 @@ void BattleMachine05Actor::update_attack()
         switch (action_step)
         {
         case 0:
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 action_step++;
                 move_start = this->position;
                 move_end = this->target->position;
@@ -654,7 +654,7 @@ void BattleMachine05Actor::update_attack()
             if (!(value2fd0 < charge_time))
             {
                 action_step = 100;
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 clear_vector((LibVector4*)&velocity);
                 velocity.w = 1.0f;
             }
@@ -680,7 +680,7 @@ void BattleMachine05Actor::update_attack()
         switch (step)
         {
         case 0:
-            get_motion_marker(&part_set, &marker2);
+            motion_player.get_marker(&marker2);
 
             if (!(marker2 < 1.0f))
             {
@@ -717,7 +717,7 @@ void BattleMachine05Actor::update_attack()
         case 2:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 this->move_time = 0.0f;

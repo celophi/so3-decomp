@@ -43,10 +43,10 @@ public:
      */
     s32 load_heat_axe(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
-    s32 ability_record;
+    BattleIndexedData* ability_record;
     BattleActor* holder;
-    void* hit_node;
-    Battle2C5D70Object4* fading_shape;
+    LibTransform* hit_node;
+    LibColorModel* fading_shape;
     u8 has_struck;
     u8 is_canceled;
     u8 unk472[0xE];

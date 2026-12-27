@@ -23,8 +23,8 @@ struct BattleModuleObject
 
 extern BattleModuleObject D_3EC080;
 extern const ResidentDispatchTable D_157640;
-extern u8 D_15B048[];
-extern void* D_1B64A0;
+extern void* __vt__18BattleGridCollider[];
+extern void* g_battle_grid_collider;
 extern BattleScriptCommand D_3EC690[29];
 extern const BattleScriptCommandConstant D_3DE170[29];
 extern LibVector4 D_3E12C0[8];
@@ -121,7 +121,7 @@ void func_003EAB40()
     set_vector(&D_3E1340[5], 20.0f, 0.0f, 20.0f, 0.0f);
     set_vector(&D_3E1340[6], 20.0f, 0.0f, 20.0f, 0.0f);
     set_vector(&D_3E1340[7], 22.0f, 0.0f, 22.0f, 0.0f);
-    D_1B64A0 = D_15B048;
+    g_battle_grid_collider = __vt__18BattleGridCollider;
 }
 
 /** @brief Fill the second group of size and offset vectors. */

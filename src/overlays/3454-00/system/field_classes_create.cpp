@@ -268,7 +268,7 @@ void create_stage_and_party(BattleSetup* self)
  * @brief Get the equipment of an actor that has none.
  * @return Always zero.
  */
-s32 BattleActor::get_equipment()
+LibCharacterEquipment* BattleActor::get_equipment()
 {
     return 0;
 }

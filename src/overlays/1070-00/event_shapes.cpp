@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -93,8 +91,9 @@
 #include "overlays/1067-00/transform_list.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
+#include "types.h"
 
-extern const char D_334CC8[];
+extern const char g_sce_event_cpp_name[];
 
 /** Sine and cosine of one of the directions a ring is drawn through. */
 struct FieldRingDirection
@@ -202,7 +201,7 @@ void FieldRectOutline::draw_line(ResidentPacket* packet, const FieldVec4B* from,
 
     if (!cursor)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 1, 3, this);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, this);
         return;
     }
 
@@ -336,7 +335,7 @@ void FieldCylinderOutline::draw_cylinder(ResidentPacket* packet, const FieldVec4
 
             if (!cursor)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 1, 3, this);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, this);
                 return;
             }
 
@@ -389,7 +388,7 @@ void FieldCylinderOutline::draw_cylinder(ResidentPacket* packet, const FieldVec4
 
             if (!cursor)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 1, 3, this);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, this);
                 return;
             }
 
@@ -546,7 +545,7 @@ FieldScriptRectShape::FieldScriptRectShape(void* owner, FieldVec4A position, Fie
 
         if (!find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed))
         {
-            func_115C20(500, D_334CC8, 0xA034, 0, 0, 0, 0);
+            debug_report_error(500, g_sce_event_cpp_name, 0xA034, 0, 0, 0, 0);
         }
 
         script_flags = packed;
@@ -668,7 +667,7 @@ FieldScriptCylinderShape::FieldScriptCylinderShape(void* owner, FieldVec4A posit
 
         if (!find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed))
         {
-            func_115C20(500, D_334CC8, 0xA034, 0, 0, 0, 0);
+            debug_report_error(500, g_sce_event_cpp_name, 0xA034, 0, 0, 0, 0);
         }
 
         script_flags = packed;
@@ -806,7 +805,7 @@ void FieldRectShapeBase::create_outline()
 {
     if (!outline)
     {
-        outline = new (418, D_334CC8) FieldRectOutline(this);
+        outline = new (418, g_sce_event_cpp_name) FieldRectOutline(this);
 
         if (outline)
         {
@@ -846,7 +845,7 @@ void FieldCylinderShapeBase::create_outline()
 {
     if (!outline)
     {
-        outline = new (358, D_334CC8) FieldCylinderOutline;
+        outline = new (358, g_sce_event_cpp_name) FieldCylinderOutline;
 
         if (outline)
         {
@@ -857,7 +856,7 @@ void FieldCylinderShapeBase::create_outline()
 }
 
 /** @brief Create and fit the outline of every listed shape. */
-void FieldEventShapeList::func_002366D0()
+void FieldEventShapeList::create_outlines()
 {
     LibListNode* node = (LibListNode*)this;
 
@@ -886,7 +885,7 @@ void FieldEventShape::update_outline()
 }
 
 /** @brief Release the outline of every listed shape. */
-void FieldEventShapeList::func_00236760()
+void FieldEventShapeList::release_outlines()
 {
     LibListNode* node = (LibListNode*)this;
 
@@ -1195,7 +1194,7 @@ s32 FieldDisplayScript::create_conditional_rect_shape(u32 count)
 
     if (!shape)
     {
-        func_115C20(151, D_334CC8, 0xA066, 0, 0, 0, 0);
+        debug_report_error(151, g_sce_event_cpp_name, 0xA066, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1231,7 +1230,7 @@ s32 FieldDisplayScript::create_rect_script_shape(u32 count)
 
     if (!shape)
     {
-        func_115C20(110, D_334CC8, 0xA065, 0, 0, 0, 0);
+        debug_report_error(110, g_sce_event_cpp_name, 0xA065, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1270,7 +1269,7 @@ s32 FieldDisplayScript::create_conditional_cylinder_shape(u32 count)
 
     if (!shape)
     {
-        func_115C20(78, D_334CC8, 0xA064, 0, 0, 0, 0);
+        debug_report_error(78, g_sce_event_cpp_name, 0xA064, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -1304,7 +1303,7 @@ s32 FieldDisplayScript::create_cylinder_script_shape(u32 count)
 
     if (!shape)
     {
-        func_115C20(39, D_334CC8, 0xA063, 0, 0, 0, 0);
+        debug_report_error(39, g_sce_event_cpp_name, 0xA063, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }

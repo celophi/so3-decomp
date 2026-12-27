@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -18,13 +18,12 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/technique_name.h"
 #include "overlays/3454-00/battle_script.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
-
-class FieldPacketDrawer;
 
 struct Battle272A10Object;
 struct Battle2901D0Object2;
@@ -829,7 +828,7 @@ struct Battle2916B0Object4
     u8 unk00[0x10];
     void* unk10;
     u8 unk14[0x1DC];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32E];
@@ -866,7 +865,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
  * @param index Number of the motion.
  * @return Motion, or null.
  */
-static inline BattleBodyPart* animation_at(BattleBodyPart** animations, s32 index)
+static inline BattleMotion* animation_at(BattleMotion** animations, s32 index)
 {
     return animations[index];
 }
@@ -878,8 +877,8 @@ static inline BattleBodyPart* animation_at(BattleBodyPart** animations, s32 inde
  */
 static inline float animation_time(Battle2916B0Object4* self)
 {
-    BattleBodyPart** animations = self->unk1f0;
-    BattleBodyPart* animation = animation_at(animations, self->unk213);
+    BattleMotion** animations = self->unk1f0;
+    BattleMotion* animation = animation_at(animations, self->unk213);
 
     if (animation == 0)
     {
@@ -1047,7 +1046,7 @@ s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* objec
  */
 static inline void set_animation_playing(BattleActor* self, s32 playing)
 {
-    BattleBodyPart* animation = self->part_set.parts[self->part_set.index];
+    BattleMotion* animation = self->motion_player.motions[self->motion_player.index];
 
     if (animation != 0)
     {
@@ -1063,8 +1062,8 @@ static inline void set_animation_playing(BattleActor* self, s32 playing)
  */
 static inline Battle291A40Object15* get_section(BattleActor* self, s32 index)
 {
-    BattleBodyPart** animations = self->part_set.parts;
-    BattleBodyPart* animation = animation_at(animations, self->part_set.index);
+    BattleMotion** animations = self->motion_player.motions;
+    BattleMotion* animation = animation_at(animations, self->motion_player.index);
 
     if (index >= animation->section_count)
     {
@@ -1102,7 +1101,7 @@ static inline void set_heading(BattleActor* self, FieldVec4A* direction, float t
     FieldVec4A heading;
 
     clear_vector((LibVector4*)&heading);
-    func_004E9850(&heading, direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&heading, (const LibVector4*)direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)&self->turn_target_rotation, (const float*)&heading);
 
     if (time == 0.0f)
@@ -1149,7 +1148,7 @@ static inline void face_actor(BattleActor* self, BattleActor* target, float time
  */
 static inline u8 animation_done(BattleActor* self)
 {
-    BattleBodyPart* animation = self->part_set.parts[self->part_set.index];
+    BattleMotion* animation = self->motion_player.motions[self->motion_player.index];
 
     if (animation == 0)
     {
@@ -1166,7 +1165,7 @@ static inline u8 animation_done(BattleActor* self)
  */
 static inline Battle291A40Object5* create_effect(BattleActor* self)
 {
-    Battle291A40Object5* effect = (Battle291A40Object5*)operator new(0x6C, 7192, D_3E1B48);
+    Battle291A40Object5* effect = (Battle291A40Object5*)operator new(0x6C, 7192, g_chr_element_cpp_name);
 
     if (effect != 0)
     {
@@ -1192,15 +1191,6 @@ static inline Battle291A40Object5* create_effect(BattleActor* self)
     return effect;
 }
 
-extern FieldPacketDrawer* g_screen_text;
-
-/**
- * @brief Add a string to the text on the screen.
- * @param text Printer of the text.
- * @param string String to add.
- */
-void func_004D9590(FieldPacketDrawer* text, const char* string);
-
 /**
  * @brief Advance the casting of a skill.
  * @param self Actor that casts.
@@ -1210,7 +1200,7 @@ s32 update_skill_cast(BattleActor* self)
 {
     if (g_battle->app->shows_debug_texts)
     {
-        func_004D9590(g_screen_text, D_3E1B30);
+        g_screen_text->print(g_magic_processing_text);
     }
 
     if (g_battle->status->phase >= 5)
@@ -1273,7 +1263,7 @@ s32 update_skill_cast(BattleActor* self)
 
     case 1:
     {
-        BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+        BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
         float time;
 
         if (motion != 0)
@@ -1336,7 +1326,7 @@ s32 update_skill_cast(BattleActor* self)
 
     case 3:
     {
-        BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+        BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
         float time;
 
         if (motion != 0)
@@ -1641,7 +1631,7 @@ void knock_back_actor(BattleActor* self, FieldVec4A* velocity, s32 kind, s32 air
             }
 
             self->set_motion(state3, 0.0f, 0, 0);
-            BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+            BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
 
             if (motion != 0)
             {
@@ -1665,7 +1655,7 @@ void knock_back_actor(BattleActor* self, FieldVec4A* velocity, s32 kind, s32 air
             }
 
             self->set_motion(state4, 0.0f, 0, 0);
-            BattleBodyPart* motion2 = self->part_set.parts[self->part_set.index];
+            BattleMotion* motion2 = self->motion_player.motions[self->motion_player.index];
 
             if (motion2 != 0)
             {

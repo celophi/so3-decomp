@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -95,6 +92,12 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /** Scene resource the main menu's invention info item loads. */
 enum
@@ -102,17 +105,11 @@ enum
     INVENTION_INFO_SCENE = 0x156
 };
 
-extern const char D_3347C0[];
-extern const char D_336520[];
-extern const char D_336538[];
+extern const char g_read_file_data_h_name[];
+extern const char g_invent_info_switcher_cpp_name[];
+extern const char g_switch_invent_text[];
 extern const char D_336548[];
 extern const char D_336550[];
-
-void func_004D9590(void* text, const char* string);
-
-void func_004D9980(void* text, u16 x, u16 y);
-
-void func_004D91E0(void* text, u32 color, s32 width, s32 height);
 
 FieldInventionInfoEnter::~FieldInventionInfoEnter()
 {
@@ -165,8 +162,8 @@ void FieldInventionInfoEnter::update()
 
             if (!g_saved_field_state)
             {
-                func_115C20(101, D_336520, 0x57, 0, 0, 0, 0);
-                func_001158F0(0);
+                debug_report_error(101, g_invent_info_switcher_cpp_name, 0x57, 0, 0, 0, 0);
+                debug_show_errors(0);
             }
 
             resident_remove_entry(resident_get_entry_table(resident_get_system()), 5);
@@ -215,13 +212,13 @@ void FieldInventionInfoEnter::update()
             }
 
             void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-            g_saved_camera_motion = new (132, D_336520) FieldCameraMotion;
+            g_saved_camera_motion = new (132, g_invent_info_switcher_cpp_name) FieldCameraMotion;
             resident_exchange_allocation_heap(previous_heap);
 
             if (!g_saved_camera_motion)
             {
-                func_115C20(134, D_336520, 0x57, 0, 0, 0, 0);
-                func_001158F0(0);
+                debug_report_error(134, g_invent_info_switcher_cpp_name, 0x57, 0, 0, 0, 0);
+                debug_show_errors(0);
             }
 
             copy_motion(g_saved_camera_motion, &g_field_context_ref->context->camera->motion);
@@ -289,8 +286,8 @@ void FieldInventionInfoEnter::update()
 
         if (!change)
         {
-            func_115C20(178, D_336520, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(178, g_invent_info_switcher_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         g_update_list->append_node(change, -1);
@@ -351,7 +348,7 @@ void FieldInventionInfoEnter::update()
     case 0x24:
         if (state_saved)
         {
-            context->event_shapes->func_00236760();
+            context->event_shapes->release_outlines();
         }
 
         state++;
@@ -433,12 +430,12 @@ void FieldInventionInfoEnter::update()
         }
 
         loader->request_removal();
-        FieldInventionInfoWait* wait = new (286, D_336520) FieldInventionInfoWait;
+        FieldInventionInfoWait* wait = new (286, g_invent_info_switcher_cpp_name) FieldInventionInfoWait;
 
         if (!wait)
         {
-            func_115C20(287, D_336520, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(287, g_invent_info_switcher_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         wait->set_saved_state(g_saved_field_state);
@@ -454,14 +451,14 @@ void FieldInventionInfoEnter::update()
 
     if (g_screen_text)
     {
-        func_004D9980(g_screen_text, 0x100, 0x80);
+        g_screen_text->set_position(0x100, 0x80);
         g_screen_text->depth = g_screen_overlay_depth;
-        func_004D91E0(g_screen_text, 0x80FFFFFF, 20, 20);
-        func_004D9590(g_screen_text, D_336538);
-        func_004D9590(g_screen_text, D_336548);
-        func_004D9590(g_screen_text, resident_format_decimal(buffer, state, 0, ' '));
-        func_004D9590(g_screen_text, D_336550);
-        func_004D91E0(g_screen_text, 0x80FFFFFF, 16, 16);
+        g_screen_text->set_style(0x80FFFFFF, 20, 20);
+        g_screen_text->print(g_switch_invent_text);
+        g_screen_text->print(D_336548);
+        g_screen_text->print(resident_format_decimal(buffer, state, 0, ' '));
+        g_screen_text->print(D_336550);
+        g_screen_text->set_style(0x80FFFFFF, 16, 16);
     }
 }
 #pragma pop
@@ -491,7 +488,7 @@ static inline void allocate_loader_requests(FieldSceneResourceLoader* loader, s3
 
     if (!loader->requests)
     {
-        func_115C20(209, D_3347C0, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name, 0xA119, 0, 0, 0, 0);
         return;
     }
 
@@ -520,8 +517,8 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
 
     if (!loader)
     {
-        func_115C20(57, D_336520, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(57, g_invent_info_switcher_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     allocate_loader_requests(loader, 3);

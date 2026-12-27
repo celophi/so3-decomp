@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -37,16 +37,16 @@ void BattleStagBeetleActor::update_skill_4()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 20.0f)
+        if (motion_player.get_frame() < 20.0f)
         {
             return;
         }
 
         action_step++;
-        vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y);
+        vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - position.y);
         return;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             action_step++;
             return;
@@ -55,9 +55,9 @@ void BattleStagBeetleActor::update_skill_4()
         velocity.y = vertical_speed;
         return;
     case 3:
-        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y;
+        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - position.y;
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             start_landing();
@@ -83,7 +83,7 @@ void BattleStagBeetleActor::update_skill_3()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 15.0f)
+        if (motion_player.get_frame() < 15.0f)
         {
             return;
         }
@@ -92,12 +92,12 @@ void BattleStagBeetleActor::update_skill_3()
         vertical_speed = -0.06666667f * default_flight_height;
         return;
     default:
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             vertical_speed = 0.0f;
         }
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
@@ -119,7 +119,7 @@ class BattleEffect;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattleStagBeetleActor;
 
 extern u8 D_3E1D00[];
@@ -131,8 +131,8 @@ extern u8 D_3E1D40[];
 extern FieldVec4A D_3E1DB0[];
 extern u8 D_3E1DD8[];
 extern u8 D_3E1DE8[];
-extern u8 D_3E3E40[];
-extern u8 D_3E3E48[];
+extern const char g_obj02_text[];
+extern const char g_obj01_text[];
 
 /** @brief Run skill 2: fly to where the target stood, then return to the start. */
 void BattleStagBeetleActor::update_skill_2()
@@ -165,7 +165,7 @@ void BattleStagBeetleActor::update_skill_2()
         start_position.w = 1.0f;
         action_step++;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -180,7 +180,7 @@ void BattleStagBeetleActor::update_skill_2()
             move_end.z = target_node->transform.m[2][3];
             move_end.w = 1.0f;
             float distance = vector_distance(&move_end, &move_start.x);
-            move_duration = 60.0f - battle_get_part_frame(&part_set);
+            move_duration = 60.0f - motion_player.get_frame();
             move_progress = 0.0f;
             this->grab_effect.object =
                 (BattleEffect*)create_enemy_model_effect((Battle27BD10Object3*)D_3E1DE8, 0, 0, 0, (Battle27BD10Object6*)&this->grab_effect.slot, -1.0f);
@@ -404,72 +404,71 @@ void BattleStagBeetleActor::update_skill_1()
 /** @brief Run a normal attack. Attack 6 carries the enemy to the place where the target stood. */
 void BattleStagBeetleActor::update_attack()
 {
-    BattleStagBeetleActor* self = (BattleStagBeetleActor*)this;
     float marker;
     FieldVec4A goal;
     FieldVec4A unused_copy;
 
     if (g_battle->status->phase >= 5)
     {
-        self->action_step = 100;
+        action_step = 100;
     }
 
-    if (self->action == 6)
+    if (action == 6)
     {
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            get_motion_marker((BattlePartSet*)&self->part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
-                set_motion_repeat((BattlePartSet*)&self->part_set, 1);
-                self->action_step++;
-                LibTransform* own_node = self->sound_emitter;
-                self->move_start.x = own_node->transform.m[0][3];
-                self->move_start.y = own_node->transform.m[1][3];
-                self->move_start.z = own_node->transform.m[2][3];
-                self->move_start.w = 1.0f;
-                LibTransform* target_node = self->get_target()->sound_emitter;
-                self->move_end.x = target_node->transform.m[0][3];
-                self->move_end.y = target_node->transform.m[1][3];
-                self->move_end.z = target_node->transform.m[2][3];
-                self->move_end.w = 1.0f;
-                self->move_progress = 0.0f;
-                self->move_duration = (float)(u32)((BattleActionData*)self->action_data[self->action])->timings[1].start_frame;
+                motion_player.set_repeat(1);
+                action_step++;
+                LibTransform* own_node = sound_emitter;
+                move_start.x = own_node->transform.m[0][3];
+                move_start.y = own_node->transform.m[1][3];
+                move_start.z = own_node->transform.m[2][3];
+                move_start.w = 1.0f;
+                LibTransform* target_node = get_target()->sound_emitter;
+                move_end.x = target_node->transform.m[0][3];
+                move_end.y = target_node->transform.m[1][3];
+                move_end.z = target_node->transform.m[2][3];
+                move_end.w = 1.0f;
+                move_progress = 0.0f;
+                move_duration = (float)(u32)((BattleActionData*)action_data[action])->timings[1].start_frame;
             }
 
-            self->must_face_target = 1;
+            must_face_target = 1;
             break;
         case 1:
-            float progress = self->move_progress;
+            float progress = move_progress;
             void* output = &goal;
-            vu0_blend_xyzw(output, &self->move_start.x, &self->move_end.x, progress);
-            progress += 1.0f / self->move_duration * g_frame_ticks;
+            vu0_blend_xyzw(output, &move_start.x, &move_end.x, progress);
+            progress += 1.0f / move_duration * g_frame_ticks;
             float next_progress = progress;
 
             if (!(next_progress < 1.0f))
             {
-                set_motion_repeat((BattlePartSet*)&self->part_set, 0);
-                self->action_step++;
+                motion_player.set_repeat(0);
+                action_step++;
             }
             else
             {
-                float* position = &self->position.x;
+                float* position = &this->position.x;
                 goal.x -= position[0];
                 goal.y -= position[1];
                 goal.z -= position[2];
                 unused_copy = goal;
                 goal.w = 1.0f;
-                self->velocity = goal;
-                self->move_progress = next_progress;
+                velocity = goal;
+                move_progress = next_progress;
             }
 
             break;
         }
     }
 
-    self->enemy_update_action();
+    enemy_update_action();
 }
 
 /**

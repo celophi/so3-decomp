@@ -34,11 +34,9 @@ public:
     /** @brief Let the whirlwind end. */
     void fade_out_fujin();
 
-    void* wind_model;
-    void* second_wind_model;
-    s32 spin_node;
-    s32 spin_node2;
-    s32 spin_node3;
+    LibColorModel* wind_model;
+    LibColorModel* second_wind_model;
+    LibTransform* spin_nodes[3];
     float texture_offset;
     float growth_time;
     float duration;

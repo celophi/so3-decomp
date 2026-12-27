@@ -8,7 +8,7 @@ from pathlib import Path
 import unittest
 
 from tools.so3.build.compiler_probe import object_functions
-from tools.so3.build.text_order import (CopyReport, DroppedCopy, MovedCopy, compiled_vtables,
+from tools.so3.build.text_order import (CopyReport, DroppedCopy, MovedCopy, compiled_vtables, jump_tables_of,
                                         normalize_symbol_aliases, order_text_sections, symbol_aliases, thunk_addresses,
                                         unit_range)
 from tools.so3.tests.test_compiler_probe import object_fixture
@@ -249,6 +249,17 @@ class TextOrderTests(unittest.TestCase):
         self.assertEqual(section_names(data), ['.text', '.vtables'])
         self.assertEqual(symbol_record(data, 2)[1:], (0, 0, 0x11, 0, 0))
 
+    def test_external_vtable_becomes_a_reference_without_an_address(self):
+        data = order_text_sections(vtable_fixture(), {}, keep=(0x100, 0x200), reorder=False, external={'second'})
+        self.assertEqual(symbol_record(data, 2)[1:], (0, 0, 0x11, 0, 0))
+
+    def test_jump_table_belongs_to_the_section_it_points_into(self):
+        data = jump_table_fixture()
+        second = symbol_record(data, 2)[5]
+        self.assertEqual(jump_tables_of(data, {second}), {3})
+        self.assertEqual(jump_tables_of(data, {second + 1}), set())
+        self.assertEqual(jump_tables_of(exception_fixture(), {second}), set())
+
     def test_compiled_vtable_is_read_before_it_is_set_aside(self):
         self.assertEqual(compiled_vtables(vtable_fixture(), {'second': 0x80}),
                          [{'name': 'second', 'address': 0x80, 'bytes': '42424242', 'slots': []}])
@@ -342,6 +353,11 @@ def exception_fixture():
     struct.pack_into('<I', data, shoff + 6 * 40 + 28, 3)
     struct.pack_into('<II', data, relocation[4], 0, 0x202)
     return bytes(data)
+
+
+def jump_table_fixture():
+    """exception_fixture, with the third section turned into a jump table for second."""
+    return exception_fixture().replace(b'.exception\0', b'.rodata\0\0\0\0')
 
 
 def static_fixture():

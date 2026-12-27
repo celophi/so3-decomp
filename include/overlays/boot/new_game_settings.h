@@ -3,6 +3,7 @@
 
 #include "overlays/boot/boot.h"
 #include "overlays/boot/title_menu.h"
+#include "overlays/lib/ground.h"
 
 /**
  * Copy of a girl model drawn mirrored in the floor, with vtable D_170F30 in main data. It shares the original's parent
@@ -21,30 +22,17 @@ class BootReflectedModel : public LibModel
         virtual void build_packet(const void* matrix, void* context);
 };
 
-/**
- * Floor height lookup, with vtable D_170F20 in main data. Lib (0x4C8860) calls the one in g_floor_query with a
- * model's position and uses the result as the offset of a horizontal plane it keeps for the object. The field
- * installs one of its own objects; the new-game settings screen installs a BootFlatFloor.
- */
-class BootFloorQuery
-{
-    public:
-        /**
-         * @brief Return the floor height under a position; Lib passes the position and the object.
-         * @return Floor height.
-         */
-        virtual float get_floor_height() = 0;
-};
-
 /** Flat floor at height zero, with vtable D_170F10 in main data. */
-class BootFlatFloor : public BootFloorQuery
+class BootFlatFloor : public LibGround
 {
     public:
         /**
-         * @brief Return the floor height, which is zero everywhere.
+         * @brief Find the height of the floor under a point: zero everywhere.
+         * @param point Point; unused.
+         * @param object Shadow model asking; unused.
          * @return Zero.
          */
-        virtual float get_floor_height()
+        virtual float ground_height_at(const FieldVec4B* point, LibModel* object)
         {
             return 0.0f;
         }

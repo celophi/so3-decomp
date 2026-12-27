@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_packets.h"
@@ -25,7 +25,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E2600[];
 extern u8 D_3E2610[];
@@ -36,7 +36,7 @@ extern u8 D_3E2650[];
 extern u8 D_3E2660[];
 extern u8 D_3E2670[];
 extern u8 D_3E2680[];
-extern u8 D_3E3D68[];
+extern const char g_nnpr_s_text[];
 
 void func_0043ADF0(void* object0, s32 value1);
 
@@ -116,7 +116,7 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
+        if (!(self->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             total_drained = 0;
             BattleApp* world = g_battle->app;
@@ -314,8 +314,8 @@ void BattleBelzeberActor::update_special_attack_1()
 
         if (is_other_object(effect, 0) != 0)
         {
-            void* node = ((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
-            s32 source_node = (s32)lib_find_renderable_entry(model, (const char*)D_3E3D68);
+            void* node = ((LibScene*)effect->model)->find_emitter(g_emitter00_text_4);
+            s32 source_node = (s32)lib_find_renderable_entry(model, g_nnpr_s_text);
 
             if (node != 0 && source_node != 0)
             {
@@ -361,8 +361,8 @@ void BattleBelzeberActor::update_attack()
 
         if (is_other_object(effect, 0) != 0)
         {
-            void* node = ((LibScene*)effect->model)->func_00473040((char*)D_3E2F58);
-            s32 source_node = (s32)lib_find_renderable_entry(model, (const char*)D_3E3D68);
+            void* node = ((LibScene*)effect->model)->find_emitter(g_emitter00_text_4);
+            s32 source_node = (s32)lib_find_renderable_entry(model, g_nnpr_s_text);
 
             if (node != 0 && source_node != 0)
             {
@@ -374,7 +374,7 @@ void BattleBelzeberActor::update_attack()
         action_step++;
         break;
     case 1:
-        if (action == 6 && !(battle_get_part_frame(&part_set) < 62.0f))
+        if (action == 6 && !(motion_player.get_frame() < 62.0f))
         {
             resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)right_hand_joint, 0, 0, 0x7F, 0);
             action_step++;

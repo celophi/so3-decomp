@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_damage.h"
@@ -24,8 +24,8 @@ void BattleMakousenEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    breath_node = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0E90);
-    second_breath_node = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0EA0);
+    breath_nodes[0] = (LibModel*)lib_find_renderable_entry((LibEntryManager*)model, g_breathe01_text);
+    breath_nodes[1] = (LibModel*)lib_find_renderable_entry((LibEntryManager*)model, g_breathe02_text);
 }
 
 /**
@@ -93,7 +93,7 @@ void BattleMakousenEffect::create_makousen_particles()
         }
     }
 
-    this->emitter = (Battle2E5E60Object*)emitter;
+    this->emitter = emitter;
 }
 
 struct Battle2E5850Object11
@@ -324,7 +324,7 @@ void BattleMakousenEffect::update()
         switch (self->unk36c)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 60.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 60.0f))
             {
                 self->unk36c = 1;
                 ((BattleMakousenEffect*)self)->create_makousen_particles();
@@ -431,7 +431,7 @@ void BattleMakousenEffect::update()
                     victim++;
                 }
 
-                if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 102.0f))
+                if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 102.0f))
                 {
                     self->unk36c = 3;
                 }
@@ -459,7 +459,7 @@ void BattleMakousenEffect::update()
                 has_ended = 1;
             }
 
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && !((BattleEffectOwner*)self->unk290)->has_live_particles() && has_ended)
+            if (((BattleEffectBody*)self)->motion_player.is_finished() && !((BattleEffectOwner*)self->unk290)->has_live_particles() && has_ended)
             {
                 ((Battle2E5850Object7*)self->unk290)->func_slot0C();
             }
@@ -493,7 +493,7 @@ s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_d
     }
 
     bool side = (battle_get_side((BattleActor*)(Battle2B9CC0Object2*)attacker, (Battle2B9CC0Object2*)attacker) & 0xFF) == 0;
-    Battle2B9CC0Object2* victim = (Battle2B9CC0Object2*)&victims;
+    Battle2B9CC0Object2* victim = (Battle2B9CC0Object2*)&victims[0].actor;
     s32 count = 0;
     s32 i;
     Battle2E5D70Object3* manager = (Battle2E5D70Object3*)g_battle->app->characters;
@@ -515,28 +515,11 @@ s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_d
     return 1;
 }
 
-struct Battle2E5E60ObjectBase
-{
-    u8 unk00[0xC];
-};
-
-class Battle2E5E60Object : public Battle2E5E60ObjectBase
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
 /** @brief Destroy the effect with its particle emitter. */
 BattleMakousenEffect::~BattleMakousenEffect()
 {
-    Battle2E5E60Object* emitter = this->emitter;
-
-    if (emitter != 0)
-    {
-        emitter->func_slot08(1);
-    }
-
-    this->emitter = 0;
+    delete emitter;
+    emitter = 0;
 }
 
 /**

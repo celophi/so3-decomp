@@ -14,12 +14,12 @@ enum
 };
 
 /** Partial header of a resource record linked by a byte offset. */
-typedef struct FieldResourceRecord
+struct FieldResourceRecord
 {
     u8 unk00[8];
     u32 size;
     u32 next_offset;
-} FieldResourceRecord;
+};
 
 /**
  * @brief Test whether the event-skip prompt is open.
@@ -44,6 +44,15 @@ void* field_get_builtin_resource_data(void* object, u32 raw_index);
  */
 FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, s32 index);
 
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Read an allocation pointer rounded up to a 128-byte boundary.
+ * @param object Receiver containing the allocation table.
+ * @param index Allocation index.
+ * @return The aligned pointer, or null if the index is outside the table.
+ */
+void* field_get_aligned_allocation(const FieldBufferSlots* object, u8 index);
+#else
 /**
  * @brief Read an allocation pointer aligned upward to 128 bytes.
  * @param object Receiver containing the allocation table.
@@ -51,6 +60,7 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
  * @return The aligned pointer, or null when the normalized index is 64 or greater.
  */
 void* field_get_aligned_allocation(const FieldBufferSlots* object, u32 raw_index);
+#endif
 
 /**
  * @brief Queue an attached allocation and clear its slot.

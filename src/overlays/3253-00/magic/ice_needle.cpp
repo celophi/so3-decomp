@@ -1,6 +1,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -10,11 +10,12 @@
 #include "overlays/3253-00/magic/ice_needle_object.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class BattleEffect;
 struct BattleIndexedData;
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Destroy the object. */
 BattleIceNeedleEffect::~BattleIceNeedleEffect()
@@ -51,7 +52,7 @@ void BattleMagicScript::create_ice_needle()
 
         if (needle_index == 0)
         {
-            BattleRootParticle* tail = new (224, D_3E89F8) BattleRootParticle;
+            BattleRootParticle* tail = new (224, g_ice_needle_cpp_name) BattleRootParticle;
 
             if (tail != 0)
             {
@@ -81,13 +82,13 @@ void BattleMagicScript::create_ice_needle()
 
             if (tail == 0)
             {
-                battle_show_debug_text(new (243, D_3E89F8) BattleDebugText, D_3E8A10);
+                battle_show_debug_text(new (243, g_ice_needle_cpp_name) BattleDebugText, g_ice_needle_ice_tail_text);
             }
         }
 
         if (!(needle_index & 0xFF))
         {
-            BattleRootParticle* hit_particles = new (250, D_3E89F8) BattleRootParticle;
+            BattleRootParticle* hit_particles = new (250, g_ice_needle_cpp_name) BattleRootParticle;
 
             if (hit_particles != 0)
             {
@@ -117,11 +118,11 @@ void BattleMagicScript::create_ice_needle()
 
             if (hit_particles == 0)
             {
-                battle_show_debug_text(new (269, D_3E89F8) BattleDebugText, D_3E8A30);
+                battle_show_debug_text(new (269, g_ice_needle_cpp_name) BattleDebugText, g_ice_needle_ice_hit_text);
             }
         }
 
-        BattleIceNeedleEffect* needle = new (275, D_3E89F8) BattleIceNeedleEffect;
+        BattleIceNeedleEffect* needle = new (275, g_ice_needle_cpp_name) BattleIceNeedleEffect;
 
         if (needle != 0)
         {
@@ -134,7 +135,7 @@ void BattleMagicScript::create_ice_needle()
 
             if (hand == 0)
             {
-                func_115C20(286, D_3E89F8, 0x18A88, 0, 0, 0, 0);
+                debug_report_error(286, g_ice_needle_cpp_name, 0x18A88, 0, 0, 0, 0);
             }
 
             if (hand->matrix_ready == 0)
@@ -158,12 +159,12 @@ void BattleMagicScript::create_ice_needle()
                 direction.z = sine_cosine.w;
                 float pitch = battle_get_angle_between(&angles, &direction, 1);
                 pitch += 0.017453292f * (5.0f - 10.0f * battle_random_fraction());
-                direction.y = func_004E70B0(pitch);
+                direction.y = lib_sine_degree9(pitch);
                 lib_normalize_vector3((float*)&direction);
             }
             else
             {
-                func_004E7600(((u8*)&caster->rotation), &direction);
+                ((FieldVec4B*)&caster->rotation)->lib_quaternion_inverse_z_direction(&direction);
                 goal = target_actor->position;
                 float distance = vector_distance(&position, &goal);
                 goal.x = position.x + direction.x * distance;
@@ -176,7 +177,7 @@ void BattleMagicScript::create_ice_needle()
                 directions[0] = direction;
             }
 
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&needle->rotation, (const float*)&angles);
             vu0_move_along_xyz(&position, &position, &direction, 20.0f);
             needle->position = position;
@@ -209,7 +210,7 @@ void BattleMagicScript::create_ice_needle()
 
         if (needle == 0)
         {
-            battle_show_debug_text(new (397, D_3E89F8) BattleDebugText, D_3E8A50);
+            battle_show_debug_text(new (397, g_ice_needle_cpp_name) BattleDebugText, g_ice_needle_object_text);
         }
 
     }
@@ -293,7 +294,7 @@ void BattleMagicScript::update_ice_needle_spell()
                                 hit_particles->queue_particle_request(&needle->hit_position, 4);
                             }
 
-                            LibTransform* hit_place = new (140, D_3E89F8) LibTransform;
+                            LibTransform* hit_place = new (140, g_ice_needle_cpp_name) LibTransform;
 
                             if (hit_place != 0)
                             {
@@ -304,7 +305,7 @@ void BattleMagicScript::update_ice_needle_spell()
 
                                 if (hit_sequencer == 0)
                                 {
-                                    battle_show_debug_text(new (146, D_3E89F8) BattleDebugText, D_3E8A70);
+                                    battle_show_debug_text(new (146, g_ice_needle_cpp_name) BattleDebugText, g_ice_needle_sequencer_hit_text);
                                 }
 
                                 if (hit_sequencer != 0)

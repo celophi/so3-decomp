@@ -3,10 +3,9 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
-#include "overlays/3253-00/characters/animation_kernel.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/interface/damage_draw.h"
 #include "overlays/3253-00/effects/shape_lines.h"
@@ -309,7 +308,7 @@ void set_up_body_shapes(Battle26FE50Object2* self, void* shape_data, s32 buffer)
             self->shape_lines = 0;
         }
 
-        self->shape_lines = new (183, D_3E15C0) BattleShapeLines((FieldShapeResource*)self->unk290);
+        self->shape_lines = new (183, g_collision_chr_cpp_name) BattleShapeLines((FieldShapeResource*)self->unk290);
 
         for (s32 i = 0; i < 3; i++)
         {
@@ -384,20 +383,20 @@ void load_collision_shape(Battle26FE50Object2* self, void* shape_data, s32 buffe
             self->unk290 = 0;
         }
 
-        self->unk290 = (Battle26FE50Object*)new (138, D_3E15C0) FieldShapeResource;
+        self->unk290 = (Battle26FE50Object*)new (138, g_collision_chr_cpp_name) FieldShapeResource;
         u8 is_bound = bind_shape_resource((FieldShapeResource*)self->unk290, shape_data);
         u8* attributes = (u8*)self->unk290->unk00;
 
         if (!is_bound)
         {
-            func_115C20(148, D_3E15C0, 0x186A8, 0, 0, 0, 0);
-            func_001158F0(g_display);
+            debug_report_error(148, g_collision_chr_cpp_name, 0x186A8, 0, 0, 0, 0);
+            debug_show_errors(g_display);
         }
 
         if (*attributes != 2)
         {
-            func_115C20(154, D_3E15C0, 0x186AB, 0, 0, 0, 0);
-            func_001158F0(g_display);
+            debug_report_error(154, g_collision_chr_cpp_name, 0x186AB, 0, 0, 0, 0);
+            debug_show_errors(g_display);
         }
 
         bind_shape_transforms((FieldShapeResource*)self->unk290, self->unk50);
@@ -490,7 +489,7 @@ void* destroy_actor_body(Battle2700B0Object2* self, s16 should_free)
         if (self != 0)
         {
             self->unk00 = (s32)D_15F9B0;
-            func_00146E80(self->unkd0, (void*)destroy_motion);
+            delete[] (BattleMotion*)self->unkd0;
             self->unkd0 = 0;
             FlushCache(0);
 

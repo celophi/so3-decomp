@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 
 class BattleBreathObject;
-struct Battle35EDF0Object3;
+class BattleGeneralAttack;
 
 /** Battle object with vtable D_16A620 in main data. */
 class BattleEarthPlutoActor : public BattleEnemyActor
@@ -29,7 +29,7 @@ public:
 
     BattleBreathObject* breath;
     BattleBreathObject* hit_breath;
-    Battle35EDF0Object3* ground_attack;
+    BattleGeneralAttack* ground_attack;
     u8 unk2f9c[0x4];
 };
 

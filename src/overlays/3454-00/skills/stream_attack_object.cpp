@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element3.h"
@@ -19,7 +19,7 @@
 class Battle2B5570Object;
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2C8A10Object3;
 struct Battle2C8C60Object;
@@ -229,45 +229,6 @@ void hit_actor_with_stream_attack(Battle2C8C60Object2* self, s32 origin, Battle2
     self->unk4a0++;
 }
 
-struct Battle2C8E60Object8
-{
-    u8 unk00[0x50];
-    void* unk50;
-    u8 unk54[0xC];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    s32 unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0xF];
-    u8 unk36f;
-    u8 unk370[0x24];
-    float unk394;
-    u8 unk398[0x2];
-    s8 unk39a;
-    u8 unk39b[0xE];
-    u8 unk3a9;
-    u8 unk3aa[0xB6];
-    s32 unk460;
-    s32 unk464;
-    s32 unk468;
-    s32 unk46c;
-    s32 unk470;
-    BattleActor* unk474[11];
-    s32 unk4a0;
-    u8 unk4a4;
-};
-
 class Battle2C8E60Object3
 {
 public:
@@ -351,10 +312,9 @@ static inline void set_origin(BattleStreamAttackShell* object, s32 kind, s32 ind
  */
 void BattleStreamAttackEffect::update()
 {
-    Battle2C8E60Object8* self = (Battle2C8E60Object8*)this;
     FieldVec4A origin;
     FieldVec4A aim_point;
-    FieldVec4A direction;
+    FieldVec4A aim_direction;
     FieldVec4A zero;
     FieldVec4A sine_cosine;
     FieldVec4A laser_direction;
@@ -364,72 +324,65 @@ void BattleStreamAttackEffect::update()
     FieldVec4A shell_position;
     FieldVec4A shell_direction;
     FieldVec4A axis;
-    FieldVec4A speed_settings;
+    FieldVec4A shell_speed;
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         return;
     }
 
-    ((BattleEffect*)self)->BattleEffect::update();
+    BattleEffect::update();
 
-    if (self->unk3a9 != 0)
+    if (is_fading)
     {
         return;
     }
 
-    switch (self->unk36f)
+    switch (third_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 38.0f))
+        if (!(motion_player.get_frame() < 38.0f))
         {
-            self->unk4a0 = 0;
-            self->unk4a4 = 0;
+            hit_actor_count = 0;
+            has_shell_target = 0;
 
             if (g_battle->status->phase < 5)
             {
-                if (!get_emitter_position((BattleEffectOwner*)self->unk290, &origin, 3))
+                if (!get_emitter_position((BattleEffectOwner*)&pool, &origin, 3))
                 {
-                    origin = self->unk60;
+                    origin = position;
                     origin.y -= 70.0f;
                 }
 
-                BattleActor* target_actor = self->unk334;
-                s32 caster = self->unk338;
+                BattleActor* target_actor = (BattleActor*)target;
+                BattleActor* attacker = (BattleActor*)this->attacker;
                 aim_point = target_actor->position;
                 float height = target_actor->height;
                 aim_point.y -= 0.65f * height;
-                direction = self->unk2b0;
-                turn_direction_by_yaw_pitch(&origin, &aim_point, (FieldVec4A*)&direction, (float)0.0f, (float)1.0471976f);
+                aim_direction = direction;
+                turn_direction_by_yaw_pitch(&origin, &aim_point, (FieldVec4A*)&aim_direction, 0.0f, 1.0471976f);
                 clear_vector((LibVector4*)&zero);
-                float angle = battle_get_angle_between(&zero, &direction, (u8)0) - 0.5235988f;
+                float angle = battle_get_angle_between(&zero, &aim_direction, 0) - 0.5235988f;
                 float step = 0.2617994f;
 
-                for (s32 laser_index = 0; laser_index < 5; laser_index++)
+                for (s32 i = 0; i < 5; i++)
                 {
-                    Battle2C8E60Object3* made = (Battle2C8E60Object3*)operator new(640, 0);
-
-                    if (made != 0)
-                    {
-                        made = (Battle2C8E60Object3*)(s32)func_003C7DA0((Battle3C7DA0Object*)made);
-                    }
-
-                    Battle2C8E60Object3* laser = made;
+                    BattleGeneralLaser* laser = new (0) BattleGeneralLaser;
 
                     if (laser != 0)
                     {
-                        laser->unk174 = target_actor;
-                        laser->unk178 = caster;
-                        ((Battle2B2F50Object2*)&laser->unkd0)->func_slot2C();
-                        set_origin(laser, self->unk358, self->unk35c);
-                        laser->unk276 = 1;
-                        laser->unk264 = 350.0f;
-                        laser->unk268 = 0x3B3B3EE7;
-                        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 20, 0);
-                        laser->unk258 = 100.0f;
-                        laser->unk25c = 800.0f;
-                        laser->unk260 = 160.0f;
-                        laser->unk270 = 3;
+                        laser->target = target_actor;
+                        laser->attacker = attacker;
+                        static_cast<BattleEffectOwner&>(*laser).link_owner();
+                        set_effect_origin(laser, attack_kind, attack_index);
+                        laser->stretches = 1;
+                        laser->max_length = 350.0f;
+                        laser->inverse_max_length = 0.0028571428f;
+                        set_hit_flash((BattleEffectOwner*)&laser->pool, 20, 0);
+                        laser->speed = 100.0f;
+                        laser->range = 800.0f;
+                        laser->ray_radius = 160.0f;
+                        laser->step_count = 3;
                         lib_compute_sine_cosine_pair_degree9(angle, (LibVector4*)&sine_cosine);
                         clear_vector((LibVector4*)&laser_direction);
                         laser_direction.x = sine_cosine.z;
@@ -437,28 +390,28 @@ void BattleStreamAttackEffect::update()
                         lib_normalize_vector3((float*)&laser_direction);
                         clear_vector((LibVector4*)&laser_angles);
                         lib_direction_angles_xz((LibVector4*)&laser_angles, (const LibVector4*)&laser_direction, 0.0f);
-                        lib_quaternion_from_euler((FieldVec4B*)laser->unk90, (const float*)&laser_angles);
+                        lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&laser_angles);
                         vu0_move_along_xyz(&laser_position, &origin, &laser_direction, 80.0f);
-                        s32 failed_value = 1;
-                        s32 has_laser_failed = failed_value & 0xFF;
-                        laser->unk60 = laser_position;
+                        laser->position = laser_position;
+                        bool has_laser_failed = 1;
 
-                        if (laser->func_slot50(self->unk460, 0, 0) & 0xFF)
+                        if (laser->load((void*)laser_model_data, 0, 0) & 0xFF)
                         {
-                            s32 laser_slot = g_battle->app->effects->add(laser, (s32)1, (s32)2);
+                            s32 laser_slot = g_battle->app->effects->add(laser, 1, 2);
 
                             if (laser_slot >= 0)
                             {
                                 has_laser_failed = 0;
-                                laser->unk1d4 = self->unk394;
-                                laser->unkd0 = 2;
-                                laser->unkd4 = laser_slot;
+                                laser->power_rate = power_rate;
+                                laser->pool = 2;
+                                laser->slot = laser_slot;
                             }
                         }
 
-                        if (has_laser_failed != 0)
+                        if (has_laser_failed)
                         {
-                            laser->func_slot10();
+                            laser->destroy();
+                            laser = 0;
                             FlushCache(0);
                         }
                     }
@@ -467,62 +420,55 @@ void BattleStreamAttackEffect::update()
                 }
             }
 
-            self->unk350 = 15.0f;
-            self->unk39a = 2;
-            self->unk36f++;
-            return;
+            hit_interval = 15.0f;
+            hit_mode = 2;
+            third_step++;
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 82.0f))
+        if (!(motion_player.get_frame() < 82.0f))
         {
-            self->unk36f++;
-            return;
+            third_step++;
         }
 
         break;
     case 2:
-        test_effect_hit((BattleEffectOwner*)self->unk290, (void*)(s32)&self->unk60, 3, 4);
+        test_effect_hit((BattleEffectOwner*)&pool, (void*)(s32)&position, 3, 4);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 89.0f))
+        if (!(motion_player.get_frame() < 89.0f))
         {
-            self->unk36f++;
-            return;
+            third_step++;
         }
 
         break;
     case 3:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 130.0f))
+        if (!(motion_player.get_frame() < 130.0f))
         {
             bool was_target_hit = 0;
-            s32 hit_index = 0;
 
-            while (hit_index < self->unk4a0)
+            for (s32 i = 0; i < hit_actor_count; i++)
             {
-                if (self->unk474[hit_index] == self->unk334)
+                if (hit_actors[i] == target)
                 {
                     was_target_hit = 1;
-                    self->unk4a4 = 1;
+                    has_shell_target = 1;
                     break;
                 }
-
-                hit_index++;
             }
 
-            if (!was_target_hit && self->unk4a0 > 0)
+            if (!was_target_hit && hit_actor_count > 0)
             {
-                self->unk334 = self->unk474[0];
-                self->unk4a4 = 1;
+                target = hit_actors[0];
+                has_shell_target = 1;
             }
 
-            self->unk36f++;
-            return;
+            third_step++;
         }
 
         break;
     case 4:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 140.0f))
+        if (!(motion_player.get_frame() < 140.0f))
         {
             if (g_battle->status->phase < 5)
             {
@@ -530,14 +476,14 @@ void BattleStreamAttackEffect::update()
 
                 if (shell != 0)
                 {
-                    shell->target = self->unk334;
-                    shell->attacker = (void*)self->unk338;
+                    shell->target = target;
+                    shell->attacker = this->attacker;
                     static_cast<BattleEffectOwner&>(*shell).link_owner();
-                    set_origin(shell, self->unk358, self->unk35c);
+                    set_effect_origin(shell, attack_kind, attack_index);
 
-                    if (self->unk4a4 != 0)
+                    if (has_shell_target)
                     {
-                        homing.x = 0.1134464f;
+                        homing.x = 0.11344640f;
                         homing.y = 0.017453292f;
                         homing.w = 0.0f;
                         homing.z = 0.20943952f;
@@ -551,9 +497,9 @@ void BattleStreamAttackEffect::update()
                     shell->deletes_itself = 1;
                     shell->end_mode = 1;
                     shell->end_limit = 800.0f;
-                    LibTransform* node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E0888);
+                    LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_dummy_box01_text);
 
-                    if (node->matrix_ready == 0)
+                    if (!node->matrix_ready)
                     {
                         node->update_transform_matrix();
                     }
@@ -568,20 +514,20 @@ void BattleStreamAttackEffect::update()
                     vu0_dot_matrix_rows((void*)node->get_transform_matrix(), &axis, &shell_direction);
                     shell->direction = shell_direction;
                     shell->takes_rotation_direction = 0;
-                    set_vector((LibVector4*)&speed_settings, 55.0f, 0.0f, 55.0f, 0.0f);
-                    shell->speed = speed_settings;
-                    s32 shape_data = battle_copy_aligned(self->unk468, self->unk46c);
+                    set_vector((LibVector4*)&shell_speed, 55.0f, 0.0f, 55.0f, 0.0f);
+                    shell->speed = shell_speed;
+                    s32 shape_data = battle_copy_aligned(shell_shape_data, shell_shape_size);
                     bool has_shell_failed = 1;
 
-                    if (shape_data != 0 && shell->load((void*)self->unk464, shape_data, 1) & 0xFF)
+                    if (shape_data != 0 && shell->load((void*)shell_model_data, shape_data, 1) & 0xFF)
                     {
-                        s32 shell_slot = g_battle->app->effects->add(shell, (s32)1, (s32)2);
+                        s32 shell_slot = g_battle->app->effects->add(shell, 1, 2);
 
                         if (shell_slot >= 0)
                         {
                             has_shell_failed = 0;
-                            shell->power_rate = self->unk394;
-                            shell->burst_data = self->unk470;
+                            shell->power_rate = power_rate;
+                            shell->burst_data = burst_data;
                             shell->hit_line_radius = 15.0f;
                             shell->hits_along_path = 1;
                             shell->hit_mode = 1;
@@ -603,12 +549,13 @@ void BattleStreamAttackEffect::update()
                     if (has_shell_failed)
                     {
                         shell->destroy();
+                        shell = 0;
                         FlushCache(0);
                     }
                 }
             }
 
-            self->unk36f++;
+            third_step++;
         }
 
         break;

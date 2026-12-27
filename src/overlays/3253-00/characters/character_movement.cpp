@@ -4,12 +4,11 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/actor_path.h"
-#include "overlays/3253-00/characters/animation_manager.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -26,6 +25,10 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/ghost_trail.h"
 #include "overlays/3454-00/battle_script.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/transform.h"
 
 class BattleActor;
 class LibTransform;
@@ -35,7 +38,6 @@ class BattleEnemyActor;
 struct Battle259E20Object10;
 struct Battle25A7A0Object;
 class Battle29F140Object2;
-struct Battle2A06A0Object2;
 struct Battle2A1180Object;
 class Battle2A1390Object2;
 struct Battle2A1520Object11;
@@ -55,13 +57,9 @@ extern u8 D_1B60B4[4];
 extern u8 D_1B60B8[4];
 extern u8 D_1B60BC[4];
 extern float D_3DD260[];
-extern u8 D_3E1B68[];
-
-float func_004683D0(void* object0, float value1);
+extern const char g_bip01_neck_text[];
 
 void func_004E9350(void* object0, void* object1);
-
-void func_004DC940(void* object0);
 
 #pragma pop
 
@@ -91,13 +89,6 @@ struct ObjAE810
 {
     u8 unk00[0x1F8];
     void* unk1F8;
-};
-
-struct SelectedChildParent23
-{
-    void* children[8];
-    u8 pad20[3];
-    u8 selector;
 };
 
 class Battle29F140Object6
@@ -176,7 +167,7 @@ public:
     float unka4;
     float unka8;
     u8 unkac[0x144];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -278,7 +269,7 @@ struct Battle29F140Object4
 
 struct Battle29F140Player
 {
-    BattleBodyPart* unk00[8];
+    BattleMotion* unk00[8];
     u8 unk20[0x3];
     u8 unk23;
 };
@@ -290,15 +281,15 @@ struct Battle29F140Player
  */
 static inline const Battle29F140Object4* motion_range(const Battle29F140Player* player)
 {
-    BattleBodyPart* const* motions = player->unk00;
-    const BattleBodyPart* motion = motions[player->unk23];
+    BattleMotion* const* motions = player->unk00;
+    const BattleMotion* motion = motions[player->unk23];
 
     if (motion->section_count <= 4)
     {
         return 0;
     }
 
-    return (const Battle29F140Object4*)(motion->sections + 0x20);
+    return (const Battle29F140Object4*)&motion->sections[4];
 }
 
 /**
@@ -308,7 +299,7 @@ static inline const Battle29F140Object4* motion_range(const Battle29F140Player* 
  */
 static inline void set_frame(Battle29F140Object6* self, float frame)
 {
-    BattleBodyPart* motion = self->unk1f0[self->unk213];
+    BattleMotion* motion = self->unk1f0[self->unk213];
 
     if (motion != 0)
     {
@@ -332,7 +323,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
     switch (self->unk576)
     {
     case 0:
-        BattleBodyPart* launch_motion = self->unk1f0[self->unk213];
+        BattleMotion* launch_motion = self->unk1f0[self->unk213];
 
         if (launch_motion != 0)
         {
@@ -348,7 +339,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
         {
             if (self->unk670 != 0.0f)
             {
-                BattleBodyPart* landing_motion = self->unk1f0[self->unk213];
+                BattleMotion* landing_motion = self->unk1f0[self->unk213];
 
                 if (landing_motion != 0)
                 {
@@ -374,7 +365,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
                 if (self->func_slot8C(0, 1, 1) != 0)
                 {
                     thief->func_slot78(0x73);
-                    printf(D_3E1B58);
+                    printf(g_get_item_text);
                 }
             }
 
@@ -383,7 +374,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
 
         break;
     case 1:
-        BattleBodyPart* fall_motion = self->unk1f0[self->unk213];
+        BattleMotion* fall_motion = self->unk1f0[self->unk213];
 
         if (fall_motion != 0)
         {
@@ -394,7 +385,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
         {
             self->unk670 = 0.0f;
             float frame = motion_range((const Battle29F140Player*)self->unk1f0)->unk04;
-            BattleBodyPart* motion = self->unk1f0[self->unk213];
+            BattleMotion* motion = self->unk1f0[self->unk213];
 
             if (motion != 0)
             {
@@ -439,7 +430,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
 
         break;
     default:
-        BattleBodyPart* rise_motion = self->unk1f0[self->unk213];
+        BattleMotion* rise_motion = self->unk1f0[self->unk213];
 
         if (rise_motion == 0)
         {
@@ -492,7 +483,7 @@ u8 BattleActor::update_hit_reaction()
     switch (reaction_step)
     {
     case 0:
-        BattleBodyPart* motion = part_set.parts[part_set.index];
+        BattleMotion* motion = motion_player.motions[motion_player.index];
 
         if (motion == 0)
         {
@@ -506,7 +497,7 @@ u8 BattleActor::update_hit_reaction()
         if (state2 != 0)
         {
             *(s32*)&reaction_motion_speed = 0;
-            BattleBodyPart* motion2 = part_set.parts[part_set.index];
+            BattleMotion* motion2 = motion_player.motions[motion_player.index];
 
             if (motion2 != 0)
             {
@@ -519,7 +510,7 @@ u8 BattleActor::update_hit_reaction()
 
         if ((result < 0.5f && result2 < 0.5f && (is_on_ground != 0 || is_flying != 0)) || is_blocked != 0)
         {
-            BattleBodyPart* motion3 = part_set.parts[part_set.index];
+            BattleMotion* motion3 = motion_player.motions[motion_player.index];
 
             if (motion3 != 0)
             {
@@ -533,7 +524,7 @@ u8 BattleActor::update_hit_reaction()
 
         break;
     default:
-        BattleBodyPart* motion4 = part_set.parts[part_set.index];
+        BattleMotion* motion4 = motion_player.motions[motion_player.index];
 
         if (motion4 == 0)
         {
@@ -1132,16 +1123,6 @@ void BattleActor::update_head_tracking()
 }
 #pragma pop
 
-struct Battle2A06A0Object3
-{
-    u8 unk00[0x220];
-};
-
-struct Battle2A06A0Object2
-{
-    Battle2A06A0Object3 unk00[1];
-};
-
 /**
  * @brief Play a motion of an actor.
  * @param motion Motion number.
@@ -1155,11 +1136,11 @@ void BattleActor::set_actor_motion(s32 motion, float blend_frames, bool is_loopi
 
     if (part_index != motion)
     {
-        s8 valueed = motion_slots[motion];
+        s8 slot = motion_slots[motion];
 
-        if (valueed >= 0)
+        if (slot >= 0)
         {
-            start_blended_motion(&part_set, &((Battle2A06A0Object2*)parts)->unk00[valueed], is_looping, keeps_time, blend_frames);
+            motion_player.start_motion(&parts[slot], is_looping, keeps_time, blend_frames);
             is_section_looping = 0;
             is_section_loop_done = 0;
             loops_endlessly = 0;
@@ -1362,7 +1343,7 @@ void battle_actor_set_state(Battle2A0720Object4* self, u8 state)
 
                 if (eyelid != 0)
                 {
-                    func_004683D0(eyelid, 100.0f);
+                    lib_morph_target_set_weight((LibMorphTarget*)eyelid, 100.0f);
                     self->unk56e = 2;
                 }
             }
@@ -1437,7 +1418,7 @@ void battle_actor_set_state(Battle2A0720Object4* self, u8 state)
 
                 if (face != 0)
                 {
-                    func_004683D0(face, 100.0f);
+                    lib_morph_target_set_weight((LibMorphTarget*)face, 100.0f);
                 }
             }
 
@@ -1497,7 +1478,7 @@ public:
     u8 unk04[0xD0];
     s32 unkd4;
     u8 unkd8[0x118];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31F];
@@ -1549,7 +1530,7 @@ public:
  * @param motion Motion to read, or null.
  * @return Nonzero if it is, or without a motion.
  */
-static inline u8 motion_state(const BattleBodyPart* motion)
+static inline u8 motion_state(const BattleMotion* motion)
 {
     if (motion == 0)
     {
@@ -1809,7 +1790,7 @@ void rotate_movement_to_actor(void* actor, void* movement, void* unused)
         if (self->unka40 || self->unka44 || self->unka48)
         {
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &self->unka40, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&self->unka40, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         }
         else
@@ -1928,7 +1909,7 @@ static inline void count_model_parts(Battle2A1390Object4* self)
 {
     if (self->unk50 != 0)
     {
-        Battle2A1390Mesh* mesh = (Battle2A1390Mesh*)func_004A1120((void*)self->unk50, 0);
+        Battle2A1390Mesh* mesh = (Battle2A1390Mesh*)lib_find_renderable_entry(self->unk50, 0);
         s32 count = 0;
 
         while (mesh != 0)
@@ -1981,7 +1962,7 @@ void find_model_joints(Battle2A1390Object4* self)
 
         if (self->unk278 == 0)
         {
-            self->unk278 = (s32)lib_find_named_entry((const LibEntryManager*)value50, (const char*)D_3E1B68);
+            self->unk278 = (s32)lib_find_named_entry((const LibEntryManager*)value50, g_bip01_neck_text);
         }
 
         float scale = 700.0f + 2.0f * self->unk520;
@@ -1997,7 +1978,7 @@ void find_model_joints(Battle2A1390Object4* self)
 
             if (self->unk240[j].unk00 != 0)
             {
-                Battle2A1390Object2* target = (Battle2A1390Object2*)operator new(0x80, 2545, D_3E1B48);
+                Battle2A1390Object2* target = (Battle2A1390Object2*)operator new(0x80, 2545, g_chr_element_cpp_name);
 
                 if (target != 0)
                 {
@@ -2050,7 +2031,7 @@ struct Battle2A1520Object5
     u8 unk00[0x64];
     float unk64;
     u8 unk68[0x188];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     Battle2A1520Object7* unk214[199];
@@ -2191,7 +2172,7 @@ public:
  * @param channel Channel number.
  * @return Value, or zero without the channel.
  */
-static inline float channel_value(BattleBodyPart* motion, s32 channel)
+static inline float channel_value(BattleMotion* motion, s32 channel)
 {
     float result = 0.0f;
 
@@ -2225,7 +2206,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
     void* stage;
     s32 foot;
     Battle2A1520Object7* joint;
-    BattleBodyPart* motion;
+    BattleMotion* motion;
     float foot_contact;
     float random_part;
     s32 pitch;
@@ -2324,7 +2305,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
 
                         if (joint != 0)
                         {
-                            func_004DC940(joint);
+                            lib_invalidate_transform_chain((LibTransform*)joint);
 
                             if (joint->unk61 == 0)
                             {
@@ -2536,7 +2517,7 @@ void BattleActor::update_face()
             eyelid_weight += 8.6f * seconds;
             Battle2A1CA0Object2* eyelid = eyelid_shape;
             float closing_weight = eyelid_weight + eyelid->get_unk50();
-            func_004683D0(eyelid, closing_weight);
+            lib_morph_target_set_weight((LibMorphTarget*)eyelid, closing_weight);
 
             if (!(closing_weight < 100.0f))
             {
@@ -2577,7 +2558,7 @@ void BattleActor::update_face()
             eyelid_weight -= 5.9f * seconds2;
             Battle2A1CA0Object2* eyelid2 = eyelid_shape;
             float opening_weight = eyelid_weight + eyelid2->get_unk50();
-            func_004683D0(eyelid2, opening_weight);
+            lib_morph_target_set_weight((LibMorphTarget*)eyelid2, opening_weight);
 
             if (opening_weight <= 0.0f)
             {
@@ -2651,7 +2632,7 @@ void BattleActor::update_face()
             }
         }
 
-        func_004683D0(mouth_shape, mouth_weight);
+        lib_morph_target_set_weight((LibMorphTarget*)mouth_shape, mouth_weight);
     }
 
     if (state == 0xE)
@@ -2660,7 +2641,7 @@ void BattleActor::update_face()
 
         if (face != 0)
         {
-            func_004683D0(face, 100.0f);
+            lib_morph_target_set_weight((LibMorphTarget*)face, 100.0f);
         }
     }
 }
@@ -2687,8 +2668,6 @@ struct Battle2A2070Object4
     s32 unk00;
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 /**
  * @brief Return whether a node is the end of a list.
  * @param list List to read.
@@ -2714,7 +2693,7 @@ static inline void collect_face_parts(BattlePlayerActor* self)
     s32 count = 0;
     void* list = (void*)(s32)self->model;
 
-    for (Battle2A2070Object* node = (Battle2A2070Object*)func_004A1120(list, 0); node != 0; node = (Battle2A2070Object*)lib_find_next_renderable_entry((const LibEntryManager*)list, node))
+    for (Battle2A2070Object* node = (Battle2A2070Object*)lib_find_renderable_entry((LibEntryManager*)list, 0); node != 0; node = (Battle2A2070Object*)lib_find_next_renderable_entry((const LibEntryManager*)list, node))
     {
         Battle2A2070Object2* item = node->unk5ac;
         const void* head = node->unk5a4;
@@ -2764,7 +2743,7 @@ void find_face_parts(BattlePlayerActor* self)
 
     if (valueb90 != 0)
     {
-        func_004683D0(valueb90, 100.0f);
+        lib_morph_target_set_weight((LibMorphTarget*)valueb90, 100.0f);
         self->blink_timer = ((s32)resident_next_random_word() & 0x1F) + 30;
         self->blink_step = 0;
         self->blink_count = 0;
@@ -2794,7 +2773,7 @@ struct Battle2A2190Object2
  */
 void create_actor_aura(Battle2A2190Object2* self)
 {
-    Battle2A2190Object* effect = (Battle2A2190Object*)operator new(112, 2094, D_3E1B48);
+    Battle2A2190Object* effect = (Battle2A2190Object*)operator new(112, 2094, g_chr_element_cpp_name);
 
     if (effect != 0)
     {
@@ -3042,7 +3021,7 @@ void BattleActor::turn_to_actor(BattleActor* target, float ticks)
         direction.z = -direction.z;
         direction.w = 1.0f;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&angles);
 
         if (ticks == 0.0f)
@@ -3073,7 +3052,7 @@ void BattleGiantBatActor::turn_actor_to_angle(float angle, float ticks)
     clear_vector((LibVector4*)&vector3);
     vector.x = vector2.w;
     vector.z = vector2.z;
-    func_004E9850(&vector3, &vector, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&vector3, (const LibVector4*)&vector, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&vector3);
 
     if (ticks == 0.0f)
@@ -3097,7 +3076,7 @@ void BattleActor::turn_to(void* direction, float ticks)
 {
     FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
-    func_004E9850(&angles, direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&angles);
 
     if (ticks == 0.0f)
@@ -3455,7 +3434,7 @@ void update_ground_contact(Battle2A2610Object4* self)
     if (self->unk690 > 0.0f)
     {
         self->unk694 += frame_step(g_battle) * g_frame_seconds;
-        func_004E7DC0(&self->unk90, self->unka10, &self->unka00, self->unk694 / self->unk690);
+        lib_quaternion_slerp_async((FieldVec4B*)&self->unk90, (const FieldVec4B*)self->unka10, (const FieldVec4B*)&self->unka00, self->unk694 / self->unk690);
 
         if (!(self->unk694 < self->unk690))
         {

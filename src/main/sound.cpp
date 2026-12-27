@@ -67,10 +67,10 @@ s32 AddIntcHandler(s32 cause, s32 (*handler)(s32), s32 next);
 
 s32 func_4D44D0(ResidentSoundRenderer* renderer, s32 arg1);
 
-typedef struct ResidentSpeakerAngles
+struct ResidentSpeakerAngles
 {
     float angles[4];
-} ResidentSpeakerAngles;
+};
 extern const ResidentSpeakerAngles g_default_speaker_angles;
 extern ResidentSound* g_resident_sound;
 

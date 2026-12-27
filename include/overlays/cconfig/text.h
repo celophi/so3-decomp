@@ -19,7 +19,7 @@ typedef struct FieldImageResourceWidget FieldImageResourceWidget;
 typedef struct ConfigPreviewWindow ConfigPreviewWindow;
 typedef struct FieldMenuWindow FieldMenuWindow;
 
-typedef struct ConfigNode
+struct ConfigNode
 {
     void* value;
     struct ConfigNode* next;
@@ -27,13 +27,13 @@ typedef struct ConfigNode
     ~ConfigNode()
     {
     }
-} ConfigNode;
+};
 
-typedef struct
+struct ConfigListOwner
 {
     ConfigNode* head;
     s32 count;
-} ConfigListOwner;
+};
 
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/indicators.h"

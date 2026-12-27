@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/soldier06.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -29,7 +29,7 @@ void BattleSoldier06Actor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -111,7 +111,7 @@ void BattleSoldier06Actor::update_attack()
         case 0:
             Battle324870Object2* target3 = (Battle324870Object2*)((s32)action_data[action] + 0x20);
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)target3->unk02))
+            if (!(motion_player.get_frame() < (float)(u32)target3->unk02))
             {
                 BattleIndexedData* records = &effect_records;
                 action_step++;
@@ -134,7 +134,7 @@ void BattleSoldier06Actor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
             {
                 action_step++;
                 BattleBreathObject* breath = this->breath;

@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
@@ -100,8 +98,19 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/transform_list.h"
+#include "main/decode.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/label_widgets.h"
+#include "types.h"
 
-extern const char D_334C70[];
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
+{
+}
+
+extern const char g_fld_scenario_cpp_name[];
 
 /**
  * @brief Find the next script record of a kind, starting at a byte offset.
@@ -134,124 +143,13 @@ static inline const u32* find_script_record(FieldScript* script, u32 offset, u32
     return 0;
 }
 
-extern float D_001B66B4;
-
-extern FieldContextRef* D_001B64B0;
-
-extern void* D_001B6620;
-
-void func_4D7EB0(void* object);
-
-void func_4EAB40(void* object);
-
-s32 func_00209810(void* object);
-
-s32 func_00209860(void* object);
-
-void func_121E80(void* owner, void* object);
-
-void func_002090B0(void* object);
-
-u8 func_002CDB60(void* object);
-
-void func_4D9140(void* object);
-
-extern u8 D_16ACE0[];
-
-/** Partial receiver exposing the secondary vtable pointer at offset 0x10. */
-struct FieldSecondaryVTable10
+/**
+ * @brief Scale script timing by the frame time step.
+ * @return Frame time step.
+ */
+float FieldDisplayScript::current_scale()
 {
-    u8 unk00[0x10];
-    void* vtable;
-};
-
-/** Partial callback interface with methods at offsets 0x64 through 0x70. */
-class FieldCallbackDispatch64
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34(s32 value);
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void slot5c();
-
-    virtual void slot60();
-
-    virtual void slot64();
-
-    virtual void slot68();
-
-    virtual void slot6c();
-
-    virtual void slot70();
-
-    virtual void slot74();
-
-    virtual void slot78();
-
-    virtual float slot7c();
-};
-
-/** Partial callback interface with a method at vtable offset 0x98. */
-class FieldCallbackDispatch98 : public FieldCallbackDispatch64
-{
-public:
-    virtual void slot80();
-
-    virtual void slot84();
-
-    virtual void slot88();
-
-    virtual void slot8c();
-
-    virtual void slot90();
-
-    virtual void slot94();
-
-    virtual void callback98();
-};
-
-float func_00230440(void* object)
-{
-    return D_001B66B4;
+    return g_frame_ticks;
 }
 
 /**
@@ -270,17 +168,22 @@ void FieldDisplayScript::load_script(void* data, s32 keep_state)
     release_script_label(this);
 }
 
-s32 func_002304D0(void* object)
+/**
+ * @brief Report whether the field context has a display blend node; the window commands then clear the area
+ *        behind a new window on interlaced output.
+ * @return Nonzero when it has one.
+ */
+s32 FieldDisplayScript::has_display_blend_node()
 {
-    return D_001B64B0->context->unk50 != 0;
+    return g_field_context_ref->context->display_blend_node != 0;
 }
 
-s32 func_002304F0(void* object)
+s32 FieldScript::ignore_opcode_91(u32 count)
 {
     return 1;
 }
 
-s32 func_00230500(void* object)
+s32 FieldScript::ignore_opcode_b7(u32 count)
 {
     return 1;
 }
@@ -296,9 +199,14 @@ char* FieldDisplayScript::get_character_name(s32 index)
     return section->names[index - 1];
 }
 
-void func_00230570(void)
+/**
+ * @brief Read the text's voice and music cues into the field's sound list, switching to the bank they need.
+ * @param slot Resource slot of the text.
+ * @param key Key of the text in the slot.
+ */
+void FieldDisplayScript::pass_voice(s32 slot, u32 key)
 {
-    func_002090B0(D_001B64B0->context->unk58);
+    g_field_context_ref->context->sounds->apply_text_music_cues(slot, key);
 }
 
 /** @brief Reassign the sound banks to the party's characters and rebuild the battle resource requests. */
@@ -337,10 +245,13 @@ void FieldDisplayScript::refresh_field_character_state()
     }
 }
 
-s32 func_00230680(void)
+/**
+ * @brief Report whether the field context has no state target work left.
+ * @return True when nothing is pending.
+ */
+bool FieldDisplayScript::has_no_pending_field_work()
 {
-    u8 result = func_002CDB60(D_001B64B0->context);
-    return (result != 0) ^ 1;
+    return !field_work_pending();
 }
 
 /**
@@ -376,35 +287,33 @@ s32 FieldDisplayScript::can_run_scripts()
 }
 
 /**
- * @brief Return -1 for a negative byte, otherwise query the shared context.
- * @param object Unused receiver retained by the callback signature.
- * @param value Signed byte used to select the result path.
- * @return Negative one or the shared helper result.
+ * @brief Get a field request's state.
+ * @param index Request slot, or a negative value for none.
+ * @return The slot's state, or -1 for a negative slot.
  */
-s32 func_00230790(void* object, s8 value)
+s32 FieldDisplayScript::is_voice_playing(s8 index)
 {
-    if (value < 0)
+    if (index < 0)
     {
         return -1;
     }
 
-    return func_00209810(D_001B64B0->context->unk58);
+    return g_field_context_ref->context->sounds->is_voice_active(index);
 }
 
 /**
- * @brief Return -1 for a negative byte, otherwise query the shared context.
- * @param object Unused receiver retained by the callback signature.
- * @param value Signed byte used to select the result path.
- * @return Negative one or the shared helper result.
+ * @brief Get a field request's progress.
+ * @param index Request slot, or a negative value for none.
+ * @return The slot's progress, or -1 for a negative slot.
  */
-s32 func_002307D0(void* object, s8 value)
+s32 FieldDisplayScript::get_voice_state(s8 index)
 {
-    if (value < 0)
+    if (index < 0)
     {
         return -1;
     }
 
-    return func_00209860(D_001B64B0->context->unk58);
+    return g_field_context_ref->context->sounds->voice_state(index);
 }
 
 /**
@@ -578,7 +487,7 @@ void FieldDisplayScript::resolve_field_object_display_position(float width, floa
 
         if (position.x < -64.0f || position.x > 704.0f || position.y < -64.0f || position.y > 512.0f)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x3D, identifier, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3D, identifier, 0);
         }
 
         vu0_wait_microprogram();
@@ -685,7 +594,7 @@ void start_camera_shake(FieldDisplayScript* state, float strength, float duratio
 
         if (!shake)
         {
-            func_115C20(165, D_334C70, 0xA06B, 0, 0, 0, 0);
+            debug_report_error(165, g_fld_scenario_cpp_name, 0xA06B, 0, 0, 0, 0);
             return;
         }
 
@@ -716,7 +625,7 @@ void start_vibration(FieldDisplayScript* state, u8 small_motor, u8 large_motor, 
 
         if (!vibration)
         {
-            func_115C20(147, D_334C70, 0xA06A, 0, 0, 0, 0);
+            debug_report_error(147, g_fld_scenario_cpp_name, 0xA06A, 0, 0, 0, 0);
             return;
         }
 
@@ -769,7 +678,7 @@ FieldColorTransition* start_screen_transition(FieldDisplayScript* script, u32 in
 
         if (!script->texture_transition)
         {
-            func_115C20(104, D_334C70, 0xA069, 0, 0, 0, 0);
+            debug_report_error(104, g_fld_scenario_cpp_name, 0xA069, 0, 0, 0, 0);
             return 0;
         }
 
@@ -808,7 +717,7 @@ FieldColorTransition* start_screen_transition(FieldDisplayScript* script, u32 in
 
         if (!*slot)
         {
-            func_115C20(125, D_334C70, 0xA069, 0, 0, 0, 0);
+            debug_report_error(125, g_fld_scenario_cpp_name, 0xA069, 0, 0, 0, 0);
             return 0;
         }
 
@@ -947,24 +856,17 @@ void FieldDisplayScript::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/**
- * @brief Detach the receiver, then process it through the shared owner.
- * @param object Receiver to detach and process.
- */
-void func_00231920(void* object)
+void FieldChangeMovie::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/**
- * @brief Invoke the receiver's callback, then run its shared follow-up helper.
- * @param object Receiver used for both calls.
- */
-void func_00231950(FieldCallbackDispatch98* object)
+/** @brief Unlink the transition, then destroy it. */
+void FieldColorTransition::destroy()
 {
-    object->callback98();
-    func_4EAB40(object);
+    unlink();
+    LibTransformOwner::destroy();
 }
 
 /** @brief Destroy the script context. */
@@ -995,14 +897,6 @@ FieldDisplayScript::FieldDisplayScript()
     debug_screen_opened = false;
     debug_screen_closed = false;
     fill_command_tables();
-}
-
-void* func_00231BA0(void* object)
-{
-    FieldSecondaryVTable10* state = (FieldSecondaryVTable10*)object;
-    func_4D9140(object);
-    state->vtable = D_16ACE0;
-    return object;
 }
 
 /** @brief Initialize the script registers, stack depth and command flags. */

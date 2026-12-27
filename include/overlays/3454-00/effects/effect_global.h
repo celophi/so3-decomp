@@ -6,8 +6,10 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
-struct Battle3ACB90Object2;
-struct Battle3ACC50Object;
+class BattleActor;
+
+class FieldVec4A;
+
 class BattleActor;
 class LibTransform;
 class LibParticleEmitter;
@@ -177,7 +179,7 @@ u8 is_actor_in_range(FieldVec4A* self, BattleActor* actor, float range);
  * @param height_range Largest height difference.
  * @return One if the actor is in range, zero otherwise.
  */
-u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float range, float height_range);
+u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float height_range);
 
 /**
  * @brief Test whether a point is within a distance of an actor. The actor counts as an upright cylinder.
@@ -186,6 +188,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, Battle3ACB90Object2* actor, float rang
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance);
+u8 battle_point_near_actor(FieldVec4A* point, BattleActor* actor, float distance);
 
 #endif

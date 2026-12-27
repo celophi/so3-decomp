@@ -179,7 +179,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
         ring_color = 0x8046FFFF;
     }
 
-    BattleShockWaveModel* ring = new (338, D_3E81B0) BattleShockWaveModel;
+    BattleShockWaveModel* ring = new (338, g_item_eff_object_cpp_name) BattleShockWaveModel;
 
     if (ring != 0)
     {
@@ -279,7 +279,7 @@ s32 start_item_blast_on_enemies_at_actor(Battle376410Object4* blast, s32 model_d
     blast->unk494 = height;
     blast->unk4ac = 0;
     s32 ring_color = D_3DE410[damage_kind];
-    BattleShockWaveModel* ring = new (243, D_3E81B0) BattleShockWaveModel;
+    BattleShockWaveModel* ring = new (243, g_item_eff_object_cpp_name) BattleShockWaveModel;
 
     if (ring != 0)
     {
@@ -490,7 +490,7 @@ s32 start_item_blast_on_all_at_actor(Battle376990Object5* blast, s32 model_data,
     blast->unk4ac = D_3DE3D0[size];
     blast->unk498 = 3;
     ring_color = D_3DE3F0[damage_kind];
-    BattleShockWaveModel* ring = new (132, D_3E81B0) BattleShockWaveModel;
+    BattleShockWaveModel* ring = new (132, g_item_eff_object_cpp_name) BattleShockWaveModel;
 
     if (ring != 0)
     {

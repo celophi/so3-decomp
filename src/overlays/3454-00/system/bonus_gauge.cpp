@@ -3,7 +3,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 
-struct Battle20CBC0Object4;
+struct ResidentPacket;
 
 extern u16 D_1B6028[4];
 extern float D_3DC0C0[];
@@ -372,12 +372,6 @@ struct Battle20B1D0Object
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-static inline void rotate_point(const FieldVec4A& rotation, float center_x, float center_y, float x, float y, float& px, float& py)
-{
-    px = center_x + (rotation.z * x - rotation.w * y);
-    py = center_y + (rotation.w * x + rotation.z * y);
-}
-
 /**
  * @brief Move and fade the particles that fall from the bar, and draw them as triangles and points.
  * @param self Bonus gauge.
@@ -464,17 +458,6 @@ void draw_gauge_particles(Battle20B1D0Object3* self, s32 buffer)
 }
 #pragma pop
 
-struct Battle20B6C0Object2
-{
-    u8 unk00[0xA8];
-    float unka8;
-    float unkac;
-    u8 unkb0[0x34];
-    u8 unke4[9340];
-    float unk2560;
-    float unk2564;
-};
-
 /**
  * @brief Start particles at the top of the bar, in free entries.
  * @param self Bonus gauge.
@@ -484,9 +467,9 @@ struct Battle20B6C0Object2
 #pragma push
 #pragma optimization_level 4
 #pragma inline_depth(7)
-void start_gauge_particles(Battle20B6C0Object2* self, s32 count)
+void start_gauge_particles(BattleBonusGauge* self, s32 count)
 {
-    BattleGaugeParticle* particle = (BattleGaugeParticle*)self->unke4;
+    BattleGaugeParticle* particle = (BattleGaugeParticle*)&self->step[4];
     s32 started = 0;
     s32 index = 0;
 
@@ -496,10 +479,10 @@ void start_gauge_particles(Battle20B6C0Object2* self, s32 count)
         {
             if (((battle_random() & 0xFFFF) < 0x3E80) != 0)
             {
-                particle->unk00 = self->unk2560 + self->unka8 * (6.0f * battle_random_fraction());
+                particle->unk00 = self->unk2560 + self->area_scale_x * (6.0f * battle_random_fraction());
                 particle->unk04 = self->unk2564;
-                particle->unk08 = self->unka8 * (4.0f + 8.0f * battle_random_fraction());
-                particle->unk0c = self->unkac * (4.0f + 8.0f * battle_random_fraction());
+                particle->unk08 = self->area_scale_x * (4.0f + 8.0f * battle_random_fraction());
+                particle->unk0c = self->area_scale_y * (4.0f + 8.0f * battle_random_fraction());
                 particle->unk18 = 2.0f * battle_random_fraction();
                 particle->unk1c = 0.4f - 0.8f * battle_random_fraction();
                 particle->unk20 = (battle_random() & 0x1F) + 0x60 << 0x18 | 0xECF4FF;
@@ -507,7 +490,7 @@ void start_gauge_particles(Battle20B6C0Object2* self, s32 count)
             }
             else
             {
-                particle->unk00 = self->unk2560 + self->unka8 * (6.0f * battle_random_fraction());
+                particle->unk00 = self->unk2560 + self->area_scale_x * (6.0f * battle_random_fraction());
                 particle->unk04 = self->unk2564;
                 particle->unk20 = (battle_random() & 0x1F) << 8 | 0x80E0F0FF;
                 particle->unk24 = 0;
@@ -893,7 +876,7 @@ public:
     virtual void func_slot10();
 
     u8 unk04[0x8C];
-    Battle20CBC0Object4* unk90[10];
+    ResidentPacket* unk90[10];
     float unkb8;
     s8 unkbc[2];
     s8 unkbe;
@@ -926,16 +909,6 @@ public:
     u8 unk2598;
     Battle20CBC0Object3Bits2598 unk2598_bits;
     };
-};
-
-struct Battle20CBC0Object4
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 /**
@@ -1167,7 +1140,7 @@ void BattleBonusGauge::update()
                 self->unk2534 = amount;
             }
 
-            start_gauge_particles((Battle20B6C0Object2*)self, steps * 4);
+            start_gauge_particles((BattleBonusGauge*)self, steps * 4);
         }
         else
         {
@@ -1239,9 +1212,9 @@ void BattleBonusGauge::update()
     if (!(self->unkb8 <= 0.0f))
     {
         self->unkbc[self->unkbf] = 0;
-        Battle20CBC0Object4* packet = self->unk90[self->unkbf];
-        packet->unk08 = packet->unk00 + 0x40;
-        packet->unk0c = packet->unk08;
+        ResidentPacket* packet = self->unk90[self->unkbf];
+        packet->unk08 = (u8*)(((s32)packet->unk00) + 0x40);
+        packet->unk0c = (u8*)(((s32)packet->unk08));
         packet->unk15 = 1;
         resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
         ((BattleBonusGauge*)self)->draw_bonus_rate((s32)packet);

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -128,7 +128,7 @@ void BattleBogleActor::update_attack()
             case 0:
                 BattleActionTiming* timing = (BattleActionTiming*)((u8*)action_data[action] + 0x28);
 
-                if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+                if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
                 {
                     FieldVec4A joint_position = position;
 
@@ -169,7 +169,7 @@ void BattleBogleActor::update_attack()
 
                 break;
             default:
-                if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+                if (motion_player.is_finished())
                 {
                     this->attack.object = 0;
                 }

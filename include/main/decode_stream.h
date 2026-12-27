@@ -7,7 +7,7 @@
 #include "main/decode.h"
 
 /** State of a block that is decoded a part at a time. */
-typedef struct ResidentDecodeStream
+struct ResidentDecodeStream
 {
     u32 flags;
     s32 flag_count;
@@ -17,7 +17,7 @@ typedef struct ResidentDecodeStream
     u8* destination_end;
     u8 compression_kind;
     u8 unk19;
-} ResidentDecodeStream;
+};
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -49,7 +49,7 @@ void BattleMariaActor::update_aiming_device_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         release_sequencer(3);
 
         void* ability_data = &this->ability_data[find_ability_slot(ability)];
@@ -101,7 +101,7 @@ void BattleMariaActor::update_aiming_device_skill()
         skill_timer = 0.0f;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 8.0f))
+        if (!(motion_player.get_frame() < 8.0f))
         {
             action_step++;
             is_aiming = 1;
@@ -120,7 +120,7 @@ void BattleMariaActor::update_aiming_device_skill()
         is_aiming = 1;
         aim_flags = 0x11;
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             turn_to_actor(target, (float)0.0f);
             action_step++;
@@ -147,7 +147,7 @@ void BattleMariaActor::update_aiming_device_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

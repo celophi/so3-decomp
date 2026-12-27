@@ -125,7 +125,7 @@ public:
     s32 bottom;
     u8* screen_blocks[6];
     u32 screen_file;
-    FieldGsPacket* packet;
+    LibPacketBuffer* packet;
     void* packet_start;
     DmaSourceTag* chain_cursor;
     u32* vif_flush;

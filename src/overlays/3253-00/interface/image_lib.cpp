@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/interface/result_widgets.h"
+#include "overlays/lib/marker.h"
 
 struct Battle22B230Object2
 {
@@ -49,7 +50,7 @@ static inline void place_marker(Battle22B230Object2* self)
     self->unk130 = 1;
     const LibTextWidget& entry = self->unk264[index];
     self->unk22c = entry.extent.width;
-    func_00420B60(self->unk208, self->unk4a0[index] != 0 ? 0x288080L : 0x505050L);
+    ((LibMarker*)self->unk208)->set_bright_color(self->unk4a0[index] != 0 ? 0x288080L : 0x505050L);
 }
 
 /**
@@ -436,7 +437,7 @@ static inline bool allocate_label(BattleAnimatedWidget* label, s32 count)
         return false;
     }
 
-    LibImageAnimation* glyphs = (LibImageAnimation*)func_00147180((s32)operator new[](count * sizeof(LibImageAnimation) + 0x10, 30, D_3E0CD0),
+    LibImageAnimation* glyphs = (LibImageAnimation*)func_00147180((s32)operator new[](count * sizeof(LibImageAnimation) + 0x10, 30, g_image_lib_cpp_name),
                                                                   (void*)init_glyph_image, 0, sizeof(LibImageAnimation), count);
     label->animations = glyphs;
 

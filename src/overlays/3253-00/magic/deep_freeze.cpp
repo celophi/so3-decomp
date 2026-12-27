@@ -14,7 +14,7 @@
  */
 void BattleMagicScript::create_deep_freeze_attack()
 {
-    BattleGeneralAttack* attack = new (124, D_3E9078) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (124, g_deep_freeze_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
@@ -61,14 +61,14 @@ void BattleMagicScript::create_deep_freeze_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (169, D_3E9078) BattleDebugText, D_3E9090);
+        battle_show_debug_text(new (169, g_deep_freeze_cpp_name) BattleDebugText, g_deep_freeze_object_text);
     }
 
     this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
     if (this->sequencer == 0)
     {
-        battle_show_debug_text(new (173, D_3E9078) BattleDebugText, D_3E90B0);
+        battle_show_debug_text(new (173, g_deep_freeze_cpp_name) BattleDebugText, g_deep_freeze_sequencer_text);
     }
 
     BattleSequencer* sequencer = this->sequencer;

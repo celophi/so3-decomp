@@ -1,6 +1,7 @@
 #ifndef SO3_OVERLAYS_LIB_SAVE_DATA_H
 #define SO3_OVERLAYS_LIB_SAVE_DATA_H
 
+#include "overlays/lib/debug_allocation.h"
 #include "types.h"
 #include "main/item_category.h"
 #include "main/main.h"
@@ -14,7 +15,7 @@ struct LibTrophyFlags;
 
 #define LIB_SETTINGS_GRID_SIZE 10
 /** Node of a linked list of values; the head node holds no value. */
-typedef struct LibValueNode
+struct LibValueNode
 {
     void* value;
     struct LibValueNode* next;
@@ -22,10 +23,10 @@ typedef struct LibValueNode
     ~LibValueNode()
     {
     }
-} LibValueNode;
+};
 
 /** Linked value list with its head node and value count. */
-typedef struct LibValueList
+struct LibValueList
 {
     /**
      * @brief Append a value at the tail of a list.
@@ -40,7 +41,7 @@ typedef struct LibValueList
 
     LibValueNode* head;
     s32 count;
-} LibValueList;
+};
 
 /** Masks and sizes used when sealing the saved record. */
 enum LibSealedRecordConstants
@@ -62,7 +63,7 @@ enum LibSealedRecordConstants
  *        cleared, ten script variables and an encounter count among others. A record-only load takes just this record
  *        from a save.
  */
-typedef struct LibSealedRecord
+struct LibSealedRecord
 {
     /**
      * @brief Encode a saved record and seal it with a fresh checksum; a damaged record is wiped instead.
@@ -101,7 +102,7 @@ typedef struct LibSealedRecord
     u16 checksum;
     u8 key;
     u8 sealed;
-} LibSealedRecord;
+};
 
 /** Resident entry table keys of the saved system data. */
 enum
@@ -235,9 +236,8 @@ public:
     virtual ~LibTrophyRecordList();
 };
 #ifdef SO3_FIELD_1070
-extern const char D_336C60[];
+extern const char g_afx_h_name_2[];
 
-void* operator new[](u32 size, s32 line, const char* file);
 #endif
 
 /** Bit array whose bytes come before the vptr (vtable D_1721D0 in main data). */
@@ -278,11 +278,7 @@ public:
 
         count = bits;
         size = (bits + 7) >> 3;
-#ifdef SO3_FIELD_1070
-        bytes = new (52, D_336C60) u8[size];
-#else
-        bytes = new (0) u8[size];
-#endif
+        bytes = LIB_NEW(52, g_afx_h_name_2) u8[size];
         borrowed = 0;
     }
 

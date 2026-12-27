@@ -1,6 +1,6 @@
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -35,7 +35,7 @@ u8 BattleCliffActor::update_cliff_attack_chain()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 40.0f))
+            if (!(motion_player.get_frame() < 40.0f))
             {
                 action_step++;
             }
@@ -55,7 +55,7 @@ u8 BattleCliffActor::update_cliff_attack_chain()
         }
     }
 
-    if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+    if (motion_player.is_finished())
     {
         starts_action = 0;
 
@@ -132,7 +132,7 @@ void BattleCliffActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 20.0f))
+            if (!(motion_player.get_frame() < 20.0f))
             {
                 BattleActionData* knee_end_data = action_data[this->action];
                 knee_end_data->knockback_forward = 40;
@@ -154,7 +154,7 @@ void BattleCliffActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 15.0f))
+            if (!(motion_player.get_frame() < 15.0f))
             {
                 BattleActionData* kick_end_data = action_data[this->action];
                 kick_end_data->knockback_forward = 40;
@@ -200,7 +200,7 @@ void BattleCliffActor::update_attack()
 class BattleActor;
 class BattleEffect;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 struct Battle2DF130Object4;
@@ -210,10 +210,8 @@ extern float D_3DDCA8[];
 extern float D_3DDCB0[];
 extern float D_3DDCB8[];
 extern float D_3DDCC0[];
-extern u8 D_3E4118[];
-extern u8 D_3E4120[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_obj_text[];
+extern const char g_obj_text_2[];
 
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
 void BattleCliffActor::update_ability()
@@ -292,7 +290,7 @@ void BattleCliffActor::change_cliff_state(u8 new_state, s32 old_state)
                     if (is_loaded != 0)
                     {
                         effect->advances_motion = 1;
-                        battle_set_part_frame(&effect->part_set, 27.0f);
+                        effect->motion_player.set_frame(27.0f);
                     }
 
                     skill_effect.object = 0;

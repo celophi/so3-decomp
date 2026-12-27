@@ -80,8 +80,7 @@ public:
     BattleObjectRef<BattleGeneralAttack> attack;
     BattleObjectRef<BattleEffect> destruction_flight;
     BattleObjectRef<BattleEffect> ground_effect;
-    Battle3180E0Object3* first_dummy_node;
-    Battle3180E0Object4* second_dummy_node;
+    LibTransform* dummy_nodes[2];
     u8 unk2fdc[0x4];
 };
 

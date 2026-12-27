@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -53,7 +53,7 @@ void BattleLennethActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &this->action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         s32 start_frame2 = timing2->start_frame;
         float start_time2 = (float)(u32)start_frame2;
 

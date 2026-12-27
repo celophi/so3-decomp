@@ -2551,4 +2551,55 @@ s32 field_float_quaternion_track_pool_init(LibTrackPool<FieldPooledFloatQuaterni
  */
 s32 field_packed_quaternion_track_pool_init(LibTrackPool<FieldPooledPackedQuaternionTrack>* pool, s32 count);
 
+/** 32-byte keyframe of FieldSlerpQuaternionTrackBase: a key and a value at offset 0x10. */
+struct FieldSlerpQuaternionKey
+{
+    FieldSlerpQuaternionKey();
+
+    float key;
+    FieldVec4B value;
+};
+
+/** 48-byte keyframe of FieldQuaternionCurveTrackBase: a key, a rotation and its control rotation. */
+struct FieldQuaternionCurveKey
+{
+    FieldQuaternionCurveKey();
+
+    float key;
+    FieldVec4B value;
+    FieldVec4B control;
+};
+
+/** 32-byte keyframe of FieldFloatQuaternionTrackBase: a key, two extra values and a rotation quaternion at offset 0x10. */
+struct FieldFloatQuaternionKey
+{
+    FieldFloatQuaternionKey();
+
+    float key;
+    float first;
+    float second;
+    FieldVec4B value;
+};
+
+/** 8-byte packed keyframe of FieldPackedQuaternionTrackBase: three halfword values and a halfword key. */
+struct FieldPackedQuaternionKey
+{
+    /**
+     * @brief Copy the values and key.
+     * @param entry Entry to copy.
+     * @return This entry.
+     */
+    FieldPackedQuaternionKey& operator=(const FieldPackedQuaternionKey& entry)
+    {
+        values[0] = entry.values[0];
+        values[1] = entry.values[1];
+        values[2] = entry.values[2];
+        key = entry.key;
+        return *this;
+    }
+
+    s16 values[3];
+    s16 key;
+};
+
 #endif

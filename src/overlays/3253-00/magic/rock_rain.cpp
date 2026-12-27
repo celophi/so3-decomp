@@ -15,7 +15,7 @@
 void BattleMagicScript::create_rock_rain_attack()
 {
     BattleActor* target_actor = (BattleActor*)targets[0];
-    BattleGeneralAttack* attack = new (115, D_3E84D8) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (115, g_rock_rain_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
@@ -55,14 +55,14 @@ void BattleMagicScript::create_rock_rain_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (154, D_3E84D8) BattleDebugText, D_3E84F0);
+        battle_show_debug_text(new (154, g_rock_rain_cpp_name) BattleDebugText, g_rock_rain_object_text);
     }
 
     this->sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 3));
 
     if (this->sequencer == 0)
     {
-        battle_show_debug_text(new (158, D_3E84D8) BattleDebugText, D_3E8510);
+        battle_show_debug_text(new (158, g_rock_rain_cpp_name) BattleDebugText, g_rock_rain_sequencer_text);
     }
 
     BattleSequencer* sequencer = this->sequencer;

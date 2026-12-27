@@ -1,37 +1,10 @@
 #include "overlays/3454-00/interface/word_popups.h"
 #include "overlays/3454-00/outside_functions.h"
 
-struct Battle23E7B0Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
-struct Battle23E7B0Entry
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s16 unk0c;
-    s16 unk0e;
-    u32 unk10;
-    float unk14;
-    float unk18;
-    float unk1c;
-    float unk20;
-    float unk24;
-    u8 unk28[0x8];
-    FieldVec4A unk30;
-};
-
 struct Battle23E7B0Drawer
 {
     u8 unk00[0x90];
-    Battle23E7B0Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     u8 unk98[0x10];
     float unka8;
     float unkac;
@@ -42,7 +15,7 @@ struct Battle23E7B0Drawer
     u8 unkc0[0x20];
     s64 unke0;
     s64 unke8;
-    Battle23E7B0Entry unkf0[18];
+    BattleWordPopup unkf0[18];
     u32 unk570;
 };
 
@@ -89,9 +62,9 @@ static inline BattleImageRegion* get_image_23E7B0(BattleState* manager, s32 inde
 void draw_word_popups(Battle23E7B0Drawer* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle23E7B0Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     BattleStatus* status = g_battle->status;
@@ -107,7 +80,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         float x;
         float height;
         float y;
-        Battle23E7B0Entry* entry = &self->unkf0[i];
+        BattleWordPopup* entry = &self->unkf0[i];
         float alpha = self->unkb8 * self->unkf0[i].unk20;
 
         if (alpha <= 0.0f || entry->unk00 <= 0)
@@ -225,63 +198,28 @@ void draw_word_popups(Battle23E7B0Drawer* self)
     self->unkbc[self->unkbf] = 1;
 }
 
-struct Battle23F670Object4
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    u8 unk0c[0x8];
-    float unk14;
-    u8 unk18[0x4];
-    float unk1c;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    u8 unk30[0x10];
-};
-
-class Battle23F670Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0xB4];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf[0x31];
-    Battle23F670Object4 unkf0[18];
-    s32 unk570;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
 /** @brief Move and fade every word, then draw them. The words end with the battle. */
 void BattleWordPopups::update()
 {
-    Battle23F670Object3* self = (Battle23F670Object3*)this;
     float ticks = g_battle->frame_ticks;
     BattleStatus* status = (BattleStatus*)g_battle->status;
 
     if (status->phase >= 8)
     {
-        self->unkbe = 0;
-        lib_object_detach_owner(self);
-        self->func_slot10();
+        is_packet_ready = 0;
+        lib_object_detach_owner(this);
+        destroy();
         return;
     }
 
     if (!(status->pause_flags & 0x29))
     {
-        self->unk570 = (battle_random() % 0xFFFFFF) | 0x80000000;
+        random_color = (battle_random() % 0xFFFFFF) | 0x80000000;
 
-        Battle23F670Object4* entry = self->unkf0;
+        BattleWordPopup* entry = popups;
 
         for (s32 i = 0; i < 18; i++, entry++)
         {
@@ -347,13 +285,13 @@ void BattleWordPopups::update()
         }
     }
 
-    if (!(self->unkb8 <= 0.0f))
+    if (!(opacity <= 0.0f))
     {
-        draw_word_popups((Battle23E7B0Drawer*)self);
-        self->unkbe = 1;
+        draw_word_popups((Battle23E7B0Drawer*)this);
+        is_packet_ready = 1;
         return;
     }
 
-    self->unkbe = 0;
+    is_packet_ready = 0;
 }
 #pragma pop

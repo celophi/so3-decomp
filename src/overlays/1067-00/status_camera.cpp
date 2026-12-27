@@ -857,7 +857,7 @@ void FieldDiscChangeScreen::update()
     }
     case DISC_STAGE_SHOW_SCREEN:
     {
-        packet = new (0) FieldGsPacket(0x400);
+        packet = new (0) LibPacketBuffer(0x400);
 
         if (!packet)
         {

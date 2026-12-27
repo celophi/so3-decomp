@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -23,7 +23,7 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 struct BattleIndexedDataBlock;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 /**
  * @brief Run Meteor Swarm: show the cast effect, start the magic on the target near the end of the motion and hold the
@@ -39,8 +39,6 @@ void BattleEnemySophiaActor::update_skill_6()
     case 0:
     {
         action_step = step + 1;
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleIndexedData* records = &effect_records;
@@ -67,7 +65,7 @@ void BattleEnemySophiaActor::update_skill_6()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             if (invincibility_timer < 450.0f)
             {
@@ -79,7 +77,7 @@ void BattleEnemySophiaActor::update_skill_6()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 458.0f))
+        if (!(motion_player.get_frame() < 458.0f))
         {
             s32 entry = g_battle->app->magic->start_on_target(SPELL_METEOR_SWARM, this, target, (void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
 
@@ -99,9 +97,9 @@ void BattleEnemySophiaActor::update_skill_6()
 
         break;
     case 3:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             action_step++;
             return;
         }
@@ -115,21 +113,21 @@ void BattleEnemySophiaActor::update_skill_6()
             if (g_battle->app->magic->is_slot_finished(counter) != 0)
             {
                 g_battle->app->magic->release_slot(counter);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -196,7 +194,7 @@ void BattleEnemySophiaActor::update_skill_5()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 121.0f))
+        if (!(motion_player.get_frame() < 121.0f))
         {
             turn_to_actor(this->target, 0.25f);
             action_step++;
@@ -204,7 +202,7 @@ void BattleEnemySophiaActor::update_skill_5()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 136.0f))
+        if (!(motion_player.get_frame() < 136.0f))
         {
             action_step++;
             BattleSequencer* sequencer4 = this->sequencer;
@@ -221,7 +219,7 @@ void BattleEnemySophiaActor::update_skill_5()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -231,17 +229,12 @@ void BattleEnemySophiaActor::update_skill_5()
     }
 }
 
-struct Battle3086F0Object
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run Blood Scylla: start the magic on the target at once, with the sequence from the data of that magic.
  */
 void BattleEnemySophiaActor::update_skill_4()
 {
-    Battle3086F0Object records;
+    BattleIndexedData records;
     s32 step = action_step;
 
     switch (step)
@@ -249,17 +242,15 @@ void BattleEnemySophiaActor::update_skill_4()
     case 0:
         action_step = step + 1;
         void* entry = (void*)battle_get_indexed_entry(&effect_records, 0x2B);
-        set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)entry);
-        set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&records, 0));
-        BattleSequencer* sequencer = this->sequencer;
-
+        set_indexed_data(&records, (BattleIndexedDataBlock*)entry);
+        set_indexed_data(&records, (BattleIndexedDataBlock*)battle_get_indexed_entry(&records, 0));
         release_sequencer(3);
 
-        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&records, 6));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&records, 6));
         g_battle->app->magic->start_on_target(SPELL_BLOOD_SCYLLA, this, target, entry, 0);
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -275,7 +266,7 @@ void BattleEnemySophiaActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 90.0f))
+        if (!(motion_player.get_frame() < 90.0f))
         {
             g_battle->app->magic->start_on_target(SPELL_GREMLIN_LAIR, this, target, (void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
             action_step++;
@@ -283,7 +274,7 @@ void BattleEnemySophiaActor::update_skill_3()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -300,7 +291,7 @@ void BattleEnemySophiaActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 97.0f))
+        if (!(motion_player.get_frame() < 97.0f))
         {
             action_step++;
             s32 entry = g_battle->app->magic->start_on_target(SPELL_RAY, this, target, (void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
@@ -316,11 +307,11 @@ void BattleEnemySophiaActor::update_skill_2()
 
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 3.0f))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             action_step++;
             return;
         }
@@ -334,21 +325,21 @@ void BattleEnemySophiaActor::update_skill_2()
             if (g_battle->app->magic->is_slot_finished(counter) != 0)
             {
                 g_battle->app->magic->release_slot(counter);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -358,15 +349,10 @@ void BattleEnemySophiaActor::update_skill_2()
     }
 }
 
-struct Battle308AB0Object
-{
-    u8 unk00[0x8];
-};
-
 /** @brief Run Efreet: start the magic on the target at once, with the sequence from the data of that magic. */
 void BattleEnemySophiaActor::update_skill_1()
 {
-    Battle308AB0Object records;
+    BattleIndexedData records;
     s32 step = action_step;
 
     switch (step)
@@ -374,17 +360,15 @@ void BattleEnemySophiaActor::update_skill_1()
     case 0:
         action_step = step + 1;
         void* entry = (void*)battle_get_indexed_entry(&effect_records, 40);
-        set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)entry);
-        set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&records, 0));
-        BattleSequencer* sequencer = this->sequencer;
-
+        set_indexed_data(&records, (BattleIndexedDataBlock*)entry);
+        set_indexed_data(&records, (BattleIndexedDataBlock*)battle_get_indexed_entry(&records, 0));
         release_sequencer(3);
 
-        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&records, 5));
+        this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&records, 5));
         g_battle->app->magic->start_on_target(SPELL_IFRIT_SWORD, this, target, entry, 0);
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -424,7 +408,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_close_heavy_attack()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             attack->add_window(4, 119.0f, 162.0f);
             swing_attack.pool = settings.pool;
             swing_attack.slot = settings.slot;
@@ -435,7 +419,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_close_heavy_attack()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 162.0f))
+        if (!(motion_player.get_frame() < 162.0f))
         {
             swing_attack.object = 0;
             action_step++;
@@ -443,7 +427,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_close_heavy_attack()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             start_next_state();
         }
@@ -565,7 +549,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
         action_step = step + 1;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             start_next_state();
         }

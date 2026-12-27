@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -33,7 +33,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 struct ObjAE500;
 
 struct Battle367A10Object2;
@@ -92,7 +92,7 @@ void BattleArcDemonActor::hit_actors_near_arc_demon(Battle367A10Object5* positio
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->unk60;
                     float height = *(float*)((u8*)actor + 0x698);
@@ -221,34 +221,26 @@ s32 choose_random_character(s32 unused)
     return candidates.unk00[resident_random_below(candidate_count)];
 }
 
-struct Battle367E00Object
-{
-    u8 unk00[0x60];
-    u8 unk60[48];
-    u8 unk90[1168];
-    float unk520;
-};
-
 /**
  * @brief Move the demon next to an actor and turn it to the actor, if the way is free.
  * @param actor Actor to appear at.
  * @param angle Side of the actor, from its front.
  * @return One if the demon was moved.
  */
-u8 BattleArcDemonActor::move_arc_demon_beside_actor(Battle367E00Object* actor, float angle)
+u8 BattleArcDemonActor::move_arc_demon_beside_actor(BattleActor* actor, float angle)
 {
     FieldVec4A movement;
     FieldVec4A offset;
     FieldVec4A angles;
-    void* rotation = actor->unk90;
+    void* rotation = (unsigned char*)&actor->rotation;
     ((LibVector4*)&angles)->func_004CDA40((LibVector4*)rotation);
     lib_compute_sine_cosine_pair_degree9(angle + angles.y, (LibVector4*)&offset);
-    float actor_radius = actor->unk520;
+    float actor_radius = actor->radius;
     float distance = 50.0f + (radius + actor_radius);
     offset.y = 0.0f;
     offset.x = distance * offset.w;
     offset.z *= distance;
-    vu0_shape_load_plane(actor->unk60, &offset, &position);
+    vu0_shape_load_plane((unsigned char*)&actor->position, &offset, &position);
     vu0_store_moved_and_offset(&offset, &movement);
 
     if (test_movement(&movement, 1, 1) == 0)
@@ -423,7 +415,7 @@ void create_arc_demon_ripple(s32 unused, BattleGeneralAttack* attack, float spre
     FieldVec4A end_size;
     FieldVec4A position;
     BattleMultiWaveSettings particles;
-    Battle368120Object* node = (Battle368120Object*)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3A70);
+    Battle368120Object* node = (Battle368120Object*)lib_find_named_entry((LibEntryManager*)attack->model, g_bip01_text_3);
 
     if (node->unk61 == 0)
     {
@@ -675,7 +667,7 @@ void BattleArcDemonActor::update_skill_3()
                 {
                     while (try_count < 5)
                     {
-                        if ((move_arc_demon_beside_actor((Battle367E00Object*)actor, 6.2831855f * battle_random_fraction()) & 0xFF) == 1)
+                        if ((move_arc_demon_beside_actor((BattleActor*)actor, 6.2831855f * battle_random_fraction()) & 0xFF) == 1)
                         {
                             has_moved = 1;
                             has_moved &= 0xFF;
@@ -699,13 +691,13 @@ void BattleArcDemonActor::update_skill_3()
 
             break;
         case 4:
-            if (!(battle_get_part_frame(&part_set) < 28.0f))
+            if (!(motion_player.get_frame() < 28.0f))
             {
                 BattleGeneralAttack* attack = this->attack.get();
 
                 if (is_other_object(attack, 0) != 0)
                 {
-                    s32 node = (s32)lib_find_named_entry(attack->model, (const char*)D_3E2F58);
+                    s32 node = (s32)lib_find_named_entry(attack->model, g_emitter00_text_4);
 
                     if (node != 0)
                     {
@@ -718,7 +710,7 @@ void BattleArcDemonActor::update_skill_3()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 u8 strikes_left = action_counter2;
 
@@ -778,7 +770,7 @@ void BattleArcDemonActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -825,7 +817,7 @@ void BattleArcDemonActor::update_skill_2()
 
                 if (sequencer != 0)
                 {
-                    s32 node = (s32)lib_find_named_entry((LibEntryManager*)attack2->model, (char*)D_3E3A70);
+                    s32 node = (s32)lib_find_named_entry((LibEntryManager*)attack2->model, g_bip01_text_3);
 
                     if (node != 0)
                     {
@@ -902,7 +894,7 @@ void BattleArcDemonActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -946,7 +938,7 @@ void BattleArcDemonActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -1129,7 +1121,7 @@ public:
     u8 unk69c[0x1C];
     float unk6b8;
     u8 unk6bc[0x4CC];
-    Battle367E00Object* unkb88;
+    BattleActor* unkb88;
     u8 unkb8c[0x6C];
     Battle3690E0Object6* unkbf8[2282];
     s32 unk2fa0;
@@ -1148,19 +1140,13 @@ struct Battle3690E0Object6
     u16 unk2a;
 };
 
-struct Battle3690E0Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 /**
  * @brief Set the opacity to reach and how fast.
  * @param self Enemy that acts.
  * @param goal Opacity to reach.
  * @param duration Ticks it takes.
  */
-static inline void start_fade(Battle3690E0Object4* self, float goal, float duration)
+static inline void start_timed_fade(Battle3690E0Object4* self, float goal, float duration)
 {
     if (goal != self->unk2fac)
     {
@@ -1205,7 +1191,7 @@ void BattleArcDemonActor::update_special_attack_1()
         ((BattleActor*)self)->store_model_direction();
         float vanish_time = (float)(u32)self->unkbf8[self->unk561]->unk2a;
 
-        start_fade(self, 0.0f, vanish_time);
+        start_timed_fade(self, 0.0f, vanish_time);
 
         if (self->unk6b8 < 15.0f + vanish_time)
         {
@@ -1215,15 +1201,15 @@ void BattleArcDemonActor::update_special_attack_1()
         self->unk2fe8 = 0;
         self->unk570++;
     case 1:
-        Battle3690E0Object3* timing = (Battle3690E0Object3*)self->unkbf8[self->unk561]->unk28;
+        BattleActionTiming* timing = (BattleActionTiming*)self->unkbf8[self->unk561]->unk28;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             self->unk570++;
 
             if (((BattleArcDemonActor*)self)->move_arc_demon_beside_actor(self->unkb88, 3.1415927f))
             {
-                start_fade(self, 1.0f, 15.0f);
+                start_timed_fade(self, 1.0f, 15.0f);
 
                 self->func_slot84(0);
                 battle_actor_set_state((Battle2A0720Object4*)self, 5);
@@ -1232,7 +1218,7 @@ void BattleArcDemonActor::update_special_attack_1()
             }
             else
             {
-                start_fade(self, 1.0f, 15.0f);
+                start_timed_fade(self, 1.0f, 15.0f);
 
                 self->unk570 = 100;
                 self->unk2fe8 = 2;
@@ -1241,7 +1227,7 @@ void BattleArcDemonActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && self->unk2fe8 == 2)
+        if (((BattleEffectBody*)self)->motion_player.is_finished() && self->unk2fe8 == 2)
         {
             self->unk545_2 = 1;
             self->aligns_to_model = 1;
@@ -1284,19 +1270,19 @@ void BattleArcDemonActor::update_attack()
             if (is_other_object(target2, 0) != 0)
             {
                 target2->shape_follows_node = 1;
-                target2->shape_node = lib_find_named_entry((LibEntryManager*)target2->model, (char*)D_3E3860);
+                target2->shape_node = lib_find_named_entry((LibEntryManager*)target2->model, g_adummy01_text_3);
             }
 
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 28.0f))
+            if (!(motion_player.get_frame() < 28.0f))
             {
                 BattleGeneralAttack* attack2 = this->attack.get();
 
                 if (is_other_object(attack2, 0) != 0)
                 {
-                    s32 node = (s32)lib_find_named_entry((LibEntryManager*)attack2->model, (char*)D_3E2F58);
+                    s32 node = (s32)lib_find_named_entry((LibEntryManager*)attack2->model, g_emitter00_text_4);
 
                     if (node != 0)
                     {
@@ -1309,7 +1295,7 @@ void BattleArcDemonActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }
@@ -1337,7 +1323,7 @@ void BattleArcDemonActor::update_attack()
             action_step++;
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }
@@ -1431,9 +1417,9 @@ void BattleArcDemonActor::update()
                 }
 
                 this->opacity = opacity;
-                FieldVec4A color = this->scale;
+                FieldVec4A color = this->color;
                 color.w = opacity;
-                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                battle_effect_body_set_color((BattleModelObject*)this, &color);
 
                 if (!(opacity < 1.0f))
                 {

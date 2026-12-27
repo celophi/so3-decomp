@@ -1,6 +1,7 @@
 #include "overlays/3454-00/battle_occlusion_fader.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/lib/shape.h"
 
 struct Battle2705C0Object6;
 
@@ -53,7 +54,7 @@ void BattleOcclusionFader::update()
         sphere.w = 60.0f;
     }
 
-    float transform_scale = func_004711A0(camera->camera, &projection, &view);
+    float transform_scale = shape_transform_matrices(camera->camera, &projection, &view);
     g_shape_test_mask = 0xFF;
     g_second_shape_test_mask = 0xFF;
     index = 0;
@@ -67,7 +68,7 @@ void BattleOcclusionFader::update()
         {
             if (collision_hits_sphere(&actor->ground_shape, (const LibVector4*)&sphere, &projection, transform_scale) != 0)
             {
-                color = actor->unk20;
+                color = actor->view_color_factor;
                 color.w -= alpha_step;
 
                 if (color.w < 0.0f)
@@ -79,7 +80,7 @@ void BattleOcclusionFader::update()
             }
             else
             {
-                restored_color = actor->unk20;
+                restored_color = actor->view_color_factor;
                 restored_color.w += alpha_step;
 
                 if (!(restored_color.w <= 1.0f))

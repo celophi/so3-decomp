@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -12,10 +12,9 @@
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 struct BattleIndexedData;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Stop Current Knuckle early. The attack only fades if its last punch has not come yet.
@@ -29,7 +28,7 @@ void BattleCliffActor::stop_cliff_current_knuckle()
 
     if (effect != 0)
     {
-        if (battle_get_part_frame(&part_set) < 77.0f)
+        if (motion_player.get_frame() < 77.0f)
         {
             bool is_loaded = skill_effect.is_registered();
 
@@ -69,14 +68,14 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (74, D_3E3F50) BattleDebugText, D_3E3F70);
+            battle_show_debug_text(new (74, g_current_knuckle_cpp_name) BattleDebugText, g_current_knuckle_sequencer_text);
         }
 
         break;
     case 1:
     {
         action_step++;
-        BattleGeneralAttack* effect = new (81, D_3E3F50) BattleGeneralAttack;
+        BattleGeneralAttack* effect = new (81, g_current_knuckle_cpp_name) BattleGeneralAttack;
 
         if (effect != 0)
         {
@@ -104,7 +103,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);
+                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy05_text);
                     effect->hit_interval = 15.0f;
                     s32 first_window = effect->add_window(4, 19.0f, 30.0f);
                     s32 second_window = effect->add_window(4, 44.0f, 52.0f);
@@ -132,13 +131,13 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (143, D_3E3F50) BattleDebugText, D_3E3F90);
+            battle_show_debug_text(new (143, g_current_knuckle_cpp_name) BattleDebugText, g_current_knuckle_effect_text);
         }
 
         break;
     }
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             turn_to_actor(target, 0.050000004f);
             action_step++;
@@ -146,7 +145,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 36.0f))
+        if (!(motion_player.get_frame() < 36.0f))
         {
             action_step++;
             BattleEffect* effect = skill_effect.object;
@@ -159,7 +158,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
                 {
                     FieldVec4A position;
                     FieldVec4A direction;
-                    func_004E7600(&this->rotation, &direction);
+                    ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                     vu0_move_against_xyz(&position, &this->position, &direction, 360.277f);
                     const FieldVec4A* rotation = &this->rotation;
                     effect->position = position;
@@ -174,7 +173,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             turn_to_actor(target, 0.083333336f);
             action_step++;
@@ -182,7 +181,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     case 5:
-        if (!(battle_get_part_frame(&part_set) < 73.0f))
+        if (!(motion_player.get_frame() < 73.0f))
         {
             action_step++;
             BattleEffect* effect = skill_effect.object;
@@ -195,7 +194,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
                 {
                     FieldVec4A position;
                     FieldVec4A direction;
-                    func_004E7600(&this->rotation, &direction);
+                    ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                     vu0_move_against_xyz(&position, &this->position, &direction, 442.233f);
                     const FieldVec4A* rotation = &this->rotation;
                     effect->position = position;
@@ -210,7 +209,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

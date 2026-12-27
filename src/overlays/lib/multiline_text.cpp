@@ -28,7 +28,7 @@
 #include "overlays/lib/text_widget.h"
 
 /** Partial text resource fields and the inherited redraw flag. */
-typedef struct LibMultilineResourceState
+struct LibMultilineResourceState
 {
     u8 pad00[0x3C];
     u8 redraw;
@@ -39,7 +39,7 @@ typedef struct LibMultilineResourceState
     u8 pending;
     u8 pad112[0x432];
     u32 mode;
-} LibMultilineResourceState;
+};
 
 void notify_restart(void* object);
 
@@ -1607,7 +1607,7 @@ s32 LibMultilineText::func_004614E0(s32 slot, s32 key, u32 mode, u8 flag)
     return 1;
 }
 
-typedef struct LibMultilineRectangleState
+struct LibMultilineRectangleState
 {
     u8 pad00[0x70];
     void* display;
@@ -1624,7 +1624,7 @@ typedef struct LibMultilineRectangleState
     u32 unk564;
     u8 pad568[0xC];
     u8 unk574;
-} LibMultilineRectangleState;
+};
 
 /**
  * @brief Initialize the text rectangle and reset the multiline drawing state.

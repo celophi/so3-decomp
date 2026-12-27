@@ -9,12 +9,14 @@
 
 class BattleActor;
 
-struct Battle23C590Object3;
+struct LibTrophyFlags;
+
 struct Battle23C590Object4;
 struct Battle23D9F0Object;
 struct Battle23DAE0Object;
 struct Battle23DAE0Object2;
-struct Battle23DAE0Object3;
+struct LibTrophyFlags;
+
 extern u8 D_15D788[];
 extern u8 D_15E430[];
 
@@ -48,7 +50,7 @@ void award_trophy_at(BattleTrophies* self, s32 trophy, FieldVec4A* position, s32
             scaled_width = scaled_width * 3 / 4;
         }
 
-        BattleScreenCapture* capture = new (0) BattleScreenCapture((Battle3DB590Display*)g_battle->app->display, delay);
+        BattleScreenCapture* capture = new (0) BattleScreenCapture((LibDisplay*)g_battle->app->display, delay);
 
         if (capture != 0)
         {
@@ -129,7 +131,7 @@ static inline void mark_message(LibTrophyFlags* flags, u32 message)
  */
 static inline BattleScreenCapture* create_window(s32 value6)
 {
-    return new (0) BattleScreenCapture((Battle3DB590Display*)g_battle->app->display, value6);
+    return new (0) BattleScreenCapture((LibDisplay*)g_battle->app->display, value6);
 }
 
 /**
@@ -257,23 +259,6 @@ s32 is_trophy_unavailable(BattleTrophies* self, s32 trophy)
     return ((self->trophy_flags->flags.bytes[trophy_index >> 3] >> (trophy_index & 7)) & 1) != 0;
 }
 
-struct Battle23C590Object2
-{
-    u8 unk00[0x14];
-    u8 unk14;
-    u8 unk15[0x7];
-    s32 unk1c;
-    Battle23C590Object3* unk20;
-    u8 unk24[0x4];
-    s32 unk28;
-};
-
-struct Battle23C590Object3
-{
-    u8 unk00[0x8];
-    Battle23C590Object4* unk08;
-};
-
 struct Battle23C590Object4
 {
     u8 unk00[0x21];
@@ -286,19 +271,19 @@ struct Battle23C590Object4
  * @param bit Bit number of the message.
  * @return True when it must not be shown.
  */
-static inline bool is_message_done(Battle23C590Object2* self, s32 bit)
+static inline bool is_message_done(BattleTrophies* self, s32 bit)
 {
-    if (self->unk14 != 0)
+    if (self->is_disabled != 0)
     {
         return true;
     }
 
-    if (self->unk28 >= 0x20)
+    if (self->awarded_count >= 0x20)
     {
         return true;
     }
 
-    return ((self->unk20->unk08->unk21 >> bit) & 1) != 0;
+    return ((((Battle23C590Object4*)self->trophy_flags->flags.bytes)->unk21 >> bit) & 1) != 0;
 }
 
 /**
@@ -307,14 +292,14 @@ static inline bool is_message_done(Battle23C590Object2* self, s32 bit)
  * @param encounter_kind 1 rear attack, 2 ambush, 3 surrounded.
  * @param height Unused; the banner passes its vertical position.
  */
-void count_encounter_kind(Battle23C590Object2* self, s32 encounter_kind, float height)
+void count_encounter_kind(BattleTrophies* self, s32 encounter_kind, float height)
 {
-    if (self->unk14 != 0)
+    if (self->is_disabled != 0)
     {
         return;
     }
 
-    LibSealedRecord* record = (LibSealedRecord*)(self->unk1c + 0xD4);
+    LibSealedRecord* record = (LibSealedRecord*)(((s32)self->settings) + 0xD4);
 
     switch (encounter_kind)
     {
@@ -704,7 +689,7 @@ struct Battle23DAE0Object6
     s8 unk18;
     u8 unk19[0x3];
     Battle23DAE0Object2* unk1c;
-    Battle23DAE0Object3* unk20;
+    LibTrophyFlags* unk20;
     s32 unk24;
     s32 unk28;
     u8 unk2c[0x80];
@@ -772,15 +757,6 @@ struct Battle23DAE0Object2
     u8 unk1a8[1];
 };
 
-struct Battle23DAE0Object3
-{
-    u8 unk00[0x8];
-    u8* unk08;
-    u8 unk0c[0xC];
-    s32 unk18;
-    s32 unk1c;
-};
-
 struct Battle23DAE0ObjectInit : Battle23DAE0Object
 {
     Battle23DAE0ObjectInit()
@@ -844,12 +820,12 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
     trophies->unk28 = 0;
     trophies->unk15 = 0;
     trophies->unk1c = (Battle23DAE0Object2*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), 1);
-    trophies->unk20 = (Battle23DAE0Object3*)trophies->unk1c->unk1a8;
-    Battle23DAE0Object3* saved_flags = trophies->unk20;
-    seed = saved_flags->unk18;
+    trophies->unk20 = (LibTrophyFlags*)trophies->unk1c->unk1a8;
+    LibTrophyFlags* saved_flags = trophies->unk20;
+    seed = saved_flags->checksum_seed;
     lib_trophy_flags_checksum((LibTrophyFlags*)saved_flags, (const u32*)&seed, (u32*)&seal);
 
-    if (saved_flags->unk1c == seal)
+    if (saved_flags->checksum == seal)
     {
         Battle23DAE0Object* own_flags = trophies->unkd0;
 
@@ -871,22 +847,22 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
         }
 
         Battle23DAE0Object* copied_flags = trophies->unkd0;
-        Battle23DAE0Object3* source_flags = trophies->unk20;
+        LibTrophyFlags* source_flags = trophies->unk20;
         s32 copy_count = copied_flags->unk04;
 
         for (s32 i = 0; i < copy_count; i++)
         {
-            copied_flags->unk08[i] = source_flags->unk08[i];
+            copied_flags->unk08[i] = source_flags->flags.bytes[i];
         }
 
         lib_trophy_flags_update_checksum((LibTrophyFlags*)trophies->unkd0);
     }
 
-    Battle23DAE0Object3* checked_flags = trophies->unk20;
-    second_seed = checked_flags->unk18;
+    LibTrophyFlags* checked_flags = trophies->unk20;
+    second_seed = checked_flags->checksum_seed;
     lib_trophy_flags_checksum((LibTrophyFlags*)checked_flags, (const u32*)&second_seed, (u32*)&second_seal);
 
-    if (checked_flags->unk1c != second_seal || setting_value(trophies->unk1c) == 0 || trophies->unk1c->unk18d == 0 || trophies->unk1c->unk25_bits.bit6 == 0)
+    if (checked_flags->checksum != second_seal || setting_value(trophies->unk1c) == 0 || trophies->unk1c->unk18d == 0 || trophies->unk1c->unk25_bits.bit6 == 0)
     {
         trophies->unk14 = 1;
     }

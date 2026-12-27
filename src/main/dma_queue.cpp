@@ -6,14 +6,14 @@
 #define DMA_CHANNEL_TO_SPR 9
 
 /** Low byte of the DMAC control register D_CTRL. */
-typedef struct DmaControlLow
+struct DmaControlLow
 {
     u8 dma_enable : 1;
     u8 release : 1;
     u8 memory_fifo_drain : 2;
     u8 stall_source : 2;
     u8 stall_drain : 2;
-} DmaControlLow;
+};
 
 #define D_CTRL_BITS (*(volatile DmaControlLow*)0x1000E000)
 

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -34,7 +34,7 @@ void BattleStormBrigadeActor::update_special_attack_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         action_step++;
@@ -85,7 +85,7 @@ void BattleStormBrigadeActor::update_storm_brigade_attack(s32 unused)
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         action_step++;
@@ -93,7 +93,7 @@ void BattleStormBrigadeActor::update_storm_brigade_attack(s32 unused)
     case 1:
         BattleActionTiming* timing = &action_data[this->action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             u8 action2 = this->action;
 

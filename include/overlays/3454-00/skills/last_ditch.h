@@ -33,8 +33,8 @@ public:
      */
     s32 load_last_ditch(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
-    u8 unk600[0x10];
-    void* hit_actor;
+    FieldVec4A hit_position;
+    BattleActor* hit_actor;
     u8 unk614[0xC];
 };
 

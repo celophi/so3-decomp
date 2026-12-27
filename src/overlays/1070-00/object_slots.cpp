@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00315E30.h"
 #include "overlays/1067-00/window_model.h"
 #include "overlays/1067-00/object_slots.h"
 #include "overlays/lib/object_registry.h"
@@ -36,7 +35,13 @@
 #include "overlays/lib/camera.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/field_runtime.h"
+#include "types.h"
 
+/**
+ * @brief Return the fixed value 4.
+ * @param object Receiver or first argument; unused.
+ * @return Always 4.
+ */
 s32 func_00316440(void* object)
 {
     return 4;
@@ -129,14 +134,20 @@ void FieldObjectSlotOwner::detach_object_slots()
     }
 }
 
-void field_request_object_slot_removal(FieldMarkedObjectSlots* object, void* target)
+/**
+ * @brief Mark the first slot containing an object for deferred release.
+ *
+ * Marking a slot does not detach or release its object.
+ * @param object Object to mark.
+ */
+void FieldObjectSlotOwner::request_object_slot_removal(LibListObject* object)
 {
-    for (s32 index = 0; index < 32; index++)
+    for (s32 i = 0; i < FieldObjectSlotOwner::SLOT_COUNT; i++)
     {
-        if (object->unk18[index] == target)
+        if (objects[i] == object)
         {
-            object->unk98[index] = 1;
-            return;
+            pending_removal[i] = 1;
+            break;
         }
     }
 }

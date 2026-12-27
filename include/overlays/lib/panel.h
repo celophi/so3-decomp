@@ -7,7 +7,7 @@
 #include "overlays/lib/clip_region.h"
 #include "main/dma_queue.h"
 
-class FieldGsPacket;
+class LibPacketBuffer;
 class FieldPanelTransform;
 class LibContainer;
 struct LibPanel;
@@ -20,10 +20,10 @@ struct ResidentResourceHeader;
  * The four corner colours of a window gradient, packed as 0xAABBGGRR; the settings keep the player's window colours as
  * one.
  */
-typedef struct LibPanelColors
+struct LibPanelColors
 {
     u32 values[4];
-} LibPanelColors;
+};
 
 /**
  * @brief Let go of the panel's transform, which then destroys itself.
@@ -313,7 +313,7 @@ public:
      */
     virtual void submit_dma(u32 channel);
 
-    FieldGsPacket* packet;
+    LibPacketBuffer* packet;
     u32 quadwords;
     LibPanel* panel;
     u8 draws_panel;

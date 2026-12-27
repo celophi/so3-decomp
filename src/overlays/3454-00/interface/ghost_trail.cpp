@@ -5,7 +5,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 struct BattleIndexedData;
 
@@ -20,14 +20,10 @@ class Battle259CB0Object;
 struct Battle259E20Object16;
 class Battle259E20Object2;
 struct Battle259E20Object3;
-class Battle25A650Object;
+class LibModelBase;
+
 class Battle25A650Object2;
 struct BattleResetFields69020;
-
-extern u8 D_15EA50[];
-extern u8 D_15EA80[];
-
-s32 func_004560A0(void* object0);
 
 struct Battle259500Object5
 {
@@ -365,11 +361,9 @@ public:
 /** @brief Give the two curves back and destroy the model entry. */
 BattleGhostTrailShape::~BattleGhostTrailShape()
 {
-    BattleGhostTrailShape* self = (BattleGhostTrailShape*)this;
-
     for (s32 i = 0; i < 2; i++)
     {
-        Battle2598D0Object* curve = (Battle2598D0Object*)self->curves[i];
+        Battle2598D0Object* curve = (Battle2598D0Object*)curves[i];
 
         if (curve != 0)
         {
@@ -396,12 +390,11 @@ static inline void clear_marks(BattleGhostTrailShape* self)
 /** @brief Create the shape of a ghost trail with one curve for each end of the edge. */
 BattleGhostTrailShape::BattleGhostTrailShape()
 {
-    BattleGhostTrailShape* self = (BattleGhostTrailShape*)this;
-    self->unk19 = 1;
-    self->unk510 = 0;
-    clear_marks(self);
-    FieldVec4A* first = self->unk170;
-    FieldVec4A* second = self->unk330;
+    unk19 = 1;
+    unk510 = 0;
+    clear_marks(this);
+    FieldVec4A* first = unk170;
+    FieldVec4A* second = unk330;
 
     for (s32 j = 0; j < 0x1C; j++)
     {
@@ -420,15 +413,15 @@ BattleGhostTrailShape::BattleGhostTrailShape()
             curve->allocate_keys(10);
             reset_trail_state((BattleResetFields69020*)curve);
             // TODO: the unsigned address stops the loop from stepping a pointer; plain indexing does not match.
-            ((BattleGhostTrailShape*)((u32)self + k * 4))->curves[0] = curve;
+            ((BattleGhostTrailShape*)((u32)this + k * 4))->curves[0] = curve;
         }
         else
         {
-            ((BattleGhostTrailShape*)((u32)self + k * 4))->curves[0] = 0;
+            ((BattleGhostTrailShape*)((u32)this + k * 4))->curves[0] = 0;
         }
     }
 
-    self->kind = 0x80;
+    kind = 0x80;
 }
 
 struct Battle259AE0Object
@@ -707,24 +700,10 @@ void set_ghost_trail_edge(s32 address, void* points, float strength)
     trail->unk1c = strength;
 }
 
-struct Battle259E20Object
-{
-    u8 unk00[0x44];
-    FieldVec4A* unk44;
-    u8 unk48[0x4];
-    FieldVec4A* unk4c;
-    u8 unk50[0x4];
-    s32* unk54;
-    u8 unk58[0x4];
-    s32* unk5c;
-    u8 unk60[0x20];
-    s16 unk80;
-};
-
 struct Battle259E20Object10
 {
     u8 unk00[0x24];
-    Battle259E20Object* unk24;
+    LibDrawBuffer* unk24;
     Battle259E20Object2* unk28;
     Battle259E20Object3* unk2c;
     u8 unk30[0x40];
@@ -849,11 +828,6 @@ struct Battle259E20Object16
     s32 unk5f4;
 };
 
-struct Battle259E20Object12
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Append a vertex to a mesh.
  * @param mesh Mesh to change.
@@ -862,15 +836,15 @@ struct Battle259E20Object12
  * @param texture Packed texture coordinates.
  * @param color Packed color.
  */
-static inline void add_vertex(Battle259E20Object* mesh, const FieldVec4A& position, const FieldVec4A& normal, s32 texture, s32 color)
+static inline void add_vertex(LibDrawBuffer* mesh, const FieldVec4A& position, const FieldVec4A& normal, s32 texture, s32 color)
 {
-    *mesh->unk44 = position;
-    mesh->unk44++;
-    *mesh->unk4c = normal;
-    mesh->unk4c++;
-    *mesh->unk54++ = texture;
-    *mesh->unk5c++ = color;
-    mesh->unk80++;
+    *mesh->positions = position;
+    mesh->positions++;
+    *mesh->normals = normal;
+    mesh->normals++;
+    *((int*)mesh->texcoords)++ = texture;
+    *((int*)mesh->colors)++ = color;
+    mesh->vertex_count++;
 }
 
 /**
@@ -882,7 +856,7 @@ static inline void add_vertex(Battle259E20Object* mesh, const FieldVec4A& positi
 u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
 {
     Battle259E20Object11 image_table;
-    Battle259E20Object12 common_entries;
+    BattleIndexedData common_entries;
     LibDrawSettings draw_settings;
     FieldVec4A origin;
     FieldVec4A color;
@@ -893,7 +867,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     s32 uv_top;
     s32 uv_bottom;
     Battle259E20Object3* shape;
-    Battle259E20Object* new_mesh = (Battle259E20Object*)new (0) LibDrawBuffer;
+    LibDrawBuffer* new_mesh = (LibDrawBuffer*)new (0) LibDrawBuffer;
 
     self->unk24 = new_mesh;
     Battle259E20Object2* new_model = (Battle259E20Object2*)new (0) LibModel;
@@ -902,7 +876,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     BattleGhostTrailShape* new_shape = new (0) BattleGhostTrailShape;
 
     self->unk2c = (Battle259E20Object3*)new_shape;
-    Battle259E20Object* mesh = self->unk24;
+    LibDrawBuffer* mesh = self->unk24;
 
     if (mesh == 0 || self->unk28 == 0 || (shape = self->unk2c, marked_shape = shape, shape == 0))
     {
@@ -949,9 +923,9 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     origin.w = 1.0f;
     s32 mark_index = 0;
     s32 color_base = 0x808080;
-    set_indexed_data((CachedDescriptorF2520*)&common_entries, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&common_entries, (BattleIndexedDataBlock*)(g_battle->status->common_file));
     Battle259E20Object16* frame;
-    func_00456D60(&image_table, (void*)battle_get_indexed_entry((BattleIndexedData*)&common_entries, 3));
+    func_00456D60(&image_table, (void*)battle_get_indexed_entry(&common_entries, 3));
     s32 segment = 0;
     frame = image_table.unk04;
     uv_start = frame->unk5f0;
@@ -1061,16 +1035,6 @@ void release_ghost_trail(Battle25A600Object* self)
     resident_enqueue_object(g_resident_release_queues, self);
 }
 
-class Battle25A650Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
-
 class Battle25A650Object2
 {
 public:
@@ -1080,7 +1044,7 @@ public:
 /** @brief Release the model and the shape of a ghost trail and take it off its list. */
 BattleGhostTrail::~BattleGhostTrail()
 {
-    Battle25A650Object* model = this->model;
+    LibModelBase* model = this->model;
 
     if (model != 0)
     {
@@ -1095,11 +1059,11 @@ BattleGhostTrail::~BattleGhostTrail()
     }
 
     this->shape = 0;
-    Battle25A650Object* released_model = this->model;
+    LibModelBase* released_model = this->model;
 
     if (released_model != 0)
     {
-        released_model->func_slot10();
+        released_model->destroy();
         this->model = 0;
     }
 
@@ -1112,20 +1076,19 @@ BattleGhostTrail::~BattleGhostTrail()
  */
 BattleGhostTrail::BattleGhostTrail(void* actor)
 {
-    BattleGhostTrail* self = (BattleGhostTrail*)this;
-    self->actor = (s32)actor;
-    self->unk24 = 0;
-    self->model = 0;
-    self->shape = 0;
-    self->unk14 = 0;
-    self->unk15 = 0;
-    self->unk16 = 0;
-    self->unk17 = 0;
-    self->unk19 = 0;
-    self->unk1c = 0.0f;
-    self->unk20 = 1.0f;
-    clear_vector((LibVector4*)&self->unk40);
-    clear_vector((LibVector4*)&self->unk50);
-    clear_vector((LibVector4*)&self->unk60);
-    self->unk70 = 0;
+    this->actor = (s32)actor;
+    unk24 = 0;
+    model = 0;
+    shape = 0;
+    unk14 = 0;
+    unk15 = 0;
+    unk16 = 0;
+    unk17 = 0;
+    unk19 = 0;
+    unk1c = 0.0f;
+    unk20 = 1.0f;
+    clear_vector((LibVector4*)&unk40);
+    clear_vector((LibVector4*)&unk50);
+    clear_vector((LibVector4*)&unk60);
+    unk70 = 0;
 }

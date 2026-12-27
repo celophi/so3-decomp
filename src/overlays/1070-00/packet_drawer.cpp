@@ -1,19 +1,13 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002A4F10.h"
-#include "overlays/lib/particle_history.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/model.h"
-#include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/vector.h"
@@ -46,20 +40,27 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/grid_effect.h"
 
-extern const char D_335938[];
-
-/** Partial receiver with a state byte at offset 0x60. */
-typedef struct FieldState602B4510
+/** Model drawn in bucket 4, with vtables D_158EF0 and D_158FA4 in main data. */
+class FieldFootprintModel : public LibModel
 {
-    u8 unk00[0x60];
-    u8 unk60;
-} FieldState602B4510;
+public:
+    virtual ~FieldFootprintModel();
 
-void func_002B4510(void* object)
+    /** @brief Draw in bucket 4. */
+    virtual void set_default_draw_bucket();
+};
+
+extern const char g_cbaseimage_cpp_name[];
+
+/** @brief Draw in bucket 4. */
+void FieldFootprintModel::set_default_draw_bucket()
 {
-    FieldState602B4510* state = (FieldState602B4510*)object;
-    state->unk60 = 4;
+    draw_bucket = 4;
 }
 
 /**
@@ -131,11 +132,11 @@ s32 FieldPacketBuilder::allocate_packet(s32 size)
     }
 
     // TODO: This build allocates Lib's packet class here, but the member is still declared as the field's copy of it.
-    gs_packet = reinterpret_cast<FieldGsPacket*>(new (35, D_335938) LibPacketBuffer(size));
+    gs_packet = new (35, g_cbaseimage_cpp_name) LibPacketBuffer(size);
 
     if (!gs_packet)
     {
-        func_115C20(37, D_335938, 0xEA90, 0, 0, 0, 0);
+        debug_report_error(37, g_cbaseimage_cpp_name, 0xEA90, 0, 0, 0, 0);
         return 0;
     }
 

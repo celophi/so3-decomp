@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/burst_emission.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_root_particle.h"
@@ -54,8 +54,8 @@ void BattleBurstEmissionEffect::update()
         if (g_battle->status->phase > 5 || is_canceled != 0)
         {
             state = 2;
-            set_motion_repeat(&part_set, 0);
-            battle_set_part_frame(&part_set, 50.0f);
+            motion_player.set_repeat(0);
+            motion_player.set_frame(50.0f);
             return;
         }
 
@@ -64,7 +64,7 @@ void BattleBurstEmissionEffect::update()
 
         if (is_looping == 0)
         {
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 2.0f))
             {
@@ -83,7 +83,7 @@ void BattleBurstEmissionEffect::update()
             hit_particles = 0;
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             state = 3;
             return;
@@ -163,7 +163,7 @@ void BattleMariaActor::update_burst_emission_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
@@ -172,10 +172,10 @@ void BattleMariaActor::update_burst_emission_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (62, D_3E3950) BattleDebugText, D_3E3970);
+            battle_show_debug_text(new (62, g_burst_emission_cpp_name) BattleDebugText, g_burst_emission_sequencer_text);
         }
 
-        BattleBurstEmissionEffect* effect = new (67, D_3E3950) BattleBurstEmissionEffect;
+        BattleBurstEmissionEffect* effect = new (67, g_burst_emission_cpp_name) BattleBurstEmissionEffect;
 
         if (effect != 0)
         {
@@ -221,24 +221,24 @@ void BattleMariaActor::update_burst_emission_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (116, D_3E3950) BattleDebugText, D_3E3990);
+            battle_show_debug_text(new (116, g_burst_emission_cpp_name) BattleDebugText, g_burst_emission_object_text);
         }
 
         break;
     }
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             action_step++;
             skill_timer = 0.0f;
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
 
             if (current_effect != 0)
             {
                 current_effect->is_looping = 1;
-                set_motion_repeat(&current_effect->part_set, 1);
+                current_effect->motion_player.set_repeat(1);
             }
         }
 
@@ -262,12 +262,12 @@ void BattleMariaActor::update_burst_emission_skill()
             }
 
             action_step++;
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
 
             if (current_effect != 0)
             {
                 current_effect->is_looping = 0;
-                set_motion_repeat(&current_effect->part_set, 0);
+                current_effect->motion_player.set_repeat(0);
                 ability_effect.object = 0;
             }
 
@@ -279,7 +279,7 @@ void BattleMariaActor::update_burst_emission_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

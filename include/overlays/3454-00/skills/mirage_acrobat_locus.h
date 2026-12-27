@@ -6,8 +6,8 @@
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
-class Battle2ED490Object3;
+class BattleMirageActor;
 
-void update_mirage_acrobat_locus(Battle2ED490Object3* self);
+void update_mirage_acrobat_locus(BattleMirageActor* self);
 
 #endif

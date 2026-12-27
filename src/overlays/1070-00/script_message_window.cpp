@@ -9,7 +9,7 @@
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_336380[];
+extern const char g_sce_fld_party_cpp_name[];
 
 /**
  * @brief Wait a frame while a rising message window is open.
@@ -92,7 +92,7 @@ static inline void load_text_slot(FieldDisplayScript* script)
  */
 static inline FieldRisingMessageWindow* create_window()
 {
-    return new (31, D_336380) FieldRisingMessageWindow;
+    return new (31, g_sce_fld_party_cpp_name) FieldRisingMessageWindow;
 }
 
 /**
@@ -134,7 +134,7 @@ s32 FieldDisplayScript::check_resident_flag(u32 count)
             }
 
             FieldRisingMessageWindow* window = create_window();
-            FieldRisingMessageHold* callback = new (32, D_336380) FieldRisingMessageHold;
+            FieldRisingMessageHold* callback = new (32, g_sce_fld_party_cpp_name) FieldRisingMessageHold;
 
             if (!window || !callback)
             {

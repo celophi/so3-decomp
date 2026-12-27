@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00305890.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/1067-00/save_data.h"
@@ -41,36 +40,56 @@
 #include "main/archive.h"
 #include "main/resource_queue.h"
 #include "overlays/lib/field_runtime.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_336760[];
+extern const char g_cmcinheritmanager_cpp_name[];
 extern const char g_save_directory_prefix[];
 extern const char g_save_directory_wildcard[];
 
 extern u8 setup_save_buffers(FieldSaveData* object, u8 mode);
 
-s32 func_0030A180(void* object)
+/**
+ * @brief Report the list kind this object goes in.
+ * @return Always 4.
+ */
+s32 FieldSaveLoadTask::get_default_list_kind()
 {
     return 4;
 }
 
-u8 func_0030A190(const FieldTwoSlotState* object)
+/**
+ * @brief Report whether both slots have reported.
+ * @return Nonzero once finished.
+ */
+u8 FieldSaveLoadTask::is_finished()
 {
-    return object->unk66;
+    return finished;
 }
 
-s16 func_0030A1A0(const FieldTwoSlotState* object, s32 index)
+/**
+ * @brief Get a slot's result.
+ * @param slot Memory card slot; no bounds check is performed.
+ * @return 1 when saves were found (or loaded), -1 before the slot reported, otherwise a negative error.
+ */
+s32 FieldSaveLoadTask::get_slot_result(s32 slot)
 {
-    return object->unk5e[index];
+    return slot_results[slot];
 }
 
-void func_0030A1B0(FieldTwoSlotState* object, s16 index)
+/**
+ * @brief Start over on one memory card slot.
+ * @param slot Slot to use.
+ */
+void FieldSaveLoadTask::select_slot(s16 slot)
 {
-    object->unk64 = index;
-    object->unk5e[object->unk64] = -1;
-    object->unk5c[object->unk64] = 0;
-    object->unk7c = 0;
-    object->unk80 = 0;
-    object->unk66 = 0;
+    this->slot = slot;
+    slot_results[this->slot] = -1;
+    slot_done[this->slot] = 0;
+    header_index = 0;
+    header_count = 0;
+    finished = 0;
 }
 
 /**
@@ -324,7 +343,7 @@ void FieldSaveLoadTask::update()
 
             if (result == 0)
             {
-                FieldSaveHeader* header = new (328, D_336760) FieldSaveHeader;
+                FieldSaveHeader* header = new (328, g_cmcinheritmanager_cpp_name) FieldSaveHeader;
                 memset(header, 0, sizeof(*header));
                 memcpy(header, save_data->files[0].data, sizeof(*header));
                 append_save_header(save_data, header);
@@ -518,22 +537,22 @@ void FieldSaveLoadTask::record_slot_result(s32 slot, s16 result)
  */
 u8 FieldSaveLoadTask::create_card_objects(u8 mode)
 {
-    card = new (90, D_336760) LibMemoryCard;
+    card = new (90, g_cmcinheritmanager_cpp_name) LibMemoryCard;
 
     if (!card)
     {
-        func_115C20(92, D_336760, 0xFF98, 0, 0, 0, 0);
+        debug_report_error(92, g_cmcinheritmanager_cpp_name, 0xFF98, 0, 0, 0, 0);
         return 0;
     }
 
     card->init(g_update_list);
     card->open_slot(0, 0, 0);
     card->open_slot(1, 1, 0);
-    save_data = new (99, D_336760) FieldSaveData;
+    save_data = new (99, g_cmcinheritmanager_cpp_name) FieldSaveData;
 
     if (!save_data)
     {
-        func_115C20(101, D_336760, 0xFF98, 0, 0, 0, 0);
+        debug_report_error(101, g_cmcinheritmanager_cpp_name, 0xFF98, 0, 0, 0, 0);
         return 0;
     }
 
@@ -617,15 +636,4 @@ FieldSaveLoadTask::FieldSaveLoadTask()
     transfer_result = -1;
     found_save_number = -1;
     found_index = -1;
-}
-
-/**
- * @brief Get a header from the object's header list, without a range check.
- * @param object List owner.
- * @param index Zero-based header index.
- * @return The header.
- */
-static inline FieldSaveHeader* listed_header(FieldSaveData* object, s32 index)
-{
-    return *(FieldSaveHeader**)counted_list_node_at(&object->headers, index);
 }

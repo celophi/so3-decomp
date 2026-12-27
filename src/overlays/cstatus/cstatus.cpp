@@ -598,7 +598,7 @@ struct StatusRuntimeCallbacks
     u8 input_enabled;
 };
 
-typedef struct StatusWidgetNode
+struct StatusWidgetNode
 {
     void* value;
     struct StatusWidgetNode* next;
@@ -607,7 +607,7 @@ typedef struct StatusWidgetNode
     ~StatusWidgetNode()
     {
     }
-} StatusWidgetNode;
+};
 
 struct StatusWidgetList
 {

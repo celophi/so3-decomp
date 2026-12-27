@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -26,7 +26,7 @@ void BattleCliffActor::stop_cliff_current_knuckle()
 
     if (effect != 0)
     {
-        if (battle_get_part_frame(&part_set) < 77.0f)
+        if (motion_player.get_frame() < 77.0f)
         {
             bool is_loaded = skill_effect.is_registered();
 
@@ -87,7 +87,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0CE0);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text);
             s32 first_window = attack->add_window(4, 19.0f, 30.0f);
             s32 second_window = attack->add_window(4, 44.0f, 52.0f);
             s32 last_window = attack->add_window(4, 77.0f, 85.0f);
@@ -105,7 +105,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
         break;
     }
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             turn_to_actor(target, (float)0.050000004f);
             action_step++;
@@ -113,7 +113,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 36.0f))
+        if (!(motion_player.get_frame() < 36.0f))
         {
             action_step++;
             BattleEffect* running_attack = skill_effect.object;
@@ -141,7 +141,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             turn_to_actor(target, (float)0.083333336f);
             action_step++;
@@ -150,7 +150,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     case 5:
-        if (!(battle_get_part_frame(&part_set) < 73.0f))
+        if (!(motion_player.get_frame() < 73.0f))
         {
             action_step++;
             BattleEffect* turned_attack = skill_effect.object;
@@ -178,7 +178,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
@@ -15,6 +15,7 @@
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Stop Infinity Arts early and fade out its attack.
@@ -63,8 +64,6 @@ struct InfinityArtsMove
 
 extern InfinityArtsMove D_3E1CF0[];
 
-float func_004E7600(void* object0, void* object1);
-
 /**
  * @brief Run Cliff's Infinity Arts: ten hits, turning to the target and moving the attack along between them.
  */
@@ -85,10 +84,10 @@ void BattleCliffActor::update_cliff_infinity_arts()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (82, D_3E4390) BattleDebugText, D_3E43B0);
+            battle_show_debug_text(new (82, g_infinity_arts_cpp_name) BattleDebugText, g_infinity_arts_sequencer_text);
         }
 
-        BattleGeneralAttack* effect = new (84, D_3E4390) BattleGeneralAttack;
+        BattleGeneralAttack* effect = new (84, g_infinity_arts_cpp_name) BattleGeneralAttack;
 
         if (effect != 0)
         {
@@ -115,7 +114,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, D_3E3E58);
+                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy05_text);
                     effect->hit_interval = 12.0f;
                     effect->add_window(4, 21.0f, 28.0f);
                     s32 second_window = effect->add_window(4, 54.0f, 70.0f);
@@ -159,7 +158,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (167, D_3E4390) BattleDebugText, D_3E43D0);
+            battle_show_debug_text(new (167, g_infinity_arts_cpp_name) BattleDebugText, g_infinity_arts_effect_text);
         }
 
         break;
@@ -173,7 +172,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
     {
         const InfinityArtsMove* move = &D_3E1CF0[step >> 1];
 
-        if (!(battle_get_part_frame(&part_set) < move->turn_frame))
+        if (!(motion_player.get_frame() < move->turn_frame))
         {
             turn_to_actor(target, move->turn_angle);
             action_step++;
@@ -191,14 +190,14 @@ void BattleCliffActor::update_cliff_infinity_arts()
     {
         const InfinityArtsMove* move = &D_3E1CF0[(step - 1) >> 1];
 
-        if (!(battle_get_part_frame(&part_set) < move->place_frame))
+        if (!(motion_player.get_frame() < move->place_frame))
         {
             BattleEffect* effect = skill_effect.object;
 
             if (effect != 0)
             {
                 FieldVec4A direction;
-                func_004E7600(&this->rotation, &direction);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&direction);
                 vu0_move_against_xyz(&effect->position, &this->position, &direction, move->distance);
                 const FieldVec4A* rotation = &this->rotation;
                 effect->rotation = *rotation;
@@ -210,7 +209,7 @@ void BattleCliffActor::update_cliff_infinity_arts()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

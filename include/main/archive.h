@@ -17,7 +17,7 @@ struct ResidentArchive;
 #define RESIDENT_RESOURCE_COUNT 0x1800
 
 /** Clock bytes the archive's clock query fills. */
-typedef struct ResidentClock
+struct ResidentClock
 {
     u8 status;
     u8 second;
@@ -27,7 +27,7 @@ typedef struct ResidentClock
     u8 day;
     u8 month;
     u8 year;
-} ResidentClock;
+};
 
 #define RESIDENT_ARCHIVE_TABLE_TAG 0x34829314
 

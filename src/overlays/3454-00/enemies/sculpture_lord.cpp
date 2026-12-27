@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -19,7 +19,7 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle27BD10Object3;
 struct Battle27BD10Object6;
@@ -36,41 +36,9 @@ extern u8 D_3E3830[];
 extern u8 D_3E3840[];
 extern u8 D_3E3850[];
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-struct Battle2F13A0Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[168];
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x1C0];
-    FieldVec4A unk460;
-    u8 unk470[0x88];
-    s8 unk4f8;
-};
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /** @brief Tear down the actor. It has nothing of its own to free. */
 BattleSculptureLordActor::~BattleSculptureLordActor()
@@ -91,7 +59,7 @@ void BattleSculptureLordActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 60.0f))
+        if (!(motion_player.get_frame() < 60.0f))
         {
             skill_sounds[0] = resident_sound_play_at(g_sound, 0x1EE, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -99,7 +67,7 @@ void BattleSculptureLordActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 150.0f))
+        if (!(motion_player.get_frame() < 150.0f))
         {
             s32 skill_sound = skill_sounds[0];
 
@@ -120,8 +88,6 @@ void BattleSculptureLordActor::update_skill_2()
 
     enemy_update_action();
 }
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /**
  * @brief Run the first skill: rush at the place where the target stood while the attack stays active. In three of four
@@ -154,9 +120,9 @@ void BattleSculptureLordActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             action_step++;
             dash_goal = this->target->position;
             skill_sounds[1] = resident_sound_play_at(g_sound, 0x202, (LibTransform*)((u32)sound_emitter), 0, 0, 0x7F, 0);
@@ -186,19 +152,19 @@ void BattleSculptureLordActor::update_skill_1()
         vu0_scale_xyz(&velocity, &direction2, 10.0f);
         knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            skip_motion_movement(&part_set);
+            motion_player.skip_movement();
 
             if ((battle_random() & 0xFF) > 0x40)
             {
-                battle_set_part_frame(&part_set, 29.0f);
+                motion_player.set_frame(29.0f);
 
                 BattleGeneralAttack* attack2 = this->attack.get();
 
                 if (is_other_object(attack2, 0) != 0)
                 {
-                    battle_set_part_frame(&attack2->part_set, 29.0f);
+                    attack2->motion_player.set_frame(29.0f);
                     this->attack.object->set_windows_enabled(1);
                 }
 
@@ -212,7 +178,7 @@ void BattleSculptureLordActor::update_skill_1()
             }
             else
             {
-                set_motion_hold(&part_set, 0);
+                motion_player.set_hold(0);
                 s32 skill_sound = skill_sounds[1];
 
                 if (skill_sound >= 0)
@@ -232,7 +198,7 @@ void BattleSculptureLordActor::update_skill_1()
                 action_step++;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
         }
 
         break;
@@ -247,7 +213,7 @@ void BattleSculptureLordActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 70.0f))
+        if (!(motion_player.get_frame() < 70.0f))
         {
             enemy_create_attack((Battle27BF90Object6*)D_3E3820, 4, (Battle27BF90Object7*)&position, (Battle27BF90Object8*)&rotation, 0, 0, 60.0f);
             resident_sound_play_at(g_sound, 440, control_joint3, 0, 0, 0x7F, 0);
@@ -278,13 +244,13 @@ void BattleSculptureLordActor::update_sculpture_lord_middle_heavy_attack()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 70.0f))
+        if (!(motion_player.get_frame() < 70.0f))
         {
             resident_sound_play_at(g_sound, 440, sound_emitter, 0, 0, 0x7F, 0xBB8);
             resident_sound_play_at(g_sound, 0x211, sound_emitter, 0, 0, 0x7F, 0xBB8);
@@ -329,7 +295,7 @@ void BattleSculptureLordActor::update_sculpture_lord_close_heavy_attack()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 65.0f))
+        if (!(motion_player.get_frame() < 65.0f))
         {
             resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -337,7 +303,7 @@ void BattleSculptureLordActor::update_sculpture_lord_close_heavy_attack()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 102.0f))
+        if (!(motion_player.get_frame() < 102.0f))
         {
             resident_sound_play_at(g_sound, 0x209, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -346,7 +312,7 @@ void BattleSculptureLordActor::update_sculpture_lord_close_heavy_attack()
 
         break;
     case 3:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 142.0f))
+        if (!(motion_player.get_frame() < 142.0f))
         {
             resident_sound_play_at(g_sound, 0x20C, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;

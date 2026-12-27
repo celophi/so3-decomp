@@ -17,15 +17,14 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_laser_grid.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/scene.h"
 
 class BattleActor;
 
 struct Battle3B5870Object;
 
 extern u8 D_3E8120[];
-extern const u8 D_3E8618[];
-
-u32 func_4A0FC0(u32 value, const void* data);
+extern const char g_dark_light_text[];
 
 class Battle382610Object2
 {
@@ -44,7 +43,7 @@ public:
  */
 void BattleRayBullet::create_ray_bullet_burst()
 {
-    BattleTimedSparkEmitter* object = new (754, D_3E85C8) BattleTimedSparkEmitter;
+    BattleTimedSparkEmitter* object = new (754, g_ray_object_cpp_name) BattleTimedSparkEmitter;
 
     if (object != 0)
     {
@@ -99,10 +98,10 @@ void BattleRayBullet::create_ray_bullet_burst()
 
     if (object == 0)
     {
-        battle_show_debug_text(new (794, D_3E85C8) BattleDebugText, D_3E85E0);
+        battle_show_debug_text(new (794, g_ray_object_cpp_name) BattleDebugText, g_ray_bullet_spark_effect_text);
     }
 
-    BattleShockWaveModel* wave = new (797, D_3E85C8) BattleShockWaveModel;
+    BattleShockWaveModel* wave = new (797, g_ray_object_cpp_name) BattleShockWaveModel;
 
     if (wave != 0)
     {
@@ -149,7 +148,7 @@ void BattleRayBullet::create_ray_bullet_burst()
 
     if (wave == 0)
     {
-        battle_show_debug_text(new (834, D_3E85C8) BattleDebugText, D_3E8600);
+        battle_show_debug_text(new (834, g_ray_object_cpp_name) BattleDebugText, g_ray_bullet_shock_wave_text);
     }
 }
 
@@ -237,7 +236,7 @@ void BattleRaySkyCircle::fade_out_ray_sky_circle()
 {
     state = 2;
 
-    if (battle_part_is_finished(&part_set))
+    if (motion_player.is_finished())
     {
         advances_motion = 0;
     }
@@ -256,17 +255,17 @@ void BattleRaySkyCircle::hit_actor_with_ray(void* origin, s32 emitter, BattleAct
 
     if (attacker == 0)
     {
-        func_115C20(568, D_3E85C8, 0x18A97, 0, 0, 0, 0);
+        debug_report_error(568, g_ray_object_cpp_name, 0x18A97, 0, 0, 0, 0);
     }
 
     if (attack_kind == -1)
     {
-        func_115C20(569, D_3E85C8, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(569, g_ray_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     if (attack_index == -1)
     {
-        func_115C20(570, D_3E85C8, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(570, g_ray_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     battle_apply_attack_hit(attacker, target, &hit_position, attack_kind, attack_index, origin, 0x100, 0, 0);
@@ -275,7 +274,7 @@ void BattleRaySkyCircle::hit_actor_with_ray(void* origin, s32 emitter, BattleAct
 /** @brief Find the light in the model of the effect. */
 void BattleRaySkyCircle::on_model_created()
 {
-    dark_light = (Battle382E70Object2*)func_4A0FC0((u32)model, D_3E8618);
+    dark_light = (Battle382E70Object2*)model->lib_find_light_entry(g_dark_light_text);
 }
 
 struct Battle382E70Object
@@ -333,7 +332,7 @@ void BattleRaySkyCircle::start_ray_explosions()
 
         if (free_index >= 0)
         {
-            BattleSphereModel* sphere = new (429, D_3E85C8) BattleSphereModel;
+            BattleSphereModel* sphere = new (429, g_ray_object_cpp_name) BattleSphereModel;
 
             if (sphere != 0)
             {
@@ -369,12 +368,12 @@ void BattleRaySkyCircle::start_ray_explosions()
 
             if (sphere == 0)
             {
-                battle_show_debug_text(new (450, D_3E85C8) BattleDebugText, D_3E8630);
+                battle_show_debug_text(new (450, g_ray_object_cpp_name) BattleDebugText, g_ray_explode_sphere_text);
             }
         }
         else
         {
-            printf(D_3E8650);
+            printf(g_ray_object_sphere_task_is_text);
         }
 
         BattleMultiWaveModel* waves = this->waves;
@@ -439,7 +438,7 @@ void BattleRaySkyCircle::update()
         switch (state)
         {
         case 0:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 advances_motion = 0;
                 state = 1;
@@ -507,7 +506,7 @@ void BattleRaySkyCircle::update()
         }
         case 2:
         {
-            FieldVec4A color = scale;
+            FieldVec4A color = this->color;
             float opacity = color.x * (1.0f - 0.025f * time);
             opacity = ee_max(opacity, 0.0f);
             color.w = opacity;
@@ -591,7 +590,7 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
     position = ((BattleActor*)target)->position;
     position.y = -1200.0f;
     this->position = position;
-    BattleLaserEmitter* lasers = new (149, D_3E85C8) BattleLaserEmitter;
+    BattleLaserEmitter* lasers = new (149, g_ray_object_cpp_name) BattleLaserEmitter;
 
     if (lasers != 0)
     {
@@ -631,10 +630,10 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
 
     if (lasers == 0)
     {
-        battle_show_debug_text(new (188, D_3E85C8) BattleDebugText, D_3E8678);
+        battle_show_debug_text(new (188, g_ray_object_cpp_name) BattleDebugText, g_ray_laser_text);
     }
 
-    BattleMultiWaveModel* waves = new (191, D_3E85C8) BattleMultiWaveModel;
+    BattleMultiWaveModel* waves = new (191, g_ray_object_cpp_name) BattleMultiWaveModel;
 
     if (waves != 0)
     {
@@ -676,7 +675,7 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
 
     if (waves == 0)
     {
-        battle_show_debug_text(new (220, D_3E85C8) BattleDebugText, D_3E8690);
+        battle_show_debug_text(new (220, g_ray_object_cpp_name) BattleDebugText, g_ray_shock_wave_text);
     }
 
     return 1;

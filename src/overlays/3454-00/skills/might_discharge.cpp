@@ -1,6 +1,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -78,7 +78,7 @@ void BattleCliffActor::stop_cliff_might_discharge()
 
                 if (!(effect->timer < 14.0f))
                 {
-                    effect->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E0D28));
+                    effect->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, g_sp_wave_filter01_text));
                 }
 
                 effect->timer = 0.0f;
@@ -161,7 +161,7 @@ void BattleCliffActor::update_cliff_might_discharge()
         skill_effect.object = effect;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

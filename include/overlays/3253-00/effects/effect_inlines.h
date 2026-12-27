@@ -48,7 +48,7 @@ template <class List> static inline void set_effect_sound(List* const& sounds, c
     {
         if (index >= count)
         {
-            func_115C20(286, D_3E4BC0, 0x18A9F, 0, 0, 0, 0);
+            debug_report_error(286, g_base_polygon_object_h_name, 0x18A9F, 0, 0, 0, 0);
         }
 
         ((s32*)sounds)[index] = sound;

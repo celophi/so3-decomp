@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -18,7 +18,7 @@ class BattleEffect;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E1A40[];
 extern u8 D_3E1A50[];
@@ -152,9 +152,9 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
         start.z += row2->w;
         clear_vector((LibVector4*)&rotation);
         rotation.w = 1.0f;
-        Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((Battle27B870Object5*)this, (Battle27B870Object6*)D_3E1A90, 150.0f,
-                                                                                             (Battle27B870Object7*)&start, (Battle27B870Object8*)&rotation,
-                                                                                             (Battle27B870Object9*)D_3E1A40, 0);
+        Battle34EB00Object4* flight = (Battle34EB00Object4*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E1A90, 150.0f,
+                                                                                             &start, &rotation,
+                                                                                             (const FieldVec4A*)D_3E1A40, 0);
 
         if (flight != 0)
         {
@@ -236,7 +236,7 @@ void BattlePorcupineActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -356,7 +356,7 @@ void BattlePorcupineActor::update_attack()
                 self->unk2f9c = angles.y;
                 break;
             case 1:
-                s32 is_section_end = get_motion_marker((BattlePartSet*)self->unk1f0, &marker) & 0xFF;
+                s32 is_section_end = motion_player.get_marker(&marker) & 0xFF;
 
                 if (!(marker < 2.0f))
                 {
@@ -425,7 +425,7 @@ void BattlePorcupineActor::update_attack()
         case 0:
             Battle34F290Object* timing = (Battle34F290Object*)(self->unkc10 + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk04))
+            if (!(motion_player.get_frame() < (float)(u32)timing->unk04))
             {
                 s32 sound = self->unk2fb0;
 
@@ -437,7 +437,7 @@ void BattlePorcupineActor::update_attack()
 
                 self->unk570++;
             }
-            else if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            else if (!(motion_player.get_frame() < (float)(u32)timing->unk02))
             {
                 if (self->unk2fb0 < 0)
                 {

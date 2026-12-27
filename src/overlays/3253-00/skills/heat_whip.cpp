@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/heat_whip.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -85,9 +85,9 @@ class Battle2C4690Object3
  */
 void BattleHeatWhipEffect::hit_actor_with_heat_whip(void* origin, void* point, void* hit_actor)
 {
-    check_attacker(attacker, 200, D_3E2C70);
-    check_attack_number(attack_kind, 201, D_3E2C70);
-    check_attack_number(attack_index, 202, D_3E2C70);
+    check_attacker(attacker, 200, g_heat_whip_object_cpp_name);
+    check_attack_number(attack_kind, 201, g_heat_whip_object_cpp_name);
+    check_attack_number(attack_index, 202, g_heat_whip_object_cpp_name);
     battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, 0x100, 0, 0);
 
     for (s32 i = 0; i < hit_actor_count; i++)
@@ -110,7 +110,7 @@ void BattleHeatWhipEffect::on_model_created()
 
     for (s32 i = 0; i < 5; i++)
     {
-        sprintf(name, (const char*)D_3E2C88, i);
+        sprintf(name, (const char*)g_atr_dummy_format, i);
         whip_nodes[i] = (LibTransform*)lib_find_named_entry(entries, name);
     }
 }
@@ -133,7 +133,7 @@ void BattleHeatWhipEffect::update()
 
     BattleEffect::update();
     ((BattleEffectOwner*)(&pool))->update_effect_shape_lines();
-    float frame = battle_get_part_frame(&part_set);
+    float frame = motion_player.get_frame();
 
     switch (state)
     {
@@ -218,7 +218,7 @@ void BattleHeatWhipEffect::update()
         state++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -298,10 +298,10 @@ void BattleRogerActor::update_heat_whip_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (59, D_3E2C98) BattleDebugText, D_3E2CB0);
+            battle_show_debug_text(new (59, g_heat_whip_cpp_name) BattleDebugText, g_heat_whip_sequencer_text);
         }
 
-        BattleHeatWhipEffect* effect = new (62, D_3E2C98) BattleHeatWhipEffect;
+        BattleHeatWhipEffect* effect = new (62, g_heat_whip_cpp_name) BattleHeatWhipEffect;
 
         if (effect != 0)
         {
@@ -339,13 +339,13 @@ void BattleRogerActor::update_heat_whip_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (90, D_3E2C98) BattleDebugText, D_3E2CD0);
+            battle_show_debug_text(new (90, g_heat_whip_cpp_name) BattleDebugText, g_heat_whip_object_text);
         }
 
         ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

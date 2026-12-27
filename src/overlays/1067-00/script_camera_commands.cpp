@@ -10,7 +10,7 @@
 #include "overlays/1067-00/script_object.h"
 #include "overlays/lib/depth_of_field.h"
 
-extern const char D_31A7E0[];
+extern const char g_default_camera_text[];
 
 /**
  * @brief Set the camera's range flag and copy it to the active scene camera.
@@ -407,7 +407,7 @@ s32 FieldDisplayScript::save_camera_view(u32 count)
 {
     FieldCamera* camera = g_field_context_ref->context->camera;
 
-    if (strcmp(camera->camera_name, D_31A7E0) == 0)
+    if (strcmp(camera->camera_name, g_default_camera_text) == 0)
     {
         delay = 1.0f;
         return 0;

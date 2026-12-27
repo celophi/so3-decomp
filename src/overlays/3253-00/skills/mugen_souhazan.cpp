@@ -1,6 +1,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -13,13 +13,12 @@
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
 extern const AlbelSlashStep D_3E1C70[];
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Replace the running sequencer with the one of the next pair of slashes.
@@ -58,10 +57,10 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (107, D_3E4870) BattleDebugText, D_3E4890);
+            battle_show_debug_text(new (107, g_mugen_souhazan_cpp_name) BattleDebugText, g_mugen_souhazan_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (111, D_3E4870) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (111, g_mugen_souhazan_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -116,7 +115,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (174, D_3E4870) BattleDebugText, D_3E48B0);
+            battle_show_debug_text(new (174, g_mugen_souhazan_cpp_name) BattleDebugText, g_mugen_souhazan_effect_text);
         }
 
         break;
@@ -130,10 +129,10 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
         s32 marker;
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step = 6;
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             start_souhazan_section(this, 6);
         }
 
@@ -145,7 +144,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             BattleGeneralAttack* attack = skill_effect.object;
 
@@ -164,11 +163,11 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (g_battle->status->phase < 6 && action_counter2 != 0 && pay_skill_step_fury(0x1A, 0, 1) != 0)
             {
-                battle_set_part_frame(&part_set, 93.0f);
+                motion_player.set_frame(93.0f);
 
                 if (attack != 0)
                 {
-                    battle_set_part_frame(&attack->part_set, 93.0f);
+                    attack->motion_player.set_frame(93.0f);
                     attack->enable_window(2);
                     attack->enable_window(3);
                 }
@@ -181,18 +180,18 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (has_ended)
             {
-                battle_set_part_frame(&part_set, 190.0f);
+                motion_player.set_frame(190.0f);
 
                 if (attack != 0)
                 {
-                    battle_set_part_frame(&attack->part_set, 190.0f);
+                    attack->motion_player.set_frame(190.0f);
                 }
 
                 skill_effect.object = 0;
                 action_step = 5;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
         }
 
         break;
@@ -202,7 +201,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
             action_counter2 = 1;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             BattleGeneralAttack* attack = skill_effect.object;
 
@@ -221,16 +220,16 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (g_battle->status->phase < 6 && action_counter2 != 0 && pay_skill_step_fury(0x1A, 0, 1) != 0)
             {
-                skip_motion_movement(&part_set);
-                battle_set_part_frame(&part_set, 55.0f);
+                motion_player.skip_movement();
+                motion_player.set_frame(55.0f);
 
                 if (attack != 0)
                 {
-                    battle_set_part_frame(&attack->part_set, 55.0f);
+                    attack->motion_player.set_frame(55.0f);
                     attack->enable_window(0);
                     attack->enable_window(1);
                     FieldVec4A heading;
-                    func_004E7600(&this->rotation, &heading);
+                    ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&heading);
                     vu0_move_against_xyz(&attack->position, &this->position, &heading, 38.701f);
                     const FieldVec4A* rotation = &this->rotation;
                     attack->rotation = *rotation;
@@ -244,27 +243,27 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
             if (has_ended)
             {
-                battle_set_part_frame(&part_set, 142.0f);
+                motion_player.set_frame(142.0f);
 
                 if (attack != 0)
                 {
-                    battle_set_part_frame(&attack->part_set, 190.0f);
+                    attack->motion_player.set_frame(190.0f);
                 }
 
                 skill_effect.object = 0;
                 action_step = 4;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
         }
 
         break;
     case 4:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             ability_active = 0;
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
             release_sequencer(3);
@@ -272,11 +271,11 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
 
         break;
     case 5:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 
             release_sequencer(3);
@@ -290,7 +289,7 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
     {
         const AlbelSlashStep* turn = &D_3E1C70[action_step - 6];
 
-        if (!(battle_get_part_frame(&part_set) < turn->turn_frame))
+        if (!(motion_player.get_frame() < turn->turn_frame))
         {
             turn_to_actor(target, turn->turn_rate);
             action_step += 4;
@@ -305,14 +304,14 @@ void BattleAlbelActor::update_albel_mugen_souhazan()
     {
         const AlbelSlashStep* move = &D_3E1C70[action_step - 10];
 
-        if (!(battle_get_part_frame(&part_set) < move->move_frame))
+        if (!(motion_player.get_frame() < move->move_frame))
         {
             BattleGeneralAttack* attack = skill_effect.object;
 
             if (attack != 0)
             {
                 FieldVec4A heading;
-                func_004E7600(&this->rotation, &heading);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&heading);
                 vu0_move_against_xyz(&attack->position, &this->position, &heading, move->distance);
                 const FieldVec4A* rotation = &this->rotation;
                 attack->rotation = *rotation;

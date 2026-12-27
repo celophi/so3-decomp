@@ -375,7 +375,7 @@ void BattleActor::recover_fury()
                     resident_sound_play(g_sound, 0xC, 0, 0, 0x7F, 0x40, 0);
                 }
 
-                Battle2A3F40Object2* effect = (Battle2A3F40Object2*)new (1468, D_3E1B48) BattleCommonModelEffect;
+                Battle2A3F40Object2* effect = (Battle2A3F40Object2*)new (1468, g_chr_element_cpp_name) BattleCommonModelEffect;
 
                 if (effect != 0)
                 {

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -29,7 +29,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle322D90Object4;
 struct Battle322D90Object5;
@@ -107,7 +107,7 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
     void* records;
     s32 shape_data;
     BattleEffectManager* effects;
-    effect = new (630, D_3E73E0) BattleEffect;
+    effect = new (630, g_shadow_savant_cpp_name) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -318,7 +318,7 @@ void BattleShadowSavantActor::update_skill_2()
     {
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x28);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
 
@@ -376,7 +376,7 @@ void BattleShadowSavantActor::update_skill_2()
             }
         }
 
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             for (s32 i = 0; i < 3; i++)
             {
@@ -420,14 +420,14 @@ void BattleShadowSavantActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             LibTransform* joint = (LibTransform*)control_joint2;
 
             if (joint == 0)
             {
-                func_115C20(454, D_3E73E0, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(454, g_shadow_savant_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (!joint->matrix_ready)
@@ -460,7 +460,7 @@ void BattleShadowSavantActor::update_skill_1()
 
             if (joint2 == 0)
             {
-                func_115C20(475, D_3E73E0, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(475, g_shadow_savant_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (!joint2->matrix_ready)
@@ -495,7 +495,7 @@ void BattleShadowSavantActor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -519,7 +519,7 @@ void BattleShadowSavantActor::update_special_attack_1()
                 sound_handle = resident_sound_play_at(g_sound, 0x1B4, (LibTransform*)(s32)effect->sound_emitter, 0, 0, 90, 0x5DC);
             }
 
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             memset(hit_delays, 0, 0x2C);
             action_timer = 1.0f;
             set_model_render_mode(2);
@@ -552,14 +552,14 @@ void BattleShadowSavantActor::update_special_attack_1()
 
         if (is_other_object(glow2, 0) != 0)
         {
-            get_motion_marker(&glow2->part_set, &marker2);
+            glow2->motion_player.get_marker(&marker2);
         }
 
         if (!(marker2 < 1.0f))
         {
             action_step++;
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
         }
 
         break;
@@ -766,7 +766,7 @@ void BattleShadowSavantActor::update_attack()
             self->unk570++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 35.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 35.0f))
             {
                 self->unk570++;
 
@@ -797,14 +797,14 @@ void BattleShadowSavantActor::update_attack()
         case 0:
             Battle322D90Object3* target7 = (Battle322D90Object3*)(self->unkbf8[action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)target7->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)target7->unk02))
             {
                 self->unk570++;
                 Battle322D90Object4* left_finger_joint = self->unk220;
 
                 if (left_finger_joint == 0)
                 {
-                    func_115C20(228, D_3E73E0, 0x18A9A, 0, 0, 0, 0);
+                    debug_report_error(228, g_shadow_savant_cpp_name, 0x18A9A, 0, 0, 0, 0);
                 }
 
                 if (left_finger_joint->unk61 == 0)
@@ -878,7 +878,7 @@ void BattleShadowSavantActor::update_attack()
 
             if (left_finger_joint2 == 0)
             {
-                func_115C20(274, D_3E73E0, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(274, g_shadow_savant_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (left_finger_joint2->unk61 == 0)
@@ -948,7 +948,7 @@ void BattleShadowSavantActor::update_attack()
 
             Battle322D90Object7* timing = (Battle322D90Object7*)(self->unkbf8[self->unk561] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 75.0f + (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 75.0f + (float)(u32)timing->unk02))
             {
                 self->unk570++;
 

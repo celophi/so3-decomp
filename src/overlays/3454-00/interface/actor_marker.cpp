@@ -5,16 +5,6 @@
 
 struct Battle25F570Object5;
 
-struct Battle25E910Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 struct Battle25E910Position
 {
     float unk00;
@@ -24,7 +14,7 @@ struct Battle25E910Position
 struct Battle25E910Object
 {
     u8 unk00[0x90];
-    Battle25E910Buffer* unk90[6];
+    ResidentPacket* unk90[6];
     float unka8;
     float unkac;
     u8 unkb0[0x8];
@@ -147,9 +137,9 @@ void draw_actor_marker(Battle25E910Object* self)
     float scale_y;
     float width;
     self->unkbc[self->unkbf] = 0;
-    Battle25E910Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     u16 page = g_battle->status->image_address;
@@ -264,24 +254,6 @@ void draw_actor_marker(Battle25E910Object* self)
 }
 #pragma pop
 
-struct Battle25F570Object3
-{
-    u8 unk00[0xB8];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf[0x21];
-    u8 unke0;
-    u8 unke1;
-    u8 unke2[0x6];
-    Battle25F570Object5* unke8;
-    u8 unkec[0x48];
-    float unk134;
-    float unk138;
-    u8 unk13c[0x4];
-    FieldVec4A unk140;
-};
-
 struct Battle25F570Object5
 {
     u8 unk00[0x60];
@@ -298,73 +270,72 @@ struct Battle25F570Object5
 /** @brief Let the marker drop in above the actor, stay for 70 ticks, then rise and fade. */
 void BattleActorMarker::update()
 {
-    Battle25F570Object3* self = (Battle25F570Object3*)this;
     float speed = ((BattleState*)g_battle)->frame_ticks;
     s32 ticks = speed;
 
-    if (self->unke0 == 0 || !(((BattleState*)g_battle)->status->pause_flags & 0x29))
+    if (step == 0 || !(((BattleState*)g_battle)->status->pause_flags & 0x29))
     {
-        switch (self->unke0)
+        switch (step)
         {
         case 0:
-            self->unkbe = 0;
+            is_packet_ready = 0;
             return;
         case 1:
-            self->unk134 = -32.0f;
-            self->unk138 = 10.0f;
-            self->unkb8 = 0.0f;
-            self->unke0++;
+            unk134 = -32.0f;
+            unk138 = 10.0f;
+            this->opacity = 0.0f;
+            step++;
         case 2:
             for (s32 i = 0; i < ticks; i++)
             {
-                float drop_speed = self->unk138 - 1.58f;
-                self->unk138 = drop_speed;
+                float drop_speed = unk138 - 1.58f;
+                unk138 = drop_speed;
 
                 if (drop_speed < 0.8f)
                 {
-                    self->unk138 = 0.8f;
+                    unk138 = 0.8f;
                 }
 
-                self->unk134 += self->unk138;
+                unk134 += unk138;
             }
 
-            float opacity = self->unkb8 + 0.1f * speed;
-            self->unkb8 = opacity;
+            float opacity = this->opacity + 0.1f * speed;
+            this->opacity = opacity;
 
             if (!(opacity <= 1.0f))
             {
-                self->unkb8 = 1.0f;
+                this->opacity = 1.0f;
             }
 
-            if (!(self->unk134 < 0.0f))
+            if (!(unk134 < 0.0f))
             {
-                self->unk134 = 0.0f;
-                self->unkb8 = 1.0f;
-                self->unke0++;
+                unk134 = 0.0f;
+                this->opacity = 1.0f;
+                step++;
             }
 
             break;
         case 3:
             if (!(((BattleState*)g_battle)->status->pause_flags & 1))
             {
-                self->unke1 += ticks & 0xFF;
+                timer += ticks & 0xFF;
 
-                if (self->unke1 > 70)
+                if (timer > 70)
                 {
-                    self->unke1 = 0;
-                    self->unke0++;
+                    timer = 0;
+                    step++;
                 }
             }
 
             break;
         case 4:
-            self->unkb8 -= 0.1f * speed;
-            self->unk134 += 1.4f * speed;
+            this->opacity -= 0.1f * speed;
+            unk134 += 1.4f * speed;
 
-            if (self->unkb8 <= 0.0f)
+            if (this->opacity <= 0.0f)
             {
-                self->unkb8 = 0.0f;
-                self->unke0 = 0;
+                this->opacity = 0.0f;
+                step = 0;
             }
 
             break;
@@ -373,28 +344,28 @@ void BattleActorMarker::update()
 
     FieldVec4A* screen;
     BattleState* battle = ((BattleState*)g_battle);
-    FieldVec4A position = self->unke8->unk60;
-    position.y -= 5.0f + self->unke8->get_unk698();
-    screen = &self->unk140;
+    FieldVec4A position = ((Battle25F570Object5*)actor)->unk60;
+    position.y -= 5.0f + ((Battle25F570Object5*)actor)->get_unk698();
+    screen = &unk140;
     vu0_load_matrix((void*)((s32)battle->app + 0x120));
     vu0_start_microprogram_vf5(&position);
     vu0_wait_store_vf6(screen);
-    screen->y += self->unk134;
+    screen->y += unk134;
     float x = screen->x - 2048.0f;
     float y = screen->y - 2048.0f;
 
     if (!(x <= 256.0f) || x < -256.0f || !(y <= 240.0f) || y < -208.0f || screen->z < 0.0f)
     {
-        self->unkbe = 0;
+        is_packet_ready = 0;
     }
-    else if (!(self->unkb8 <= 0.0f))
+    else if (!(this->opacity <= 0.0f))
     {
-        draw_actor_marker((Battle25E910Object*)self);
-        self->unkbe = 1;
+        draw_actor_marker((Battle25E910Object*)this);
+        is_packet_ready = 1;
     }
     else
     {
-        self->unkbe = 0;
+        is_packet_ready = 0;
     }
 }
 

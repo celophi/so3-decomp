@@ -534,10 +534,10 @@ s32 lib_get_relationship(LibSystemSettings* settings, s32 row, s32 column)
 #pragma pop
 
 /** "Sophia". */
-extern const char D_00505B18[];
+extern const char g_sophia_text_2[];
 
 /** "Fate". */
-extern const char D_00505B20[];
+extern const char g_fate_text[];
 
 // TODO: Like the saved-data functions around them, these only match at optimization level 0.
 #pragma push
@@ -560,7 +560,7 @@ void LibCharacterRecord::func_00457B20(LibCharacterEquipment* equipment)
     set_equipment_base_stamina(equipment, 15);
     set_equipment_base_luck(equipment, 135);
 
-    const char* source = D_00505B18;
+    const char* source = g_sophia_text_2;
     char* destination = equipment->character_name;
 
     while ((*destination++ = *source++))
@@ -585,7 +585,7 @@ void LibCharacterRecord::func_00458110(LibCharacterEquipment* equipment)
     set_equipment_base_stamina(equipment, 15);
     set_equipment_base_luck(equipment, 120);
 
-    const char* source = D_00505B20;
+    const char* source = g_fate_text;
     char* destination = equipment->character_name;
 
     while ((*destination++ = *source++))

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_voice_queue.h"
@@ -21,6 +21,8 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/system/game_over.h"
 #include "overlays/3253-00/system/versus_result.h"
+#include "overlays/lib/experience_table.h"
+#include "overlays/lib/shape.h"
 
 class BattleActor;
 struct BattleIndexedData;
@@ -42,12 +44,7 @@ struct Battle253C80Object5;
 struct Battle254050Object12;
 struct Battle256CC0Object3;
 struct Battle270810Object6;
-struct CachedDescriptorF2520;
 extern u16 D_3DCCE0[];
-
-s32 func_00402F90(void* object0, s32 value1, void* object2, void* object3);
-
-s32 func_0042F230(void* object0, u16 value1, s32 value2, s32 value3, s32 value4, s32 value5);
 
 void func_00414C30(void* object0, void* object1, s32 value2);
 
@@ -846,11 +843,6 @@ struct Battle253560Object2
     s32 unk08;
 };
 
-struct Battle253560Object7
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Unpack the data that the save task needs to store new trophies. Gives up after eight tries to find memory.
  * @param self Battle end object.
@@ -858,7 +850,7 @@ struct Battle253560Object7
  */
 void unpack_save_icon(Battle253560Object6* self)
 {
-    Battle253560Object7 common_entries;
+    BattleIndexedData common_entries;
     s32 entry_state = 2;
     s32 step = self->unk88;
     BattleDecompressor* decompressor = g_battle->app->decompressor;
@@ -874,8 +866,8 @@ void unpack_save_icon(Battle253560Object6* self)
         if (self->unk8c <= 7)
         {
             s32 allocation = 0;
-            set_indexed_data((CachedDescriptorF2520*)&common_entries, (BattleIndexedDataBlock*)g_battle->status->common_file);
-            Battle253560Object2* source = (Battle253560Object2*)battle_get_indexed_entry((BattleIndexedData*)&common_entries, 0x40);
+            set_indexed_data(&common_entries, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            Battle253560Object2* source = (Battle253560Object2*)battle_get_indexed_entry(&common_entries, 0x40);
             s32 size = source->unk08 + 0x80;
 
             ResidentHeap* heap = static_cast<ResidentHeap*>(g_field_allocation_heap);
@@ -987,7 +979,7 @@ s32 start_trophy_save(Battle2537D0Object8* self)
 
     if (self->unk94 > 0)
     {
-        void* motion = operator new(0x954, 1586, D_3E1138);
+        void* motion = operator new(0x954, 1586, g_battle_end_cpp_name);
 
         if (motion != 0)
         {
@@ -1450,7 +1442,7 @@ void give_battle_rewards(Battle253C80Object4* self)
         }
     }
 
-    self->unka0 = new (1475, D_3E1138) Battle253C80Object2Made;
+    self->unka0 = new (1475, g_battle_end_cpp_name) Battle253C80Object2Made;
     Battle253C80Object2* window = self->unka0;
 
     if (window != 0)
@@ -1665,7 +1657,7 @@ void BattleEnd::start_victory_camera()
         Battle254260Matrix view;
         FieldVec4A sphere;
         set_owner(camera, unkb4[0]);
-        float depth = func_004711A0(unkb4[0]->sound_emitter, &projection, &view);
+        float depth = shape_transform_matrices(unkb4[0]->sound_emitter, (LibMatrix44Value*)&projection, (LibMatrix44Value*)&view);
         g_shape_test_mask = 0x12;
         g_second_shape_test_mask = 0xFF;
         clear_vector((LibVector4*)&sphere);
@@ -2616,7 +2608,7 @@ void BattleEnd::update()
 
     case 2:
     {
-        BattleEndFileLoader* loader = new (408, D_3E1138) BattleEndFileLoader;
+        BattleEndFileLoader* loader = new (408, g_battle_end_cpp_name) BattleEndFileLoader;
 
         if (loader != 0)
         {
@@ -2733,7 +2725,7 @@ void BattleEnd::update()
                 {
                     clear_marks();
                     start_defeat_camera((Battle254050Object7*)self);
-                    BattleGameOver* menu = new (525, D_3E1138) BattleGameOver;
+                    BattleGameOver* menu = new (525, g_battle_end_cpp_name) BattleGameOver;
 
                     self->unka4 = menu;
 
@@ -3303,7 +3295,7 @@ BattleEnd::BattleEnd()
 
         if (unkfd_bits.bit1 == 0)
         {
-            unkf4 = (Battle252F50Object5*)operator new(0x10, 240, D_3E1138);
+            unkf4 = (Battle252F50Object5*)operator new(0x10, 240, g_battle_end_cpp_name);
             Battle252F50Object5* rewards = unkf4;
 
             if (rewards != 0)
@@ -3313,7 +3305,7 @@ BattleEnd::BattleEnd()
             }
         }
 
-        void* experience_table = operator new(0x508, 247, D_3E1138);
+        void* experience_table = operator new(0x508, 247, g_battle_end_cpp_name);
 
         if (experience_table != 0)
         {
@@ -3335,7 +3327,7 @@ BattleEnd::BattleEnd()
                 {
                     s32 level = lib_character_level(record);
 
-                    if (func_00402F90(experience_table, level + 1, record, 0) <= 0)
+                    if (lib_experience_needed((LibExperienceTable*)experience_table, level + 1, record, 0) <= 0)
                     {
                         unkcc[party_hp] = actor;
                         party_hp++;
@@ -3376,7 +3368,7 @@ BattleEnd::BattleEnd()
             }
 
             speaker_count = 1;
-            BattleEndVoiceQueue* new_queue = new (296, D_3E1138) BattleEndVoiceQueue;
+            BattleEndVoiceQueue* new_queue = new (296, g_battle_end_cpp_name) BattleEndVoiceQueue;
 
             file_reader = new_queue;
             BattleEndVoiceQueue* voice_queue = file_reader;

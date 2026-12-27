@@ -2,13 +2,14 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
+#include "overlays/lib/sound_effects.h"
 
 /**
  * @brief Play a voice sound of an actor that is up, if voices are on.
@@ -263,7 +264,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
 
                 if (other != id)
                 {
-                    affinities[count] = func_0046BF80(save, id, other);
+                    affinities[count] = lib_get_relationship(save, id, other);
                     partners[count] = target;
                     count++;
                 }
@@ -302,7 +303,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
             {
                 partners[i]->play_general_reply_voice();
                 BattleActor* partner = partners[i];
-                float duration = 1800.0f + func_0046BF80(g_battle->settings, character_id(this), partner->record->character_id) * 40;
+                float duration = 1800.0f + lib_get_relationship(g_battle->settings, character_id(this), partner->record->character_id) * 40;
 
                 if (partner->anger_timer <= duration)
                 {

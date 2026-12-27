@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -21,8 +21,10 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
-
-float func_004E7600(void* object0, void* object1);
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/vector.h"
 
 class LibTransform;
 struct Battle349F70Object5;
@@ -40,8 +42,8 @@ extern s32 D_3E5804[];
 extern s32 D_3E5808[];
 extern u8 D_3E5820[];
 extern FieldVec4A D_3E5890[];
-extern u8 D_3E7948[];
-extern u8 D_3E7950[];
+extern const char g_obj02_text[];
+extern const char g_obj01_text[];
 
 class Battle349F70Object3
 {
@@ -92,13 +94,13 @@ void create_follow_up_attack(Battle349F70Object3* self, Battle349F70Object4* pos
 
         if (g_battle->status->phase <= 4)
         {
-            BattleGeneralAttack* attack = new (628, D_3E7938) BattleGeneralAttack;
+            BattleGeneralAttack* attack = new (628, g_machine07_cpp_name) BattleGeneralAttack;
 
             if (attack != 0)
             {
                 attack->emitter_count = self->unk00->unk0c;
                 FieldVec4A ground_position = position->unk00;
-                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&ground_position, 0);
+                ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
                 attack->position = ground_position;
                 records = (void*)self->func_slot08((s32)attack);
                 s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records, self->unk00->unk08);
@@ -428,7 +430,7 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
 
     if (node == 0)
     {
-        func_115C20(484, D_3E7938, 0x18A9A, 0, 0, 0, 0);
+        debug_report_error(484, g_machine07_cpp_name, 0x18A9A, 0, 0, 0, 0);
     }
 
     if (node->unk61 == 0)
@@ -443,9 +445,9 @@ void launch_machine07_missile(Battle34A3D0Object10* self, void* offset, s32 join
     spread.z = 0.0f;
     spread.w = 0.0f;
     vu0_quaternion_multiply_assign((FieldVec4B*)&rotation, (FieldVec4B*)&spread);
-    func_004E7670(&offset_rotation, offset, 0.0f);
-    func_004E7DC0(&rotation, &rotation, &offset_rotation, 0.5f);
-    Battle34A3D0Object2* missile = (Battle34A3D0Object2*)new (502, D_3E7938) BattleFollowUpFlight;
+    lib_quaternion_from_direction_xz((float*)&offset_rotation, (const LibVector4*)offset, 0.0f);
+    lib_quaternion_slerp_async((FieldVec4B*)&rotation, (const FieldVec4B*)&rotation, (const FieldVec4B*)&offset_rotation, 0.5f);
+    Battle34A3D0Object2* missile = (Battle34A3D0Object2*)new (502, g_machine07_cpp_name) BattleFollowUpFlight;
 
     if (missile != 0)
     {
@@ -784,8 +786,6 @@ struct Battle34AC70Object6
     s32 unk2f4;
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 /**
  * @brief Store a row and a column.
  * @param out Receives the two numbers.
@@ -845,9 +845,9 @@ void BattleMachine07Actor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             void* model = (void*)(s32)attack->model;
-            self->unk2fe4 = (Battle34AC70Object3*)func_004A1120(model, (const char*)D_3E7948);
-            self->unk2fe8[0] = (Battle34AC70Object4*)func_004A1120(model, (const char*)D_3E7108);
-            self->unk2fe8[1] = (Battle34AC70Object4*)func_004A1120(model, (const char*)D_3E7950);
+            self->unk2fe4 = (Battle34AC70Object3*)lib_find_renderable_entry((LibEntryManager*)model, g_obj02_text);
+            self->unk2fe8[0] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, g_obj00_text);
+            self->unk2fe8[1] = (Battle34AC70Object4*)lib_find_renderable_entry((LibEntryManager*)model, g_obj01_text);
             ((BattleActor*)self->unk2fd0)->loop_motion_section(last_section & 0xFF, 1, 1, 0);
         }
 
@@ -974,7 +974,7 @@ void BattleMachine07Actor::func_0033D090()
 
         if (joint == 0)
         {
-            func_115C20(392, D_3E7938, 0x18A9A, 0, 0, 0, 0);
+            debug_report_error(392, g_machine07_cpp_name, 0x18A9A, 0, 0, 0, 0);
         }
 
         if (!joint->matrix_ready)
@@ -1013,7 +1013,7 @@ void BattleMachine07Actor::update_attack()
         {
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 func_0033D090();
@@ -1026,7 +1026,7 @@ void BattleMachine07Actor::update_attack()
         {
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
             {
                 action_step++;
 
@@ -1054,7 +1054,7 @@ void BattleMachine07Actor::update_attack()
                 FieldVec4A direction;
                 FieldVec4A rotation;
                 lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)((s32)sound_emitter + 0x90));
-                func_004E7600(&rotation, &direction);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 scale_vector(direction, 350.0f);
                 direction.x += center.x;
                 direction.y += center.y;
@@ -1083,7 +1083,7 @@ void BattleMachine07Actor::update_attack()
         {
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 add_salvo(salvos, 0x15, 0);
@@ -1096,7 +1096,7 @@ void BattleMachine07Actor::update_attack()
         {
             BattleActionTiming* timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_step++;
                 add_salvo(salvos, 0x15, 1);

@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -41,10 +41,10 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle33C7F0Object2;
-struct Battle33CC30Object2;
+class BattleEffect;
 
 extern u8 D_3E2200[];
 extern u8 D_3E2210[];
@@ -103,7 +103,7 @@ void BattleAzazelActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
@@ -120,7 +120,7 @@ void BattleAzazelActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E2288, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -201,7 +201,7 @@ void BattleAzazelActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[this->action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
@@ -218,7 +218,7 @@ void BattleAzazelActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = &action_data[this->action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E2288, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -280,7 +280,7 @@ void BattleAzazelActor::update_special_attack_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3860);
+            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         resident_sound_play_at(g_sound, 0x1EF, control_joint3, 0, 0, 0x7F, 0);
@@ -288,7 +288,7 @@ void BattleAzazelActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -338,13 +338,6 @@ struct Battle33C7F0Object2
     u16 unk54;
 };
 
-struct Battle33C7F0Object3
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
-};
-
 /** @brief Run the attacks. In the long one the attack jumps ahead at a later frame. */
 void BattleAzazelActor::update_attack()
 {
@@ -381,7 +374,7 @@ void BattleAzazelActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E3860);
+                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, g_adummy01_text_3);
             }
 
             resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)self->get_unk268(), 0, 0, 0x7F, 0);
@@ -413,11 +406,11 @@ void BattleAzazelActor::update_attack()
             if (is_other_object(effect, 0) != 0)
             {
                 effect->shape_follows_node = 1;
-                effect->shape_node = lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E3860);
+                effect->shape_node = lib_find_named_entry((LibEntryManager*)effect->model, g_adummy01_text_3);
                 BattleGeneralAttack* effect2 = self->unk2fa0;
                 Battle33C7F0Object2* timing = self->unkbf8[self->unk561];
-                Battle33C7F0Object3* entry = (Battle33C7F0Object3*)timing->unk28;
-                effect2->add_window((s8)4, (float)(u32)entry->unk02, (float)(u32)entry->unk04);
+                BattleActionTiming* entry = (BattleActionTiming*)timing->unk28;
+                effect2->add_window((s8)4, (float)(u32)entry->start_frame, (float)(u32)entry->end_frame);
                 self->unk2fa0->set_window_sound((s32)1, (u32)timing->unk54);
             }
 
@@ -430,7 +423,7 @@ void BattleAzazelActor::update_attack()
             self->unk570++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 50.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 50.0f))
             {
                 self->unk570++;
 
@@ -458,14 +451,6 @@ void BattleAzazelActor::update_attack()
     ((BattleEnemyActor*)self)->enemy_update_action();
 }
 
-struct Battle33CC30Object2
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x194];
-    u8 unk1f0[1];
-};
-
 /** @brief Keep the bound actor from acting until the effect ends. */
 void BattleAzazelActor::update()
 {
@@ -473,18 +458,18 @@ void BattleAzazelActor::update()
 
     if (is_ready != 0)
     {
-        if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !((BattleActor*)bound_actor)->is_down())
+        if (is_other_object((BattleEffect*)bind_effect.get(), 0) != 0 && !((BattleActor*)bound_actor)->is_down())
         {
-            get_motion_marker((BattlePartSet*)(((Battle33CC30Object2*)bind_effect.object)->unk1f0), &marker);
+            ((BattleEffectBody*)bind_effect.object)->motion_player.get_marker(&marker);
 
             if (!(marker < 2.0f))
             {
-                resident_sound_play_at(g_sound, 0x1E2, ((Battle33CC30Object2*)bind_effect.object)->unk58, 0, 0, 0x7F, 0);
+                resident_sound_play_at(g_sound, 0x1E2, ((BattleEffect*)bind_effect.object)->sound_emitter, 0, 0, 0x7F, 0);
                 bind_effect.object = 0;
             }
             else
             {
-                func_002AAA10((Battle2AAA10Object*)bound_actor);
+                func_002AAA10((BattleActor*)bound_actor);
             }
         }
 

@@ -5,7 +5,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_335620[];
+extern const char g_select_skip_sce_cpp_name[];
 
 /**
  * @brief Report this object's default list kind.
@@ -64,7 +64,7 @@ s32 FieldEventSkipPrompt::open_list_window()
 
     if (!this->window)
     {
-        this->window = new (77, D_335620) LibTextLinesContainer;
+        this->window = new (77, g_select_skip_sce_cpp_name) LibTextLinesContainer;
 
         if (!this->window)
         {

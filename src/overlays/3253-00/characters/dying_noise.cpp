@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/frame_filter.h"
@@ -213,7 +213,7 @@ s32 set_up_dying_noise(Battle26D2F0Object2* self, void* display, s32 file)
         return 0;
     }
 
-    BattleNoiseFilter* new_noise = (BattleNoiseFilter*)operator new(0x570, 320, D_3E1530);
+    BattleNoiseFilter* new_noise = (BattleNoiseFilter*)operator new(0x570, 320, g_k_framefilter_cpp_name);
 
     if (new_noise != 0)
     {

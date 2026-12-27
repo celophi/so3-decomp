@@ -29,7 +29,7 @@ public:
     virtual void on_hit_actor();
 
     u8 unk460[0x10];
-    Battle2D5500Object* hit_particles;
+    BattleRootParticle* hit_particles;
     s32 hit_particle_data;
     u8 is_looping;
     u8 is_canceled;

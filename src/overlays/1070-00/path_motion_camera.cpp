@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -89,14 +86,21 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334510[];
+extern const char g_spline_controller_h_name[];
 
-extern const char D_334530[];
+extern const char g_spline_controller_h_name_2[];
 
-extern const char D_336580[];
+extern const char g_controllerpool_h_name_3[];
 
-extern const char D_3365A0[];
+extern const char g_move_camera_controller_cpp_name[];
 
 /**
  * @brief Length of a vector's x, y and z.
@@ -113,12 +117,6 @@ static inline float vector_length(const FieldVec4B& v)
 FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
 
 extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-void func_4D7EB0(void* object);
 
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
 class FieldMotionKeyNode : public FieldListObject
@@ -144,22 +142,22 @@ FieldMotionKeyNode::~FieldMotionKeyNode()
 }
 
 /**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
+ * @brief Detach the object and queue it for release.
  */
-void func_002F43C0(void* object)
+void FieldListObject::queue_object_release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-void func_002F43F0(FieldResetState40* object)
+/** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+void FieldHermiteVectorTrackBase::reset_cursor()
 {
-    object->unk48 = 0;
-    object->unk4c = -1;
-    object->unk40 = 0;
-    object->unk4e = -1;
-    object->unk50 = -1;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
 }
 
 /**
@@ -203,7 +201,7 @@ template <class T> static inline T* take_free_track(LibTrackPool<T>* pool, const
         }
     }
 
-    func_115C20(109, file, 0x41, track_count, 0, 0, 0);
+    debug_report_error(109, file, 0x41, track_count, 0, 0, 0);
     return 0;
 }
 
@@ -219,17 +217,24 @@ FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<Fiel
         return 0;
     }
 
-    return take_free_track(pool, D_336580);
+    return take_free_track(pool, g_controllerpool_h_name_3);
 }
 
-void func_002F4550(FieldFloatSequenceState* object, FieldFloatPairEntry* values, s32 count, float first, float second)
+/**
+ * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
+ * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+ * @param count Number of points.
+ * @param duration Time the motion takes.
+ * @param length Track length covered over the duration.
+ */
+void FieldCameraMotionTrack::set_timing(void* pairs, s32 count, float duration, float length)
 {
-    object->unk90 = first;
-    object->unk98 = second / first;
-    object->unk9c = 0.0f;
-    object->unk94 = 0.0f;
-    object->unka4 = count;
-    object->unka0 = values;
+    this->duration = duration;
+    length_scale = length / duration;
+    travelled = 0;
+    track_key = 0;
+    timing_count = count;
+    timing_pairs = static_cast<FieldTimingPoint*>(pairs);
 }
 
 /** @brief Release the owned vector array and component allocation. */
@@ -255,13 +260,13 @@ void FieldCameraMotionTrack::build_track(float* key)
 
     if (timing_pairs)
     {
-        timing_curve = new (142, D_3365A0) FieldComponentCurve;
+        timing_curve = new (142, g_move_camera_controller_cpp_name) FieldComponentCurve;
         s32 capacity;
         FieldComponentCurve* array = timing_curve;
 
         if (!array)
         {
-            func_115C20(145, D_3365A0, 0xA0DB, 0, 0, 0, 0);
+            debug_report_error(145, g_move_camera_controller_cpp_name, 0xA0DB, 0, 0, 0, 0);
             return;
         }
 
@@ -274,11 +279,11 @@ void FieldCameraMotionTrack::build_track(float* key)
         array->count = 0;
         delete[] array->points;
         array->points = 0;
-        array->points = new (37, D_334530) FieldVec4B[capacity];
+        array->points = new (37, g_spline_controller_h_name_2) FieldVec4B[capacity];
 
         if (!array->points)
         {
-            func_115C20(40, D_334510, 0xA11E, 0, 0, 0, 0);
+            debug_report_error(40, g_spline_controller_h_name, 0xA11E, 0, 0, 0, 0);
         }
 
         timing_curve->add_point(0.0f, 0.0f);

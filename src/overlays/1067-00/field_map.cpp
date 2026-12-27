@@ -2279,7 +2279,7 @@ LibMessageWindow::LibMessageWindow()
 void FieldMapWindow::allocate_packet(s32 quadwords)
 {
     packet_quadwords = quadwords;
-    packet = new (0) FieldGsPacket(quadwords);
+    packet = new (0) LibPacketBuffer(quadwords);
 }
 
 /**

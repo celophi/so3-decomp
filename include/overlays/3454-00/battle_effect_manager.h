@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "main/main.h"
-#include "overlays/3454-00/battle_grid_bitset.h"
+#include "overlays/lib/grid_bitset.h"
 
 class BattleModelObject;
 class LibListObject;
@@ -113,7 +113,7 @@ public:
         inserts_first = value;
     }
 
-    BattleGridBitset used_slots[POOL_COUNT];
+    LibGridBitset used_slots[POOL_COUNT];
     LibListObject** effects[POOL_COUNT];
     s32* serials[POOL_COUNT];
     s32 next_serial;

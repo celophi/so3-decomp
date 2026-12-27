@@ -104,7 +104,9 @@ public:
     u8 unk3e4[0x4];
     u64 unk3e8;
     u64 unk3f0;
-    u8 unk3f8[0x90];
+    u8 unk3f8[0x88];
+    u8 unk480[2];
+    u8 unk482[0x6];
     u64 unk488[2];
     void* unk498;
     s32 unk49c;

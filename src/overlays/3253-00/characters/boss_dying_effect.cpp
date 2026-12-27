@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -14,6 +14,7 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/magic/item_effect_base.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/scene.h"
 
 struct Battle26E1D0Object4;
 struct Battle26E1D0Object5;
@@ -111,8 +112,6 @@ public:
     virtual void func_slot44(void* value0);
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 /**
  * @brief Multiply x, y and z of a vector by another one.
  * @param v Vector to change; w is kept.
@@ -185,7 +184,7 @@ struct Battle26E380Object3
  */
 s32 collect_model_emitters(Battle26E380Object2* self)
 {
-    self->unk04 = (Battle26E380Object*)operator new[](0x30, 305, D_3E1550);
+    self->unk04 = (Battle26E380Object*)operator new[](0x30, 305, g_btl_eff_boss_dying_cpp_name);
 
     if (self->unk04 == 0)
     {
@@ -194,7 +193,7 @@ s32 collect_model_emitters(Battle26E380Object2* self)
 
     self->unk08 = 0;
     void* model = (void*)self->unk00->unk50;
-    void* emitter = ((LibScene*)model)->func_00473040(0);
+    void* emitter = ((LibScene*)model)->find_emitter(0);
     s32 count = 0;
 
     while (emitter != 0)
@@ -203,13 +202,13 @@ s32 collect_model_emitters(Battle26E380Object2* self)
 
         if (count > 12)
         {
-            func_115C20(318, D_3E1550, 0x8000, 0, 0, 0, 0);
+            debug_report_error(318, g_btl_eff_boss_dying_cpp_name, 0x8000, 0, 0, 0, 0);
             break;
         }
 
         self->unk04->unk00[self->unk08] = (s32)emitter;
         self->unk08++;
-        emitter = ((LibScene*)model)->func_00472DA0(emitter);
+        emitter = ((LibScene*)model)->find_next_emitter(emitter);
     }
 
     return 1;
@@ -233,8 +232,6 @@ struct Battle26E450Object4
 {
     s32 unk00[1];
 };
-
-s32 func_004A1120(void* object0, const char* name);
 
 /**
  * @brief Collect the parts of a boss that have to shrink with its model.
@@ -276,7 +273,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         return 0;
     }
 
-    self->unk0c = (Battle26E450Object4*)operator new[](4, 282, D_3E1550);
+    self->unk0c = (Battle26E450Object4*)operator new[](4, 282, g_btl_eff_boss_dying_cpp_name);
 
     if (self->unk0c == 0)
     {
@@ -295,7 +292,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         case 0x1DF:
         case 480:
         case 0x1E1:
-            self->unk0c->unk00[self->unk10] = func_004A1120(boss->model, (const char*)D_3E1568);
+            self->unk0c->unk00[self->unk10] = (s32)lib_find_renderable_entry(boss->model, g_eye_text);
             s32 eye_count = self->unk10;
 
             if (self->unk0c->unk00[eye_count] != 0)
@@ -511,7 +508,7 @@ void BattleBossDyingEffect::update()
                 }
             }
 
-            void* memory = operator new(0x120, 198, D_3E1550);
+            void* memory = operator new(0x120, 198, g_btl_eff_boss_dying_cpp_name);
 
             if (memory != 0)
             {
@@ -531,7 +528,7 @@ void BattleBossDyingEffect::update()
                 }
             }
 
-            self->sequencer = new (210, D_3E1550) BattleSequencer(BattleSequencer::INLINE);
+            self->sequencer = new (210, g_btl_eff_boss_dying_cpp_name) BattleSequencer(BattleSequencer::INLINE);
 
             if (self->sequencer != 0)
             {
@@ -744,11 +741,11 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
     self->unk498 = (s32)file;
     self->unk478 = 0;
     self->unk479 = 0;
-    void* archive = operator new(8, 94, D_3E1550);
+    void* archive = operator new(8, 94, g_btl_eff_boss_dying_cpp_name);
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)file);
     }
 
     if (archive == 0)
@@ -780,7 +777,7 @@ s32 set_up_boss_dying_effect(Battle26E960Object2* self, Battle26E960Object3* bos
 
     if (((BattleActor*)self->unk480)->get_dying_effect_kind() == 4)
     {
-        Battle26E960Object* new_filter = (Battle26E960Object*)new (121, D_3E1550) Battle26E960ObjectLayoutMade;
+        Battle26E960Object* new_filter = (Battle26E960Object*)new (121, g_btl_eff_boss_dying_cpp_name) Battle26E960ObjectLayoutMade;
 
         self->unk49c = new_filter;
         Battle26E960Object* filter = self->unk49c;

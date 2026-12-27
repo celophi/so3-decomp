@@ -6,7 +6,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
@@ -20,7 +20,7 @@
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle265660Object3;
 struct Battle3ACC50Object;
@@ -88,7 +88,7 @@ void BattlePressEffect::update()
     switch (state)
     {
     case 0:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             state = 1;
             this->timer = 0.0f;
@@ -124,7 +124,7 @@ void BattlePressEffect::update()
             {
                 state = 2;
                 this->timer = 0.0f;
-                BattleEffect* smoke = new (184, D_3E8740) BattleEffect;
+                BattleEffect* smoke = new (184, g_press_object_cpp_name) BattleEffect;
 
                 if (smoke != 0)
                 {
@@ -159,7 +159,7 @@ void BattlePressEffect::update()
 
                 if (smoke == 0)
                 {
-                    battle_show_debug_text(new (209, D_3E8740) BattleDebugText, D_3E8750);
+                    battle_show_debug_text(new (209, g_press_object_cpp_name) BattleDebugText, g_press_smoke_text);
                 }
 
                 FieldVec4A size;
@@ -235,7 +235,7 @@ void BattlePressEffect::update()
                 }
 
                 void* field_modifiers = (void*)g_battle->app->stage_holder->stage->field_modifier;
-                Battle384190Object7* modifier = new (300, D_3E8740) Battle384190Object7Made;
+                Battle384190Object7* modifier = new (300, g_press_object_cpp_name) Battle384190Object7Made;
 
                 if (modifier != 0)
                 {
@@ -255,7 +255,7 @@ void BattlePressEffect::update()
 
                 if (modifier == 0)
                 {
-                    battle_show_debug_text(new (318, D_3E8740) BattleDebugText, D_3E8760);
+                    battle_show_debug_text(new (318, g_press_object_cpp_name) BattleDebugText, g_press_field_modify_data_text);
                 }
             }
             else
@@ -355,8 +355,6 @@ BattlePressEffect::~BattlePressEffect()
 {
 }
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Let the bunny hop on with every round of its animation, drop it to lower ground and fade it out after 148 ticks.
  */
@@ -373,12 +371,12 @@ void BattlePressBunny::update()
 
     BattleEffect::update();
     advance_body_motion(this, 0, 0, 1.5f);
-    void* parts = part_set.parts;
-    float frame = battle_get_part_frame((BattlePartSet*)parts);
+    BattleMotionPlayer* player = &motion_player;
+    float frame = player->get_frame();
 
     if (!(frame < 74.0f))
     {
-        battle_set_part_frame((BattlePartSet*)parts, 0.0f);
+        player->set_frame(0.0f);
         has_moved = 0;
         this->position = next_position;
     }
@@ -434,7 +432,7 @@ void BattlePressBunny::update()
     {
         float opacity = 1.0f - 0.02027027f * timer;
         opacity = ee_max(opacity, 0.0f);
-        FieldVec4A* color_factor = (FieldVec4A*)&scale;
+        FieldVec4A* color_factor = (FieldVec4A*)&this->color;
         color = (*color_factor);
         color.w = opacity;
         battle_effect_body_set_color((Battle270810Object6*)this, &color);

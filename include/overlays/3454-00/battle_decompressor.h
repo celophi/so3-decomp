@@ -173,7 +173,7 @@ public:
 
         if (request->owns_data && request->data != 0)
         {
-            BATTLE_FREE(request->data, D_3E11A0, 65);
+            BATTLE_FREE(request->data, g_backgrounddecompress_cpp_name, 65);
             FlushCache(0);
             request->data = 0;
             request->owns_data = 0;

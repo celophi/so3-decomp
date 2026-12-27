@@ -1,6 +1,7 @@
 #include "overlays/3253-00/interface/word_popups.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/system/packet_helpers.h"
+#include "overlays/lib/camera_context.h"
 
 struct Battle23E7B0Buffer
 {
@@ -131,7 +132,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
         *packet++ = self->unke8;
         *packet++ = 0x256;
         u32* color = (u32*)packet++;
-        set_color(color, scale_color_23E7B0(scale_alpha_23E7B0(entry->unk08, alpha), 0.95f + 0.14f * func_004E70B0(entry->unk1c)));
+        set_color(color, scale_color_23E7B0(scale_alpha_23E7B0(entry->unk08, alpha), 0.95f + 0.14f * lib_sine_degree9(entry->unk1c)));
         BattleImageRegion* image = get_image_23E7B0(((BattleState*)g_battle), entry->unk04);
         width = 1.2f * ((float)(u32)image->width * self->unka8);
         height = 1.1f * (0.5f * (float)(u32)image->height * self->unkac);

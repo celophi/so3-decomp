@@ -16,7 +16,7 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/enemies/flight_inlines.h"
@@ -28,18 +28,18 @@ class LibTransform;
 
 class BattleChimeraActor;
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle272A10Object;
 struct Battle341C20Object5;
 struct Battle342F80Object2;
 
 extern u8 D_3E5A10[];
-extern const char D_3E77D0[];
+extern const char g_chimera_breath_text[];
 extern u8 D_3E5A20[];
 extern u8 D_3E5A30[];
 extern FieldVec4A D_3E5A40[];
-extern u8 D_3E77C0[];
+extern const char g_d_kao08_text[];
 
 class Battle341C20Object
 {
@@ -271,7 +271,7 @@ void shoot_chimera_fireball(void* actor, void* file_data, void* position_data, v
     Battle341C20Object6* files = (Battle341C20Object6*)file_data;
     Battle341C20Object7* position = (Battle341C20Object7*)position_data;
     Battle341C20Object8* rotation = (Battle341C20Object8*)rotation_data;
-    Battle341C20Object* flight = (Battle341C20Object*)new (614, D_3E77B0) BattleFollowUpFlightModel;
+    Battle341C20Object* flight = (Battle341C20Object*)new (614, g_chimera_cpp_name) BattleFollowUpFlightModel;
 
     if (flight != 0)
     {
@@ -356,15 +356,15 @@ void BattleChimeraActor::update_skill_6()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 6.0f))
+        if (!(motion_player.get_frame() < 6.0f))
         {
             action_step++;
-            vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y - 50.0f);
+            vertical_speed = 0.1f * (((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - position.y - 50.0f);
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 16.0f))
+        if (!(motion_player.get_frame() < 16.0f))
         {
             action_step++;
             return;
@@ -373,9 +373,9 @@ void BattleChimeraActor::update_skill_6()
         velocity.y = vertical_speed;
         break;
     case 3:
-        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&position), 0) - position.y;
+        velocity.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&position), 0) - position.y;
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             start_landing();
@@ -401,7 +401,7 @@ void BattleChimeraActor::update_skill_5()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 10.0f)
+        if (motion_player.get_frame() < 10.0f)
         {
             return;
         }
@@ -410,12 +410,12 @@ void BattleChimeraActor::update_skill_5()
         vertical_speed = -0.1f * default_flight_height;
         return;
     default:
-        if (!(battle_get_part_frame(&part_set) < 20.0f))
+        if (!(motion_player.get_frame() < 20.0f))
         {
             vertical_speed = 0.0f;
         }
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
@@ -445,7 +445,7 @@ void BattleChimeraActor::update_skill_4()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < timing->start_frame - 2))
+        if (!(motion_player.get_frame() < timing->start_frame - 2))
         {
             overrides_knockback = 1;
             overrides_knockback_power = 1;
@@ -482,7 +482,7 @@ void BattleChimeraActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             void* next_opponent = 0;
             s32 i;
@@ -504,8 +504,8 @@ void BattleChimeraActor::update_skill_2()
                 battle_actor_set_state((Battle2A0720Object4*)this, 0xC);
                 set_action(0x15);
                 begin_skill(0);
-                BattlePartSet* current_part = (BattlePartSet*)part_set.parts;
-                current_part = (BattlePartSet*)((s32)current_part + part_set.index * 4);
+                BattleMotionPlayer* current_part = (BattleMotionPlayer*)motion_player.motions;
+                current_part = (BattleMotionPlayer*)((s32)current_part + motion_player.index * 4);
                 ((Battle342340Object3*)*(s32*)((u8*)current_part))->unk203 = 0;
                 turn_to_actor((BattleActor*)next_opponent, 0.06666667f);
             }
@@ -558,7 +558,7 @@ void BattleChimeraActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame - 10.0f))
+        if (!(self->motion_player.get_frame() < (float)(u32)timing->start_frame - 10.0f))
         {
             ((BattleActor*)self)->turn_to_actor(self->target, 0.16666667f);
             self->action_step++;
@@ -568,7 +568,7 @@ void BattleChimeraActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing2->start_frame)
+        if (self->motion_player.get_frame() < (float)(u32)timing2->start_frame)
         {
             break;
         }
@@ -580,7 +580,7 @@ void BattleChimeraActor::update_skill_1()
 
         if (turn_time <= 0.0f)
         {
-            LibTransform* head_node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E77C0);
+            LibTransform* head_node = (LibTransform*)lib_find_named_entry(self->model, g_d_kao08_text);
 
             if (head_node->matrix_ready == 0)
             {
@@ -670,7 +670,7 @@ void BattleChimeraActor::update_special_attack_2()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -695,7 +695,7 @@ void BattleChimeraActor::update_special_attack_2()
 
                 if (this->breath == 0)
                 {
-                    battle_show_debug_text(new (298, D_3E77B0) BattleDebugText, D_3E77D0);
+                    battle_show_debug_text(new (298, g_chimera_cpp_name) BattleDebugText, g_chimera_breath_text);
                 }
             }
 
@@ -705,7 +705,7 @@ void BattleChimeraActor::update_special_attack_2()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -748,7 +748,7 @@ void BattleChimeraActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 40.0f))
+            if (!(motion_player.get_frame() < 40.0f))
             {
                 resident_sound_play_at(g_sound, 0x1D7, body_joint, 0, 0, 0x7F, 0);
                 action_step++;
@@ -756,7 +756,7 @@ void BattleChimeraActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }

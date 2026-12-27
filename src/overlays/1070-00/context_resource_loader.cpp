@@ -1,19 +1,13 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002A4F10.h"
-#include "overlays/lib/particle_history.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/model.h"
-#include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/vector.h"
@@ -45,8 +39,6 @@
 #include "overlays/1067-00/context_resource_loader.h"
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
 #include "overlays/1067-00/ray_sphere_vu0.h"
 #include "overlays/1067-00/segment_closest_vu0.h"
@@ -108,8 +100,11 @@
 #include "overlays/1067-00/buffer_slots.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
+#include "types.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/grid_effect.h"
 
-extern const char D_335950[];
+extern const char g_read_finish_format[];
 
 /** Request state between FIELD_REQUEST_READING and FIELD_REQUEST_COMPLETE: every request is read, the callback is due. */
 enum
@@ -279,7 +274,7 @@ void FieldContextResourceLoader::advance_requests()
 
         if (current_request >= request_count)
         {
-            printf(D_335950, resource_index);
+            printf(g_read_finish_format, resource_index);
             request_state = CONTEXT_REQUESTS_READ;
         }
         else

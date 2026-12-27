@@ -4,6 +4,7 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/lib/render_buffer.h"
 
 class Battle39F140Object2;
 class Battle39F140Object5;
@@ -466,12 +467,12 @@ bool BattleRangeCircleModel::owner_slot08()
     s32 value971 = self->unk971;
     s32 state = value970 * value971;
 
-    if (func_0046A590(self->unk83c, 2, state * 150, 2, 8) == 0)
+    if (((LibDrawBuffer*)self->unk83c)->allocate_storage(2, state * 150, 2, 8) == 0)
     {
         return 0;
     }
 
-    self->unk950 = func_00147180((s32)operator new[](state * 0x10 + 0x10, 119, D_3E9DF0), D_1FCD80, 0, 0x10, state);
+    self->unk950 = func_00147180((s32)operator new[](state * 0x10 + 0x10, 119, g_range_display_object_cpp_name), D_1FCD80, 0, 0x10, state);
 
     if (self->unk950 == 0)
     {
@@ -479,7 +480,7 @@ bool BattleRangeCircleModel::owner_slot08()
     }
 
     s32 state2 = (value970 & 0xFF) * 4;
-    Battle39EAE0Object* target5 = (Battle39EAE0Object*)operator new[](state2, 126, D_3E9DF0);
+    Battle39EAE0Object* target5 = (Battle39EAE0Object*)operator new[](state2, 126, g_range_display_object_cpp_name);
 
     if (target5 != 0)
     {
@@ -490,7 +491,7 @@ bool BattleRangeCircleModel::owner_slot08()
         return 0;
     }
 
-    Battle39EAE0Object2* target6 = (Battle39EAE0Object2*)operator new[](state2, 135, D_3E9DF0);
+    Battle39EAE0Object2* target6 = (Battle39EAE0Object2*)operator new[](state2, 135, g_range_display_object_cpp_name);
 
     if (target6 != 0)
     {

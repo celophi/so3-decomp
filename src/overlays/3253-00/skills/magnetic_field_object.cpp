@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_vu0.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -66,13 +66,13 @@ void BattleMagneticFieldEffect::update()
             {
                 state = 3;
             }
-            else if (!(battle_get_part_frame(&part_set) < 46.0f))
+            else if (!(motion_player.get_frame() < 46.0f))
             {
                 state = 1;
                 timer = 0.0f;
                 has_started = 1;
                 FieldVec4A center = position;
-                BattleLightMapModel* new_sphere = new (143, D_3E39B0) BattleLightMapModel;
+                BattleLightMapModel* new_sphere = new (143, g_magnetic_field_object_cpp_name) BattleLightMapModel;
 
                 if (new_sphere != 0)
                 {
@@ -108,10 +108,10 @@ void BattleMagneticFieldEffect::update()
 
                 if (new_sphere == 0)
                 {
-                    battle_show_debug_text(new (169, D_3E39B0) BattleDebugText, D_3E39D0);
+                    battle_show_debug_text(new (169, g_magnetic_field_object_cpp_name) BattleDebugText, g_magnetic_field_light_map_text);
                 }
 
-                BattleMultiWaveModel* new_waves = new (172, D_3E39B0) BattleMultiWaveModel;
+                BattleMultiWaveModel* new_waves = new (172, g_magnetic_field_object_cpp_name) BattleMultiWaveModel;
 
                 if (new_waves != 0)
                 {
@@ -152,10 +152,10 @@ void BattleMagneticFieldEffect::update()
 
                 if (new_waves == 0)
                 {
-                    battle_show_debug_text(new (200, D_3E39B0) BattleDebugText, D_3E39F0);
+                    battle_show_debug_text(new (200, g_magnetic_field_object_cpp_name) BattleDebugText, g_magnetic_field_around_wave_text);
                 }
 
-                BattleShockWaveModel* rings = new (203, D_3E39B0) BattleShockWaveModel;
+                BattleShockWaveModel* rings = new (203, g_magnetic_field_object_cpp_name) BattleShockWaveModel;
 
                 if (rings != 0)
                 {
@@ -201,7 +201,7 @@ void BattleMagneticFieldEffect::update()
 
                 if (rings == 0)
                 {
-                    battle_show_debug_text(new (238, D_3E39B0) BattleDebugText, D_3E3A10);
+                    battle_show_debug_text(new (238, g_magnetic_field_object_cpp_name) BattleDebugText, g_magnetic_field_shock_wave_text);
                 }
 
                 u8 side = get_side((BattleActor*)target);
@@ -292,7 +292,7 @@ void BattleMagneticFieldEffect::update()
                 }
             }
 
-            if (!(battle_get_part_frame(&part_set) < 263.0f))
+            if (!(motion_player.get_frame() < 263.0f))
             {
                 state = 3;
                 timer = 0.0f;
@@ -329,7 +329,7 @@ void BattleMagneticFieldEffect::update()
                 u8 alpha = (u32)(128.0f * fade);
                 fading_sphere->color = alpha << 24;
             }
-            else if (battle_part_is_finished(&part_set))
+            else if (motion_player.is_finished())
             {
                 state = 4;
             }

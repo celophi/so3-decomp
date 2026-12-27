@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -62,17 +62,17 @@ void apply_attack_window_hit(BattleGeneralAttack* self, void* origin, void* poin
 
     if (self->attacker == 0)
     {
-        func_115C20(323, D_3EA810, 0x18A97, 0, 0, 0, 0);
+        debug_report_error(323, g_general_attack_object_cpp_name, 0x18A97, 0, 0, 0, 0);
     }
 
     if (self->attack_kind == -1)
     {
-        func_115C20(324, D_3EA810, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(324, g_general_attack_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     if (self->attack_index == -1)
     {
-        func_115C20(325, D_3EA810, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(325, g_general_attack_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     battle_apply_attack_hit(owner, hit_actor, point, self->attack_kind, self->attack_index, origin, self->power, 0, 0);
@@ -222,7 +222,7 @@ s32 BattleGeneralAttack::add_window(s32 shape_mask, float start_frame, float end
 {
     if (window_count >= WINDOW_COUNT)
     {
-        func_115C20(165, D_3EA810, 0x18A96, 0, 0, 0, 0);
+        debug_report_error(165, g_general_attack_object_cpp_name, 0x18A96, 0, 0, 0, 0);
     }
 
     s32 index = window_count;
@@ -253,14 +253,14 @@ void BattleGeneralAttack::update()
 
     if (!is_fading)
     {
-        if (!ends_with_animation || !battle_part_is_finished((BattlePartSet*)&part_set))
+        if (!ends_with_animation || !motion_player.is_finished())
         {
-            void* parts = &part_set;
+            BattleMotionPlayer* player = &motion_player;
             float frame = 0.0f;
 
-            if (parts != 0)
+            if (player != 0)
             {
-                frame = battle_get_part_frame((BattlePartSet*)parts);
+                frame = player->get_frame();
             }
 
             s32 can_hit = g_battle->status->phase < 5;

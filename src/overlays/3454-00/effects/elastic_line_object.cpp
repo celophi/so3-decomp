@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_elastic_line_grid.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -126,7 +126,7 @@ s32 BattleElasticLineEmitter::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        lib_image_model_hold(new_model, (LibGridBase*)lines);
+        lib_image_model_hold(new_model, lines);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -199,7 +199,7 @@ void BattleElasticLineModel::emit_lines()
     this->emission_count = next_emission_count;
     s32 line_count = (s32)next_emission_count - (s32)emission_count;
     BattleElasticLineCell* line = 0;
-    s32 cell_flags = 0;
+    LibSpriteMotion* sprite_motion = 0;
     float start_radius = this->start_radius;
     s32 has_speed_spread = speed_spread > 0.0f;
     s32 has_width_spread = width_spread > 0.0f;
@@ -243,13 +243,13 @@ void BattleElasticLineModel::emit_lines()
         vu0_set_vf2(start_radius);
         vu0_mulx_xyz_vf1_vf1_vf2x();
         vu0_store_grid_frame_vector(&start);
-        claim_cell((LibVector4*)&start, (LibCommonGridCell**)&line, &cell_flags);
+        claim_cell((LibVector4*)&start, (LibParticleCell**)&line, &sprite_motion);
 
         if (line != 0)
         {
             if (image_file != 0)
             {
-                clear_vector((LibVector4*)&((BattleAnimatedElasticLineCell*)line)->frame);
+                clear_vector((LibVector4*)&((BattleAnimatedElasticLineCell*)line)->playback);
             }
 
             line->start = start;
@@ -304,9 +304,9 @@ void BattleElasticLineModel::emit_lines_on_scratchpad()
 /** @brief Emit new lines if the grid is ready. The scratchpad holds the stack when it is free. */
 void BattleElasticLineModel::update_emission()
 {
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {

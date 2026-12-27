@@ -22,43 +22,8 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_334548[];
-extern const char D_336470[];
-extern const char D_336488[];
-
-/**
- * @brief Set the colour and size of the text printed next.
- * @param text Text printer.
- * @param color Packed text colour.
- * @param width Cell width in pixels.
- * @param height Cell height in pixels.
- */
-void func_004D91E0(LibScreenText* text, u32 color, s32 width, s32 height);
-
-/**
- * @brief Move a text printer's cursor.
- * @param text Text printer.
- * @param x Horizontal position in pixels.
- * @param y Vertical position in pixels.
- */
-void func_004D9980(LibScreenText* text, u16 x, u16 y);
-
-/**
- * @brief Print a string at the cursor.
- * @param text Text printer.
- * @param string String to print.
- */
-void func_004D9590(LibScreenText* text, const char* string);
-
-/**
- * @brief Start without a font.
- * @param quadwords Size of the text packet in quadwords.
- */
-inline LibScreenText::LibScreenText(s32 quadwords) : shared_font(0), font_image(0), packet(new (38, D_334548) LibPacketBuffer(quadwords))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
+extern const char g_banish_item_manager_cpp_name[];
+extern const char g_numbers_format_12[];
 
 /** Dropped item that hops, spins and fades out, with vtable D_15B090 in main data. */
 class FieldItemDrop : public FieldObject
@@ -551,17 +516,6 @@ static inline FieldLoader* current_scene()
     return g_field_context_ref->context->loader;
 }
 
-// TODO: The game puts the value in its own register first, which a setter gives; I don't know what the byte is for.
-/**
- * @brief Set a text printer's byte 0x18.
- * @param text Text printer.
- * @param value New value.
- */
-static inline void set_text_unk18(LibScreenText* text, u8 value)
-{
-    text->unk18 = value;
-}
-
 /**
  * @brief Run the drop chain: count its timer down and hand out a reward when it ends, then slide the panel in or out
  * and rebuild its quads.
@@ -603,12 +557,12 @@ void FieldItemPanel::update()
 
         widgets_created = 1;
 
-        counter_text = new (110, D_336470) LibScreenText(0x80);
+        counter_text = new (110, g_banish_item_manager_cpp_name) LibScreenText(0x80);
 
         if (counter_text)
         {
             counter_text->depth = g_screen_overlay_depth - 0x70;
-            set_text_unk18(counter_text, 1);
+            counter_text->set_unk18(1);
             counter_text->begin(0, 0);
         }
     }
@@ -694,7 +648,7 @@ void FieldItemPanel::update()
             if (pick_reward(&reward_flag, &reward_message, *count))
             {
                 g_field_context_ref->context->script->game_flag_command(reward_flag, 1);
-                reward_window = new (169, D_336470) FieldRisingMessageWindow;
+                reward_window = new (169, g_banish_item_manager_cpp_name) FieldRisingMessageWindow;
                 reward_window->init(this, field_script_text_source(), reward_message, 1, 0, 1);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(reward_window), -1);
             }
@@ -796,10 +750,10 @@ void FieldItemPanel::update()
 
         counter_text->begin(0, 0);
         char buffer[0x28];
-        sprintf(buffer, D_336488, shown_count);
-        func_004D91E0(counter_text, 0x80FFFFFF, 24, 24);
-        func_004D9980(counter_text, static_cast<s32>(32.0f + slide_x), 50);
-        func_004D9590(counter_text, buffer);
+        sprintf(buffer, g_numbers_format_12, shown_count);
+        counter_text->set_style(0x80FFFFFF, 24, 24);
+        counter_text->set_position(static_cast<s32>(32.0f + slide_x), 50);
+        counter_text->print(buffer);
         resident_packet_submit(counter_text->packet, 0);
 
         if (!model && !g_field_context_ref->context->script->event_active)
@@ -811,8 +765,8 @@ void FieldItemPanel::update()
                 return;
             }
 
-            draw_buffer = new (241, D_336470) LibDrawBuffer;
-            model = new (242, D_336470) LibModel;
+            draw_buffer = new (241, g_banish_item_manager_cpp_name) LibDrawBuffer;
+            model = new (242, g_banish_item_manager_cpp_name) LibModel;
             LibDrawBuffer* buffer = draw_buffer;
 
             if (!buffer || !model)

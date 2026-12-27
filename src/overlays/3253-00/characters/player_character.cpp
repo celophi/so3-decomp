@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -25,6 +25,8 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/tutorial/battle_tutorial_script.h"
 #include "overlays/3454-00/battle_items.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 struct BattleIndexedData;
@@ -55,8 +57,6 @@ extern u8 D_3DD820[];
 extern u8 D_3DD824[];
 extern FieldVec4A D_3E12C0[];
 extern FieldVec4A D_3E1340[];
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle273B70ObjectBits2c
 {
@@ -341,7 +341,7 @@ public:
     u8 unka0[0x34];
     s32 unkd4;
     u8 unkd8[0x118];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x365];
@@ -371,16 +371,6 @@ struct Battle2743D0Object6
     Battle2743D0Object5* unk00;
     u8 unk04[0x2C];
 };
-
-/**
- * @brief Test an allocation number.
- * @param number One-based record number.
- * @return True inside the table.
- */
-static inline bool is_allocation_number(s16 number)
-{
-    return number > 0 && number <= 3000;
-}
 
 /**
  * @brief Calculate an allocation record's checksum from its six halfwords and stored shift.
@@ -425,7 +415,7 @@ static inline u16 get_definition_index(ItemCreationAllocationRecord* record)
  */
 static inline u8 get_model_state(Battle2743D0Object5* self)
 {
-    BattleBodyPart* model = self->unk1f0[self->unk213];
+    BattleMotion* model = self->unk1f0[self->unk213];
 
     if (model == 0)
     {
@@ -455,7 +445,7 @@ static inline void face_target(Battle2743D0Object5* self, Battle2743D0Object5* t
         direction.w = 1.0f;
         FieldVec4A angles;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)self->unka00, (const float*)&angles);
         self->unka10 = self->unk90;
         self->unk688 = 0.3f;
@@ -1044,11 +1034,6 @@ public:
     virtual void func_slot2C();
 };
 
-struct Battle275090Object6
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the effect that surrounds a character while it rushes forward.
  * @param self Character that rushes.
@@ -1056,12 +1041,12 @@ struct Battle275090Object6
  */
 void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset)
 {
-    Battle275090Object6 data;
+    BattleIndexedData data;
     FieldVec4A vector;
     FieldVec4A vector2;
     FieldVec4A vector3;
     FieldVec4A vector4;
-    Battle275090Object* target = (Battle275090Object*)new (2566, D_3E1658) BattleDashEffect;
+    Battle275090Object* target = (Battle275090Object*)new (2566, g_player_chr_cpp_name) BattleDashEffect;
     Battle275090Object* target2 = target;
 
     if (target2 != 0)
@@ -1087,7 +1072,7 @@ void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset)
             vector2 = (*offset);
         }
 
-        func_004E7600(&self->unk90, &vector3);
+        ((FieldVec4B*)&self->unk90)->lib_quaternion_inverse_z_direction(&vector3);
         target2->unk2b0 = vector3;
         target2->unk3a2 = 0;
         target2->unk460 = vector2;
@@ -1096,10 +1081,10 @@ void create_dash_effect(Battle275090Object4* self, FieldVec4A* offset)
         vector.y += vector2.y;
         vector.z += vector3.z * vector2.z;
         target2->unk60 = vector;
-        set_indexed_data((CachedDescriptorF2520*)&data, (BattleIndexedDataBlock*)(void*)(g_battle->status->common_file));
+        set_indexed_data(&data, (BattleIndexedDataBlock*)(void*)(g_battle->status->common_file));
         bool state2 = 1;
 
-        if (target2->func_slot54(battle_get_indexed_entry((BattleIndexedData*)&data, (s32)0xB), battle_get_indexed_entry((BattleIndexedData*)&data, (s32)0xC),
+        if (target2->func_slot54(battle_get_indexed_entry(&data, (s32)0xB), battle_get_indexed_entry(&data, (s32)0xC),
                                  0, 0) &
             0xFF)
         {
@@ -1171,7 +1156,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
     switch (value570)
     {
     case 0:
-        BattleBodyPart* motion = part_set.parts[part_set.index];
+        BattleMotion* motion = motion_player.motions[motion_player.index];
 
         if (motion != 0)
         {
@@ -1181,7 +1166,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
         action_step++;
         break;
     case 1:
-        BattleBodyPart* motion2 = part_set.parts[part_set.index];
+        BattleMotion* motion2 = motion_player.motions[motion_player.index];
 
         if (motion2 == 0)
         {
@@ -1199,7 +1184,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
 
         action_step++;
         action_timer = 0.0f;
-        func_004E7600(&rotation, &vector);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector);
         vector.x *= 40.0f;
         vector.y = 0.0f;
         vector.z *= 40.0f;
@@ -1209,38 +1194,38 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
 
         if (dash_effect.object == 0)
         {
-            battle_show_debug_text(new (2503, D_3E1658) BattleDebugText, D_3E1670);
+            battle_show_debug_text(new (2503, g_player_chr_cpp_name) BattleDebugText, g_cliff_charge_effect_text);
         }
 
-        BattleBodyPart* motion3 = part_set.parts[part_set.index];
+        BattleMotion* motion3 = motion_player.motions[motion_player.index];
 
         if (motion3 != 0)
         {
             motion3->skips_movement = 1;
         }
 
-        BattleBodyPart* motion4 = part_set.parts[part_set.index];
+        BattleMotion* motion4 = motion_player.motions[motion_player.index];
 
         if (motion4 != 0)
         {
             motion4->frame = run_frame;
         }
 
-        BattleBodyPart* motion5 = part_set.parts[part_set.index];
+        BattleMotion* motion5 = motion_player.motions[motion_player.index];
 
         if (motion5 != 0)
         {
             motion5->holds_at_section_end = 0;
         }
 
-        BattleBodyPart* motion6 = part_set.parts[part_set.index];
+        BattleMotion* motion6 = motion_player.motions[motion_player.index];
 
         if (motion6 != 0)
         {
             motion6->is_held = 0;
         }
 
-        BattleBodyPart* motion7 = part_set.parts[part_set.index];
+        BattleMotion* motion7 = motion_player.motions[motion_player.index];
 
         if (motion7 != 0)
         {
@@ -1257,21 +1242,21 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
 
         if ((result2 < 10.0f && result3 < 10.0f && is_on_ground != 0) || is_blocked != 0 || !(action_timer < 6.0f))
         {
-            BattleBodyPart* motion8 = part_set.parts[part_set.index];
+            BattleMotion* motion8 = motion_player.motions[motion_player.index];
 
             if (motion8 != 0)
             {
                 motion8->skips_movement = 1;
             }
 
-            BattleBodyPart* motion9 = part_set.parts[part_set.index];
+            BattleMotion* motion9 = motion_player.motions[motion_player.index];
 
             if (motion9 != 0)
             {
                 motion9->frame = end_frame;
             }
 
-            BattleBodyPart* motion10 = part_set.parts[part_set.index];
+            BattleMotion* motion10 = motion_player.motions[motion_player.index];
 
             if (motion10 != 0)
             {
@@ -1298,7 +1283,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
 
             if (!(action_timer < 6.0f))
             {
-                func_004E7600(&rotation, &vector2);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector2);
                 vector2.x *= 8.0f;
                 vector2.y = 0.0f;
                 vector2.z *= 8.0f;
@@ -1309,7 +1294,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
         }
         else
         {
-            func_004E7600(&rotation, &vector3);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector3);
             vector3.x *= 40.0f;
             vector3.y = 0.0f;
             vector3.z *= 40.0f;
@@ -1355,7 +1340,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
     switch (value570)
     {
     case 0:
-        BattleBodyPart* motion = part_set.parts[part_set.index];
+        BattleMotion* motion = motion_player.motions[motion_player.index];
 
         if (motion != 0)
         {
@@ -1365,7 +1350,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
         action_step++;
         break;
     case 1:
-        BattleBodyPart* motion2 = part_set.parts[part_set.index];
+        BattleMotion* motion2 = motion_player.motions[motion_player.index];
 
         if (motion2 == 0)
         {
@@ -1380,7 +1365,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
         {
             action_step++;
             action_timer = 0.0f;
-            func_004E7600(&rotation, &vector);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector);
             vector.x *= 40.0f;
             vector.y = 0.0f;
             vector.z *= 40.0f;
@@ -1390,7 +1375,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
 
             if (dash_effect.object == 0)
             {
-                battle_show_debug_text(new (2412, D_3E1658) BattleDebugText, D_3E1690);
+                battle_show_debug_text(new (2412, g_player_chr_cpp_name) BattleDebugText, g_charge_effect_not_make_text);
             }
         }
 
@@ -1403,28 +1388,28 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
 
         if ((result2 < 10.0f && result3 < 10.0f && is_on_ground != 0) || is_blocked != 0 || !(action_timer < 6.0f))
         {
-            BattleBodyPart* motion3 = part_set.parts[part_set.index];
+            BattleMotion* motion3 = motion_player.motions[motion_player.index];
 
             if (motion3 != 0)
             {
                 motion3->skips_movement = 1;
             }
 
-            BattleBodyPart* motion4 = part_set.parts[part_set.index];
+            BattleMotion* motion4 = motion_player.motions[motion_player.index];
 
             if (motion4 != 0)
             {
                 motion4->frame = end_frame;
             }
 
-            BattleBodyPart* motion5 = part_set.parts[part_set.index];
+            BattleMotion* motion5 = motion_player.motions[motion_player.index];
 
             if (motion5 != 0)
             {
                 motion5->holds_at_section_end = 0;
             }
 
-            BattleBodyPart* motion6 = part_set.parts[part_set.index];
+            BattleMotion* motion6 = motion_player.motions[motion_player.index];
 
             if (motion6 != 0)
             {
@@ -1451,7 +1436,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
 
             if (!(action_timer < 6.0f))
             {
-                func_004E7600(&rotation, &vector2);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector2);
                 vector2.x *= 8.0f;
                 vector2.y = 0.0f;
                 vector2.z *= 8.0f;
@@ -1462,7 +1447,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
         }
         else
         {
-            func_004E7600(&rotation, &vector3);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&vector3);
             vector3.x *= 40.0f;
             vector3.y = 0.0f;
             vector3.z *= 40.0f;
@@ -2393,7 +2378,7 @@ void BattlePlayerActor::update_taunt()
             direction.z = -direction.z;
             direction.w = 1.0f;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&angles);
             turn_start_rotation = rotation;
             turn_ticks = 0.3f;
@@ -2419,7 +2404,7 @@ void BattlePlayerActor::update_taunt()
         return;
     }
 
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -2455,7 +2440,7 @@ static inline void get_facing_rotation(FieldVec4A* result, FieldVec4A* direction
 {
     FieldVec4A rotation;
     clear_vector((LibVector4*)&rotation);
-    func_004E9850(&rotation, direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)result, (const float*)&rotation);
 }
 
@@ -2504,7 +2489,7 @@ void update_victory_pose(BattlePlayerActor* self)
 
     break;
     case 1:
-        BattleBodyPart* motion_part = self->part_set.parts[self->part_set.index];
+        BattleMotion* motion_part = self->motion_player.motions[self->motion_player.index];
 
         if (motion_part == 0)
         {
@@ -2517,7 +2502,7 @@ void update_victory_pose(BattlePlayerActor* self)
 
         if (is_at_section_end != 0)
         {
-            BattleBodyPart* repeated_part = self->part_set.parts[self->part_set.index];
+            BattleMotion* repeated_part = self->motion_player.motions[self->motion_player.index];
 
             if (repeated_part != 0)
             {

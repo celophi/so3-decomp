@@ -3,7 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -18,6 +18,8 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/quaternion.h"
 
 extern float D_1B6480;
 extern s8 D_1B6484;
@@ -270,7 +272,7 @@ void BattleItemBall::launch_item_ball(const FieldVec4A* position, const FieldVec
     FieldVec4A rotation_copy;
     this->position = *position;
     rotation = this->rotation;
-    func_004E6BC0(&axis, 6.2831855f * resident_random_fraction());
+    lib_compute_sine_cosine_pair(6.2831855f * resident_random_fraction(), (LibVector4*)&axis);
     float cosine = axis.w;
     float sine = axis.z;
     axis.x = cosine;
@@ -303,8 +305,6 @@ extern u8 D_3DD990[];
 extern u8 D_3DD9B0[];
 extern u8 D_3EC674[];
 extern u8 g_ground_normal[];
-
-FieldVec4A func_004EA250(const FieldVec4B& value0, const void* value1);
 
 struct Battle26B080Object
 {
@@ -342,11 +342,11 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
     s32 motion;
     void* model;
     s32 shape;
-    void* archive = operator new(8, 44, D_3E14F0);
+    void* archive = operator new(8, 44, g_btl_eff_item_ball_cpp_name);
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->data, 0x3B)));
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->data, 0x3B)));
     }
 
     if (archive == 0)
@@ -360,7 +360,7 @@ s32 set_up_item_ball(Battle26B080Object* self, s32 unused, s32 thrower)
     s32 shape_end = battle_get_indexed_entry((BattleIndexedData*)archive, 2);
     operator delete(archive);
     s32 shape_size = shape_end - shape;
-    self->unk4e8 = (s32) operator new[](shape_size + 0x7F, 57, D_3E14F0);
+    self->unk4e8 = (s32) operator new[](shape_size + 0x7F, 57, g_btl_eff_item_ball_cpp_name);
     s32 buffer = self->unk4e8;
 
     if (buffer == 0)
@@ -914,7 +914,7 @@ void move_ball(Battle26BD50Object* self)
             point.set(record->unk10);
             Battle26BD50Transform* transform = D_51DEB0.unk14;
             point.w = 1.0f;
-            point = func_004EA250(point, transform->unk150);
+            point = lib_multiply_vector_matrix((const FieldVec4B&)point, (const LibMatrix44Value&)transform->unk150);
             float top = point.y - extent.y;
 
             do
@@ -1039,7 +1039,7 @@ void BattleAttackBall::spin_ball()
     FieldVec4A turned_copy;
     FieldVec4A turn;
     FieldVec4A turned;
-    func_004E6BC0(&turn, spin.w / 2.0f * g_frame_seconds);
+    lib_compute_sine_cosine_pair(spin.w / 2.0f * g_frame_seconds, (LibVector4*)&turn);
     float s = turn.w;
     float x = spin.x * s;
     float y = spin.y * s;
@@ -1084,7 +1084,7 @@ void step_ball_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     ((BattleAttackBall*)self)->step_ball();
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 159, D_3E1510, 2000);
+    check_scratchpad_guard(guard, mark, 159, g_btl_eff_attack_ball_cpp_name, 2000);
 }
 
 struct Battle26C8D0Object2Bits490

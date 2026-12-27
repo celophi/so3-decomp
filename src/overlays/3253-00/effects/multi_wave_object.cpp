@@ -5,13 +5,16 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/shock_wave_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/shape.h"
 
 class BattleActor;
 struct Battle3A0000Actors;
@@ -192,11 +195,6 @@ struct Battle39FAD0Object2
     u8 unk0c;
 };
 
-struct Battle39FAD0Object8
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create a wave model with one running wave from the settings and add it to the effect manager.
  * @param settings Settings of the wave: two circles, place, texture and end.
@@ -206,9 +204,9 @@ struct Battle39FAD0Object8
  */
 BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings, s8 follows_ground, BattleWaveHitSettings* hit_settings)
 {
-    Battle39FAD0Object8 file_list;
+    BattleIndexedData file_list;
     Battle39FAD0Object9 layout;
-    Battle39FAD0Object* waves = (Battle39FAD0Object*)operator new(0xA60, 1234, D_3E9EA0);
+    Battle39FAD0Object* waves = (Battle39FAD0Object*)operator new(0xA60, 1234, g_multi_wave_object_cpp_name);
 
     if (waves != 0)
     {
@@ -228,8 +226,8 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
             {
                 s16 texture_setting = settings->texture_setting;
                 waves->unk924 = g_battle->app->effect_textures->model->texture;
-                set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-                ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+                set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+                ((LibChunkData*)&layout)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&file_list, 3));
                 Battle39FAD0Object2* image_region = (Battle39FAD0Object2*)(layout.unk04 + (s16)image_index * 0x10);
                 waves->unk93c = image_region->unk00;
                 waves->unk940 = image_region->unk04;
@@ -317,7 +315,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
 
     if (waves == 0)
     {
-        battle_show_debug_text(new (1289, D_3E9EA0) BattleDebugText, D_3E9EC0);
+        battle_show_debug_text(new (1289, g_multi_wave_object_cpp_name) BattleDebugText, g_multi_wave_shock_wave_ground_text);
     }
 
     return (BattleMultiWaveModel*)waves;
@@ -396,7 +394,7 @@ s32 BattleMultiWaveModel::find_free_wave()
         }
     }
 
-    printf(D_3E9E10);
+    printf(g_multi_wave_does_not_have_text);
     return -1;
 }
 
@@ -528,11 +526,11 @@ void hit_actors_with_wave(Battle3A0000Object* self, s32 index)
         {
             Battle3A0000Actor* actor = actors->unk78[i];
 
-            if (func_00471170(actor->unk294, &bounds, self->unk970, self->unk9b0, self->unk9f0.unk14) & 0xFF)
+            if (collision_hits_box(actor->unk294, (const LibVector4*)&bounds, self->unk970, self->unk9b0, self->unk9f0.unk14) & 0xFF)
             {
                 *timer = hit_data->unk0c;
                 FieldVec4A hits[2];
-                s32 hit_count = func_004713A0(hits);
+                s32 hit_count = shape_hit_contact_points((LibVector4*)hits);
                 const FieldVec4A* center = &bounds.unk20;
                 FieldVec4A position = *center;
                 s32 nearest_hit = find_nearest_point(&position, hits, hit_count, 0);
@@ -1215,7 +1213,7 @@ void BattleMultiWaveModel::update()
 
                 if (self->unka59 != 0)
                 {
-                    self->unka04 = func_004711A0(self, self->unk970, self->unk9b0);
+                    self->unka04 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unk970, (LibMatrix44Value*)self->unk9b0);
                 }
 
                 self->unk930 += g_frame_ticks;
@@ -1356,7 +1354,7 @@ bool BattleMultiWaveModel::owner_slot08()
 
     state2 *= self->unka50;
 
-    if (func_0046A590(state3, 2, state2, 2, 8) == 0)
+    if (((LibDrawBuffer*)state3)->allocate_storage(2, state2, 2, 8) == 0)
     {
         return 0;
     }
@@ -1377,7 +1375,7 @@ bool BattleMultiWaveModel::owner_slot08()
     {
         clear_vector((LibVector4*)&vector);
         vector2 = self->unk910;
-        func_004E9850(&vector, &vector2, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&vector, (const LibVector4*)&vector2, 0.0f);
 
         if (self->unka55 == 0)
         {
@@ -1385,7 +1383,7 @@ bool BattleMultiWaveModel::owner_slot08()
 
             if (self->unka59 != 0)
             {
-                self->unka04 = func_004711A0(self, self->unk970, self->unk9b0);
+                self->unka04 = shape_transform_matrices((LibTransform*)self, (LibMatrix44Value*)self->unk970, (LibMatrix44Value*)self->unk9b0);
             }
         }
         else
@@ -1400,7 +1398,7 @@ bool BattleMultiWaveModel::owner_slot08()
 
     if (self->unka57 != 0)
     {
-        self->unka4c = func_00147180((s32)operator new[](640, 247, D_3E9EA0), D_1FCD80, 0, 0x10, 0x27);
+        self->unka4c = func_00147180((s32)operator new[](640, 247, g_multi_wave_object_cpp_name), D_1FCD80, 0, 0x10, 0x27);
 
         if (self->unka4c == 0)
         {
@@ -1438,14 +1436,14 @@ s32 BattleMultiWaveModel::allocate_waves(s32 wave_count)
 {
     this->wave_count = wave_count;
     s32 ring_count = wave_count * 2;
-    rings = new (105, D_3E9EA0) BattleWaveRing[ring_count];
+    rings = new (105, g_multi_wave_object_cpp_name) BattleWaveRing[ring_count];
 
     if (rings == 0)
     {
         return 0;
     }
 
-    waves = new (111, D_3E9EA0) BattleWave[wave_count];
+    waves = new (111, g_multi_wave_object_cpp_name) BattleWave[wave_count];
     BattleWave* wave = waves;
 
     if (wave != 0)
@@ -1462,7 +1460,7 @@ s32 BattleMultiWaveModel::allocate_waves(s32 wave_count)
 
     u8 segment_count = this->segment_count;
     s32 size = segment_count * 4;
-    float* values = (float*)(s32) operator new[](size, 126, D_3E9EA0);
+    float* values = (float*)(s32) operator new[](size, 126, g_multi_wave_object_cpp_name);
 
     if (values != 0)
     {
@@ -1473,7 +1471,7 @@ s32 BattleMultiWaveModel::allocate_waves(s32 wave_count)
         return 0;
     }
 
-    values = (float*)operator new[](size, 135, D_3E9EA0);
+    values = (float*)operator new[](size, 135, g_multi_wave_object_cpp_name);
 
     if (values != 0)
     {

@@ -526,24 +526,6 @@ void BattleCamera::update_intro_fly_in()
     }
 }
 
-struct Battle24B930ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle24B930Object
-{
-    u8 unk00[0x2C];
-    union
-    {
-    u8 unk2c;
-    Battle24B930ObjectBits2c unk2c_bits;
-    };
-    u8 unk2d[0x2B];
-    float unk58;
-};
-
 /**
  * @brief Battle introduction that starts behind the enemies and backs away in a straight line until all of them are visible.
  * Used for encounter kind 3. A versus battle would frame both sides.
@@ -556,12 +538,12 @@ void BattleCamera::update_intro_pull_back()
     FieldVec4A moved;
     FieldVec4A offset_copy;
     FieldVec4A moved_copy;
-    float ticks = ((Battle24B930Object*)g_battle)->unk58;
+    float ticks = ((BattleState*)g_battle)->frame_ticks;
 
     switch (mode_step)
     {
     case 0:
-        u8 wide = ((Battle24B930Object*)g_battle)->unk2c_bits.bit7;
+        u8 wide = ((BattleState*)g_battle)->unk2c_bits.is_versus;
         display_scale = 0.4f;
         distance_scale = 0.75f;
         goal_distance_scale = 0.92f;
@@ -1199,24 +1181,6 @@ void BattleCamera::update_defeat_camera()
     }
 }
 
-struct Battle24CE20ObjectBits2c
-{
-    u8 bit0 : 7;
-    u8 bit7 : 1;
-};
-
-struct Battle24CE20Object
-{
-    u8 unk00[0x18];
-    BattleApp* unk18;
-    u8 unk1c[0x10];
-    union
-    {
-    u8 unk2c;
-    Battle24CE20ObjectBits2c unk2c_bits;
-    };
-};
-
 /**
  * @brief Keep all actors of the chosen side on the screen, as versus battles do.
  */
@@ -1239,7 +1203,7 @@ void BattleCamera::update_group_camera()
     goal_target.z = bounds_center_z;
     goal_target.w = 1.0f;
     goal_target.y = -45.0f;
-    BattleStageHolder* stage = ((Battle24CE20Object*)g_battle)->unk18->stage_holder;
+    BattleStageHolder* stage = ((BattleState*)g_battle)->app->stage_holder;
 
     if (stage != 0)
     {
@@ -1267,7 +1231,7 @@ void BattleCamera::update_group_camera()
         distance = depth;
     }
 
-    if (((Battle24CE20Object*)g_battle)->unk2c_bits.bit7 != 0)
+    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
     {
         if (distance < 560.0f)
         {
@@ -1331,7 +1295,7 @@ void BattleCamera::update_group_camera()
     lib_compute_sine_cosine_pair_degree9(0.017453292f * yaw, (LibVector4*)&direction);
     float drop;
 
-    if (((Battle24CE20Object*)g_battle)->unk2c_bits.bit7 != 0)
+    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
     {
         if (width > depth)
         {
@@ -1366,7 +1330,7 @@ void BattleCamera::update_group_camera()
     float sine = direction.z;
     goal_position.z += 0.52f * bounds_top * sine + drop * sine;
     goal_target.y = -55.0f + 0.25f * bounds_top;
-    BattleStageHolder* stage2 = ((Battle24CE20Object*)g_battle)->unk18->stage_holder;
+    BattleStageHolder* stage2 = ((BattleState*)g_battle)->app->stage_holder;
 
     if (stage2 != 0)
     {
@@ -1379,7 +1343,7 @@ void BattleCamera::update_group_camera()
         }
     }
 
-    if (((Battle24CE20Object*)g_battle)->unk2c_bits.bit7 != 0)
+    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
     {
         sight_point = goal_target;
         sight_point.y -= 62.9f;
@@ -1563,12 +1527,6 @@ void BattleCamera::update_swinging_camera()
         }
     }
 }
-
-struct ByteClearOwnertext_0024DBF0
-{
-    u8 unk00[0x64A];
-    u8 unk64a;
-};
 
 /**
  * @brief Test whether a party member is the active one.

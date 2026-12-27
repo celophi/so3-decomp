@@ -1,97 +1,24 @@
+// Name the debug build gives particleobject.h in this file.
+extern const char g_particleobject_h_name_5[];
+#define LIB_PARTICLE_OBJECT_FILE g_particleobject_h_name_5
+
 #include "include_asm.h"
-#include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/boot/title_menu.h"
-#include "overlays/1067-00/ray_sphere_vu0.h"
-#include "overlays/1067-00/segment_closest_vu0.h"
-#include "overlays/1067-00/tangent_vu0.h"
-#include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/1067-00/arc_effect.h"
-#include "overlays/1067-00/rigid_body.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "main/resident_data.h"
 #include "vu0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/camera_context.h"
-#include "main/utility.h"
-#include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/corner_boxes.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/lib/counted_list.h"
-#include "overlays/lib/transform.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/plane_intersect_vu0.h"
-#include "overlays/1067-00/project_triangle_vu0.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/scene.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/1067-00/point_velocity_vu0.h"
-#include "overlays/1067-00/triangle_plane_vu0.h"
-#include "ee.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/model_entries.h"
-#include "overlays/1067-00/segment_clamp_vu0.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/shape.h"
-#include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/transform_inlines.h"
-#include "overlays/1067-00/rigid_step_vu0.h"
-#include "overlays/1067-00/triangle_overlap_vu0.h"
-#include "overlays/1067-00/segment_midpoint_vu0.h"
-#include "overlays/1067-00/contact_impulse_vu0.h"
-#include "overlays/1067-00/rigid_integrate_vu0.h"
-#include "overlays/lib/quaternion_vu0.h"
-#include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/dust_effect.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/particle_effects.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/field_class_154E20_inlines.h"
 #include "overlays/lib/image_model.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/1067-00/menu_screen.h"
-#include "main/main.h"
-#include "overlays/1067-00/field_packet.h"
-#include "overlays/lib/render_channels.h"
-#include "sdk/main/libgraph_0012EAC8.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/lib.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/camera.h"
-#include "gs.h"
-#include "overlays/lib/color_fade.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/skill_status.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/text_widget.h"
-#include "main/heap.h"
-#include "overlays/lib/tooltip_frame.h"
-#include "overlays/1067-00/screen_drawer.h"
-#include "overlays/1067-00/screen_transitions.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/experience_table.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "overlays/1067-00/menu_manager.h"
+#include "ee.h"
+#include "overlays/1070-00/debug_build.h"
 
-extern const char D_3359C8[];
-extern const char D_3359B0[];
-
-extern void* __vt__7LibLink;
-
-extern u8 D_16CF78[];
-
-extern u8 D_16D0B0[];
-
-extern u8 D_174280[];
+extern const char g_white_breath_h_name[];
 
 /**
  * @brief Measure a vector's xyz length.
@@ -136,83 +63,8 @@ static inline bool field_list_at_head(const FieldListLinks* head, const FieldLis
     return false;
 }
 
-/** Partial callback interface with a method at offset 0x58. */
-class FieldCallbackDispatch58
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void callback(u32 first, u32 second);
-};
-
-/** Partial receiver whose state flag is bit zero of the byte at offset 0x1C. */
-struct FieldFlagByte1C
-{
-    u8 unk00[0x1C];
-    u8 unk1c_0 : 1;
-    u8 unk1c_1_7 : 7;
-};
-
 FieldFootstepDustParticles::~FieldFootstepDustParticles()
 {
-}
-
-s32 func_002B6DE0(void* object)
-{
-    return 3;
-}
-
-void func_002B6DF0(void* object)
-{
-    *(u32*)((u8*)object + 0x28) = 0;
-}
-
-float func_002B6E00(void* object)
-{
-    return 2500.0f;
-}
-
-s32 func_002B6E20(void* object)
-{
-    return 1;
 }
 
 /**
@@ -222,9 +74,9 @@ s32 func_002B6E20(void* object)
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
+s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* vertices)
 {
-    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(output);
+    FieldParticleOutput* record = static_cast<FieldParticleOutput*>(vertices);
     s32 processed = 0;
 
     while (processed < capacity && cursor < cell_count)
@@ -235,9 +87,9 @@ s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
             continue;
         }
 
-        FieldFootstepDustParticle* cell = reinterpret_cast<FieldFootstepDustParticle*>(cells + cursor * sizeof(FieldFootstepDustParticle));
+        FieldFootstepDustParticle* cell = &cells[cursor];
         record->position.set(cell->position);
-        record->colour.set(cell->color);
+        record->color.set(cell->color);
         record->size.x = 0.0f;
         record->size.y = record->size.z = cell->size;
         record->size.w = 0.0f;
@@ -252,7 +104,7 @@ s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
             if (alpha <= 0.0f)
             {
                 alpha = 0.0f;
-                live_cells->reset(cursor);
+                live_cells->clear_bit(cursor);
             }
         }
         else
@@ -269,9 +121,8 @@ s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
         }
 
         cell->alpha = alpha;
-        record->colour.w = alpha;
-        // TODO: The game adds through FieldVec4B's operator, so I think the cell's position really is a FieldVec4B.
-        reinterpret_cast<FieldVec4B&>(cell->position) += cell->velocity * g_frame_seconds;
+        record->color.w = alpha;
+        cell->position += cell->velocity * g_frame_seconds;
         float size = cell->size;
         size += 0.1f * g_frame_seconds;
         cell->size = size;
@@ -283,33 +134,14 @@ s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* output)
     return processed;
 }
 
-void func_002B7070(void* object)
-{
-}
-
-/** The fields spawn_grey_cells fills in on each claimed 0x90-byte FieldFootstepDustParticle cell. */
-struct FieldGreyDriftCell
-{
-    u8 unk00[0x20];
-    FieldVec4A colour;
-    u8 unk30[0x30];
-    float size;
-    float alpha;
-    float alpha_limit;
-    u8 unk6c[4];
-    FieldVec4A velocity;
-    u8 fading : 1;
-    u8 unk80_1_7 : 7;
-};
-
 /**
  * @brief Give a claimed cell its colour, a full size and a random peak alpha, and start it fading in from transparent.
  * @param cell Claimed cell.
  * @param colour Cell colour.
  */
-static inline void fill_drift_cell(FieldGreyDriftCell* cell, const FieldVec4A& colour)
+static inline void fill_drift_cell(FieldFootstepDustParticle* cell, const FieldVec4A& colour)
 {
-    cell->colour = colour;
+    cell->color = colour;
     cell->size = 1.0f;
     cell->alpha_limit = resident_random_range(64, 128);
     cell->alpha = 0.0f;
@@ -321,9 +153,9 @@ static inline void fill_drift_cell(FieldGreyDriftCell* cell, const FieldVec4A& c
  * @param claimed Claimed cell.
  * @param colour Cell colour.
  */
-static inline void start_drift_cell(LibCommonGridCell* claimed, const FieldVec4A& colour)
+static inline void start_drift_cell(LibParticleCell* claimed, const FieldVec4A& colour)
 {
-    fill_drift_cell(reinterpret_cast<FieldGreyDriftCell*>(claimed), colour);
+    fill_drift_cell(static_cast<FieldFootstepDustParticle*>(claimed), colour);
 }
 
 /**
@@ -336,10 +168,10 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
 {
     for (s32 i = 0; i < count; i++)
     {
-        LibCommonGridCell* claimed;
-        s32 index = 0;
+        LibParticleCell* claimed;
+        LibSpriteMotion* motion = 0;
 
-        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(position), &claimed, &index) == -1)
+        if (image_model->claim_cell(reinterpret_cast<const LibVector4*>(position), &claimed, &motion) == -1)
         {
             continue;
         }
@@ -352,8 +184,8 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
         velocity.x *= resident_random_range(3, 12);
         velocity.y = resident_random_range(0, 20) / 10.0f;
         velocity.z *= resident_random_range(3, 12);
-        reinterpret_cast<FieldGreyDriftCell*>(claimed)->velocity = velocity;
-        reinterpret_cast<FieldGreyDriftCell*>(claimed)->size = resident_random_range(10, 60) / 100.0f;
+        static_cast<FieldFootstepDustParticle*>(claimed)->velocity.set(velocity);
+        static_cast<FieldFootstepDustParticle*>(claimed)->size = resident_random_range(10, 60) / 100.0f;
     }
 }
 
@@ -489,7 +321,7 @@ FieldFootstepDustEffect::~FieldFootstepDustEffect()
 /** @brief Create a grid of 200 single-column cells. */
 void FieldFootstepDustEffect::create_grid()
 {
-    FieldFootstepDustParticles* grid = new (84, D_3359C8) FieldFootstepDustParticles;
+    FieldFootstepDustParticles* grid = new (84, g_white_breath_h_name) FieldFootstepDustParticles;
 
     if (grid)
     {
@@ -502,257 +334,8 @@ FieldFootstepDustController::~FieldFootstepDustController()
 {
 }
 
-void func_002B79A0(void* receiver)
+/** @brief Clear the controller's state bit. */
+void FieldFootstepDustController::clear_state_bit()
 {
-    FieldFlagByte1C* object = (FieldFlagByte1C*)receiver;
-    object->unk1c_0 = 0;
-}
-
-/**
- * @brief Advance the active cells' frame vectors and playback state into an output batch.
- * @param capacity Output budget, counted in steps of the column count.
- * @param output FieldGridOutputRecord records, each cell written at the start of its row.
- * @param preserve_row_vector Nonzero to keep the first secondary element's vector.
- */
-void FieldAnimatedFootstepDustParticleBatch::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
-{
-    advance_frame_batch<FieldFootstepDustParticle>(this, capacity, output, preserve_row_vector);
-}
-
-void func_002B8040(FieldPointerValueState2C* object, const u8* source, u32 value)
-{
-    object->unk2c = source;
-    object->unk30 = value;
-
-    if (*object->unk2c == 1)
-    {
-        object->unk34 = 1;
-    }
-    else
-    {
-        object->unk34 = 0;
-    }
-}
-
-s32 func_002B8080(void* object)
-{
-    return 0;
-}
-
-void func_002B8090(void* object)
-{
-}
-
-float func_002B80A0(void* object)
-{
-    return 100.0f;
-}
-
-void func_002B80B0(void* object)
-{
-}
-
-void func_002B80C0(void* object)
-{
-}
-
-void func_002B80D0(void* object)
-{
-}
-
-void func_002B80E0(void* object)
-{
-}
-
-void func_002B80F0(void* object)
-{
-}
-
-void func_002B8100(void* object)
-{
-}
-
-s32 func_002B8110(void* object)
-{
-    return 0;
-}
-
-void func_002B8120(void* object)
-{
-}
-
-void func_002B8130(void* object)
-{
-}
-
-void func_002B8140(void* object)
-{
-}
-
-s32 func_002B8150(void* object)
-{
-    return 0;
-}
-
-void func_002B8160(void* object)
-{
-}
-
-void func_002B8170(void* object)
-{
-}
-
-void func_002B8180(void* object)
-{
-}
-
-void func_002B8190(void* object)
-{
-}
-
-void func_002B81A0(void* object)
-{
-}
-
-s32 func_002B81B0(void* object)
-{
-    return 0;
-}
-
-void func_002B81C0(void* object)
-{
-}
-
-s32 func_002B81D0(void* object)
-{
-    return 0;
-}
-
-void func_002B81E0(void* object)
-{
-}
-
-float func_002B81F0(void* object)
-{
-    return 0.0f;
-}
-
-void func_002B8200(void* object)
-{
-}
-
-void func_002B8210(void* object)
-{
-}
-
-s32 func_002B8220(void* object)
-{
-    return 0;
-}
-
-void func_002B8230(void* object)
-{
-}
-
-s32 func_002B8240(void* object)
-{
-    return 0;
-}
-
-void func_002B8250(void* object)
-{
-}
-
-float func_002B8260(void* object)
-{
-    return 0.0f;
-}
-
-void func_002B8270(void* object)
-{
-}
-
-FieldFootstepDustParticleArray::FieldFootstepDustParticleArray()
-{
-    track_bounds = 0;
-    cells = 0;
-    cell_storage = 0;
-    live_cells = 0;
-    sub_elements = 0;
-    sub_element_storage = 0;
-}
-
-FieldEntry90* func_002B82E0(const FieldEntryArray90At14* object, s32 index)
-{
-    return &object->entries[index];
-}
-
-u8* func_002B8300(const FieldIndexedStorage20* object, s32 row, s32 column)
-{
-    s32 index = row * (object->count - 1) + column;
-    return object->data + (index << 6);
-}
-
-u32 func_002B8320(void* object)
-{
-    return *(u32*)((u8*)object + 0x1C);
-}
-
-u32 func_002B8330(void* object)
-{
-    return *(u32*)((u8*)object + 0xC);
-}
-
-u32 func_002B8340(void* object)
-{
-    return *(u32*)((u8*)object + 0x10);
-}
-
-s32 func_002B8350(void* object)
-{
-    return 32;
-}
-
-s32 func_002B8360(void* object)
-{
-    return *(u32*)((u8*)object + 0x14) != 0;
-}
-
-void func_002B8370(void* object, const void* source)
-{
-    u32* destinationWords = (u32*)object;
-    const u32* sourceWords = (const u32*)source;
-    destinationWords[3] = sourceWords[3];
-    destinationWords[4] = sourceWords[4];
-    ((FieldCallbackDispatch58*)object)->callback(destinationWords[3], destinationWords[4]);
-}
-
-/**
- * @brief Reallocate the cells, the bit set and the secondary elements for a new size.
- * @param rows Cell count.
- * @param columns Secondary elements per cell plus one.
- */
-void FieldFootstepDustParticleArray::resize(s32 rows, s32 columns)
-{
-    resize_particle_grid<FieldFootstepDustParticle>(this, rows, columns, D_3359B0);
-}
-
-FieldFootstepDustParticle::FieldFootstepDustParticle()
-{
-}
-
-FieldFootstepDustParticle::~FieldFootstepDustParticle()
-{
-}
-
-FieldFootstepDustParticleArray::~FieldFootstepDustParticleArray()
-{
-    delete[] cell_storage;
-    delete live_cells;
-    delete[] sub_element_storage;
-}
-
-float func_002B8AC0(void* object)
-{
-    return 1.0f;
+    started = 0;
 }

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -27,7 +27,7 @@ extern u8 D_3E4E90[];
 extern u8 D_3E4EA0[];
 extern u8 D_3E4EB0[];
 extern u8 D_3E4EC0[];
-extern u8 D_3E7F38[];
+extern const char g_seputaa_text[];
 
 struct Battle364E70Object7
 {
@@ -54,7 +54,7 @@ void hit_actors_near_proclaimer_effect(Battle364E70Object7* self, s32 hit_kind, 
     FieldVec4A contact;
     FieldVec4A node_position;
     FieldVec4A unused_copy;
-    LibTransform* node = (LibTransform*)lib_find_named_entry(self->unk301c->model, (const char*)D_3E7F38);
+    LibTransform* node = (LibTransform*)lib_find_named_entry(self->unk301c->model, g_seputaa_text);
 
     if (node == 0)
     {
@@ -145,7 +145,7 @@ void BattleProclaimerActor::update_skill_4()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             enemy_play_voice(0x112C);
             effect_position = this->position;
@@ -262,7 +262,7 @@ void BattleProclaimerActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             for (s32 i = 0; i < 11; i++)
             {
@@ -277,7 +277,7 @@ void BattleProclaimerActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             this->effect.object = 0;
             ground_effect.object = 0;
@@ -298,7 +298,7 @@ void BattleProclaimerActor::update_skill_1()
 
             if (!(time < 6.0f))
             {
-                LibTransform* node = (LibTransform*)lib_find_named_entry(this->effect.object->model, (const char*)D_3E7F38);
+                LibTransform* node = (LibTransform*)lib_find_named_entry(this->effect.object->model, g_seputaa_text);
 
                 if (node != 0)
                 {
@@ -380,7 +380,7 @@ void BattleProclaimerActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
             {
                 resident_sound_play_at(g_sound, 0x1D3, sound_emitter, 0, 0, 0x7F, -0x7D0);
                 this->attack.object = 0;

@@ -54,10 +54,10 @@ void BattleMagicScript::create_magic_start_rings(FieldVec4A* direction, float de
 
     if (ring != 0)
     {
-        set_shared_texture((Battle39B040Object2*)ring, 0x18, kind);
+        set_shared_texture((BattleBufferedModel*)ring, 0x18, kind);
         ring->copy_translation((LibVector4*)&position);
         ring->facing = facing;
-        set_ring_shape((Battle3AE210Object*)ring, color, color, 70.0f, 40.0f, 0.0f);
+        set_ring_shape((BattleRingModel*)ring, color, color, 70.0f, 40.0f, 0.0f);
         FieldVec4A angle;
         FieldVec4A speed;
         clear_vector((LibVector4*)&angle);
@@ -95,10 +95,10 @@ void BattleMagicScript::create_magic_start_rings(FieldVec4A* direction, float de
     if (ring2 != 0)
     {
         ring2->segment_count = 0x20;
-        set_shared_texture((Battle39B040Object2*)ring2, 0x18, kind);
+        set_shared_texture((BattleBufferedModel*)ring2, 0x18, kind);
         ring2->copy_translation((LibVector4*)&position);
         ring2->facing = facing;
-        set_ring_shape((Battle3AE210Object*)ring2, color, color, 120.0f, 90.0f, 0.0f);
+        set_ring_shape((BattleRingModel*)ring2, color, color, 120.0f, 90.0f, 0.0f);
         FieldVec4A angle2;
         FieldVec4A speed2;
         clear_vector((LibVector4*)&angle2);

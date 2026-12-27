@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/effect_global.h"
@@ -30,7 +30,7 @@ void BattleSophiaPachinkoShot::update()
             if (!(ring_timer < 10.0f))
             {
                 ring_timer -= 10.0f;
-                BattleShockWaveModel* ring = new (271, D_3E4AF0) BattleShockWaveModel;
+                BattleShockWaveModel* ring = new (271, g_sophia_attack_long_effect_cpp_name) BattleShockWaveModel;
 
                 if (ring != 0)
                 {
@@ -76,7 +76,7 @@ void BattleSophiaPachinkoShot::update()
 
                 if (ring == 0)
                 {
-                    battle_show_debug_text(new (306, D_3E4AF0) BattleDebugText, D_3E4B10);
+                    battle_show_debug_text(new (306, g_sophia_attack_long_effect_cpp_name) BattleDebugText, g_sophia_pachinko_wave_text);
                 }
             }
         }
@@ -129,7 +129,7 @@ void BattleSophiaPachinkoCharge::update()
     switch (state)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             resident_sound_play_at(g_sound, 0x129, ((BattleActor*)attacker)->sound_emitter, 0, 0, 0x7F, 0);
             state++;
@@ -138,7 +138,7 @@ void BattleSophiaPachinkoCharge::update()
         break;
     case 1:
     {
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         bool is_dash_shot = 0;
         float fire_frame;
         float range;
@@ -162,7 +162,7 @@ void BattleSophiaPachinkoCharge::update()
         if (!(frame < fire_frame))
         {
             state++;
-            BattleSophiaPachinkoShot* shot = new (99, D_3E4AF0) BattleSophiaPachinkoShot;
+            BattleSophiaPachinkoShot* shot = new (99, g_sophia_attack_long_effect_cpp_name) BattleSophiaPachinkoShot;
 
             if (shot != 0)
             {
@@ -198,7 +198,7 @@ void BattleSophiaPachinkoCharge::update()
                     shot->set_homing(2, &homing, 42.0f);
                     shot->end_mode = 1;
                     *(float*)&shot->end_limit = 850.0f;
-                    void* weapon = lib_find_named_entry(owner->model, D_3E4B28);
+                    void* weapon = lib_find_named_entry(owner->model, g_weapon00_text);
 
                     if (weapon != 0)
                     {
@@ -250,7 +250,7 @@ void BattleSophiaPachinkoCharge::update()
                 speed.z = 32.0f;
                 shot->speed = speed;
                 BattleIndexedData data;
-                set_indexed_data((CachedDescriptorF2520*)&data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[owner->battle_slot]));
+                set_indexed_data(&data, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[owner->battle_slot]));
                 s32 shape_data = battle_get_indexed_entry(&data, 0x22);
                 shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&data, 0x23) - shape_data);
                 s32 model_data = battle_get_indexed_entry(&data, 0x21);
@@ -291,7 +291,7 @@ void BattleSophiaPachinkoCharge::update()
 
             if (shot == 0)
             {
-                battle_show_debug_text(new (203, D_3E4AF0) BattleDebugText, D_3E4B40);
+                battle_show_debug_text(new (203, g_sophia_attack_long_effect_cpp_name) BattleDebugText, g_sophia_pachinko_text);
             }
 
             resident_sound_play_at(g_sound, 0x12A, ((BattleActor*)attacker)->sound_emitter, 0, 0, 0x7F, 0);

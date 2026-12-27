@@ -22,7 +22,7 @@ struct Battle3B5F70Object;
 struct BattleModelSettingsData;
 class FieldVec4A;
 
-extern const char D_3E4BC0[];
+extern const char g_base_polygon_object_h_name[];
 
 /**
  * @brief Remember a sound that an effect plays.
@@ -36,7 +36,7 @@ static inline void set_effect_sound(BattleEffectOwner& effect, s32 index, s32 so
     {
         if (index >= effect.sound_count)
         {
-            func_115C20(286, D_3E4BC0, 0x18A9F, 0, 0, 0, 0);
+            debug_report_error(286, g_base_polygon_object_h_name, 0x18A9F, 0, 0, 0, 0);
         }
 
         ((s32*)effect.sounds)[index] = sound;

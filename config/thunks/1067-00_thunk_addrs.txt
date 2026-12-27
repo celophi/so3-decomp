@@ -47,7 +47,7 @@
 // FieldMapAnimationList (vtable D_151260); kept copy ends animation_entries.
 @20@__dt__21FieldMapAnimationListFv = 0x00207AE0;
 // FieldLoader (vtable D_153CD0); kept copies end field_loader.
-@20@ground_height_at__11FieldLoaderFPC10FieldVec4BP22LibSecondPassTransform = 0x00260770;
+@20@ground_height_at__11FieldLoaderFPC10FieldVec4BP8LibModel = 0x00260770;
 @24@on_notify__11FieldLoaderFPv = 0x00260780;
 // field_loader also has second copies of the resource preloader's and scene loader's members. Their
 // destructors bring the two classes' vtables, so later copies of these thunks follow 153CD0's.

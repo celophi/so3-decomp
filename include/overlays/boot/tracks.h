@@ -22,7 +22,7 @@ template <class T> struct BootTrackPool
             s32 word_count;
             s32 word;
 #ifdef SO3_BATTLE_3253
-            items = new (73, D_3E0890) T[count];
+            items = new (73, g_controllerpool_h_name_4) T[count];
 #else
             items = new (0) T[count];
 #endif
@@ -30,7 +30,7 @@ template <class T> struct BootTrackPool
             if (items == 0)
             {
 #ifdef SO3_BATTLE_3253
-                func_115C20(75, D_3E0890, 0x40, count, 0, 0, 0);
+                debug_report_error(75, g_controllerpool_h_name_4, 0x40, count, 0, 0, 0);
 #endif
                 return 0;
             }
@@ -48,7 +48,7 @@ template <class T> struct BootTrackPool
             capacity = count;
             words = (u32)(count + 63) >> 6;
 #ifdef SO3_BATTLE_3253
-            used = new (52, D_3E08B8) u64[words];
+            used = new (52, g_afx_h_name) u64[words];
 #else
             used = new (0) u64[words];
 #endif

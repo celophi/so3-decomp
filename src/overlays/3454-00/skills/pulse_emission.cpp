@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -148,7 +148,7 @@ void BattleMariaActor::update_maria_pulse_emission()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -230,7 +230,7 @@ void BattleMariaActor::update_maria_pulse_emission()
         }
 
         bool fires = 0;
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if ((s32)marker > action_counter2)
         {
@@ -425,7 +425,7 @@ void BattleMariaActor::update_maria_pulse_emission()
             ability_effect.object = 0;
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

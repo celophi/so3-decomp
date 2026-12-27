@@ -80,7 +80,7 @@ void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slo
 
     if (front_layer != 0)
     {
-        panel = new (240, D_3DFB10) LibPanel;
+        panel = new (240, g_disc_error_cpp_name) LibPanel;
 
         if (panel != 0)
         {
@@ -89,7 +89,7 @@ void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slo
             self->unk24[slot_index] = panel;
         }
 
-        text = (LibTextWidget*)new (248, D_3DFB10) LibTextWidget;
+        text = (LibTextWidget*)new (248, g_disc_error_cpp_name) LibTextWidget;
 
         if (text != 0)
         {
@@ -102,7 +102,7 @@ void create_disc_error_panel(Battle1F2D40Object11* self, s32 error_kind, s32 slo
 
     if (slot == 0)
     {
-        BattleScreenFade* fade = new (258, D_3DFB10) BattleScreenFade;
+        BattleScreenFade* fade = new (258, g_disc_error_cpp_name) BattleScreenFade;
 
         if (fade != 0)
         {

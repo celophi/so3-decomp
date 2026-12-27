@@ -19,8 +19,8 @@ class BattleEnemyActor;
 
 struct Battle34BA30Object3;
 
-extern const char D_3E7970[];
-extern const char D_3E7958[];
+extern const char g_polyhedron_special_attack2_text[];
+extern const char g_polyhedron_cpp_name[];
 extern u8 D_3E57C0[];
 
 struct Battle34BA30Object6
@@ -152,7 +152,7 @@ void explode_polyhedron(Battle34BA30Object6* self)
 
             if (is_same_object(self->unk2fa0, 0) != 0)
             {
-                battle_show_debug_text(new (200, D_3E7958) BattleDebugText, D_3E7970);
+                battle_show_debug_text(new (200, g_polyhedron_cpp_name) BattleDebugText, g_polyhedron_special_attack2_text);
             }
 
             self->unk570++;

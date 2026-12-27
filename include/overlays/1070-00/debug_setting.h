@@ -100,7 +100,6 @@ class FieldDebugSetting : public LibContainer
 
         void play_music();
 
-
         /** @brief Start the battle picked on the screen. */
         void start_battle();
 

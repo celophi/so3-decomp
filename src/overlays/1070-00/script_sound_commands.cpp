@@ -1,34 +1,9 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/script_sound_commands.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/heap_probe.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "overlays/1067-00/actor_base.h"
-#include "angle.h"
-#include "ee.h"
-#include "main/resident_data.h"
-#include "overlays/lib/quaternion.h"
-#include "vu0.h"
-#include "overlays/1067-00/map_shapes.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/transitions.h"
-#include "overlays/lib/transform.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/color_model.h"
-#include "overlays/lib/shape.h"
-#include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/transform_inlines.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/vector_load_vu0.h"
-#include "overlays/1067-00/map_object_inlines.h"
-#include "overlays/lib/camera_context.h"
-#include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/script_object.h"
+#include "vu0.h"
+#include "main/resident_data.h"
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
@@ -37,66 +12,21 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/battle_start.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/sprite_grid_effect.h"
-#include "main/utility.h"
-#include "overlays/1067-00/segment_clamp_vu0.h"
-#include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/field_frame.h"
-#include "main/object_list.h"
-#include "overlays/lib/scene.h"
-#include "overlays/1067-00/grid_frame.h"
-#include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/1067-00/animated_actor.h"
-#include "overlays/lib/vector.h"
-#include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/glow_effects.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/door_state.h"
-#include "overlays/1067-00/attached_actor.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/lib/light.h"
-#include "overlays/1067-00/dust_effect.h"
-#include "overlays/1067-00/character_actor.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 
-extern const char D_335180[];
-
-extern FieldContextRef* D_001B64B0;
-
-void func_00209330(void* object);
-
-void func_002093C0(void* context, u32 value);
-
-void func_00208F60(void* context, u32 value, u32 flags);
-
-void func_00208FC0(void* context, u32 first, u32 second);
-
-void func_0020A000(void* context, u32 first, u32 second);
-
-void func_00205840(void* context, u32 value, u32 flags);
-
-/** Partial receiver with a word cursor at offset 0x540. */
-struct FieldWordCursor540
-{
-    u8 unk00[0x540];
-    u32* cursor;
-};
+extern const char g_sce_fld_sound_cpp_name[];
 
 /**
- * @brief Advance the receiver's word cursor and pass two values to the helper.
- * @param object Receiver containing the cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Request the music track in the next word, reading ahead the voice in the word after it.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_0026D430(void* object)
+s32 FieldDisplayScript::request_music_command(u32 count)
 {
-    FieldWordCursor540* state = (FieldWordCursor540*)object;
-    u32* cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 first = cursor[0];
-    u32 second = state->cursor[0];
-    func_00208FC0(D_001B64B0->context->unk58, first, second);
+    const u32* cursor = current;
+    current = cursor + 1;
+    g_field_context_ref->context->sounds->request_music(*cursor, *current);
     return 1;
 }
 
@@ -122,20 +52,24 @@ s32 FieldDisplayScript::wait_for_music_position(u32 count)
 }
 
 /**
- * @brief Pass the receiver's source word and shared context to its helper.
- * @param object Receiver with a pointer to the source word at offset 0x540.
- * @return One after the helper call.
+ * @brief Set the field's reverb mode from the next word.
+ * @param count Number of command operand words; unused.
+ * @return Always 1.
  */
-s32 func_0026D500(void* object)
+s32 FieldDisplayScript::set_reverb(u32 count)
 {
-    u32 value = **(u32**)((u8*)object + 0x540);
-    func_00208F60(D_001B64B0->context->unk58, value, 0);
+    set_reverb_mode(g_field_context_ref->context->sounds, *current, 0);
     return 1;
 }
 
-s32 func_0026D540(void)
+/**
+ * @brief Stop the field's music.
+ * @param count Number of command operand words; unused.
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::stop_music_command(u32 count)
 {
-    func_00209330(D_001B64B0->context->unk58);
+    g_field_context_ref->context->sounds->stop_music();
     return 1;
 }
 
@@ -156,37 +90,36 @@ s32 FieldDisplayScript::wait_for_music_load(u32 count)
 }
 
 /**
- * @brief Pass the receiver's first source word and shared context to the helper.
- * @param object Receiver with the source pointer at offset 0x540.
- * @return One after the helper call.
+ * @brief Load the music track in the next word.
+ * @param count Number of command operand words; unused.
+ * @return Always 1.
  */
-s32 func_0026D5C0(void* object)
+s32 FieldDisplayScript::load_music_command(u32 count)
 {
-    const u32* values = ((FieldWordSource540*)object)->unk540;
-    func_002093C0(D_001B64B0->context->unk58, values[0]);
+    g_field_context_ref->context->sounds->load_music(*current);
     return 1;
 }
 
-s32 func_0026D5F0(void* object)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_d7(u32 count)
 {
     return 1;
 }
 
 /**
- * @brief Advance the receiver's word cursor and pass its value to shared state.
- * @param object Receiver containing the cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Release the scene-resource loader (load kind 3) with the key in the next word.
+ * @param count Number of command operand words; unused.
+ * @return Always 1.
  */
-s32 func_0026D600(void* object)
+s32 FieldDisplayScript::release_scene_loader(u32 count)
 {
-    FieldWordCursor540* state = (FieldWordCursor540*)object;
-    u32* cursor = state->cursor;
-    state->cursor = cursor + 1;
-    FieldContextRef* contextRef = D_001B64B0;
-    u32 value = cursor[0];
-    FieldContext* context = contextRef->context;
-    void* target = *(void**)((u8*)context + 0x34);
-    func_00205840(target, value, 3);
+    const u32* cursor = current;
+    current = cursor + 1;
+    remove_loader_by_key(g_field_context_ref->context->loader_manager, *cursor, 3);
     return 1;
 }
 
@@ -249,7 +182,7 @@ s32 FieldDisplayScript::create_scene_loader(u32 count)
 
     if (!loader)
     {
-        func_115C20(232, D_335180, 0xA06D, 0, 0, 0, 0);
+        debug_report_error(232, g_sce_fld_sound_cpp_name, 0xA06D, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -283,59 +216,70 @@ s32 FieldDisplayScript::move_music_level(u32 count)
     return 1;
 }
 
-s32 func_0026D9B0(void* object)
-{
-    return 1;
-}
-
-s32 func_0026D9C0(void* object)
-{
-    return 1;
-}
-
-s32 func_0026D9D0(void* object)
+/**
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::ignore_opcode_c4(u32 count)
 {
     return 1;
 }
 
 /**
- * @brief Advance the receiver cursor four times and pass five words to shared state.
- * @param object Receiver containing the word cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_0026D9E0(void* object)
+s32 FieldDisplayScript::ignore_opcode_c3(u32 count)
 {
-    FieldWordCursor540* state = (FieldWordCursor540*)object;
-    u32* cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 key = cursor[0];
-    cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 value38 = cursor[0];
-    cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 value44 = cursor[0];
-    cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 value3c = cursor[0];
-    func_00209FA0(D_001B64B0->context->unk58, key, value38, value44, value3c,
-                  state->cursor[0]);
     return 1;
 }
 
 /**
- * @brief Advance the receiver's word cursor and update shared context.
- * @param object Receiver containing the cursor at offset 0x540.
- * @return One after the helper call.
+ * @brief Skip this command, as the base script does.
+ * @param count Argument count (unused).
+ * @return Always 1.
  */
-s32 func_0026DA50(void* object)
+s32 FieldDisplayScript::ignore_opcode_c2(u32 count)
 {
-    FieldWordCursor540* state = (FieldWordCursor540*)object;
-    u32* cursor = state->cursor;
-    state->cursor = cursor + 1;
-    u32 first = cursor[0];
-    u32 second = state->cursor[0];
-    func_0020A000(D_001B64B0->context->unk58, first, second);
+    return 1;
+}
+
+/**
+ * @brief Change the playing sound with the id in the next word, passing the four words after it on.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::change_sound(u32 count)
+{
+    const u32* cursor = current;
+    current = cursor + 1;
+    s32 id = *cursor;
+    cursor = current;
+    current = cursor + 1;
+    u32 first = *cursor;
+    cursor = current;
+    current = cursor + 1;
+    u32 mode = *cursor;
+    cursor = current;
+    current = cursor + 1;
+    u32 second = *cursor;
+    u32 third = *current;
+    change_sound_by_id(g_field_context_ref->context->sounds, id, first, mode, second, third);
+    return 1;
+}
+
+/**
+ * @brief Stop the sound with the id in the next word, passing the following word on.
+ * @param count Argument count (unused).
+ * @return Always 1.
+ */
+s32 FieldDisplayScript::stop_sound(u32 count)
+{
+    const u32* cursor = current;
+    current = cursor + 1;
+    stop_sound_by_id(g_field_context_ref->context->sounds, *cursor, *current);
     return 1;
 }
 
@@ -359,7 +303,7 @@ s32 FieldDisplayScript::create_sound_object(u32 count)
 
     if (!sound)
     {
-        func_115C20(141, D_335180, 0xA124, 0, 0, 0, 0);
+        debug_report_error(141, g_sce_fld_sound_cpp_name, 0xA124, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -468,7 +412,7 @@ s32 FieldDisplayScript::create_positioned_sound_object(u32 count)
 
     if (!sound)
     {
-        func_115C20(74, D_335180, 0xA123, 0, 0, 0, 0);
+        debug_report_error(74, g_sce_fld_sound_cpp_name, 0xA123, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }

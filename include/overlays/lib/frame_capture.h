@@ -13,7 +13,7 @@
 #define LIB_TEXTURE_TAG_LATF 0x4674404C
 
 /** Partial receiver whose byte at offset 0x60 is set by func_0044D070. */
-typedef struct LibObjectByte60
+struct LibObjectByte60
 {
     /**
      * @brief Set the receiver's byte at offset 0x60 to 8.
@@ -22,7 +22,7 @@ typedef struct LibObjectByte60
 
     u8 unk00[0x60];
     u8 unk60;
-} LibObjectByte60;
+};
 
 /**
  * @brief Return the address of D_00508230.

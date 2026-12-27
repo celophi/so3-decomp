@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -14,6 +14,7 @@
 #include "overlays/3253-00/effects/general_flight_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 struct Battle3B9B70Object10;
@@ -244,11 +245,6 @@ public:
 
 /**/
 
-struct Battle3B9B70Object8
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Set a box and the two values after it.
  * @param range The box.
@@ -287,7 +283,7 @@ static inline void set_burst(Battle3B9B70Object4* target, s32 count, s32 first, 
 void BattleCounterAuraAroundEffect::update()
 {
     Battle3B9B70Object7* self = (Battle3B9B70Object7*)this;
-    Battle3B9B70Object8 resources;
+    BattleIndexedData resources;
     FieldVec4A size;
     FieldVec4A extent;
     FieldVec4A axis;
@@ -306,12 +302,12 @@ void BattleCounterAuraAroundEffect::update()
 
         if (time <= 0.0f)
         {
-            set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-            Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2C);
+            set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+            Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry(&resources, 0x2C);
             self->unk58 = aura_settings->unke0.unk38;
             Battle3B9B70Object11* settings = &aura_settings->unke0;
             resident_sound_play_at(g_sound, 0x1EA, self->unk4c->unk5c, 0, 0, 0x7F, 0);
-            void* memory = operator new(0xAC0, 377, D_3EA5E0);
+            void* memory = operator new(0xAC0, 377, g_counter_aura_object_cpp_name);
 
             if (memory != 0)
             {
@@ -377,7 +373,7 @@ void BattleCounterAuraAroundEffect::update()
 
             if (wave == 0)
             {
-                battle_show_debug_text(new (420, D_3EA5E0) BattleDebugText, D_3EA600);
+                battle_show_debug_text(new (420, g_counter_aura_object_cpp_name) BattleDebugText, g_counter_aura_shock_wave_text);
             }
 
             self->unk5c++;
@@ -580,7 +576,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
 
         if (trail != 0 && trail->unk224 != 0)
         {
-            burst = new (244, D_3E9DC0) Battle3BA0D0ObjectMade;
+            burst = new (244, g_root_particle_object_cpp_name) Battle3BA0D0ObjectMade;
 
             if (burst != 0)
             {
@@ -611,7 +607,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, Battle3BA0D0Object3* p
 
         if (burst_trail != 0 && burst_trail->unk224 != 0)
         {
-            ground_burst = new (244, D_3E9DC0) Battle3BA0D0ObjectMade2;
+            ground_burst = new (244, g_root_particle_object_cpp_name) Battle3BA0D0ObjectMade2;
 
             if (ground_burst != 0)
             {
@@ -727,10 +723,6 @@ struct Battle3BA4A0Object5
     float unk08;
     float unk0c;
 };
-struct Battle3BA4A0Object4
-{
-    u8 unk00[8];
-};
 
 /**
  * @brief Set a kind and its time.
@@ -795,7 +787,7 @@ static inline float direction_component(bool scattered)
  */
 s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    Battle3BA4A0Object4 resources;
+    BattleIndexedData resources;
     FieldVec4A origin;
     FieldVec4A direction;
     Battle3BA4A0Object5 sine_cosine;
@@ -812,8 +804,8 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
     float scale;
     s32 kind;
     Battle3BA4A0Object3* self = (Battle3BA4A0Object3*)effect;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    Battle3BA4A0Object2* aura_settings = (Battle3BA4A0Object2*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2C);
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    Battle3BA4A0Object2* aura_settings = (Battle3BA4A0Object2*)battle_get_indexed_entry(&resources, 0x2C);
     kind = self->unk518;
 
     switch (kind)
@@ -881,7 +873,7 @@ s32 func_003B5500(void* effect, void* model_data, s32 animation_data, s32 shape_
     start_direction = self->unk2b0;
     vu0_move_along_xyz(self->unk60, self->unk60, &start_direction, 30.0f);
     clear_vector((LibVector4*)&angles);
-    func_004E9850(&angles, &start_direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&start_direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
 
     if (fades_color)

@@ -24,83 +24,74 @@ class LibDisplay;
 #include "main/heap.h"
 #include "main/resource_queue.h"
 #include "overlays/3454-00/battle_script.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/render_buffer.h"
 
 extern const char D_3DCB80[][8];
 extern const u16 D_3DCBC0[];
-extern const char D_3DF3F0[];
+extern const char g_p_pool_rest_text[];
 extern const char D_3DF400[];
 extern const char D_3DF408[];
-extern const char D_3DF410[];
-extern const char D_3DF420[];
-extern const char D_3DF430[];
+extern const char g_fix_heap_rest_text[];
+extern const char g_heap_rest_text[];
+extern const char g_core_text[];
 extern const char D_3DF438[];
-extern const char D_3DF440[];
+extern const char g_number_format[];
 extern const char D_3DF448[];
 extern const char D_3DF450[];
-extern const char D_3DF458[];
-extern const char D_3DF468[];
-extern const char D_3DF470[];
-extern const char D_3DF478[];
-extern const char D_3DF480[];
-extern const char D_3DF490[];
-extern const char D_3DF4B0[];
-extern const char D_3DF4D0[];
-extern const char D_3DF500[];
-extern const char D_3DF520[];
-extern const char D_3DF540[];
-extern const char D_3DF578[];
-extern const char D_3DF5B0[];
-extern const char D_3DF610[];
+extern const char g_total_frame_text[];
+extern const char g_number_format_2[];
+extern const char g_str_text[];
+extern const char g_dat_text[];
+extern const char g_number_format_3[];
+extern const char g_warning_enemy_init_error_text[];
+extern const char g_warning_chr_reshuffle_text[];
+extern const char g_warning_bfr_buffer_purged_format[];
+extern const char g_warning_fix_heap_purged_text[];
+extern const char g_warning_p_pool_purged_text[];
+extern const char g_warning_use_physique_modifier_format[];
+extern const char g_heatup_format[];
+extern const char g_host0_so3_image_text[];
+extern const char g_battle_tutorial_data_memory_text[];
 extern const char D_3DF640[];
 extern const char D_3DF680[];
 extern const char D_3DF6C0[];
-extern const char D_3DF6F0[];
-extern const char D_3DF700[];
+extern const char g_process_end_text[];
+extern const char g_heap_memory_info_text[];
 extern const char D_3DF720[];
-extern const char D_3DF760[];
-extern const char D_3DF780[];
-extern const char D_3DF7C0[];
-extern const char D_3DF7F0[];
-extern const char D_3DF800[];
-extern const char D_3DF820[];
-extern const char D_3DF850[];
-extern const char D_3DF880[];
-extern const char D_3DF8B0[];
-extern const char D_3DF8C0[];
-extern const char D_3DF8F0[];
-extern const char D_3DF920[];
-extern const char D_3DF950[];
-extern const char D_3E08C0[];
-extern u8 D_3D9D80[];
+extern const char g_ending_heap_rest_format[];
+extern const char g_field_overlay_program_broken_text[];
+extern const char g_welcome_sotet_battle_main_text[];
+extern const char g_process_start_text[];
+extern const char g_start_heap_rest_format[];
+extern const char g_field_part_memory_addr_format[];
+extern const char g_malloc_high_size_x_top_format[];
+extern const char g_malloc_low_size_x_top_format[];
+extern const char g_slz_text[];
+extern const char g_field_data_sort_before_x_format[];
+extern const char g_field_data_sort_before_x_format_2[];
+extern const char g_field_data_sort_after_x_format[];
+extern const char g_field_data_sort_after_x_format_2[];
+extern u8 g_screen_font_image[];
 extern s32 D_1B65EC;
 extern BootTrackPool<BootPooledFloatCurveTrack>* g_float_curve_track_pool;
 extern BootTrackPool<BootPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
 extern BootTrackPool<BootPooledFloatTrack>* g_float_track_pool;
-extern s32 g_particle_grid_ground;
 extern BootTrackPool<BootPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;
 extern BootTrackPool<BootPooledQuaternionTrack>* g_quaternion_track_pool;
-extern s32 g_shadow_caster_ground;
 extern BootTrackPool<BootPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
 extern BootTrackPool<BootPooledVectorCurveTrack>* g_vector_curve_track_pool;
 extern BootTrackPool<BootPooledVectorTrack>* g_vector_track_pool;
 
 void func_00115CF0(BattleKeyListener* listener);
 
-void func_001158F0(LibDisplay* display);
-
-u8 func_004602B0(FieldRuntime* runtime);
+void debug_show_errors(LibDisplay* display);
 
 void func_00432140(const char* path, s32 width, s32 height, s32 index, LibDisplay* display, s32 arg5, s32 arg6, s32 arg7, u64 address);
 
 void func_00432AC0(LibDisplay* display, const char* path, s32 columns, s32 rows, u32 address);
 
 void func_00433170(LibDisplay* display, s32 index, u32 address);
-
-void func_004D91E0(FieldPacketDrawer* text, u32 color, s32 width, s32 height);
-
-void func_004D9590(FieldPacketDrawer* text, const char* string);
-
-void func_004D9980(FieldPacketDrawer* text, u16 x, u16 y);
 
 void func_004EACA0(LibRenderer* renderer);
 
@@ -273,7 +264,7 @@ void BattlePads::update()
 
     if (!(flags & 8))
     {
-        func_004602B0(g_field_runtime);
+        g_field_runtime->read_pads();
     }
 
     for (s32 slot = 0; slot < 2; slot++, pad++)
@@ -350,17 +341,6 @@ BattlePads::BattlePads()
     memset(pads, 0, sizeof(pads));
     pads[0].button_mask = -1;
     pads[1].button_mask = -1;
-}
-
-/**
- * @brief Start without a font, with a text packet of the given size.
- * @param quadwords Packet size in quadwords.
- */
-inline FieldPacketDrawer::FieldPacketDrawer(s32 quadwords)
-    : shared_font(0), font_image(0), packet((FieldGsPacket*)new (38, D_3E08C0) LibPacketBuffer(quadwords))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
 }
 
 /**
@@ -459,16 +439,16 @@ void BattleApp::draw_debug_values()
 
     left = 8.0f * scale_x;
     first_line = 8.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, left, first_line);
+    g_screen_text->set_position(left, first_line);
 
     if ((ResidentHeap*)g_field_allocation_heap != 0 && kernel != 0)
     {
         s32 particle_heap_rest = ((ResidentHeap*)g_field_allocation_heap)->get_usage(&free_size, &used_size);
         char number[0x10];
-        func_004D9590(g_screen_text, D_3DF3F0);
-        func_004D9590(g_screen_text, D_3DF400);
-        func_004D9590(g_screen_text, resident_format_decimal(number, particle_heap_rest, 0, ' '));
-        func_004D9590(g_screen_text, D_3DF408);
+        g_screen_text->print(g_p_pool_rest_text);
+        g_screen_text->print(D_3DF400);
+        g_screen_text->print(resident_format_decimal(number, particle_heap_rest, 0, ' '));
+        g_screen_text->print(D_3DF408);
         is_particle_heap_missing = false;
     }
     else
@@ -488,72 +468,72 @@ void BattleApp::draw_debug_values()
     }
 
     middle = 204.0f * scale_x;
-    func_004D9980(g_screen_text, middle, first_line);
-    func_004D9590(g_screen_text, D_3DF410);
-    func_004D9590(g_screen_text, D_3DF400);
+    g_screen_text->set_position(middle, first_line);
+    g_screen_text->print(g_fix_heap_rest_text);
+    g_screen_text->print(D_3DF400);
     char fixed_number[0x10];
-    func_004D9590(g_screen_text, resident_format_decimal(fixed_number, fixed_heap_rest, 0, ' '));
-    func_004D9590(g_screen_text, D_3DF408);
-    func_004D9980(g_screen_text, 424.0f * scale_x, first_line);
-    func_004D9590(g_screen_text, D_3DF420);
-    func_004D9590(g_screen_text, D_3DF400);
+    g_screen_text->print(resident_format_decimal(fixed_number, fixed_heap_rest, 0, ' '));
+    g_screen_text->print(D_3DF408);
+    g_screen_text->set_position(424.0f * scale_x, first_line);
+    g_screen_text->print(g_heap_rest_text);
+    g_screen_text->print(D_3DF400);
     s32 heap_rest = measure_largest_free_block();
     char heap_number[0x10];
-    func_004D9590(g_screen_text, resident_format_decimal(heap_number, heap_rest, 0, ' '));
-    func_004D9590(g_screen_text, D_3DF408);
+    g_screen_text->print(resident_format_decimal(heap_number, heap_rest, 0, ' '));
+    g_screen_text->print(D_3DF408);
     s32 frame_ticks = g_battle->frame_ticks;
 
     if (frame_ticks > 1)
     {
         if (frame_ticks == 2)
         {
-            func_004D91E0(g_screen_text, 0x80106080, -1, -1);
+            g_screen_text->set_style(0x80106080, -1, -1);
         }
         else
         {
-            func_004D91E0(g_screen_text, 0x80404080, -1, -1);
+            g_screen_text->set_style(0x80404080, -1, -1);
         }
     }
 
     core_line = 24.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, left, core_line);
-    func_004D9590(g_screen_text, D_3DF430);
+    g_screen_text->set_position(left, core_line);
+    g_screen_text->print(g_core_text);
     count_x = 60.0f * scale_x;
-    func_004D9980(g_screen_text, count_x, core_line);
+    g_screen_text->set_position(count_x, core_line);
     sprintf(line, D_3DF438, core_time);
-    func_004D9590(g_screen_text, line);
+    g_screen_text->print(line);
     percent_x = 96.0f * scale_x;
-    func_004D9980(g_screen_text, percent_x, core_line);
-    sprintf(line, D_3DF440, scanline_percentage(core_time));
-    func_004D9590(g_screen_text, line);
+    g_screen_text->set_position(percent_x, core_line);
+    sprintf(line, g_number_format, scanline_percentage(core_time));
+    g_screen_text->print(line);
     build_line = 40.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, left, build_line);
-    func_004D9590(g_screen_text, D_3DF448);
-    func_004D9980(g_screen_text, count_x, build_line);
+    g_screen_text->set_position(left, build_line);
+    g_screen_text->print(D_3DF448);
+    g_screen_text->set_position(count_x, build_line);
     sprintf(line, D_3DF438, build_time);
-    func_004D9590(g_screen_text, line);
-    func_004D9980(g_screen_text, percent_x, build_line);
-    sprintf(line, D_3DF440, scanline_percentage(build_time));
-    func_004D9590(g_screen_text, line);
+    g_screen_text->print(line);
+    g_screen_text->set_position(percent_x, build_line);
+    sprintf(line, g_number_format, scanline_percentage(build_time));
+    g_screen_text->print(line);
     draw_line = 56.0f * scale_y / 2.0f;
-    func_004D9980(g_screen_text, left, draw_line);
-    func_004D9590(g_screen_text, D_3DF450);
-    func_004D9980(g_screen_text, count_x, draw_line);
+    g_screen_text->set_position(left, draw_line);
+    g_screen_text->print(D_3DF450);
+    g_screen_text->set_position(count_x, draw_line);
     sprintf(line, D_3DF438, draw_scanlines);
-    func_004D9590(g_screen_text, line);
-    func_004D9980(g_screen_text, percent_x, draw_line);
-    sprintf(line, D_3DF440, scanline_percentage(draw_scanlines));
-    func_004D9590(g_screen_text, line);
-    func_004D9980(g_screen_text, middle, core_line);
-    func_004D9590(g_screen_text, D_3DF458);
-    func_004D9590(g_screen_text, D_3DF400);
+    g_screen_text->print(line);
+    g_screen_text->set_position(percent_x, draw_line);
+    sprintf(line, g_number_format, scanline_percentage(draw_scanlines));
+    g_screen_text->print(line);
+    g_screen_text->set_position(middle, core_line);
+    g_screen_text->print(g_total_frame_text);
+    g_screen_text->print(D_3DF400);
     char frame_number[0x10];
-    func_004D9590(g_screen_text, resident_format_decimal(frame_number, frame_count, 0, ' '));
-    func_004D9590(g_screen_text, D_3DF408);
+    g_screen_text->print(resident_format_decimal(frame_number, frame_count, 0, ' '));
+    g_screen_text->print(D_3DF408);
 
     for (s32 pool = 0; pool < 8; pool++)
     {
-        func_004D9980(g_screen_text, scale_x * (pool % 4 * 90 + 165), scale_y * (pool / 4 * 16 + 40) / 2.0f);
+        g_screen_text->set_position(scale_x * (pool % 4 * 90 + 165), scale_y * (pool / 4 * 16 + 40) / 2.0f);
 
         switch (pool)
         {
@@ -681,95 +661,95 @@ void BattleApp::draw_debug_values()
 
         if (percent <= 10)
         {
-            func_004D91E0(g_screen_text, 0x80106080, 18, 16);
+            g_screen_text->set_style(0x80106080, 18, 16);
         }
         else
         {
-            func_004D91E0(g_screen_text, 0x80808080, 18, 16);
+            g_screen_text->set_style(0x80808080, 18, 16);
         }
 
-        sprintf(line, D_3DF468, D_3DCB80[pool], rest);
-        func_004D9590(g_screen_text, line);
+        sprintf(line, g_number_format_2, D_3DCB80[pool], rest);
+        g_screen_text->print(line);
     }
 
-    func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+    g_screen_text->set_style(0x80808080, 16, 16);
     ResidentResourceRequest* request = (ResidentResourceRequest*)resident_find_resource_request(g_resource_queue, 0, 0, 0, -1, 0);
 
     if (request != 0 && request->request_kind == 4)
     {
-        func_004D91E0(g_screen_text, 0x80804848, 22, 14);
-        func_004D9980(g_screen_text, left, 428.0f * scale_y / 2.0f);
-        func_004D9590(g_screen_text, D_3DF470);
+        g_screen_text->set_style(0x80804848, 22, 14);
+        g_screen_text->set_position(left, 428.0f * scale_y / 2.0f);
+        g_screen_text->print(g_str_text);
     }
 
     if (g_resource_archive->read_busy)
     {
-        func_004D91E0(g_screen_text, 0x80404080, 22, 14);
-        func_004D9980(g_screen_text, 48.0f * scale_x, 428.0f * scale_y / 2.0f);
-        func_004D9590(g_screen_text, D_3DF478);
+        g_screen_text->set_style(0x80404080, 22, 14);
+        g_screen_text->set_position(48.0f * scale_x, 428.0f * scale_y / 2.0f);
+        g_screen_text->print(g_dat_text);
     }
 
     if (typed_keys != 0 && typed_keys->key_count > 0)
     {
-        func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+        g_screen_text->set_style(0x80808080, 16, 16);
 
         for (s32 index = 0; index < 64; index++)
         {
             char key_line[0x80];
-            func_004D9980(g_screen_text, index / 16 * 48 + 8, scale_y * (index % 16 * 15 + 96) / 2.0f);
-            sprintf(key_line, D_3DF480, typed_keys->keys[index]);
-            func_004D9590(g_screen_text, key_line);
+            g_screen_text->set_position(index / 16 * 48 + 8, scale_y * (index % 16 * 15 + 96) / 2.0f);
+            sprintf(key_line, g_number_format_3, typed_keys->keys[index]);
+            g_screen_text->print(key_line);
         }
     }
 
-    func_004D9980(g_screen_text, 8, 80.0f * scale_y / 2.0f);
+    g_screen_text->set_position(8, 80.0f * scale_y / 2.0f);
 
     if ((u32)frame_count % 60 <= 44)
     {
         if (unk1e4 & 1)
         {
-            func_004D91E0(g_screen_text, 0x80308080, 16, 16);
-            func_004D9590(g_screen_text, D_3DF490);
+            g_screen_text->set_style(0x80308080, 16, 16);
+            g_screen_text->print(g_warning_enemy_init_error_text);
         }
 
         if (has_reshuffled_characters)
         {
-            func_004D91E0(g_screen_text, 0x80408060, 16, 16);
-            func_004D9590(g_screen_text, D_3DF4B0);
+            g_screen_text->set_style(0x80408060, 16, 16);
+            g_screen_text->print(g_warning_chr_reshuffle_text);
         }
 
         if (is_file_buffer_purged)
         {
-            func_004D91E0(g_screen_text, 0x80404080, 16, 16);
+            g_screen_text->set_style(0x80404080, 16, 16);
             char warning[0x80];
-            sprintf(warning, D_3DF4D0, purged_buffer_address);
-            func_004D9590(g_screen_text, warning);
+            sprintf(warning, g_warning_bfr_buffer_purged_format, purged_buffer_address);
+            g_screen_text->print(warning);
         }
 
         if (is_fixed_heap_missing)
         {
-            func_004D91E0(g_screen_text, 0x80404080, 16, 16);
+            g_screen_text->set_style(0x80404080, 16, 16);
             char warning[0x80];
-            sprintf(warning, D_3DF500);
-            func_004D9590(g_screen_text, warning);
+            sprintf(warning, g_warning_fix_heap_purged_text);
+            g_screen_text->print(warning);
         }
 
         if (is_particle_heap_missing)
         {
-            func_004D91E0(g_screen_text, 0x80404080, 16, 16);
+            g_screen_text->set_style(0x80404080, 16, 16);
             char warning[0x80];
-            sprintf(warning, D_3DF520);
-            func_004D9590(g_screen_text, warning);
+            sprintf(warning, g_warning_p_pool_purged_text);
+            g_screen_text->print(warning);
         }
 
         for (s32 slot = 0; slot < 32; slot++)
         {
             if (physique_modifiers[slot] != 0)
             {
-                func_004D91E0(g_screen_text, 0x80404080, 16, 16);
+                g_screen_text->set_style(0x80404080, 16, 16);
                 char warning[0x80];
-                sprintf(warning, D_3DF540, physique_modifiers[slot], physique_character_ids[slot]);
-                func_004D9590(g_screen_text, warning);
+                sprintf(warning, g_warning_use_physique_modifier_format, physique_modifiers[slot], physique_character_ids[slot]);
+                g_screen_text->print(warning);
             }
         }
     }
@@ -777,12 +757,12 @@ void BattleApp::draw_debug_values()
     if (g_battle->bonus_values != 0)
     {
         char bonus_line[0x40];
-        sprintf(bonus_line, D_3DF578, g_battle->bonus_values->get_large_value());
-        func_004D91E0(g_screen_text, 0x80808080, 18, 18);
-        func_004D9590(g_screen_text, bonus_line);
+        sprintf(bonus_line, g_heatup_format, g_battle->bonus_values->get_large_value());
+        g_screen_text->set_style(0x80808080, 18, 18);
+        g_screen_text->print(bonus_line);
     }
 
-    func_004D91E0(g_screen_text, 0x80808080, 16, 16);
+    g_screen_text->set_style(0x80808080, 16, 16);
     FlushCache(0);
 }
 
@@ -874,7 +854,7 @@ void BattleApp::update_screen_capture()
 
                 if (captured_frames >= 16)
                 {
-                    func_00432AC0(display, D_3DF5B0, 4, 4, 0x3000000);
+                    func_00432AC0(display, g_host0_so3_image_text, 4, 4, 0x3000000);
                     is_capturing = 0;
                     captured_frames = 0;
                     FieldVec4B offset(0.0f, 0.0f, 0.0f, 1.0f);
@@ -927,7 +907,7 @@ void BattleApp::update_screen_capture()
 
             if (saves_picture)
             {
-                func_00432140(D_3DF5B0, 640, 224, capture_buffer, display, 1, 0, 0, 0x3000000);
+                func_00432140(g_host0_so3_image_text, 640, 224, capture_buffer, display, 1, 0, 0, 0x3000000);
             }
         }
 
@@ -953,8 +933,8 @@ void BattleApp::clear_video_memory()
 
     if (pixels == 0)
     {
-        func_115C20(1621, D_3DF5C8, 0xC, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(1621, g_battle_app_cpp_name, 0xC, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
     else
     {
@@ -972,7 +952,7 @@ void BattleApp::clear_video_memory()
             }
         }
 
-        free_battle_block(pixels, 1643, D_3DF5C8);
+        free_battle_block(pixels, 1643, g_battle_app_cpp_name);
     }
 }
 
@@ -1007,7 +987,7 @@ template <class T> static inline void release_object(T*& object)
  */
 static inline void create_display(s32 line)
 {
-    g_display = new (line, D_3DF5C8) LibDisplay;
+    g_display = new (line, g_battle_app_cpp_name) LibDisplay;
     FlushCache(0);
 
     if (g_display != 0)
@@ -1079,7 +1059,7 @@ void BattleApp::end()
 
     if (g_battle->tutorial_resource != 0)
     {
-        printf(D_3DF610);
+        printf(g_battle_tutorial_data_memory_text);
         operator delete((void*)g_battle->tutorial_resource);
     }
 
@@ -1186,7 +1166,7 @@ void BattleApp::end()
 
     if (status->field_heap_allocation != 0)
     {
-        free_battle_block(status->field_heap_allocation, 1354, D_3DF5C8);
+        free_battle_block(status->field_heap_allocation, 1354, g_battle_app_cpp_name);
         status->field_heap_allocation = 0;
     }
 
@@ -1318,7 +1298,7 @@ void BattleApp::end()
     {
         if (allocations[i] != 0)
         {
-            free_battle_block(allocations[i], 1512, D_3DF5C8);
+            free_battle_block(allocations[i], 1512, g_battle_app_cpp_name);
         }
     }
 
@@ -1332,15 +1312,15 @@ void BattleApp::end()
         operator delete(typed_keys);
     }
 
-    printf(D_3DF6F0);
-    printf(D_3DF700);
+    printf(g_process_end_text);
+    printf(g_heap_memory_info_text);
     printf(D_3DF720);
-    printf(D_3DF760, measure_largest_free_block());
+    printf(g_ending_heap_rest_format, measure_largest_free_block());
     printf(D_3DF720);
 
     if (next_program == 0)
     {
-        printf(D_3DF780);
+        printf(g_field_overlay_program_broken_text);
     }
 
     for (s32 pass = 0; pass < 3; pass++)
@@ -1361,7 +1341,7 @@ void BattleApp::end()
     }
 
     g_link_ground = 0;
-    D_1B65C4 = 0;
+    g_shadow_model_ground = 0;
     g_shadow_caster_ground = 0;
     g_particle_step_ground = 0;
     g_particle_grid_ground = 0;
@@ -1380,7 +1360,7 @@ BattleStageHolder::~BattleStageHolder()
 }
 
 /** @brief Free the font image unless it is shared, then the packet. */
-FieldPacketDrawer::~FieldPacketDrawer()
+LibScreenText::~LibScreenText()
 {
     if (!shared_font)
     {
@@ -1506,8 +1486,8 @@ void BattleApp::run_frames()
         resident_drain_release_queues(g_resident_release_queues);
         draw_scanlines = TIMER0_COUNT;
         resident_packet_submit(g_screen_text->packet, 0);
-        ((LibScreenText*)g_screen_text)->begin(16, 16);
-        func_001158F0(display);
+        (g_screen_text)->begin(16, 16);
+        debug_show_errors(display);
         s32 next_frame = frame_count;
         display->wait_for_field(next_frame);
         TIMER0_COUNT = 0;
@@ -1547,12 +1527,12 @@ void BattleApp::set_up()
     s32 program_size = (s32)D_10000 + 0x1000;
     s32 program_end = (s32)D_51E080 + program_size;
     heap_size = 0x2000000 - (program_end + 0x1000);
-    printf(D_3DF7C0);
-    printf(D_3DF7F0);
+    printf(g_welcome_sotet_battle_main_text);
+    printf(g_process_start_text);
     printf(D_3DF720);
-    printf(D_3DF800, measure_largest_free_block());
+    printf(g_start_heap_rest_format, measure_largest_free_block());
     printf(D_3DF720);
-    printf(D_3DF820, *(s32*)((s32)resident_find_entry(resident_get_entry_table(resident_get_system()), 5) + 0x880));
+    printf(g_field_part_memory_addr_format, *(s32*)((s32)resident_find_entry(resident_get_entry_table(resident_get_system()), 5) + 0x880));
     g_frame_seconds = 1.0f / 60.0f;
     g_frame_ticks = 1.0f;
     saved_positional_gain = g_sound->positional_gain;
@@ -1560,13 +1540,13 @@ void BattleApp::set_up()
     display = g_display;
     resident_input_attach_display(g_input_system, display, 1);
     probe_block(0x6000);
-    BattleStatus* status = (BattleStatus*)operator new[]((s32)resident_random_below(0x20) * 0x10 + 0x518, 696, D_3DF5C8);
+    BattleStatus* status = (BattleStatus*)operator new[]((s32)resident_random_below(0x20) * 0x10 + 0x518, 696, g_battle_app_cpp_name);
     memset(status, 0, sizeof(*status));
     FlushCache(0);
     status_allocation = status;
-    pads = new (755, D_3DF5C8) BattlePads;
-    g_battle = new (757, D_3DF5C8) BattleState;
-    character_names = new (759, D_3DF5C8) BattleCharacterNames;
+    pads = new (755, g_battle_app_cpp_name) BattlePads;
+    g_battle = new (757, g_battle_app_cpp_name) BattleState;
+    character_names = new (759, g_battle_app_cpp_name) BattleCharacterNames;
     u16 texture_width;
     u16 texture_height;
 
@@ -1581,8 +1561,8 @@ void BattleApp::set_up()
         texture_height = 0;
     }
 
-    g_field_runtime = new (770, D_3DF5C8) FieldRuntime(640.0f, 448.0f, texture_width, texture_height, 1.8f);
-    trial_blocks = (u32*)operator new[](TRIAL_COUNT * sizeof(u32), 774, D_3DF5C8);
+    g_field_runtime = new (770, g_battle_app_cpp_name) FieldRuntime(640.0f, 448.0f, texture_width, texture_height, 1.8f);
+    trial_blocks = (u32*)operator new[](TRIAL_COUNT * sizeof(u32), 774, g_battle_app_cpp_name);
     g_update_list->lib_list_allocate_node_buffer(0x3FDE);
     FlushCache(0);
     g_battle->init(this);
@@ -1603,22 +1583,20 @@ void BattleApp::set_up()
     }
 
     probe_block(0x6000);
-    debug_keys = new (803, D_3DF5C8) BattleDebugKeys;
+    debug_keys = new (803, g_battle_app_cpp_name) BattleDebugKeys;
     g_update_list->append_node(debug_keys, -1);
     probe_block(0x6000);
-    g_screen_text = new (809, D_3DF5C8) FieldPacketDrawer(0x2000);
+    g_screen_text = new (809, g_battle_app_cpp_name) LibScreenText(0x2000);
     g_screen_text->depth = 0xFFFFFF;
-    g_screen_text->unk18 = 1;
-    FieldPacketDrawer* text = g_screen_text;
-    text->shared_font = 1;
-    text->font_image = D_3D9D80;
+    g_screen_text->set_unk18(1);
+    g_screen_text->set_font(g_screen_font_image);
     g_screen_text->load_font();
     typed_keys = 0;
     LibBattleSetup* files = &get_loader_storage()->battle_setup;
 
     if ((files->buffer->unk0DC & 0x80000000) || (resident_pad_get_held(g_input_system, 0) & 0x1000))
     {
-        typed_keys = new (822, D_3DF5C8) BattleTypedKeys;
+        typed_keys = new (822, g_battle_app_cpp_name) BattleTypedKeys;
         typed_keys->next_key = 0;
         typed_keys->key_count = 0;
 
@@ -1653,14 +1631,14 @@ void BattleApp::set_up()
     g_renderer->light_list = g_light_list;
     g_light_list->manager = g_display_manager;
     probe_block(0x6000);
-    camera = new (879, D_3DF5C8) BattleCamera(display);
+    camera = new (879, g_battle_app_cpp_name) BattleCamera(display);
     camera->object_kind |= 4;
     g_update_list->append_node(camera, -1);
     g_display_manager->append_node(camera->camera, -1);
     g_display_manager->current_display = camera->camera;
     resident_sound_set_listener(g_sound, camera->camera, 650.0f, 1450.0f);
     probe_block(0x6000);
-    BattleSystemSetup* system_setup = new (892, D_3DF5C8) BattleSystemSetup(this);
+    BattleSystemSetup* system_setup = new (892, g_battle_app_cpp_name) BattleSystemSetup(this);
     FlushCache(0);
     g_update_list->append_node(system_setup, -1);
     g_program_running = 1;
@@ -1791,7 +1769,7 @@ s32 BattleApp::find_high_block(u32 size, s32 alignment, u32* blocks)
 
     FlushCache(0);
     probe_block(0x6000);
-    printf(D_3DF850, size, chosen_block, chosen_block + size + 0x10);
+    printf(g_malloc_high_size_x_top_format, size, chosen_block, chosen_block + size + 0x10);
     return chosen_block;
 }
 
@@ -1877,7 +1855,7 @@ s32 BattleApp::find_low_block(u32 size, s32 alignment, u32* blocks)
 
     FlushCache(0);
     probe_block(0x6000);
-    printf(D_3DF880, size, chosen_block, chosen_block + size + 0x10);
+    printf(g_malloc_low_size_x_top_format, size, chosen_block, chosen_block + size + 0x10);
     return chosen_block;
 }
 
@@ -1911,21 +1889,21 @@ s32 BattleApp::pass_files_to_next_program(u8 outcome)
     s32 count = field_file_count;
     BattleFieldFile* file = field_files;
 
-    if (memcmp(field_files[0].data, D_3DF8B0, 3) != 0)
+    if (memcmp(field_files[0].data, g_slz_text, 3) != 0)
     {
-        func_115C20(183, D_3DF5C8, 0x186D6, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(183, g_battle_app_cpp_name, 0x186D6, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     for (s32 i = 0; i < field_file_count; i++, file++)
     {
         if (i == 0)
         {
-            printf(D_3DF8C0, file->data, (u32)file->data + file->size);
+            printf(g_field_data_sort_before_x_format, file->data, (u32)file->data + file->size);
         }
         else
         {
-            printf(D_3DF8F0, file->data, (u32)file->data + file->size);
+            printf(g_field_data_sort_before_x_format_2, file->data, (u32)file->data + file->size);
         }
     }
 
@@ -1948,7 +1926,7 @@ s32 BattleApp::pass_files_to_next_program(u8 outcome)
     {
         if (copies[i] != 0)
         {
-            free_battle_block((s32)file->data, 217, D_3DF5C8);
+            free_battle_block((s32)file->data, 217, g_battle_app_cpp_name);
         }
     }
 
@@ -1978,24 +1956,24 @@ s32 BattleApp::pass_files_to_next_program(u8 outcome)
         loader->commands[loader->command_count].option = option;
         loader->commands[loader->command_count].kind = kind;
         loader->command_count++;
-        printf(D_3DF920, data, (u32)data + file->size);
+        printf(g_field_data_sort_after_x_format, data, (u32)data + file->size);
     }
 
     for (s32 j = 1; j < count; j++)
     {
         if (copies[j] != 0)
         {
-            free_battle_block(copies[j], 244, D_3DF5C8);
+            free_battle_block(copies[j], 244, g_battle_app_cpp_name);
         }
     }
 
     void* program = (void*)copies[0];
-    printf(D_3DF950, program, (u32)program + field_files[0].size);
+    printf(g_field_data_sort_after_x_format_2, program, (u32)program + field_files[0].size);
 
-    if (memcmp(program, D_3DF8B0, 3) != 0)
+    if (memcmp(program, g_slz_text, 3) != 0)
     {
-        func_115C20(259, D_3DF5C8, 0x186D6, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(259, g_battle_app_cpp_name, 0x186D6, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     loader->battle_result = outcome;

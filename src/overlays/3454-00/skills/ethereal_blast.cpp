@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -39,7 +39,7 @@ void fade_out_ethereal_blast(BattleEtherealBlastEffect* self)
         self->is_ending = 1;
         stop_effect_emitters(&self->pool);
         self->advances_motion = 0;
-        self->light = (Battle2B5C60Object*)self->model->lib_find_light_entry((const char*)D_3E06D8);
+        self->light = (Battle2B5C60Object*)self->model->lib_find_light_entry(g_light00_text);
         Battle2B5C60Object* light = self->light;
 
         if (light != 0)
@@ -157,7 +157,7 @@ void BattleFaytActor::stop_ethereal_blast()
                 effect->unk468 = 1;
                 stop_effect_emitters(effect->unk290);
                 effect->unkeb = 0;
-                effect->unk460 = (Battle2B5C60Object*)((LibScene*)effect->unk50)->lib_find_light_entry((const char*)D_3E06D8);
+                effect->unk460 = (Battle2B5C60Object*)((LibScene*)effect->unk50)->lib_find_light_entry(g_light00_text);
                 Battle2B5C60Object* light = effect->unk460;
 
                 if (light != 0)
@@ -238,7 +238,7 @@ void BattleFaytActor::update_ethereal_blast_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, (const char*)D_3E06E0);
+                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, g_adummy01_text);
                         effect->pool = 2;
                         effect->slot = slot;
                         ability_effect.pool = 2;
@@ -262,7 +262,7 @@ void BattleFaytActor::update_ethereal_blast_skill()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

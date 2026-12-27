@@ -274,8 +274,8 @@ inline BattlePolyhedronActor::BattlePolyhedronActor()
 
 inline BattleFireCorpseActor::BattleFireCorpseActor()
 {
-    dissolve_parts = 0;
-    unk2fa4 = 0;
+    dissolve_parts[0] = 0;
+    dissolve_parts[1] = 0;
     unk2f98 = 0;
     unk2f9c = 0;
 }
@@ -559,9 +559,9 @@ inline BattleBelialActor::BattleBelialActor()
     func_001F5E30((RecordF5C*)&trail_effect_slot, 0);
     sound_handles[0] = -1;
     sound_handles[1] = -1;
-    lights = 0;
-    unk2fb4 = 0;
-    unk2fb8 = 0;
+    lights[0] = 0;
+    lights[1] = 0;
+    lights[2] = 0;
 }
 
 inline BattleCockatriceActor::BattleCockatriceActor()
@@ -657,17 +657,17 @@ inline BattleWillOWispActor::BattleWillOWispActor()
     func_001F5D00((RecordF5C*)&burst_effect, 0);
     func_001F5E90((RecordF5C*)&attack, 0);
     color_time = 0.0f;
-    unk2fe8 = 0.0f;
+    texture_offset = 0.0f;
     sound_handles[0] = -1;
     sound_handles[1] = -1;
-    color_tracks = 0;
-    body_node = 0;
-    unk2fc8[0] = 0;
-    body_emitter_node = 0;
-    unk2fc8[1] = 0;
-    effect_emitter_node = 0;
-    unk2fc8[2] = 0;
-    effect_emitter_node2 = 0;
+    color_tracks[0] = 0;
+    color_nodes[0] = 0;
+    color_tracks[1] = 0;
+    color_nodes[1] = 0;
+    color_tracks[2] = 0;
+    color_nodes[2] = 0;
+    color_tracks[3] = 0;
+    color_nodes[3] = 0;
 }
 
 inline BattleShriekerActor::BattleShriekerActor()
@@ -872,10 +872,10 @@ inline BattleDragoonActor::BattleDragoonActor()
 inline BattleLarvaCrabActor::BattleLarvaCrabActor()
 {
     clear_ref(skill_effect);
-    right_billboard_node = 0;
-    left_billboard_node = 0;
-    ring_node = 0;
-    ring_node2 = 0;
+    billboard_nodes[0] = 0;
+    billboard_nodes[1] = 0;
+    ring_nodes[0] = 0;
+    ring_nodes[1] = 0;
     skill_effect.object = 0;
 }
 
@@ -979,8 +979,8 @@ inline BattleExecutioner03Actor::BattleExecutioner03Actor()
     func_001F5E90((RecordF5C*)&attack, 0);
     func_001F5DE0((RecordF5C*)&destruction_flight, 0);
     func_001F5D00((RecordF5C*)&ground_effect, 0);
-    first_dummy_node = 0;
-    second_dummy_node = 0;
+    dummy_nodes[0] = 0;
+    dummy_nodes[1] = 0;
 }
 
 inline BattleLesserEyeActor::BattleLesserEyeActor()
@@ -995,8 +995,8 @@ inline BattleLesserEyeActor::BattleLesserEyeActor()
     shadow_follow_rate = 1.0f;
     shadow_follow_goal = 1.0f;
     func_001F5E90((RecordF5C*)&shadow, 0);
-    second_shadow_node = 0;
-    third_shadow_node = 0;
+    shadow_nodes[0] = 0;
+    shadow_nodes[1] = 0;
     shadow_turn_time = 0.0f;
     is_playing_idle_motion = 0;
 }

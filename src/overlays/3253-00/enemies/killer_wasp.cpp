@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -12,8 +12,7 @@
 #include "overlays/3253-00/characters/enemy_behavior.h"
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-
-float func_004E7600(void* object0, void* object1);
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Return the position of an actor's body.
@@ -53,13 +52,13 @@ void BattleKillerWaspActor::update_attack()
         self->action_step++;
         break;
     case 1:
-        if (self->action != 6 && !(battle_get_part_frame((BattlePartSet*)&self->part_set) < 10.0f))
+        if (self->action != 6 && !(self->motion_player.get_frame() < 10.0f))
         {
             self->grab_step = 1;
             self->grabbed_actor = self->target;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             if (self->action == 6)
             {
@@ -122,7 +121,7 @@ void BattleKillerWaspActor::update_attack()
 
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->grab_step = 0;
             self->grabbed_actor = 0;
@@ -215,7 +214,7 @@ void BattleKillerWaspActor::update()
                     distance = 0.0f;
                 }
 
-                func_004E7600(&new_rotation, &velocity);
+                ((FieldVec4B*)&new_rotation)->lib_quaternion_inverse_z_direction(&velocity);
 
                 if (grab_step == 1)
                 {

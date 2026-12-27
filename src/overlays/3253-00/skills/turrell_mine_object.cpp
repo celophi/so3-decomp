@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -12,6 +12,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/camera_context.h"
 
 /**
  * @brief Make the mine explode at its next update.
@@ -106,7 +107,7 @@ void BattleTurrellMine::update()
     }
     else
     {
-        BattleGeneralAttack* explosion = new (157, D_3E2BA0) BattleGeneralAttack;
+        BattleGeneralAttack* explosion = new (157, g_turrell_mine_object_cpp_name) BattleGeneralAttack;
 
         if (explosion != 0)
         {
@@ -155,7 +156,7 @@ void BattleTurrellMine::update()
 
         if (explosion == 0)
         {
-            battle_show_debug_text(new (199, D_3E2BA0) BattleDebugText, D_3E2BC0);
+            battle_show_debug_text(new (199, g_turrell_mine_object_cpp_name) BattleDebugText, g_turrell_mine_explode_text);
         }
 
         static_cast<BattleEffectOwner&>(*this).release();
@@ -198,7 +199,7 @@ void BattleTurrellMine::update()
         phase -= 3.1415927f;
     }
 
-    float level = 1.0f + func_004E70B0(phase);
+    float level = 1.0f + lib_sine_degree9(phase);
     FieldVec4A color;
     color.x = level;
     level = ee_min(level, 1.5f);

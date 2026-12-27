@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/interface/image_lib.h"
+#include "overlays/lib/camera_context.h"
 
 struct Battle22F1F0Object
 {
@@ -75,7 +76,7 @@ void BattleImageNumber::update_widget()
 
     if (self->unk69 != 0)
     {
-        sprintf(text, D_3E0D80, self->unk6c);
+        sprintf(text, g_number_format_6, self->unk6c);
         image_count = self->unk70;
         right_edge = 0.0f;
         image = self->unk50;
@@ -298,7 +299,7 @@ void update_bonus_label(Battle22F720Object3* self)
         }
 
         self->unk1d8 = angle;
-        float wave = func_004E70B0(3.1415927f * angle / 180.0f);
+        float wave = lib_sine_degree9(3.1415927f * angle / 180.0f);
         float flash_color = 128.0f + 127.0f * wave;
         self->unk148 = flash_color;
         self->unk14c = flash_color;

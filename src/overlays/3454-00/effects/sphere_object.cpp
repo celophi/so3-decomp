@@ -3,9 +3,11 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/system/battle_setup.h"
+
+struct Battle39B340Object;
 
 /**
  * @brief Tell which parts of the vertex data the next pass changes.
@@ -54,7 +56,6 @@ struct Battle39A370Object2
  */
 void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
 {
-    BattleSphereModelEntry* self = this;
     LibEntryOutput* batch = output;
     Battle39A370Object* position = (Battle39A370Object*)batch->vectors;
     Battle39A370Object2* color = (Battle39A370Object2*)batch->colors;
@@ -62,8 +63,8 @@ void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
     if (position != 0 || color != 0)
     {
         s32 count = batch->count;
-        float radius = self->radius;
-        s32 vertex_color = self->color;
+        float radius = this->radius;
+        s32 vertex_color = this->color;
 
         for (s32 i = 0; i < count; i += 3)
         {
@@ -85,95 +86,10 @@ void BattleSphereModelEntry::func_slot10(LibEntryOutput* output, s32 index)
             }
         }
 
-        self->has_new_radius = 0;
-        self->has_new_color = 0;
+        has_new_radius = 0;
+        has_new_color = 0;
     }
 }
-
-class Battle39A420Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(FieldVec4A* first);
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual float func_slot8C();
-
-    u8 unk04[0x3C];
-    FieldVec4A unk40;
-    u8 unk50[0x510];
-    FieldVec4A unk560;
-    u8 unk570[0x2B0];
-    u8 unk820[20];
-    u8 unk834;
-    u8 unk835[0x11B];
-    float unk950;
-    float unk954;
-    u8 unk958[0xB];
-    u8 unk963;
-};
 
 class Battle39A420Object
 {
@@ -190,31 +106,30 @@ void BattleSphereModel::update()
 {
     FieldVec4A scale_vector;
     FieldVec4A color;
-    Battle39A420Object2* self = (Battle39A420Object2*)this;
 
-    if (self->unk963 != 0)
+    if ((u8)is_bursting != 0)
     {
-        if (has_missing_bits(g_battle->status->pause_flags, self->unk834))
+        if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
         {
             return;
         }
 
-        scale_vector = self->unk40;
-        color = self->unk560;
-        float new_scale = scale_vector.x + self->unk954 * g_frame_ticks;
+        scale_vector = (*(FieldVec4A*)&scale);
+        color = (*(FieldVec4A*)&base_color_factor);
+        float new_scale = scale_vector.x + unk954 * g_frame_ticks;
         scale_vector.x = new_scale;
         scale_vector.y = new_scale;
         scale_vector.z = new_scale;
-        self->func_slot44(&scale_vector);
-        float alpha = color.w - self->unk950 * g_frame_ticks;
+        set_scale_vector((const LibVector4*)(&scale_vector));
+        float alpha = color.w - unk950 * g_frame_ticks;
         alpha = ee_max(alpha, 0.0f);
         color.w = alpha;
-        self->unk560 = color;
-        self->func_slot8C();
+        (*(FieldVec4A*)&base_color_factor) = color;
+        update_combined_color_factor();
 
         if (alpha <= 0.0f)
         {
-            ((Battle39A420Object*)self->unk820)->func_slot0C();
+            ((Battle39A420Object*)&pool)->func_slot0C();
             return;
         }
     }
@@ -227,7 +142,6 @@ struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
 struct Battle39ADB0Object;
-struct Battle39B340Object;
 
 extern u8 D_16E340[];
 
@@ -604,9 +518,14 @@ struct Battle39B040Object
     u8 unk0c;
 };
 
-struct Battle39B040Object3
+/** One picture of the texture that the ring and sphere effects share. */
+struct BattleSharedTextureRegion
 {
-    u8 unk00[0x8];
+    s32 uv_start;
+    s32 uv_end;
+    u8 unk08[0x4];
+    u8 texture_setting;
+    u8 unk0d[0x3];
 };
 
 /**
@@ -615,16 +534,16 @@ struct Battle39B040Object3
  * @param region Part of the texture.
  * @param texture_setting Setting drawn with the texture, or minus one for the one stored with the part.
  */
-void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setting)
+void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setting)
 {
-    Battle39B040Object3 file;
-    Battle39B040Object4 regions;
-    self->unk924 = g_battle->app->effect_textures->model->texture;
-    set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    ((LibChunkData*)&regions)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&file, 3));
-    Battle39B040Object* entry = (Battle39B040Object*)(regions.unk04 + region * 0x10);
-    self->unk93c = entry->unk00;
-    self->unk940 = entry->unk04;
+    BattleIndexedData file;
+    LibChunkData regions;
+    self->texture = (void*)g_battle->app->effect_textures->model->texture;
+    set_indexed_data(&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    regions.func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&file, 3));
+    BattleSharedTextureRegion* entry = &((BattleSharedTextureRegion*)regions.data)[region];
+    self->uv_start = entry->uv_start;
+    self->uv_end = entry->uv_end;
 
     if ((s16)texture_setting >= 0)
     {
@@ -632,7 +551,7 @@ void set_shared_texture(Battle39B040Object2* self, s16 region, s32 texture_setti
         return;
     }
 
-    self->unk946 = entry->unk0c;
+    self->unk946 = entry->texture_setting;
 }
 
 /**
@@ -652,16 +571,15 @@ void BattleBufferedModel::set_effect_texture(s32 texture, s32 first_texcoord, s3
 
 bool BattleBufferedModel::owner_slot08()
 {
-    BattleBufferedModel* self = this;
-    self->sets_alpha_bit = 1;
-    self->header_dirty = 1;
+    sets_alpha_bit = 1;
+    header_dirty = 1;
 
-    if (self->light_mask == 0)
+    if (light_mask == 0)
     {
-        self->light_mask = 4;
+        light_mask = 4;
     }
 
-    ((LibModelBase*)self)->set_resource(&self->draw_buffer);
+    ((LibModelBase*)this)->set_resource(&draw_buffer);
 }
 
 struct Battle39B180Object
@@ -672,22 +590,20 @@ struct Battle39B180Object
 /** @brief Update the model and fade it out once the battle is over, unless it is told not to fade. */
 void BattleBufferedModel::update()
 {
-    BattleBufferedModel* self = (BattleBufferedModel*)this;
-
-    if (self->unk949 != 0)
+    if (unk949 != 0)
     {
-        ((LibModel*)self)->LibModel::update();
+        LibModel::update();
     }
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) && g_battle->status->phase >= 6 && self->fades_after_battle != 0)
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) && g_battle->status->phase >= 6 && fades_after_battle != 0)
     {
-        self->fade_time += g_frame_ticks;
-        float alpha = ee_max(1.0f - 0.035714287f * self->fade_time, 0.0f);
-        Battle39B180Object* color = (Battle39B180Object*)&self->base_color_factor;
+        fade_time += g_frame_ticks;
+        float alpha = ee_max(1.0f - 0.035714287f * fade_time, 0.0f);
+        Battle39B180Object* color = (Battle39B180Object*)&base_color_factor;
         FieldVec4A faded_color = color->unk00;
         faded_color.w = alpha;
-        *(FieldVec4A*)&self->color_modulation = faded_color;
-        self->update_combined_color_factor();
+        *(FieldVec4A*)&color_modulation = faded_color;
+        update_combined_color_factor();
     }
 }
 

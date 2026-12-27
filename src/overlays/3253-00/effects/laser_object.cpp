@@ -3,9 +3,10 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_laser_grid.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/lib/scene.h"
 
 /**
  * @brief Fill in the default settings of a laser emitter.
@@ -52,12 +53,12 @@ void BattleLaserEmitter::set_default_settings(void* settings)
 s32 BattleLaserEmitter::create_model(const void* settings)
 {
     const BattleLaserSettings* laser = (const BattleLaserSettings*)settings;
-    BattleLaserModel* new_model = new (588, D_3EA000) BattleLaserModel;
+    BattleLaserModel* new_model = new (588, g_laser_object_cpp_name) BattleLaserModel;
 
     if (new_model != 0)
     {
         has_animated_grid = 1;
-        BattleLaserGrid* new_grid = new (591, D_3EA000) BattleLaserGrid;
+        BattleLaserGrid* new_grid = new (591, g_laser_object_cpp_name) BattleLaserGrid;
 
         if (new_grid != 0)
         {
@@ -103,7 +104,7 @@ s32 BattleLaserEmitter::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        func_00466A40(new_model, trails);
+        lib_image_model_hold(new_model, (LibGrid*)trails);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -145,12 +146,12 @@ BattleLaserEmitter::BattleLaserEmitter()
 /**
  * @brief Fill in the width of every vertex of a batch of laser trails.
  * @param capacity Largest number of vertices to fill.
- * @param output BattleParticleVertex records to fill.
- * @param preserve_row_vector Not used.
+ * @param output LibParticleVertex records to fill.
+ * @param keep_trail_shape Not used.
  */
-void BattleLaserGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+void BattleLaserGrid::advance_sprites(s32 capacity, void* output, bool keep_trail_shape)
 {
-    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    LibParticleVertex* vertex = (LibParticleVertex*)output;
     s32 vertices_per_cell = columns;
     float vertex_width = width;
     s32 cell_index = cursor;
@@ -164,8 +165,8 @@ void BattleLaserGrid::advance_into_batch(s32 capacity, void* output, s32 preserv
         {
             for (s32 i = 0; i < vertices_per_cell; i++)
             {
-                clear_vector((LibVector4*)&vertex->size);
-                vertex->size.x = vertex_width;
+                clear_vector((LibVector4*)&vertex->shape);
+                vertex->shape.size = vertex_width;
                 vertex++;
             }
 
@@ -180,16 +181,16 @@ void BattleLaserGrid::advance_into_batch(s32 capacity, void* output, s32 preserv
 /**
  * @brief Write the points of every live laser trail with their colors, advance the age of the trails and free those that reached their end.
  * @param capacity Largest number of vertices to write.
- * @param output Receives BattleParticleVertex records.
+ * @param output Receives LibParticleVertex records.
  * @return Number of vertices written.
  */
 s32 BattleLaserGrid::fill_batch(s32 capacity, void* output)
 {
-    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    LibParticleVertex* vertex = (LibParticleVertex*)output;
     s32 cell_index = cursor;
     s32 points_per_trail = columns;
     s32 end_index = cell_count;
-    BattleGridBitset* used_cells = (BattleGridBitset*)get_live_cells();
+    LibGridBitset* used_cells = get_live_cells();
     bool is_running = !has_missing_bits(g_battle->status->pause_flags, effect_pause_mask);
     float limit = end_limit;
     s32 mode = end_mode;
@@ -201,15 +202,15 @@ s32 BattleLaserGrid::fill_batch(s32 capacity, void* output)
         if (trail->is_drawn != 0)
         {
             s32 first_point = cell_index * points_per_trail;
-            BattleTrailPoint* point = &rows[first_point];
+            LibTrailElement* point = &trails[first_point];
 
             for (s32 i = 0; i < points_per_trail; i++)
             {
-                const FieldVec4A* position = &point->position;
+                const FieldVec4B* position = &point->position;
                 vu0_load_vf1(position);
                 const FieldVec4A* color = &point->color;
                 point++;
-                vertex->position = *position;
+                vertex->position.set(*position);
                 vertex->color = *color;
                 vertex++;
                 vu0_extend_bounds_vf1();
@@ -227,7 +228,7 @@ s32 BattleLaserGrid::fill_batch(s32 capacity, void* output)
 
                 break;
             case 0:
-                point = &rows[first_point];
+                point = &trails[first_point];
 
                 if (point->color.w <= limit)
                 {
@@ -283,7 +284,7 @@ static inline float inverse(float value)
  * trail stops there and fades out.
  * @param model Not used.
  */
-void BattleLaserGrid::update(void* model)
+void BattleLaserGrid::begin_pass(LibTransform* model)
 {
     s32 i = 0;
     cursor = i;
@@ -313,7 +314,7 @@ void BattleLaserGrid::update(void* model)
         if (live_cells->test(i))
         {
             trail->is_drawn = 1;
-            BattleTrailPoint* points = &rows[i * points_per_trail];
+            LibTrailElement* points = &trails[i * points_per_trail];
 
             if (!trail->has_started)
             {
@@ -356,7 +357,7 @@ void BattleLaserGrid::update(void* model)
                         color.w = alpha;
                         points->get_color() = color;
 
-                        BattleTrailPoint* point = points;
+                        LibTrailElement* point = points;
 
                         for (s32 k = 0; k < points_per_trail; k++, point++)
                         {
@@ -369,19 +370,19 @@ void BattleLaserGrid::update(void* model)
                         FieldVec4A distance;
                         vu0_load_vf1(&trail->position);
                         vu0_store_moved_vf25_vf3_vf4(&moved);
-                        trail->get_position() = moved;
+                        trail->get_position().set(moved);
                         FieldVec4A* end = &trail->start_position;
                         vu0_begin_distance_vf25(end);
 
-                        BattleTrailPoint* point = &points[points_per_trail - 1];
-                        BattleTrailPoint* point_before = point - 1;
+                        LibTrailElement* point = &points[points_per_trail - 1];
+                        LibTrailElement* point_before = point - 1;
 
                         for (s32 k = 1; k < points_per_trail; k++, point_before--, point--)
                         {
-                            point->position = point_before->position;
+                            point->position.set(point_before->position);
                         }
 
-                        points->get_position() = moved;
+                        points->get_position().set(moved);
                         FieldVec4A* out = &distance;
                         vu0_store_root_vf24(out);
                         trail->distance = distance.x;
@@ -398,21 +399,21 @@ void BattleLaserGrid::update(void* model)
                     alpha = ee_min(alpha, 255.0f);
                     color.w = alpha;
                     points->get_color() = color;
-                    FieldVec4A* place = &trail->position;
+                    FieldVec4B* place = &trail->position;
                     vu0_load_vf1(place);
                     vu0_store_moved_vf1_vf3_vf4(&moved);
-                    trail->get_position() = moved;
+                    trail->get_position().set(moved);
 
-                    BattleTrailPoint* point = &points[points_per_trail - 1];
-                    BattleTrailPoint* point_before = point - 1;
+                    LibTrailElement* point = &points[points_per_trail - 1];
+                    LibTrailElement* point_before = point - 1;
 
                     for (s32 k = 1; k < points_per_trail; k++, point_before--, point--)
                     {
-                        point->position = point_before->position;
+                        point->position.set(point_before->position);
                         point->color = color;
                     }
 
-                    points->position = moved;
+                    points->position.set(moved);
                 }
 
                 if (trail->turns_to_goal)
@@ -452,11 +453,11 @@ void BattleLaserGrid::start_trail(s32 index)
     position = trail->position;
     color = trail->color;
     s32 point_count = columns;
-    BattleTrailPoint* point = &rows[index * point_count];
+    LibTrailElement* point = &trails[index * point_count];
 
     for (s32 i = 0; i < point_count; i++)
     {
-        point->position = position;
+        point->position.set(position);
         point->color = color;
         point++;
     }
@@ -469,11 +470,7 @@ void BattleLaserGrid::start_trail(s32 index)
  */
 void BattleLaserGrid::resize(s32 new_cell_count, s32 new_columns)
 {
-    resize_with_full_rows(new_cell_count, new_columns, D_3EA000, 143, 151, 154, 170);
-}
-
-BattleTrailPoint::BattleTrailPoint()
-{
+    resize_with_full_trails(new_cell_count, new_columns, g_laser_object_cpp_name, 143, 151, 154, 170);
 }
 
 BattleLaserCell::BattleLaserCell()
@@ -492,21 +489,21 @@ BattleLaserCell::~BattleLaserCell()
 void BattleLaserModel::emit_trail(const FieldVec4A* position, const FieldVec4A* goal)
 {
     BattleLaserCell* trail;
-    s32 cell_value;
+    LibSpriteMotion* sprite_motion;
     FieldVec4A trail_direction;
     FieldVec4A origin;
     FieldVec4A random_direction;
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         trail = 0;
-        cell_value = 0;
-        claim_cell((const LibVector4*)position, (LibCommonGridCell**)&trail, &cell_value);
+        sprite_motion = 0;
+        claim_cell((const LibVector4*)position, (LibParticleCell**)&trail, &sprite_motion);
 
         if (trail != 0)
         {
-            clear_vector((LibVector4*)&trail->frame);
+            clear_vector((LibVector4*)&trail->playback);
             trail_direction = direction;
 
             if (has_spread != 0)

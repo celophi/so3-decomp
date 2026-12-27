@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
@@ -14,7 +14,7 @@
 
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2DD690Object3;
 class Battle2DD690Object4;
@@ -44,7 +44,7 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
 
                 if (!(self->timer < 14.0f))
                 {
-                    self->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0D28));
+                    self->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)self->model, g_sp_wave_filter01_text));
                 }
 
                 self->timer = 0.0f;
@@ -57,7 +57,7 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
 
             if (!(self->timer < 14.0f))
             {
-                self->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E0D28));
+                self->wave_filter = (void*)((s32)lib_find_named_entry((LibEntryManager*)self->model, g_sp_wave_filter01_text));
             }
         }
 
@@ -66,7 +66,7 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
 
     if (self->state != 0 && self->unk36e != 0)
     {
-        fade_out_effect((Battle3B24E0Object6*)self);
+        fade_out_effect((BattleEffect*)self);
 
         if (self->is_finished != 0)
         {
@@ -240,8 +240,8 @@ void BattleMightDischargeEffect::create_might_discharge_wave(u8 part)
 
         if (ring != 0)
         {
-            set_shared_texture((Battle39B040Object2*)ring, 0x12, 4);
-            set_ring_shape((Battle3AE210Object*)ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
+            set_shared_texture((BattleBufferedModel*)ring, 0x12, 4);
+            set_ring_shape((BattleRingModel*)ring, 0x80808080, 0x80808080, 100.0f, -50.0f, 0.0f);
             ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
             direction.y = -1.5f;
             ring->unk910 = direction;
@@ -559,7 +559,7 @@ void BattleMightDischargeEffect::update()
 
             break;
         case 4:
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->unk39d = 1;
                 ((BattleEffectOwner*)self->unk290)->release();
@@ -640,7 +640,7 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
         return 0;
     }
 
-    charge_node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)model, (const char*)D_3E06E0);
+    charge_node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)model, g_adummy01_text);
     LibTransform* transform = (LibTransform*)charge_node;
 
     if (!transform->matrix_ready)

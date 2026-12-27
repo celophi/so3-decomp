@@ -1955,7 +1955,7 @@ void FieldPanelTransform::update()
 s32 attach_panel(FieldPanelTransform* object, LibPanel* panel)
 {
     object->panel = panel;
-    object->packet = new (0) FieldGsPacket(0x100);
+    object->packet = new (0) LibPacketBuffer(0x100);
 
     if (object->packet == 0)
     {

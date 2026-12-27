@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/aqua_regia.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -21,8 +21,9 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 class Battle35A620Object11;
-struct Battle35A620Object3;
-struct Battle35A620Object4;
+class BattleActor;
+
+class BattleActor;
 
 /**
  * @brief Hit an actor. While nobody is held, a hit actor that can act is held by the attack.
@@ -35,13 +36,11 @@ void BattleAquaRegiaAttack::hit_actor_with_aqua_regia_attack(void* origin, void*
     if (phase == 0 && !((BattleActor*)hit_actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)hit_actor) &&
         ((BattleActor*)hit_actor)->is_actor_invincible() == 0 && !((BattleActor*)hit_actor)->get_actor_disable_flags())
     {
-        held_actor = (Battle2AAA10Object*)((s32)hit_actor);
+        held_actor = (BattleActor*)((s32)hit_actor);
     }
 
     apply_attack_window_hit((BattleGeneralAttack*)this, origin, point, hit_actor);
 }
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /**
  * @brief Move the attack to its next state: 1 holds the actor, 2 lets it go.
@@ -69,9 +68,9 @@ void BattleAquaRegiaAttack::set_aqua_regia_attack_state(s32 state)
     case 2:
         hit_mode = 0;
 
-        if (battle_get_part_frame(&part_set) < 356.0f)
+        if (motion_player.get_frame() < 356.0f)
         {
-            battle_set_part_frame(&part_set, 356.0f);
+            motion_player.set_frame(356.0f);
         }
 
         s32 held_actor = (s32)this->held_actor;
@@ -93,42 +92,6 @@ void BattleAquaRegiaAttack::set_aqua_regia_attack_state(s32 state)
 
     phase = state;
 }
-
-struct Battle35A620Object8
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[1040];
-    u8 unk600;
-    u8 unk601;
-    u8 unk602[0x2];
-    Battle35A620Object4* unk604;
-    Battle35A620Object3* unk608;
-    Battle35A620Object11* unk60c;
-    float unk610;
-    float unk614;
-};
-
-struct Battle35A620Object3
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    u8 unk5c[0x502];
-    u8 unk55e;
-    u8 unk55f[0x6D];
-    s32 unk5cc;
-    u8 unk5d0[0x5B4];
-    LibCharacterRecord* unkb84;
-};
-
-struct Battle35A620Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x30];
-    FieldVec4A unka0;
-};
 
 struct Battle35A620Object10
 {
@@ -166,11 +129,6 @@ public:
     virtual void func_slot34(s32 value0);
 };
 
-struct Battle35A620Object9
-{
-    u8 unk00[0x10];
-};
-
 /**
  * @brief Set the angles of a turn around the vertical axis.
  * @param axis Receives the angles.
@@ -191,53 +149,52 @@ static inline Battle35A620Object10* set_axis(Battle35A620Object10* axis, float a
  */
 void BattleAquaRegiaAttack::update()
 {
-    Battle35A620Object8* self = (Battle35A620Object8*)this;
     float marker;
     float marker2;
     FieldVec4A throw_velocity;
     FieldVec4A pull;
-    Battle35A620Object9 rotation;
+    FieldVec4A rotation;
 
     BattleStatus* status = g_battle->status;
 
     if (status->pause_flags == 0 && status->phase <= 8)
     {
-        switch (self->unk601)
+        switch (phase)
         {
         case 0:
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+            ((BattleEffectBody*)this)->motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
-                ((BattleAquaRegiaAttack*)self)->set_aqua_regia_attack_state(1);
+                ((BattleAquaRegiaAttack*)this)->set_aqua_regia_attack_state(1);
             }
 
             break;
         case 1:
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker2);
+            ((BattleEffectBody*)this)->motion_player.get_marker(&marker2);
 
             if (!(marker2 < 2.0f))
             {
-                ((BattleAquaRegiaAttack*)self)->set_aqua_regia_attack_state(2);
+                ((BattleAquaRegiaAttack*)this)->set_aqua_regia_attack_state(2);
             }
 
             if (g_battle->status->phase >= 5)
             {
-                self->unk604 = 0;
-                ((BattleAquaRegiaAttack*)self)->set_aqua_regia_attack_state(2);
+                this->held_actor = 0;
+                ((BattleAquaRegiaAttack*)this)->set_aqua_regia_attack_state(2);
             }
 
             break;
         case 2:
-            Battle35A620Object3* thrown_actor = self->unk608;
+            BattleActor* thrown_actor = ((BattleActor*)released_actor);
 
             if (thrown_actor != 0)
             {
-                if (!(read_character_flags(thrown_actor->unkb84) & 0x26))
+                if (!(read_character_flags(thrown_actor->record) & 0x26))
                 {
-                    Battle35A620Object3* thrown_actor2 = self->unk608;
+                    BattleActor* thrown_actor2 = ((BattleActor*)released_actor);
 
-                    if (!(thrown_actor2->unk5cc & 0x1F) && thrown_actor2->unk55e != 0x10)
+                    if (!(thrown_actor2->disable_flags & 0x1F) && thrown_actor2->state != 0x10)
                     {
                         if (g_battle->status->phase < 5)
                         {
@@ -245,11 +202,11 @@ void BattleAquaRegiaAttack::update()
                             throw_velocity.y = -20.0f;
                             throw_velocity.z = -20.0f;
                             throw_velocity.w = 0.0f;
-                            vu0_dot_matrix_rows((void*)(self->unk608->unk58 + 0x90), &throw_velocity, &throw_velocity);
-                            ((BattleActor*)self->unk608)->apply_damage(0, 0, 1, &throw_velocity, 1, 0, 0, 0);
+                            vu0_dot_matrix_rows((void*)(((s32)((BattleActor*)released_actor)->sound_emitter) + 0x90), &throw_velocity, &throw_velocity);
+                            ((BattleActor*)((BattleActor*)released_actor))->apply_damage(0, 0, 1, &throw_velocity, 1, 0, 0, 0);
                         }
 
-                        self->unk608 = 0;
+                        released_actor = 0;
                     }
                 }
             }
@@ -257,20 +214,20 @@ void BattleAquaRegiaAttack::update()
             break;
         }
 
-        Battle35A620Object4* held_actor = self->unk604;
+        BattleActor* held_actor = this->held_actor;
 
         if (held_actor != 0)
         {
-            if (((BattleActor*)held_actor)->is_down() || is_out_of_battle((const BattleObjectB84*)self->unk604) || g_battle->status->phase >= 5)
+            if (((BattleActor*)held_actor)->is_down() || is_out_of_battle((const BattleObjectB84*)this->held_actor) || g_battle->status->phase >= 5)
             {
-                self->unk604 = 0;
-                ((BattleAquaRegiaAttack*)self)->set_aqua_regia_attack_state(2);
+                this->held_actor = 0;
+                ((BattleAquaRegiaAttack*)this)->set_aqua_regia_attack_state(2);
             }
-            else if (self->unk600 != 0)
+            else if (holds_actor != 0)
             {
-                func_002AAA10((Battle2AAA10Object*)self->unk604);
-                const FieldVec4A* own_position = &self->unk60;
-                subtract_xyz(&pull, own_position, &self->unk604->unk60);
+                func_002AAA10((BattleActor*)this->held_actor);
+                const FieldVec4A* own_position = &position;
+                subtract_xyz(&pull, own_position, &this->held_actor->position);
                 float length = vector_length(&pull);
 
                 if (!(length <= 20.0f))
@@ -280,7 +237,7 @@ void BattleAquaRegiaAttack::update()
                     FieldVec4A unused_copy = scale_vector(pull, length);
                 }
 
-                self->unk604->unka0 = pull;
+                this->held_actor->velocity = pull;
             }
         }
     }
@@ -288,12 +245,12 @@ void BattleAquaRegiaAttack::update()
     BattleGeneralAttack::update();
     BattleStatus* status2 = g_battle->status;
 
-    if (status2->pause_flags == 0 && status2->phase <= 8 && self->unk60c != 0)
+    if (status2->pause_flags == 0 && status2->phase <= 8 && ((Battle35A620Object11*)spinning_node) != 0)
     {
-        if (self->unk601 == 1)
+        if (phase == 1)
         {
-            float angle = self->unk610;
-            angle += self->unk614;
+            float angle = spin_angle;
+            angle += spin_speed;
             float new_angle = angle;
 
             if (!(new_angle < 3.1415927f))
@@ -301,8 +258,8 @@ void BattleAquaRegiaAttack::update()
                 new_angle -= 6.2831855f;
             }
 
-            self->unk610 = new_angle;
-            float spin = self->unk614;
+            spin_angle = new_angle;
+            float spin = spin_speed;
             spin -= 0.00012928365f;
             float new_spin = spin;
 
@@ -311,13 +268,13 @@ void BattleAquaRegiaAttack::update()
                 new_spin = 0.0f;
             }
 
-            self->unk614 = new_spin;
+            spin_speed = new_spin;
         }
 
         Battle35A620Object10 angles;
 
-        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)set_axis(&angles, self->unk610));
-        self->unk60c->func_slot34((s32)&rotation);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)set_axis(&angles, spin_angle));
+        ((Battle35A620Object11*)spinning_node)->func_slot34((s32)&rotation);
     }
 }
 
@@ -335,7 +292,7 @@ s32 BattleAquaRegiaAttack::load_aqua_regia_attack(void* model_data, s32 animatio
 
     if (is_loaded != 0)
     {
-        spinning_node = lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3EE8);
+        spinning_node = lib_find_named_entry((LibEntryManager*)model, g_dummy_box01_text_2);
         spin_speed = 0.02617994f;
     }
 
@@ -346,7 +303,7 @@ class BattleActor;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle35AB20Object5;
 extern u8 D_3E16C0[];
@@ -502,7 +459,7 @@ void BattleAquaRegiaActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             action_step++;
             drained_count = 0;
@@ -544,7 +501,7 @@ void BattleAquaRegiaActor::update_skill_2()
             characters = (BattleCharacterManager*)((u8*)characters + 4);
         } while (i < 0xB);
 
-        if (!(battle_get_part_frame(&part_set) < 110.0f))
+        if (!(motion_player.get_frame() < 110.0f))
         {
             action_step++;
             return;
@@ -552,7 +509,7 @@ void BattleAquaRegiaActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -582,7 +539,7 @@ void BattleAquaRegiaActor::update_skill_1()
         position.z = 150.0f;
         position.w = 1.0f;
         vu0_dot_matrix_rows(&sound_emitter->transform, &position, &position);
-        position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)&position, 0);
+        position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&position, 0);
         this->attack.object = (BattleGeneralAttack*)create_aqua_regia_attack(this, D_3E16C0, &position, (void*)(s32)&rotation, &this->attack.slot);
         enemy_play_voice(0x1694);
         action_step++;

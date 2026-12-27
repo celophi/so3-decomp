@@ -1,7 +1,7 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -14,6 +14,18 @@
 #include "overlays/3454-00/enemies/succubus.h"
 #include "overlays/3454-00/skills/sophia_attack_long_effect.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
+
+struct Battle3C8A10Object;
+struct Battle3C8A10Object2;
+struct Battle3C8A10Object3;
+struct Battle3C9360Object;
+struct Battle3C9360Object2;
+struct Battle3C9360Object3;
+class Battle3C9480Object;
+struct Battle3C9480Object3;
+struct Battle3C9480Object5;
+struct Battle3C9480Object6;
+class Battle3C9480Object7;
 
 /**
  * @brief Count the shot in the battle trophies if it ended without a hit. This happens only once.
@@ -34,23 +46,10 @@ void BattleGeneralFlight::count_flight_miss()
     }
 }
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
-struct Battle3C8A10Object;
-struct Battle3C8A10Object2;
-struct Battle3C8A10Object3;
-struct Battle3C9360Object;
-struct Battle3C9360Object2;
-struct Battle3C9360Object3;
 struct BattleGeneralFlightModel;
-class Battle3C9480Object;
-struct Battle3C9480Object3;
-struct Battle3C9480Object5;
-struct Battle3C9480Object6;
-class Battle3C9480Object7;
 class BattleFlightState;
-extern u8 D_15EE20[];
-extern u8 D_16CB10[];
 
 /**
  * @brief Let a tail line follow the flight.
@@ -93,25 +92,6 @@ void BattleGeneralFlight::create_tail_line(const BattleFlightTailSettings* setti
     }
 }
 
-struct Battle3C8990Object
-{
-    u8 unk00[0x290];
-    u8 unk290[269];
-    s8 unk39d;
-    u8 unk39e[0xE];
-    s8 unk3ac;
-    u8 unk3ad[0xC3];
-    FieldVec4A unk470;
-    u8 unk480[0x40];
-    s32 unk4c0;
-    u8 unk4c4[0x32];
-    u8 unk4f6;
-    u8 unk4f7[0x1];
-    s8 unk4f8;
-    u8 unk4f9[0x4];
-    u8 unk4fd;
-};
-
 struct Battle3C8990Object2
 {
     FieldVec4A unk00;
@@ -132,7 +112,7 @@ void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, Battle3C8990Ob
     }
 
     self->end_position = point->unk00;
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)&self->pool, origin, (s32)point, (s32)hit_actor);
 
     if (self->pierces == 0)
     {
@@ -413,9 +393,9 @@ void BattleGeneralFlight::update()
                 }
             }
 
-            faded_color = scale;
+            faded_color = this->color;
             faded_color.w *= opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
             LibLight** light = (LibLight**)&lights;
 
             for (s32 i = 0; i < 4; light++, i++)
@@ -584,7 +564,7 @@ void hit_actor_with_model_flight(BattleGeneralFlightModel* self, s32 origin, Bat
     }
 
     self->end_position = point->unk00;
-    hit_actor_with_effect((Battle3B41F0Object2*)&self->pool, origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)&self->pool, origin, (s32)point, (s32)hit_actor);
 
     if (self->pierces == 0)
     {
@@ -1045,9 +1025,9 @@ void BattleGeneralFlightModel::update()
                 }
             }
 
-            faded_color = scale;
+            faded_color = this->color;
             faded_color.w *= opacity;
-            battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
+            battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
             LibLight** light = (LibLight**)&lights;
 
             for (s32 i = 0; i < 4; light++, i++)
@@ -1116,17 +1096,6 @@ u8 BattleSuccubusShot::func_003C9A00(void* model_data, s32 shape_data, s32 owns_
     return load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data);
 }
 
-struct Battle3C9A30Object
-{
-    u8 unk00[0x50];
-    FieldVec4A unk50;
-    s32 unk60;
-    u8 unk64[0x14];
-    float unk78;
-    u8 unk7c[0x17];
-    s8 unk93;
-};
-
 /**
  * @brief Choose how the flight turns toward its goal.
  * @param mode Zero for a straight line, one for separate turns around and up, two for a direct turn, three for random steps.
@@ -1149,29 +1118,6 @@ void BattleFlightState::set_homing(s32 mode, const FieldVec4A* settings, float d
         is_homing = 1;
     }
 }
-
-class Battle3C9A70Object
-{
-public:
-    FieldVec4A unk00;
-    u8 unk10[0x30];
-    FieldVec4A unk40;
-    FieldVec4A unk50;
-    s32 unk60;
-    u8 unk64[0x14];
-    float unk78;
-    float unk7c;
-    float unk80;
-    u8 unk84[0xF];
-    u8 unk93;
-    u8 unk94[0xC];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual float func_slot10(s32 value0, s32 value1, s32 value2);
-};
 
 /**
  * @brief Turn a flight by its homing mode and move it on for this frame, with its acceleration.
@@ -1284,36 +1230,6 @@ void BattleFlightState::move(FieldVec4A* position, const FieldVec4A* goal, Field
     speed = new_speed;
 }
 
-struct Battle3C9DF0Object
-{
-    u8 unk00[0x64];
-    s32 unk64;
-    s32 unk68;
-    u8 unk6c[0x8];
-    s32 unk74;
-    u8 unk78[0x4];
-    s32 unk7c;
-    s32 unk80;
-    s32 unk84;
-    u8 unk88[0x4];
-    s32 unk8c;
-    s8 unk90;
-    s8 unk91;
-    u8 unk92[0x2];
-    s8 unk94;
-    s8 unk95;
-    s8 unk96;
-    s8 unk97;
-    s8 unk98;
-    s8 unk99;
-    s8 unk9a;
-    s8 unk9b;
-    u8 unk9c[0x1];
-    s8 unk9d;
-    u8 unk9e[0x2];
-    s32 unka0;
-};
-
 /** @brief Start without homing, trail or tail line. */
 BattleFlightState::BattleFlightState()
 {
@@ -1352,8 +1268,7 @@ void func_003C9E60(u8* self)
 /** @brief Play the sound, hit everything around at frame 12 of the animation, and end with it. */
 void BattleFlightExplosion::update()
 {
-    BattleFlightExplosion* self = (BattleFlightExplosion*)this;
-    u8 ignored_pauses = self->effect_pause_mask;
+    u8 ignored_pauses = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, ignored_pauses) || status->phase >= 9)
@@ -1363,50 +1278,50 @@ void BattleFlightExplosion::update()
 
     BattleEffect::update();
 
-    switch (self->state)
+    switch (state)
     {
     case 0:
-        s32 sound_index = find_free_sound(self->sounds, self->sound_count);
+        s32 sound_index = find_free_sound(sounds, sound_count);
 
         if (sound_index >= 0)
         {
-            s32 sound = resident_sound_play_at(g_sound, 440, self->sound_emitter, 0, 0, 0x7F, 0);
+            s32 sound = resident_sound_play_at(g_sound, 440, sound_emitter, 0, 0, 0x7F, 0);
 
-            if (self->sounds != 0)
+            if (sounds != 0)
             {
-                self->sounds[sound_index] = sound;
+                sounds[sound_index] = sound;
             }
         }
 
-        self->state++;
+        state++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 12.0f))
+        if (!(motion_player.get_frame() < 12.0f))
         {
-            self->state++;
+            state++;
 
             if (g_battle->status->phase <= 4)
             {
-                FieldVec4A hit_origin = self->position;
-                test_effect_hit((BattleEffectOwner*)&self->pool, &hit_origin, 3, 4);
+                FieldVec4A hit_origin = position;
+                test_effect_hit((BattleEffectOwner*)&pool, &hit_origin, 3, 4);
             }
         }
 
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (motion_player.is_finished())
         {
-            stop_emitters(self->emitters, self->emitter_count);
-            self->state++;
+            stop_emitters(emitters, emitter_count);
+            state++;
         }
 
         break;
     default:
-        if (!((BattleEffectOwner*)(&self->pool))->has_live_particles())
+        if (!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
-            if (!has_playing_sound(self->sounds, self->sound_count))
+            if (!has_playing_sound(sounds, sound_count))
             {
-                ((BattleModelSettings*)&self->pool)->release();
+                ((BattleModelSettings*)&pool)->release();
             }
         }
 

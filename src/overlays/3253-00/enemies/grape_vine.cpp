@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -22,14 +22,14 @@ class BattleEffect;
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3DE010[];
 extern s32 D_3DE014[];
 extern u8 D_3E5B10[];
 extern u8 D_3E5B30[];
 extern u8 D_3E5B80[];
-extern u8 D_3E7738[];
+extern const char g_dummy_box02_text_2[];
 
 class Battle33FF70Object
 {
@@ -289,7 +289,7 @@ void lob_grape_vine_seed(BattleGrapeVineActor* self, FieldVec4A* position, void*
     Battle33FF70Object10 trail_settings;
     FieldVec4A seed_scale;
     names = D_3E5B20;
-    seed = (Battle33FF70Object*)new (408, D_3E7748) BattleLobbedFlightModel;
+    seed = (Battle33FF70Object*)new (408, g_grape_vine_cpp_name) BattleLobbedFlightModel;
 
     if (seed != 0)
     {
@@ -483,7 +483,7 @@ void BattleGrapeVineActor::update_skill_3()
     case 1:
         Battle340520Object* root_event = (Battle340520Object*)((s32)D_3E5B80 + action_counter2 * 0x10);
 
-        if (!(battle_get_part_frame(&part_set) < root_event->unk00))
+        if (!(motion_player.get_frame() < root_event->unk00))
         {
             create_grape_vine_root(0xFF, root_event->unk04, root_event->unk08);
             action_counter2++;
@@ -517,7 +517,7 @@ void BattleGrapeVineActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             launch_angles.x = 0.08726646f;
             LibTransform* mouth_node;
@@ -526,7 +526,7 @@ void BattleGrapeVineActor::update_skill_2()
             *angle = angles.y;
             launch_angles.z = 0.0f;
             launch_angles.w = 1.0f;
-            mouth_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E7738);
+            mouth_node = (LibTransform*)lib_find_named_entry(model, g_dummy_box02_text_2);
 
             if (mouth_node->matrix_ready == 0)
             {
@@ -661,11 +661,11 @@ void BattleGrapeVineActor::update_skill_1()
     case 2:
         step = get_event((BattleActionData*)action_data[action], action_step);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)step->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)step->start_frame))
         {
             action_step++;
             FieldVec4A* opponent_position = (FieldVec4A*)((s32)this->target + 0x60);
-            Battle340870Object3* node = (Battle340870Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7738);
+            Battle340870Object3* node = (Battle340870Object3*)lib_find_named_entry((LibEntryManager*)model, g_dummy_box02_text_2);
 
             if (node->unk61 == 0)
             {
@@ -747,7 +747,7 @@ void BattleGrapeVineActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 create_grape_vine_root(-1, -1.0f, -1.0f);
                 action_step++;

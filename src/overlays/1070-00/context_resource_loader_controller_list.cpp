@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -70,25 +68,29 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /** @brief Destroy the field node and its secondary list. */
 FieldControllerList::~FieldControllerList()
 {
 }
 
-s32 func_00215FE0(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 3.
+ */
+s32 FieldControllerList::get_default_list_kind()
 {
     return 3;
 }
 
-void func_00215FF0(void* object)
+/** @brief Detach this node and queue it for release. */
+void FieldControllerList::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /** View of FieldControllerList as the controller ring its update pass walks. */
@@ -121,7 +123,8 @@ void field_controllers_set_attached_flag(void* controllers)
     }
 }
 
-void func_00216090(void* object)
+/** @brief Default handler that performs no work. */
+void FieldController::set_attached_flag()
 {
 }
 
@@ -147,7 +150,8 @@ void field_controllers_clear_attached_flag(void* controllers)
     }
 }
 
-void func_00216100(void* object)
+/** @brief Default handler that performs no work. */
+void FieldController::clear_attached_flag()
 {
 }
 
@@ -174,7 +178,8 @@ void field_controllers_release_resources(void* controllers)
     }
 }
 
-void func_00216180(void* object)
+/** @brief Default reset handler. */
+void FieldController::release_resources()
 {
 }
 
@@ -200,9 +205,10 @@ void field_controllers_clear_state_bit(void* controllers)
     }
 }
 
-void func_002161F0(FieldFlagAt1C* object)
+/** @brief Clear the controller's state bit. */
+void FieldController::clear_state_bit()
 {
-    object->unk1c_0 = 0;
+    started = 0;
 }
 
 /** @brief Update the controllers unless the field is suspended, in a menu, being restored, exiting or without an object. */

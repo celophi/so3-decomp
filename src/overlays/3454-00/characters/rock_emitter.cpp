@@ -17,8 +17,6 @@ extern u8 D_15F040[];
 extern u8 D_15F0C0[];
 extern u8 D_15F0E4[];
 extern u8 D_15F120[];
-extern u8 D_15F130[];
-extern u8 D_15F180[];
 extern u8 D_15F2F0[];
 extern u8 D_15F314[];
 extern u8 D_15F350[];
@@ -58,7 +56,7 @@ extern float D_3DD5A0[];
 /** @brief Advance the stage and its rock emitter. */
 void BattleRockyField::update()
 {
-    update_battle_field((Battle2651E0Object3*)this);
+    BattleStage::update();
     ((BattleRockEmitter*)(unk0))->BattleRockEmitter::update();
 }
 
@@ -389,15 +387,6 @@ struct Battle267990Object5Bits4
     u8 bit3 : 5;
 };
 
-struct Battle267990Entry
-{
-    u8 unk00[0x10];
-    FieldVec4A unk10[4];
-    s32 unk50;
-    float unk54;
-    u8 unk58[0x8];
-};
-
 struct Battle267990Owner
 {
     s32 unk00;
@@ -409,7 +398,7 @@ struct Battle267990Owner
     u8 unk05[0xF];
     s32 unk14;
     u8 unk18[0x8];
-    Battle267990Entry unk20[2];
+    BattleRockPath unk20[2];
     u32 unke0;
 };
 
@@ -491,7 +480,7 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
     FieldVec4A direction;
     float weights[4];
     Battle267990Object* shot = (Battle267990Object*)new (0) Battle267990NewShot;
-    Battle267990Entry* entry = &owner->unk20[resident_next_random_word() % owner->unke0];
+    BattleRockPath* entry = &owner->unk20[resident_next_random_word() % owner->unke0];
 
     if (entry->unk50 != 1)
     {
@@ -508,7 +497,7 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
 
         for (s32 i = 0; i < entry->unk50; i++)
         {
-            add_vector(direction, multiply_vector(entry->unk10[i], total * weights[i]));
+            add_vector(direction, multiply_vector(entry->directions[i], total * weights[i]));
         }
 
         lib_normalize_vector3((float*)&direction);
@@ -516,7 +505,7 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
     }
     else
     {
-        direction = entry->unk10[0];
+        direction = entry->directions[0];
         lib_normalize_vector3((float*)&direction);
         float limit = 0.3f;
         direction.x += get_spread(limit);

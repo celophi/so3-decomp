@@ -15,6 +15,7 @@
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/lib/ground.h"
 
 /** What a reflection part copies and how. */
 struct FieldReflectionPartState {
@@ -136,7 +137,6 @@ void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
     LibTransform::copy_offset_transform_state(source);
 }
 
-extern LibShadowGround* g_floor_query;
 
 /**
  * @brief Return the shadow ground's height under a point, less an offset.
@@ -147,7 +147,7 @@ extern LibShadowGround* g_floor_query;
  */
 static inline float ground_height(FieldVec4B* point, LibModel* model, float offset)
 {
-    return g_floor_query->get_height(point, model) - offset;
+    return g_shadow_model_ground->ground_height_at(point, model) - offset;
 }
 
 // TODO: The rate local and the helper order the fade product's operands and FPRs; check for a nicer shape.
@@ -193,7 +193,7 @@ void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, voi
     }
     case 2:
     {
-        if (g_floor_query == 0)
+        if (g_shadow_model_ground == 0)
         {
             break;
         }
@@ -219,7 +219,7 @@ void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, voi
         plane.x = 0.0f;
         plane.y = -1.0f;
         plane.z = 0.0f;
-        plane.w = g_floor_query->get_height(&origin, this);
+        plane.w = g_shadow_model_ground->ground_height_at(&origin, this);
         LibLight* light = lights->lights[index];
 
         if (light->kind & 3)

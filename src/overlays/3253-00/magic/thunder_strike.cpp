@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
@@ -14,7 +14,7 @@
 void BattleMagicScript::create_thunder_strike_attack()
 {
     BattleActor* target_actor = (BattleActor*)targets[0];
-    BattleGeneralAttack* attack = new (120, D_3E8250) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (120, g_thunder_strike_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
@@ -59,7 +59,7 @@ void BattleMagicScript::create_thunder_strike_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (166, D_3E8250) BattleDebugText, D_3E8270);
+        battle_show_debug_text(new (166, g_thunder_strike_cpp_name) BattleDebugText, g_thunder_strike_object_text);
     }
 
     if (state.is_file_borrowed == 0)
@@ -68,7 +68,7 @@ void BattleMagicScript::create_thunder_strike_attack()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (172, D_3E8250) BattleDebugText, D_3E8290);
+            battle_show_debug_text(new (172, g_thunder_strike_cpp_name) BattleDebugText, g_thunder_strike_sequencer_text);
         }
     }
 }

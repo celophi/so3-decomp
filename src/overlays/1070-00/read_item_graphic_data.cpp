@@ -24,10 +24,10 @@
 #include "overlays/lib/system_settings.h"
 #include "overlays/lib/vector.h"
 
-extern const char D_336600[];
-extern const char D_336618[];
-extern const char D_336620[];
-extern const char D_3347C0[];
+extern const char g_read_item_graphic_data_cpp_name[];
+extern const char g_root_text_3[];
+extern const char g_decomp_end_rigd_text[];
+extern const char g_read_file_data_h_name[];
 
 static const float FULL_TURN = 6.2831855f;
 static const float TURN_STEP = 0.024543693f;
@@ -199,7 +199,7 @@ inline void FieldItemGraphicLoader::allocate_requests(s32 count)
 
     if (!requests)
     {
-        func_115C20(209, D_3347C0, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name, 0xA119, 0, 0, 0, 0);
         return;
     }
 
@@ -241,13 +241,13 @@ FieldItemGraphicLoader::FieldItemGraphicLoader()
     resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
     model_position = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     allocate_requests(1);
-    display_list = new (248, D_336600) LibUpdateListObject;
+    display_list = new (248, g_read_item_graphic_data_cpp_name) LibUpdateListObject;
     g_update_list->append_node(static_cast<LibListObject*>(display_list), -1);
-    lights = new (250, D_336600) LibLightList;
+    lights = new (250, g_read_item_graphic_data_cpp_name) LibLightList;
     set_ambient_grey(lights, 1.0f);
     lights->manager = reinterpret_cast<LibDisplayManager*>(display_list);
-    camera = new (254, D_336600) LibCamera(g_display);
-    look_at = new (255, D_336600) LibTransform;
+    camera = new (254, g_read_item_graphic_data_cpp_name) LibCamera(g_display);
+    look_at = new (255, g_read_item_graphic_data_cpp_name) LibTransform;
     camera->look_at_target = look_at;
     camera->set_translation_vector(reinterpret_cast<const LibVector4*>(&FieldVec4A(0.0f, -100.0f, 450.0f, 1.0f)));
     camera->roll_angle = 0.0f;
@@ -297,7 +297,7 @@ void FieldItemGraphicLoader::select_item(s32 code)
 {
     for (s32 i = 0; i < FIELD_ITEM_GRAPHIC_BLOCK_COUNT; i++)
     {
-        FieldDelayedAllocationRelease* release = new (211, D_336600) FieldDelayedAllocationRelease;
+        FieldDelayedAllocationRelease* release = new (211, g_read_item_graphic_data_cpp_name) FieldDelayedAllocationRelease;
 
         if (release)
         {
@@ -414,7 +414,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
         FlushCache(0);
         s32 index = block_index;
 
-        if (func_00460080() < 0x100000)
+        if (lib_largest_free_block() < 0x100000)
         {
             field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
         }
@@ -432,7 +432,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
         if (!resident_start_stream_decode(g_resident_resource_decoder, &decode_stream, reinterpret_cast<ResidentResourceHeader*>(source),
                                           (u8*)RESIDENT_ALIGN_RESOURCE(block_data[block_index]), block_index))
         {
-            func_115C20(45, D_336600, 0xA087, requests->file_key, 0, 0, 0);
+            debug_report_error(45, g_read_item_graphic_data_cpp_name, 0xA087, requests->file_key, 0, 0, 0);
             return;
         }
 
@@ -453,7 +453,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
                 scene = 0;
             }
 
-            scene = new (61, D_336600) LibScene;
+            scene = new (61, g_read_item_graphic_data_cpp_name) LibScene;
             lib_scene_use_data(scene, (u8*)RESIDENT_ALIGN_RESOURCE(block_data[0]));
 
             if (!lib_scene_build_objects(scene, g_display, g_update_list, lights, reinterpret_cast<LibDisplayManager*>(display_list),
@@ -464,7 +464,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
             }
 
             scene->skip_static_model_updates(1);
-            root = static_cast<LibTransformOwner*>(lib_find_transform_entry(scene, D_336618));
+            root = static_cast<LibTransformOwner*>(lib_find_transform_entry(scene, g_root_text_3));
 
             if (root)
             {
@@ -518,7 +518,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
                 animation = 0;
             }
 
-            animation = new (108, D_336600) LibAnimation;
+            animation = new (108, g_read_item_graphic_data_cpp_name) LibAnimation;
 
             if (animation)
             {
@@ -541,7 +541,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
                 root->set_translation_vector(reinterpret_cast<LibVector4*>(&position));
             }
 
-            printf(D_336620);
+            printf(g_decomp_end_rigd_text);
         }
 
         break;
@@ -563,7 +563,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
 
                 if (file_key < FIELD_FIRST_ITEM_MODEL_FILE || file_key > FIELD_LAST_ITEM_MODEL_FILE)
                 {
-                    func_002BB300(g_field_context_ref->context->debug_state, 0x73, item_code, (void*)file_key);
+                    debug_record_missing_number(g_field_context_ref->context->debug_state, 0x73, item_code, (void*)file_key);
                     return;
                 }
 

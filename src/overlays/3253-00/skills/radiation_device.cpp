@@ -1,6 +1,6 @@
 #include "overlays/3253-00/skills/radiation_device.h"
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -18,8 +18,8 @@
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
-
-float func_004E7600(void* object0, void* object1);
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Fire a laser from one of the floating bits, with a flash and a sound.
@@ -32,8 +32,8 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(BattleActor* target)
     FieldVec4A direction = this->direction;
     FieldVec4A angles;
     clear_vector((LibVector4*)&angles);
-    func_004E9850(&angles, &direction, 0.0f);
-    BattleGeneralLaser* laser = create_laser(436, D_3E3730);
+    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
+    BattleGeneralLaser* laser = create_laser(436, g_radiation_device_object_cpp_name);
 
     if (laser != 0)
     {
@@ -77,10 +77,10 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(BattleActor* target)
 
     if (laser == 0)
     {
-        battle_show_debug_text(new (486, D_3E3730) BattleDebugText, D_3E3750);
+        battle_show_debug_text(new (486, g_radiation_device_object_cpp_name) BattleDebugText, g_radiation_device_laser_text);
     }
 
-    BattleEffect* flash = new (493, D_3E3730) BattleEffect;
+    BattleEffect* flash = new (493, g_radiation_device_object_cpp_name) BattleEffect;
 
     if (flash != 0)
     {
@@ -127,7 +127,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(BattleActor* target)
 
     if (flash == 0)
     {
-        battle_show_debug_text(new (530, D_3E3730) BattleDebugText, D_3E3770);
+        battle_show_debug_text(new (530, g_radiation_device_object_cpp_name) BattleDebugText, g_radiation_device_muzzle_flash_text);
     }
 
     s32 sound_slot = ((BattleEffectOwner*)(&pool))->find_free_sound_slot();
@@ -180,8 +180,8 @@ void BattleRadiationDeviceBit::update()
         if (g_battle->status->phase >= 6 && state <= 1)
         {
             state = 2;
-            battle_set_part_frame(&part_set, 82.0f);
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_frame(82.0f);
+            motion_player.set_repeat(0);
         }
 
         BattleEffect::update();
@@ -191,7 +191,7 @@ void BattleRadiationDeviceBit::update()
         switch (state)
         {
         case 0:
-            if (battle_get_part_frame(&part_set) < 50.0f)
+            if (motion_player.get_frame() < 50.0f)
             {
                 start_position = position;
                 start_direction = this->direction;
@@ -213,11 +213,11 @@ void BattleRadiationDeviceBit::update()
                 return;
             }
 
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 state = 1;
                 ((BattleEffectOwner*)(&pool))->allocate_sound_slots(2);
                 return;
@@ -233,7 +233,7 @@ void BattleRadiationDeviceBit::update()
                 {
                     is_in_formation = 1;
                     is_shot_done = 0;
-                    func_004E7600(&((BattleActor*)attacker)->rotation, &caster_direction);
+                    ((FieldVec4B*)(&((BattleActor*)attacker)->rotation))->lib_quaternion_inverse_z_direction(&caster_direction);
                     formation_point = ((BattleActor*)attacker)->position;
                     formation_point.y -= 25.0f + get_height((BattleActor*)attacker);
 
@@ -272,7 +272,7 @@ void BattleRadiationDeviceBit::update()
                     lib_normalize_vector3((float*)&formation_direction);
                     this->direction = formation_direction;
                     clear_vector((LibVector4*)&formation_angles);
-                    func_004E9850(&formation_angles, &formation_direction, 0.0f);
+                    lib_direction_angles_xz((LibVector4*)&formation_angles, (const LibVector4*)&formation_direction, 0.0f);
                     lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&formation_angles);
                     own_position = &position;
                     current_position = *own_position;
@@ -366,7 +366,7 @@ void BattleRadiationDeviceBit::update()
                             lib_normalize_vector3((float*)&shot_direction);
                             this->direction = shot_direction;
                             clear_vector((LibVector4*)&shot_angles);
-                            func_004E9850(&shot_angles, &shot_direction, 0.0f);
+                            lib_direction_angles_xz((LibVector4*)&shot_angles, (const LibVector4*)&shot_direction, 0.0f);
                             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&shot_angles);
                             shoot_radiation_bit_laser(chosen_actor);
                         }
@@ -395,7 +395,7 @@ void BattleRadiationDeviceBit::update()
                     turn_direction_toward(&position, &goal, (FieldVec4A*)&direction, 0.1134464f, 0);
                     this->direction = direction;
                     clear_vector((LibVector4*)&angles);
-                    func_004E9850(&angles, &direction, 0.0f);
+                    lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                     lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
                 }
 
@@ -418,7 +418,7 @@ void BattleRadiationDeviceBit::update()
                         lib_normalize_vector3((float*)&direction);
                         this->direction = direction;
                         clear_vector((LibVector4*)&ground_angles);
-                        func_004E9850(&ground_angles, &direction, 0.0f);
+                        lib_direction_angles_xz((LibVector4*)&ground_angles, (const LibVector4*)&direction, 0.0f);
                         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&ground_angles);
                     }
                 }
@@ -429,14 +429,14 @@ void BattleRadiationDeviceBit::update()
             if (!(time < duration))
             {
                 state = 2;
-                battle_set_part_frame(&part_set, 82.0f);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_frame(82.0f);
+                motion_player.set_repeat(0);
                 return;
             }
 
             break;
         default:
-            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
+            if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles())
             {
                 release();
             }
@@ -483,7 +483,7 @@ void BattleMariaActor::update_radiation_device_skill()
         ability_active = 1;
         has_placed_object = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         unkcc0 = 0.0f;
 
@@ -494,10 +494,10 @@ void BattleMariaActor::update_radiation_device_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (65, D_3E3790) BattleDebugText, D_3E37B0);
+            battle_show_debug_text(new (65, g_radiation_device_cpp_name) BattleDebugText, g_radiation_device_sequencer_text);
         }
 
-        BattleEffect* effect = new (69, D_3E3790) BattleEffect;
+        BattleEffect* effect = new (69, g_radiation_device_cpp_name) BattleEffect;
 
         if (effect != 0)
         {
@@ -541,7 +541,7 @@ void BattleMariaActor::update_radiation_device_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (112, D_3E3790) BattleDebugText, D_3E37D0);
+            battle_show_debug_text(new (112, g_radiation_device_cpp_name) BattleDebugText, g_radiation_device_start_effect_text);
         }
 
         s32 level = get_ability_level(50);
@@ -579,21 +579,21 @@ void BattleMariaActor::update_radiation_device_skill()
         {
             action_step++;
         }
-        else if (!(battle_get_part_frame(&part_set) < 29.0f))
+        else if (!(motion_player.get_frame() < 29.0f))
         {
             action_step++;
             FieldVec4A center = this->position;
             center.y -= 0.7f * height;
             FieldVec4A direction;
             FieldVec4A rotation = this->rotation;
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
             center.x += 80.0f * direction.x;
             center.z += 80.0f * direction.z;
             BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
 
             for (s32 i = 0; i < 4; i++)
             {
-                BattleRadiationDeviceBit* bit = new (169, D_3E3790) BattleRadiationDeviceBit;
+                BattleRadiationDeviceBit* bit = new (169, g_radiation_device_cpp_name) BattleRadiationDeviceBit;
 
                 if (bit != 0)
                 {
@@ -661,7 +661,7 @@ void BattleMariaActor::update_radiation_device_skill()
 
                 if (bit == 0)
                 {
-                    battle_show_debug_text(new (238, D_3E3790) BattleDebugText, D_3E37F0);
+                    battle_show_debug_text(new (238, g_radiation_device_cpp_name) BattleDebugText, g_radiation_device_bit_text);
                 }
 
                 radiation_bits[i].object = bit;
@@ -670,7 +670,7 @@ void BattleMariaActor::update_radiation_device_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 

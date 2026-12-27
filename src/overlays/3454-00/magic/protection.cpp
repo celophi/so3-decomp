@@ -24,7 +24,7 @@ void BattleProtectionEffect::update()
 
     position = ((BattleActor*)target)->position;
 
-    if (!battle_part_is_finished(&part_set))
+    if (!motion_player.is_finished())
     {
         BattleEffect::update();
     }

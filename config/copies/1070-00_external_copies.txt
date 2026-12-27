@@ -2,29 +2,27 @@
 // outside 1070-00, in the older resident program it was linked against. That
 // program isn't available, so these copies are dropped without an address.
 // See docs/research.md, "Field 1070's missing destructor copies".
-__dt__16FieldClass179210Fv
-__dt__16FieldClass179330Fv
-__dt__16FieldClass17A810Fv
-__dt__16FieldClass1792A0Fv
-__dt__16FieldClass1793D0Fv
-__dt__16FieldClass179180Fv
-release__16FieldCommandNodeFv
+__dt__14LibBoxColliderFv
+__dt__14LibSphereShapeFv
+__dt__23LibSceneScriptedSpritesFv
+__dt__16LibPlaneColliderFv
+__dt__15LibCapsuleShapeFv
+__dt__15LibRectColliderFv
 get_color_modulation__13LibColorModelCFv
 set_color_modulation__13LibColorModelFiPC10LibVector4
 __dt__20LibOrientedTransformFv
-__dt__15LibRectColliderFv
-__dt__16LibPlaneColliderFv
-__dt__15LibLinkColliderFv
-__dt__15LibCapsuleShapeFv
-__dt__12LibLinkShapeFv
 __dt__16LibCylinderFieldFv
 __dt__14LibRadialFieldFv
 __dt__19LibDirectionalFieldFv
 get_default_list_kind__15LibLinkColliderFv
-__dt__13LibListObjectFv
 @176@__dt__18LibSelectionCursorFv
 __dt__12LibFadeLabelFv
 @32@__dt__12LibFadeLabelFv
 __dt__8LibLightFv
 __dt__21LibTextLinesContainerFv
 __ct__17LibStorageBlock0CFv
+get_default_list_kind__12LibLinkShapeFv
+__vt__18LibShadowModelCopy
+// field_effect_unused_trail_storage stands in for whatever made the trail elements and the
+// bit set whose copies the game keeps in grid_effect_cells; nothing calls it.
+field_effect_unused_trail_storage__FiPP13LibGridBitset

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/battle_tutorial.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -29,7 +29,7 @@
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 class BattlePlayerActor;
 
 struct Battle20EFD0Object3;
@@ -40,8 +40,6 @@ struct Battle242570Object5;
 class Battle2A0720Object4;
 struct BattleObjectB84;
 
-extern u8 D_15D360[];
-extern u8 D_15DA40[];
 extern u8 D_1B60F8[4];
 extern u8 D_1B60FC[4];
 extern u8 D_3DC9C0[];
@@ -804,7 +802,7 @@ void handle_movement_input(BattleKernel* self, s32 index, BattleActor* actor)
 {
     u8 state = actor->state;
 
-    if ((state == 0 || state == 4) && (actor->is_blocked != 0 || actor->is_on_ground != 0 || does_motion_set_height((BattlePartSet*)&actor->part_set)))
+    if ((state == 0 || state == 4) && (actor->is_blocked != 0 || actor->is_on_ground != 0 || actor->motion_player.sets_height()))
     {
         if (!(status_flags(actor->record) & 0x10))
         {
@@ -950,12 +948,6 @@ void handle_movement_input(BattleKernel* self, s32 index, BattleActor* actor)
     }
 }
 
-struct Battle21D680Object2
-{
-    u8 unk00[0x553];
-    u8 unk553;
-};
-
 /**
  * @brief Check whether the battle is decided, and store its outcome.
  * @param self Battle kernel.
@@ -975,13 +967,13 @@ bool battle_check_outcome(BattleKernel* self)
     s32 state4 = 0;
     s32 state3 = 0;
     s32 state5 = 0;
-    Battle21D680Object2* target2 = 0;
+    BattleActor* target2 = 0;
     s32 state2 = 0;
     target7 = self2->characters;
 
     do
     {
-        Battle21D680Object2* target = (Battle21D680Object2*)target7->actors[0];
+        BattleActor* target = (BattleActor*)target7->actors[0];
 
         if (target != 0 && !((BattleActor*)target)->is_down())
         {
@@ -1021,7 +1013,7 @@ bool battle_check_outcome(BattleKernel* self)
 
             if (target2 != 0)
             {
-                g_battle->status->winning_player = target2->unk553;
+                g_battle->status->winning_player = target2->controller;
             }
 
             state6 = 1;
@@ -1077,12 +1069,6 @@ bool battle_check_outcome(BattleKernel* self)
 }
 
 #pragma inline_depth(4)
-
-struct ByteSetterOwnertext_0021D990
-{
-    u8 unk00[0x3D];
-    u8 unk3d;
-};
 
 void start_target_selection(void* object0, s32 value1, s32 value2, s32 value3, u8 value4, float value5);
 
@@ -2523,29 +2509,27 @@ static inline const BattleApp* stage_of(const BattleState* battle)
 /** @brief Read the controllers and run the phase the battle is in: set up, fight, end and release. */
 void BattleKernel::update()
 {
-    BattleKernel* self = (BattleKernel*)this;
-
     for (s32 i = 0; i < 2; i++)
     {
         const BattlePad* pad = &g_battle->pads->pads[i];
-        self->held_buttons[i] = pad->held & pad->button_mask;
+        held_buttons[i] = pad->held & pad->button_mask;
         const BattlePad* pad2 = &g_battle->pads->pads[i];
-        self->pressed_buttons[i] = pad2->pressed & pad2->button_mask;
+        pressed_buttons[i] = pad2->pressed & pad2->button_mask;
         Battle2200F0Object4* sticks = (Battle2200F0Object4*)((s32)g_battle->pads + i * 0x44);
 
         if (sticks->unk54 != 0)
         {
-            self->sticks[i].right_x = 0;
-            self->sticks[i].right_y = 0;
-            self->sticks[i].left_x = 0;
-            self->sticks[i].left_y = 0;
+            this->sticks[i].right_x = 0;
+            this->sticks[i].right_y = 0;
+            this->sticks[i].left_x = 0;
+            this->sticks[i].left_y = 0;
         }
         else
         {
-            self->sticks[i].right_x = sticks->unk30;
-            self->sticks[i].right_y = sticks->unk34;
-            self->sticks[i].left_x = sticks->unk38;
-            self->sticks[i].left_y = sticks->unk3c;
+            this->sticks[i].right_x = sticks->unk30;
+            this->sticks[i].right_y = sticks->unk34;
+            this->sticks[i].left_x = sticks->unk38;
+            this->sticks[i].left_y = sticks->unk3c;
         }
     }
 
@@ -2557,19 +2541,19 @@ void BattleKernel::update()
         return;
     }
 
-    switch (self->phase)
+    switch (phase)
     {
     case 0:
-        create_battle_interface(self);
+        create_battle_interface(this);
         g_battle->status->phase = 4;
 
         if (g_battle->unk2c_bits.is_versus != 0)
         {
-            self->camera->framed_side = 0;
-            ((BattleCamera*)self->camera)->set_camera_mode(2, 0);
+            camera->framed_side = 0;
+            ((BattleCamera*)camera)->set_camera_mode(2, 0);
         }
 
-        self->phase++;
+        phase++;
         break;
     case 1:
     {
@@ -2602,7 +2586,7 @@ void BattleKernel::update()
         {
             s32 gauge_value = ((LibProtectedValues*)g_battle->bonus_values)->get_large_value();
 
-            if (gauge_value >= 0x1900 && self->gauge_value != gauge_value && g_battle->status->unk08_bits.has_bonus_gauge != 0)
+            if (gauge_value >= 0x1900 && this->gauge_value != gauge_value && g_battle->status->unk08_bits.has_bonus_gauge != 0)
             {
                 BattleBonusAnnouncement* announcement = new (0) BattleBonusAnnouncement;
 
@@ -2610,37 +2594,37 @@ void BattleKernel::update()
                 {
                     init_bonus_announcement((Battle242570Object5*)announcement, 1);
                     ((LibUpdateList*)g_renderer)->append_node(announcement, -1);
-                    self->attack_hold_times[0][0] = 0;
-                    self->is_attack_handled[0][0] = 0;
+                    attack_hold_times[0][0] = 0;
+                    is_attack_handled[0][0] = 0;
                     opened = true;
-                    self->attack_hold_times[0][1] = 0;
-                    self->is_attack_handled[0][1] = 0;
-                    self->waits_for_release[0] = 1;
+                    attack_hold_times[0][1] = 0;
+                    is_attack_handled[0][1] = 0;
+                    waits_for_release[0] = 1;
                 }
             }
 
-            self->gauge_value = gauge_value;
+            this->gauge_value = gauge_value;
         }
 
-        if (*(u8*)&g_battle->status->phase >= 5 || battle_check_outcome(self))
+        if (*(u8*)&g_battle->status->phase >= 5 || battle_check_outcome(this))
         {
             g_battle->status->phase = 5;
 
             if (g_battle->unk2c_bits.is_versus != 0)
             {
-                ((BattleCamera*)self->camera)->set_camera_mode(0x12, 1);
+                ((BattleCamera*)camera)->set_camera_mode(0x12, 1);
             }
 
             if (!opened && !(status_of(g_battle)->pause_flags & 0x20))
             {
                 g_battle->status->requested_pause_flags &= 0xCD;
-                self->step = 0;
-                self->phase++;
+                step = 0;
+                phase++;
             }
         }
         else
         {
-            update_battle_control(self);
+            update_battle_control(this);
             float delay = g_battle->status->hit_stop_time;
 
             if (!(delay <= 0.0f))
@@ -2659,24 +2643,24 @@ void BattleKernel::update()
         break;
     }
     case 2:
-        update_battle_ending(self);
+        update_battle_ending(this);
         break;
     case 3:
-        self->step++;
+        step++;
 
-        if (self->step >= 5 && stage_of(g_battle)->pending_release_count <= 0)
+        if (step >= 5 && stage_of(g_battle)->pending_release_count <= 0)
         {
             g_battle->app->stage_holder->destroy_stage();
-            self->step = 0;
-            self->phase++;
+            step = 0;
+            phase++;
         }
 
         break;
     default:
         if (g_battle->app->field_file_reader->is_finished)
         {
-            lib_object_detach_owner(self);
-            self->destroy();
+            lib_object_detach_owner(this);
+            destroy();
             g_battle->status->phase = 10;
             return;
         }

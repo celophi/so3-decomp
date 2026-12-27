@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -21,7 +21,7 @@ void BattleSouffleDanceEffect::fade_out_burst_emission()
 
     if (has_started_fading != 0)
     {
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         state = 2;
     }
 
@@ -99,9 +99,9 @@ void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin
     float radius = actor->radius;
     hit_position.x += x * radius;
     hit_position.z += z * radius;
-    check_attacker(attacker, 183, D_3E3910);
-    check_attack_number(attack_kind, 184, D_3E3910);
-    check_attack_number(attack_index, 185, D_3E3910);
+    check_attacker(attacker, 183, g_burst_emission_object_cpp_name);
+    check_attack_number(attack_kind, 184, g_burst_emission_object_cpp_name);
+    check_attack_number(attack_index, 185, g_burst_emission_object_cpp_name);
     battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, origin, 0x100, 0, 0);
 
     if (hit_particles != 0)
@@ -110,7 +110,7 @@ void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin
     }
     else
     {
-        BattleRootParticle* particles = new (195, D_3E3910) BattleRootParticle;
+        BattleRootParticle* particles = new (195, g_burst_emission_object_cpp_name) BattleRootParticle;
 
         if (particles != 0)
         {
@@ -141,7 +141,7 @@ void BattleBurstEmissionEffect::hit_actor_with_burst_emission(FieldVec4A* origin
 
         if (particles == 0)
         {
-            battle_show_debug_text(new (214, D_3E3910) BattleDebugText, D_3E3930);
+            battle_show_debug_text(new (214, g_burst_emission_object_cpp_name) BattleDebugText, g_burst_emission_hit_effect_text);
         }
     }
 }

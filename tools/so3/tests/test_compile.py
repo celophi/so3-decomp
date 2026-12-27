@@ -39,8 +39,8 @@ class UnitFlagsTests(unittest.TestCase):
         self.assertIn('__dl__FPv', symbol_map('src/overlays/1067-00/object_lists.cpp'))
 
     def test_external_copies_skip_comments(self):
-        copies = external_copies('src/overlays/1070-00/text_00294DA0.cpp')
-        self.assertIn('__dt__16FieldClass17A810Fv', copies)
+        copies = external_copies('src/overlays/1070-00/actor_commands.cpp')
+        self.assertIn('__dt__14LibSphereShapeFv', copies)
         self.assertFalse(any(name.startswith('//') or ' ' in name for name in copies))
 
     def test_modules_without_external_copies_have_none(self):

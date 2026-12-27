@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/camera_context.h"
 
 class Battle3B15E0Object18;
 class Battle3B1AA0Object;
@@ -434,7 +435,7 @@ void swing_field_heights(Battle3B02D0Object* self, float angular_speed, float fa
         strength = ee_max(strength, 0.0f);
     }
 
-    float level = func_004E70B0(self->unk48);
+    float level = lib_sine_degree9(self->unk48);
     level += 1.0f;
     level *= 0.5f;
     float wave = level * strength;
@@ -583,11 +584,11 @@ void BattleFieldModifier::func_slot0C(void* object)
     float inverse = 1.0f / radius;
     u8 mode = self->unk54;
     s32 pieces = mesh->unk1c;
-    self->unk44 = (void**)((float**)operator new[](pieces * 4, 601, D_3EA320));
+    self->unk44 = (void**)((float**)operator new[](pieces * 4, 601, g_battle_field_modifier_cpp_name));
 
     if ((float**)self->unk44 == 0)
     {
-        battle_show_debug_text(new (602, D_3EA320) BattleDebugText, D_3EA340);
+        battle_show_debug_text(new (602, g_battle_field_modifier_cpp_name) BattleDebugText, g_cbattle_field_modifier_data_m_p_ratio_bu_text);
     }
 
     if ((float**)self->unk44 != 0)
@@ -597,11 +598,11 @@ void BattleFieldModifier::func_slot0C(void* object)
             Battle3B06B0Piece* piece = &mesh->unk18[i];
             Battle3B06B0Point* points = piece->unk34;
             s32 count = piece->unk3c;
-            float* weights = (float*)operator new[](count * 4, 608, D_3EA320);
+            float* weights = (float*)operator new[](count * 4, 608, g_battle_field_modifier_cpp_name);
 
             if (weights == 0)
             {
-                battle_show_debug_text(new (609, D_3EA320) BattleDebugText, D_3EA370);
+                battle_show_debug_text(new (609, g_battle_field_modifier_cpp_name) BattleDebugText, g_cbattle_field_modifier_data_m_p_ratio_bu_text_2);
             }
 
             ((float**)self->unk44)[i] = weights;
@@ -822,11 +823,11 @@ void BattleFieldModifier::func_slot0C(void* object)
     self->unk38 = width;
     self->unk3c = depth;
     const s16* heights = ground->grid->heights;
-    float* cells = (float*)operator new[](width * depth * 4, 805, D_3EA320);
+    float* cells = (float*)operator new[](width * depth * 4, 805, g_battle_field_modifier_cpp_name);
 
     if (cells == 0)
     {
-        battle_show_debug_text(new (806, D_3EA320) BattleDebugText, D_3EA3A0);
+        battle_show_debug_text(new (806, g_battle_field_modifier_cpp_name) BattleDebugText, g_cbattle_field_modifier_data_m_p_land_rat_text);
     }
 
     self->unk40 = (void*)cells;
@@ -1178,12 +1179,12 @@ void update_field_modifiers(Battle3B15E0Object14* self)
         }
         else
         {
-            self->unk34 = (Battle3B15E0Object*)operator new[](row_count + column_count, 367, D_3EA320);
+            self->unk34 = (Battle3B15E0Object*)operator new[](row_count + column_count, 367, g_battle_field_modifier_cpp_name);
             Battle3B15E0Object* new_flags = self->unk34;
 
             if (new_flags == 0)
             {
-                battle_show_debug_text(new (369, D_3EA320) BattleDebugText, D_3EA3D0);
+                battle_show_debug_text(new (369, g_battle_field_modifier_cpp_name) BattleDebugText, g_field_modifier_land_change_buf_text);
                 return;
             }
 
@@ -1293,7 +1294,7 @@ void update_field_modifiers(Battle3B15E0Object14* self)
             }
             else
             {
-                position = (Battle3B15E0Object11*)func_00147180((s32)operator new[](object_count * 0x10 + 0x10, 459, D_3EA320), D_1FCD80, 0, 0x10, object_count);
+                position = (Battle3B15E0Object11*)func_00147180((s32)operator new[](object_count * 0x10 + 0x10, 459, g_battle_field_modifier_cpp_name), D_1FCD80, 0, 0x10, object_count);
             }
 
             Battle3B15E0Object11* positions = position;
@@ -1382,18 +1383,18 @@ static inline s32 count_of(const Battle3B19C0Object3* entry)
 static inline void allocate(Battle3B19C0Object3* entry)
 {
     s32 size = count_of(entry);
-    entry->unk00 = (s32)operator new[](size * 8, 86, D_3EA320);
+    entry->unk00 = (s32)operator new[](size * 8, 86, g_battle_field_modifier_cpp_name);
 
     if (entry->unk00 == 0)
     {
-        func_115C20(87, D_3EA320, 0x18A93, 0, 0, 0, 0);
+        debug_report_error(87, g_battle_field_modifier_cpp_name, 0x18A93, 0, 0, 0, 0);
     }
 
-    entry->unk04 = (s32)operator new[](size * 4, 89, D_3EA320);
+    entry->unk04 = (s32)operator new[](size * 4, 89, g_battle_field_modifier_cpp_name);
 
     if (entry->unk04 == 0)
     {
-        func_115C20(90, D_3EA320, 0x18A93, 0, 0, 0, 0);
+        debug_report_error(90, g_battle_field_modifier_cpp_name, 0x18A93, 0, 0, 0, 0);
     }
 
     memset((void*)entry->unk04, 0, size * 4);
@@ -1627,12 +1628,12 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     field = (Battle3B1BB0Object8*)g_battle->app->stage_holder->stage;
     part_count = field->unk1a4;
     self->unk1c = part_count;
-    self->unk18 = (Battle3B1BB0Object2*)func_00147180((s32)operator new[](part_count * 0x48 + 0x10, 183, D_3EA320), (void*)func_003ACF10, (void*)func_003ACE70, 0x48,
+    self->unk18 = (Battle3B1BB0Object2*)func_00147180((s32)operator new[](part_count * 0x48 + 0x10, 183, g_battle_field_modifier_cpp_name), (void*)func_003ACF10, (void*)func_003ACE70, 0x48,
                                                       part_count);
 
     if (self->unk18 == 0)
     {
-        func_115C20(184, D_3EA320, 0x18A91, 0, 0, 0, 0);
+        debug_report_error(184, g_battle_field_modifier_cpp_name, 0x18A91, 0, 0, 0, 0);
     }
 
     models = (Battle3B1BB0Object3*)field->unkd8;
@@ -1648,12 +1649,12 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     printf(D_3EA420, part_count);
 
     object_count = field->unk1a8;
-    height_above_ground = (Battle3B1BB0Object4*)operator new[](object_count * 4, 203, D_3EA320);
+    height_above_ground = (Battle3B1BB0Object4*)operator new[](object_count * 4, 203, g_battle_field_modifier_cpp_name);
     self->unk20 = height_above_ground;
 
     if (self->unk20 == 0)
     {
-        func_115C20(205, D_3EA320, 0x18A91, 0, 0, 0, 0);
+        debug_report_error(205, g_battle_field_modifier_cpp_name, 0x18A91, 0, 0, 0, 0);
     }
 
     if (!is_equal(D_1B6000, 0))
@@ -1665,7 +1666,7 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     else
     {
         uses_scratchpad = 0;
-        position = (Battle3B1BB0Object5*)func_00147180((s32)operator new[](object_count * 0x10 + 0x10, 215, D_3EA320), D_1FCD80, 0, 0x10, object_count);
+        position = (Battle3B1BB0Object5*)func_00147180((s32)operator new[](object_count * 0x10 + 0x10, 215, g_battle_field_modifier_cpp_name), D_1FCD80, 0, 0x10, object_count);
     }
 
     first_position = position;
@@ -1709,20 +1710,20 @@ s32 func_003AC6F0(Battle3B1BB0Object7* self)
     cell_count = grid->stride * grid->rows;
     printf(D_3EA460, grid->stride, grid->rows, cell_count);
     change_size = cell_count * 4;
-    self->unk28 = (s32)operator new[](change_size, 260, D_3EA320);
+    self->unk28 = (s32)operator new[](change_size, 260, g_battle_field_modifier_cpp_name);
 
     if (self->unk28 == 0)
     {
-        func_115C20(261, D_3EA320, 0x18A92, 0, 0, 0, 0);
+        debug_report_error(261, g_battle_field_modifier_cpp_name, 0x18A92, 0, 0, 0, 0);
     }
 
     memset((void*)self->unk28, 0, change_size);
     height_size = cell_count * 2;
-    self->unk24 = (s32)operator new[](height_size, 264, D_3EA320);
+    self->unk24 = (s32)operator new[](height_size, 264, g_battle_field_modifier_cpp_name);
 
     if (self->unk24 == 0)
     {
-        func_115C20(265, D_3EA320, 0x18A92, 0, 0, 0, 0);
+        debug_report_error(265, g_battle_field_modifier_cpp_name, 0x18A92, 0, 0, 0, 0);
     }
 
     memcpy((void*)self->unk24, (void*)ground->grid->heights, height_size);

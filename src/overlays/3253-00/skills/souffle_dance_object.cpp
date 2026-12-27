@@ -103,7 +103,7 @@ void BattleSouffleDanceEffect::update()
     {
         center = this->center;
         Battle2B7510Object* timing = (Battle2B7510Object*)((s32)D_3E1EF0 + dance_kind * 0xC);
-        s32 is_dancing = battle_get_part_frame(&part_set) < timing->unk00;
+        s32 is_dancing = motion_player.get_frame() < timing->unk00;
         s32 member_count = this->member_count;
         Battle2B7510Object2* member = (Battle2B7510Object2*)&unk470;
         s32 i = 0;
@@ -195,7 +195,7 @@ void BattleSouffleDanceEffect::update()
         }
     }
 
-    if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
+    if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles())
     {
         ((BattleModelSettings*)&pool)->release();
     }
@@ -404,7 +404,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
 
             if (unk500 != 0)
             {
-                member_effect = new (124, D_3E2450) BattleModelEffect;
+                member_effect = new (124, g_souffle_dance_object_cpp_name) BattleModelEffect;
 
                 if (member_effect != 0)
                 {

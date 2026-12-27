@@ -5,6 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_thunder_grid.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/lib/scene.h"
 
 void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
 
@@ -60,12 +61,12 @@ void BattleThunderEmitter::set_default_settings(void* settings)
 s32 BattleThunderEmitter::create_model(const void* settings)
 {
     const BattleThunderSettings* thunder = (const BattleThunderSettings*)settings;
-    BattleThunderModel* new_model = new (928, D_3E9D70) BattleThunderModel;
+    BattleThunderModel* new_model = new (928, g_thunderobject_cpp_name) BattleThunderModel;
 
     if (new_model != 0)
     {
         has_animated_grid = 1;
-        BattleThunderGrid* new_grid = new (931, D_3E9D70) BattleThunderGrid;
+        BattleThunderGrid* new_grid = new (931, g_thunderobject_cpp_name) BattleThunderGrid;
 
         if (new_grid != 0)
         {
@@ -126,7 +127,7 @@ s32 BattleThunderEmitter::create_model(const void* settings)
 
     if (slot >= 0)
     {
-        func_00466A40(new_model, strands);
+        lib_image_model_hold(new_model, (LibGrid*)strands);
         new_model->pool = 3;
         new_model->slot = slot;
         new_model->set_up_drawing();
@@ -198,13 +199,13 @@ void BattleThunderGrid::after_rebuild()
 /**
  * @brief Fill in the per-vertex values of a batch of thunder segments, among them the width.
  * @param capacity Largest number of vertices to fill.
- * @param output BattleParticleVertex records to fill.
- * @param preserve_row_vector Nonzero to keep the vector of the first trail point.
+ * @param output LibParticleVertex records to fill.
+ * @param keep_trail_shape Whether to leave the shape of the newest trail element alone.
  */
-void BattleThunderGrid::advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+void BattleThunderGrid::advance_sprites(s32 capacity, void* output, bool keep_trail_shape)
 {
-    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
-    BattleAnimatedParticleGrid<BattleThunderCell>::advance_into_batch(capacity, output, preserve_row_vector);
+    LibParticleVertex* vertex = (LibParticleVertex*)output;
+    BattleAnimatedParticleGrid<BattleThunderCell>::advance_sprites(capacity, output, keep_trail_shape);
     s32 vertices_per_cell = columns;
     s32 index = cursor;
     s32 end_index = cell_count;
@@ -222,9 +223,9 @@ void BattleThunderGrid::advance_into_batch(s32 capacity, void* output, s32 prese
 
             for (s32 i = 0; i < vertices_per_cell; i++)
             {
-                vertex->size.x = segment->width;
-                vertex->size.y = 0;
-                vertex->size.z = 0;
+                vertex->shape.sprite.rotation = segment->width;
+                vertex->shape.sprite.width = 0;
+                vertex->shape.sprite.height = 0;
                 vertex++;
             }
 
@@ -238,12 +239,12 @@ void BattleThunderGrid::advance_into_batch(s32 capacity, void* output, s32 prese
  * @brief Write the two end points of every live thunder segment with their colors, and advance the age of the segments. A segment starts where the previous one
  * of its strand ends.
  * @param capacity Largest number of vertices to write.
- * @param output Receives BattleParticleVertex records.
+ * @param output Receives LibParticleVertex records.
  * @return Number of vertices written.
  */
 s32 BattleThunderGrid::fill_batch(s32 capacity, void* output)
 {
-    BattleParticleVertex* vertex = (BattleParticleVertex*)output;
+    LibParticleVertex* vertex = (LibParticleVertex*)output;
     s32 index = cursor;
     bool is_running = !has_missing_bits(g_battle->status->pause_flags, effect_pause_mask);
     s32 count = 0;
@@ -263,7 +264,7 @@ s32 BattleThunderGrid::fill_batch(s32 capacity, void* output)
 
             if (previous != 0)
             {
-                vertex->position = previous->end_position;
+                vertex->position.set(previous->end_position);
                 vu0_load_vf1(vertex);
                 const FieldVec4A* from1 = &previous->color;
                 color = *from1;
@@ -271,8 +272,8 @@ s32 BattleThunderGrid::fill_batch(s32 capacity, void* output)
             }
             else
             {
-                const FieldVec4A* from2 = &cell->position;
-                vertex->position = *from2;
+                const FieldVec4B* from2 = &cell->position;
+                vertex->position.set(*from2);
                 vu0_load_vf1(vertex);
                 float seconds = 0.016666668f * age;
                 const FieldVec4A* from3 = &cell->color;
@@ -287,7 +288,7 @@ s32 BattleThunderGrid::fill_batch(s32 capacity, void* output)
             vu0_extend_bounds_vf1();
             vertex++;
             const FieldVec4A* from4 = &cell->end_position;
-            vertex->position = *from4;
+            vertex->position.set(*from4);
             vu0_load_vf1(vertex);
             const FieldVec4A* from5 = &cell->color;
             color = *from5;
@@ -316,7 +317,7 @@ s32 BattleThunderGrid::fill_batch(s32 capacity, void* output)
  * tip.
  * @param model Thunder model that owns the grid.
  */
-void BattleThunderGrid::update(void* model)
+void BattleThunderGrid::begin_pass(LibTransform* model)
 {
     s32 index = 0;
     cursor = index;
@@ -401,11 +402,7 @@ void BattleThunderGrid::update(void* model)
  */
 void BattleThunderGrid::resize(s32 new_cell_count, s32 new_columns)
 {
-    resize_without_rows(new_cell_count, new_columns, D_3E9D70, 567, 575, 578);
-}
-
-BattleTrailPoint::~BattleTrailPoint()
-{
+    resize_without_trails(new_cell_count, new_columns, g_thunderobject_cpp_name, 567, 575, 578);
 }
 
 BattleThunderCell::BattleThunderCell()
@@ -584,7 +581,7 @@ void BattleThunderModel::emit_strands()
     float next_emission_count = old_emission_count + emitted;
     emission_count = next_emission_count;
     BattleThunderCell* cell = 0;
-    s32 index = 0;
+    LibSpriteMotion* sprite_motion = 0;
     float radius = start_radius;
     s32 burst_count = (s32)next_emission_count - (s32)old_emission_count;
 
@@ -760,11 +757,11 @@ void BattleThunderModel::emit_strands()
             for (s32 i = 0; i < segments_per_strand; i++)
             {
                 cell = 0;
-                claim_cell((LibVector4*)&velocity, (LibCommonGridCell**)&cell, &index);
+                claim_cell((LibVector4*)&velocity, (LibParticleCell**)&cell, &sprite_motion);
 
                 if (cell != 0)
                 {
-                    clear_vector((LibVector4*)&cell->frame);
+                    clear_vector((LibVector4*)&cell->playback);
                     cell->is_finished = 0;
                     cell->previous = previous;
                     cell->next = 0;
@@ -793,7 +790,7 @@ void BattleThunderModel::emit_strands()
                     s32 frame = random_frame(frame_count);
 
                     new_cell = cell;
-                    new_cell->frame.frame_index = frame;
+                    new_cell->playback.frame_index = frame;
 
                     if (previous != 0)
                     {
@@ -817,15 +814,15 @@ void BattleThunderModel::emit_strands_on_scratchpad()
     stack = ee_use_scratchpad_stack();
     emit_strands();
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 93, D_3E9D70, 1103);
+    check_scratchpad_guard(guard, mark, 93, g_thunderobject_cpp_name, 1103);
 }
 
 /** @brief Emit the strands if the grid is ready. The scratchpad holds the stack when it is free. */
 void BattleThunderModel::update_emission()
 {
-    LibGridBase* grid = reference;
+    LibGrid* grid = reference;
 
-    if (grid != 0 && grid->func_slotc0() != 0)
+    if (grid != 0 && grid->has_cells())
     {
         if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
         {

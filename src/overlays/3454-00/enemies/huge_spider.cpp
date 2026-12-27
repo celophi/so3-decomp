@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/huge_spider.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
@@ -31,15 +31,6 @@ void slow_actor_in_sticky_wave(void* self, void* origin, void* point, void* hit_
 }
 #pragma pop
 
-struct Battle347D90Object
-{
-    u8 unk00[0x1F0];
-    u8 unk1f0[624];
-    FieldVec4A unk460;
-    u8 unk470[0xA4];
-    u8 unk514;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -50,47 +41,31 @@ struct Battle347D90Object
  * @param point Point of contact.
  * @param hit_actor Actor that was hit.
  */
-void catch_actor_in_net(Battle347D90Object* self, s32 origin, void* point, void* hit_actor)
+void catch_actor_in_net(BattleHugeSpiderNet* self, s32 origin, void* point, void* hit_actor)
 {
     FieldVec4A no_velocity;
     float roll = battle_random_below(300.0f);
     extend_slow_time((ObjAAAA0*)hit_actor, 600.0f + roll);
 
-    if (self->unk514 == 0)
+    if (self->has_landed == 0)
     {
-        set_motion_hold((BattlePartSet*)self->unk1f0, 0);
-        resume_motion((BattlePartSet*)self->unk1f0);
+        self->motion_player.set_hold(0);
+        self->motion_player.resume();
         no_velocity.x = 0.0f;
         no_velocity.y = 0.0f;
         no_velocity.z = 0.0f;
         no_velocity.w = 1.0f;
-        self->unk460 = no_velocity;
-        self->unk514 = 1;
+        self->speed = no_velocity;
+        self->has_landed = 1;
     }
 
-    hit_actor_with_flight((Battle3C8990Object*)self, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (Battle3C8990Object2*)point, hit_actor);
 }
 #pragma pop
-
-struct Battle347EC0Object
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[192];
-    u8 unk2b0[432];
-    float unk460;
-    u8 unk464[0xAC];
-    float unk510;
-    u8 unk514;
-};
 
 /** @brief Let the net fall and turn it along its path. */
 void BattleHugeSpiderNet::update()
 {
-    Battle347EC0Object* self = (Battle347EC0Object*)this;
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A new_rotation;
@@ -105,24 +80,24 @@ void BattleHugeSpiderNet::update()
 
     if (phase <= 8)
     {
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (motion_player.is_finished())
         {
-            ((BattleGeneralFlight*)self)->finish_flight();
+            finish_flight();
         }
 
-        if (self->unk514 == 0)
+        if (has_landed == 0)
         {
-            position = self->unk60;
-            position.y += self->unk510;
-            self->unk510 += 0.98f;
-            self->unk60 = position;
+            position = this->position;
+            position.y += this->unk510;
+            this->unk510 += 0.98f;
+            this->position = position;
         }
 
-        vu0_scale_xyz(&direction, self->unk2b0, self->unk460);
-        direction.y += self->unk510;
+        vu0_scale_xyz(&direction, &this->direction, speed.x);
+        direction.y += this->unk510;
         lib_normalize_vector3((float*)&direction);
         lib_quaternion_from_direction_xz((float*)&new_rotation, (const LibVector4*)&direction, 0.0f);
-        self->unk90 = new_rotation;
+        rotation = new_rotation;
     }
 }
 
@@ -131,12 +106,10 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern FieldVec4A D_3E1E00[];
-extern u8 D_3E3E38[];
-
-void battle_set_part_frame(BattlePartSet* object, float value);
+extern const char g_dummy13_text[];
 
 /**
  * @brief Drop a sticky wave next to the spider and let it hit during the attack window.
@@ -170,7 +143,7 @@ void BattleHugeSpiderActor::create_huge_spider_sticky_wave(FieldVec4A* offset)
         scale.y = 0.5f;
         scale.z = 0.5f;
         wave->model_scale = scale;
-        battle_set_part_frame(&wave->part_set, 10.0f);
+        wave->motion_player.set_frame(10.0f);
         BattleIndexedData* records = &effect_records;
         s32 shape_data = battle_get_indexed_entry(records, 0xF);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(records, 0x10) - shape_data);
@@ -240,81 +213,6 @@ void BattleHugeSpiderActor::scatter_huge_spider_sticky_waves(s32 count, s32 only
         create_huge_spider_sticky_wave(&offset);
     }
 }
-
-class Battle348510Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x180];
-    u8 unk1f0[160];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    BattleActor* unk334;
-    BattleHugeSpiderActor* unk338;
-    u8 unk33c[0x1C];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    s8 unk4f6;
-    u8 unk4f7[0x9];
-    s32 unk500;
-    u8 unk504[0xC];
-    float unk510;
-    s8 unk514;
-};
 
 class Battle348510Object2
 {
@@ -415,21 +313,21 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
     Battle348510Object3* node;
     void* records;
     bool has_failed;
-    Battle348510Object* net;
+    BattleHugeSpiderNet* net;
     s32 shape_data;
-    net = (Battle348510Object*)new (0) BattleHugeSpiderNet;
+    net = (BattleHugeSpiderNet*)new (0) BattleHugeSpiderNet;
 
     if (net != 0)
     {
-        net->unk334 = target;
-        net->unk338 = this;
-        ((Battle348510Object2*)&net->unk290)->func_slot2C();
+        net->target = target;
+        net->attacker = this;
+        ((Battle348510Object2*)&net->pool)->func_slot2C();
         s32 action = this->action;
-        net->unk358 = 1;
-        net->unk35c = action;
-        net->unk4f5 = 1;
-        ((BattleFlightState*)&net->unk460)->set_homing(0, 0, 0.0f);
-        node = (Battle348510Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E38);
+        net->attack_kind = 1;
+        net->attack_index = action;
+        net->deletes_itself = 1;
+        ((BattleFlightState*)&net->speed)->set_homing(0, 0, 0.0f);
+        node = (Battle348510Object3*)lib_find_named_entry((LibEntryManager*)model, g_dummy13_text);
 
         if (node->unk61 == 0)
         {
@@ -440,16 +338,16 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
         start.y = node->unkac;
         start.z = node->unkbc;
         start.w = 1.0f;
-        net->unk60 = start;
+        net->position = start;
         BattleActor* opponent = target;
         goal = opponent->position;
         goal.y -= 0.5f * opponent->height;
         ((FieldVec4B*)&sound_emitter->orientation)->lib_quaternion_inverse_z_direction(&direction);
         turn_direction_by_yaw_pitch(&start, &goal, (FieldVec4A*)&direction, 30.0f, 30.0f);
         records = &effect_records;
-        net->unk2b0 = direction;
-        net->unk3a2 = 0;
-        net->unk460 = D_3E1E00[0];
+        net->direction = direction;
+        net->takes_rotation_direction = 0;
+        net->speed = D_3E1E00[0];
         shape_data = battle_get_indexed_entry((BattleIndexedData*)records, 0xF);
         shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records, 0x10) - shape_data);
 
@@ -457,7 +355,7 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
 
         if (shape_data != 0)
         {
-            if (net->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, 0xD), battle_get_indexed_entry((BattleIndexedData*)records, 0xE),
+            if (net->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, 0xD)), battle_get_indexed_entry((BattleIndexedData*)records, 0xE),
                                  shape_data, 1) &
                 0xFF)
             {
@@ -465,11 +363,11 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
 
                 if (slot >= 0)
                 {
-                    net->unk290 = 2;
-                    net->unk294 = slot;
-                    net->unk39a = 1;
-                    set_motion_hold((BattlePartSet*)net->unk1f0, 1);
-                    net->unk4f6 = 0;
+                    net->pool = 2;
+                    net->slot = slot;
+                    net->hit_mode = 1;
+                    ((BattleEffectBody*)net)->motion_player.set_hold(1);
+                    net->ends_at_hit = 0;
 
                     if (plays_sound != 0)
                     {
@@ -482,10 +380,7 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
 
             if (has_failed)
             {
-                if (net != 0)
-                {
-                    net->func_slot08(1);
-                }
+                delete net;
 
                 FlushCache(0);
             }
@@ -511,7 +406,7 @@ void BattleHugeSpiderActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             scatter_huge_spider_sticky_waves(7, 0);
             action_step++;
@@ -536,7 +431,7 @@ void BattleHugeSpiderActor::update_special_attack_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             scatter_huge_spider_sticky_waves(3, 1);
             action_step++;
@@ -559,7 +454,7 @@ void BattleHugeSpiderActor::update_attack()
         {
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
             float start_time = (float)(u32)start_frame;
 

@@ -35,10 +35,10 @@ extern struct ResidentProgram* g_current_program;
 typedef struct ResidentDispatchTable ResidentDispatchTable;
 
 /** Partial prefix of an object registered with the resident dispatcher. */
-typedef struct ResidentRegisteredObject
+struct ResidentRegisteredObject
 {
     const ResidentDispatchTable* dispatch;
-} ResidentRegisteredObject;
+};
 
 #ifdef __cplusplus
 extern "C" {

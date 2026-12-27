@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -326,7 +326,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
             ring->blend_mode = 1;
             ring->end_mode = 1;
             ring->end_limit = 0.2f;
-            set_shared_texture((Battle39B040Object2*)ring, 0x1B, -1);
+            set_shared_texture((BattleBufferedModel*)ring, 0x1B, -1);
 
             if (ring->owner_slot08())
             {

@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -72,19 +70,22 @@
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3349B8[];
+extern const char g_atr_manager_cpp_name[];
 
-void* func_0021A460(void* object)
+FieldShapeResource* FieldShapeChannel::get_shape()
 {
-    return object;
+    return this;
 }
 
 /** @brief Create the lines around the channel's shapes under the resident heap, hidden, and add them to the debug display. */
 void FieldShapeChannel::create_shape_lines()
 {
     void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->resident_heap);
-    shape_lines = new (27, D_3349B8) LibShapeLines(get_shape());
+    shape_lines = new (27, g_atr_manager_cpp_name) LibShapeLines(get_shape());
 
     if (shape_lines)
     {

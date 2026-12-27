@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -19,12 +19,13 @@
 #include "overlays/3253-00/enemies/giant_bat.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E5D80[];
 extern u8 D_3E5D90[];
@@ -40,8 +41,6 @@ extern u8 D_3E5EF0[];
 extern float D_3E5F00[];
 extern float D_3E5F04[];
 extern float D_3E5F08[];
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle338E20Link
 {
@@ -199,7 +198,7 @@ void shoot_current_fish_wave(BattleEnemyActor* self, s32 wave_kind, FieldVec4A* 
 
     if (g_battle->status->phase <= 4)
     {
-        Battle338E20Object2* wave = (Battle338E20Object2*)new (354, D_3E7680) BattleSoundWave;
+        Battle338E20Object2* wave = (Battle338E20Object2*)new (354, g_current_fish_cpp_name) BattleSoundWave;
 
         if (wave != 0)
         {
@@ -274,7 +273,7 @@ void shoot_current_fish_wave(BattleEnemyActor* self, s32 wave_kind, FieldVec4A* 
 
         if (wave == 0)
         {
-            battle_show_debug_text(new (418, D_3E7680) BattleDebugText, D_3E7690);
+            battle_show_debug_text(new (418, g_current_fish_cpp_name) BattleDebugText, g_current_fish_sound_wave_text);
         }
     }
 }
@@ -389,7 +388,7 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
 
         if (joint == 0)
         {
-            func_115C20(309, D_3E7680, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(309, g_current_fish_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (!joint->matrix_ready)
@@ -407,7 +406,7 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
         aim_angles.x = 0.0f;
         aim_angles.z = 0.0f;
         lib_quaternion_from_euler((FieldVec4B*)&rotation2, (float*)&aim_angles);
-        func_004E9500(&rotation, &rotation2);
+        lib_quaternion_multiply_assign(*(FieldVec4B*)(&rotation), *(const FieldVec4B*)(&rotation2));
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle339160Object2* flight = (Battle339160Object2*)battle_enemy_create_flight_model(
             (BattleEnemyActor*)this, (Battle27B870Object6*)D_3E5ED0, hit_value, (FieldVec4A*)&joint_position, (FieldVec4A*)&rotation,
@@ -451,7 +450,7 @@ void BattleCurrentFishActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             s32 i = 0;
             float shot_angle = 0.6981317f;
@@ -495,19 +494,19 @@ void BattleCurrentFishActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 3.0f)
+        if (motion_player.get_frame() < (float)(u32)timing->start_frame - 3.0f)
         {
             void* joint = control_joint3;
             void* target_joint = target->body_joint;
 
             if (joint == 0)
             {
-                func_115C20(234, D_3E7680, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(234, g_current_fish_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (target_joint == 0)
             {
-                func_115C20(235, D_3E7680, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(235, g_current_fish_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             get_direction_between_nodes(this, (LibTransform*)joint, (LibTransform*)target_joint, (FieldVec4A*)&direction);
@@ -523,7 +522,7 @@ void BattleCurrentFishActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             shoot_current_fish_flight(D_3E5EE0, 0.0f, 800.0f);
             resident_sound_play_at(g_sound, 472, control_joint3, 0, 0, 0x7F, 0x7D0);
@@ -553,7 +552,7 @@ void BattleCurrentFishActor::update_attack()
         case 0:
             BattleActionTiming* timing = action_data[action]->timings;
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 shoot_current_fish_flight(D_3E5EF0, 0.0f, 1000.0f);
                 resident_sound_play_at(g_sound, 472, control_joint3, 0, 0, 0x7F, 0x7D0);
@@ -574,7 +573,7 @@ void BattleCurrentFishActor::update_attack()
         case 2:
         case 3:
         case 4:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)action_data[action & 0xFF]->timings[0].start_frame + 5.0f * step))
+            if (!(motion_player.get_frame() < (float)(u32)action_data[action & 0xFF]->timings[0].start_frame + 5.0f * step))
             {
                 if (action_step == 0)
                 {
@@ -626,9 +625,9 @@ void BattleCurrentFishActor::update_special_attack_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
-            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7360);
+            LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_step_left01_text);
 
             if (!node->matrix_ready)
             {

@@ -451,12 +451,6 @@ public:
 };
 
 #ifdef SO3_BATTLE_3253
-/** Object at 0x28 and 0x2C of the battle's object at 0x18. */
-struct BattlePartyEquipment
-{
-    u8 unk00[0x38];
-    u8 unk38;
-};
 #endif
 
 /** Containers of the battle app that the texts and panels are drawn in. */

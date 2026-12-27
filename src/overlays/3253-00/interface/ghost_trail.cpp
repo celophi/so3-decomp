@@ -5,7 +5,10 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/render_buffer.h"
+#include "overlays/lib/transform.h"
 
 struct BattleIndexedData;
 
@@ -29,12 +32,6 @@ extern u8 D_15A080[];
 extern u8 D_15A0B0[];
 
 s32 func_0046A800(void* object0);
-
-void func_004D0710(void* object0);
-
-void func_004D7CE0(void* object0, void* object1);
-
-void func_004DAB50(s32 value0);
 
 struct Battle259500Object5
 {
@@ -933,11 +930,6 @@ struct Battle259E20Object16
     s32 unk5f4;
 };
 
-struct Battle259E20Object12
-{
-    u8 unk00[0x8];
-};
-
 extern FieldVec4A D_51DE50;
 
 /**
@@ -968,7 +960,7 @@ static inline void add_vertex(Battle259E20Object* mesh, const FieldVec4A& positi
 u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
 {
     Battle259E20Object11 image_table;
-    Battle259E20Object12 common_entries;
+    BattleIndexedData common_entries;
     Battle259E20Object13 draw_settings;
     FieldVec4A origin;
     FieldVec4A color;
@@ -976,7 +968,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     s32 uv_start;
     s32 uv_end;
     Battle259E20Object3* shape;
-    Battle259E20Object* new_mesh = (Battle259E20Object*)operator new(0xD0, 113, D_3E1258);
+    Battle259E20Object* new_mesh = (Battle259E20Object*)operator new(0xD0, 113, g_ghost_trail_cpp_name);
 
     if (new_mesh != 0)
     {
@@ -984,7 +976,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     }
 
     self->unk24 = new_mesh;
-    Battle259E20Object2* new_model = (Battle259E20Object2*)operator new(0x820, 114, D_3E1258);
+    Battle259E20Object2* new_model = (Battle259E20Object2*)operator new(0x820, 114, g_ghost_trail_cpp_name);
 
     if (new_model != 0)
     {
@@ -992,7 +984,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     }
 
     self->unk28 = new_model;
-    Battle259E20Object3* new_shape = (Battle259E20Object3*)operator new(0x520, 115, D_3E1258);
+    Battle259E20Object3* new_shape = (Battle259E20Object3*)operator new(0x520, 115, g_ghost_trail_cpp_name);
 
     if (new_shape != 0)
     {
@@ -1007,7 +999,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
         return 0;
     }
 
-    if (func_0046A590(mesh, 1, 0x1C00, 4, 8) == 0)
+    if (((LibDrawBuffer*)mesh)->allocate_storage(1, 0x1C00, 4, 8) == 0)
     {
         return 0;
     }
@@ -1047,9 +1039,9 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     origin.w = 1.0f;
     s32 mark_index = 0;
     s32 color_base = 0x808080;
-    set_indexed_data((CachedDescriptorF2520*)&common_entries, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&common_entries, (BattleIndexedDataBlock*)(g_battle->status->common_file));
     Battle259E20Object16* frame;
-    func_00456D60(&image_table, (void*)battle_get_indexed_entry((BattleIndexedData*)&common_entries, 3));
+    func_00456D60(&image_table, (void*)battle_get_indexed_entry(&common_entries, 3));
     frame = image_table.unk04;
     uv_start = frame->unk5f0;
     uv_end = frame->unk5f4;
@@ -1104,7 +1096,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     placed_model->unk1d4 = 0;
     placed_model->unk1d8 = 0;
     placed_model->unk1dc = 1.0f;
-    func_004DAB50((s32)placed_model);
+    lib_rebuild_offset_transform((LibTransform*)placed_model);
     placed_model->unk50 = 1;
     color.x = 1.0f;
     color.y = 1.0f;
@@ -1118,9 +1110,9 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     Battle259E20Object2* lit_model = self->unk28;
     lit_model->unk59d_bits.bit1 = 1;
     lit_model->unk59d_bits.bit0 = 1;
-    func_004D7CE0(self->unk28, self->unk24);
+    ((LibModelBase*)self->unk28)->attach_draw_buffer((LibDrawBuffer*)self->unk24);
     ((LibModelEntry*)self->unk2c)->attach((LibModel*)self->unk28, (LibUpdateList*)((void*)g_update_list));
-    func_004D0710(self->unk28);
+    ((LibModelBase*)self->unk28)->set_kind_flag();
     return 1;
 }
 

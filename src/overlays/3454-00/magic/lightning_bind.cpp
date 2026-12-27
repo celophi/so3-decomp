@@ -41,7 +41,7 @@ void BattleMagicScript::create_lightning_blast()
         blast->is_released = 0;
         *(s32*)((u8*)blast) = (s32)D_16C3B0;
         blast->unk5c = 0;
-        blast->unk60 = 6.0f;
+        blast->hit_timer = 6.0f;
         blast->unk6c = 1.0f;
         blast->unk70 = 0;
     }
@@ -67,13 +67,13 @@ void BattleMagicScript::create_lightning_blast()
         direction.w = 0.0f;
         position.x += 20.0f * direction.x;
         position.z += 20.0f * direction.z;
-        blast->unk40 = direction;
-        blast->unk30 = position;
-        blast->unk54 = (BattleActor*)target_actor;
-        blast->unk50 = caster;
-        blast->unk64 = 0;
-        blast->unk68 = 4;
-        blast->unk58 = battle_get_indexed_entry(&data, (s32)0);
+        blast->direction = direction;
+        blast->position = position;
+        blast->target = (BattleActor*)target_actor;
+        blast->caster = caster;
+        blast->attack_kind = 0;
+        blast->attack_index = 4;
+        blast->texture = battle_get_indexed_entry(&data, (s32)0);
         bool has_failed = 1;
 
         if (blast->create() != 0)
@@ -145,8 +145,6 @@ void BattleMagicScript::update_lightning_blast_spell()
 
                 if (!(sequence_time < 35.0f))
                 {
-                    BattleSequencer* sequencer = this->sequencer;
-
                     release_sequencer(20);
                 }
             }

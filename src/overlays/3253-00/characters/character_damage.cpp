@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_tutorial.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -31,6 +31,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/system/hit_counter.h"
 #include "overlays/3253-00/system/member_panels.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class LibTransform;
@@ -49,8 +50,6 @@ extern s32 D_3DD490[];
 extern u8 D_3DD4C0[];
 extern s32 D_3DD4E0[];
 extern u8 D_3DD510[];
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle294F80ObjectBits2c
 {
@@ -169,17 +168,6 @@ s32 BattleActor::get_ability_mastery(s32)
     return 0;
 }
 
-struct Battle2952E0Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[0x544];
-    s32 unk5cc;
-    u8 unk5d0[0x5AC];
-    LibCharacterRecord* unkb84;
-};
-
 /**
  * @brief Read the status flags of a record.
  * @param record Record to read.
@@ -216,7 +204,7 @@ static inline u8 is_random_at_least(s32 limit)
  * @param origin Place the attack comes from, or null for the attacker.
  * @return Nonzero if it lands.
  */
-u8 BattleActor::does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin)
+u8 BattleActor::does_attack_land(BattleActor* target, FieldVec4A* origin)
 {
     FieldVec4A direction;
     FieldVec4A source;
@@ -231,19 +219,19 @@ u8 BattleActor::does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin
         return 1;
     }
 
-    if (character_status(target->unkb84) & 0x26 || target->unk5cc & 0x1F)
+    if (character_status(target->record) & 0x26 || target->disable_flags & 0x1F)
     {
         return 1;
     }
 
-    float fury = character_fury(target->unkb84);
+    float fury = character_fury(target->record);
 
     if (fury <= 0.0f || !(fury < 100.0f))
     {
         return 1;
     }
 
-    func_004E7600(target->unk90, &direction);
+    ((FieldVec4B*)&target->rotation)->lib_quaternion_inverse_z_direction(&direction);
     float facing = atan2f(direction.z, direction.x);
 
     if (origin != 0)
@@ -255,7 +243,7 @@ u8 BattleActor::does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin
         source = position;
     }
 
-    direction = target->unk60;
+    direction = target->position;
     float angle = atan2f(direction.z - source.z, direction.x - source.x) - facing;
 
     if (!(angle < 3.1415927f))
@@ -278,7 +266,7 @@ u8 BattleActor::does_attack_land(Battle2952E0Object4* target, FieldVec4A* origin
     }
 
     LibCharacterRecord* record = this->record;
-    LibCharacterRecord* target_record = target->unkb84;
+    LibCharacterRecord* target_record = target->record;
     s32 hit = character_hit(record);
     s32 hit_chance = character_agility(target_record) - hit;
 
@@ -2124,7 +2112,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
         if (!blocked && (self->get_chain_flags() & 1))
         {
             announce_ability(self, 0x6F);
-            Battle298760Effect* effect = (Battle298760Effect*)new (4386, D_3E1B48) BattleCommonModelEffect;
+            Battle298760Effect* effect = (Battle298760Effect*)new (4386, g_chr_element_cpp_name) BattleCommonModelEffect;
             // TODO: The second pointer is a guess, it only changes the stack layout
             Battle298760Effect* shown = effect;
 
@@ -2162,7 +2150,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             knocks_down = true;
         }
 
-        u8 hits = self->does_attack_land((Battle2952E0Object4*)target, (FieldVec4A*)((const void*)origin));
+        u8 hits = self->does_attack_land((BattleActor*)target, (FieldVec4A*)((const void*)origin));
         s32 damage = 0;
         s32 mp_damage = 0;
         s32 result = 0;
@@ -2188,7 +2176,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             if (!blocked && (self->get_chain_flags() & 0x20))
             {
                 announce_ability(self, 0x74);
-                Battle298760Effect* effect = (Battle298760Effect*)new (4434, D_3E1B48) BattleCommonModelEffect;
+                Battle298760Effect* effect = (Battle298760Effect*)new (4434, g_chr_element_cpp_name) BattleCommonModelEffect;
                 Battle298760Effect* shown = effect;
 
                 if (effect != 0 && effect->func_slot68(hit, 0x25) == 0 && shown != 0)
@@ -2203,7 +2191,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             if (!blocked && (self->get_chain_flags() & 0x40))
             {
                 announce_ability(self, 0x75);
-                Battle298760Effect* effect = (Battle298760Effect*)new (4452, D_3E1B48) BattleCommonModelEffect;
+                Battle298760Effect* effect = (Battle298760Effect*)new (4452, g_chr_element_cpp_name) BattleCommonModelEffect;
                 Battle298760Effect* shown = effect;
 
                 if (effect != 0 && effect->func_slot68(hit, 0x27) == 0 && shown != 0)
@@ -2219,7 +2207,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             if (!blocked && (self->get_chain_flags() & 0x200))
             {
                 announce_ability(self, 0x78);
-                Battle298760Effect* effect = (Battle298760Effect*)new (4471, D_3E1B48) BattleCommonModelEffect;
+                Battle298760Effect* effect = (Battle298760Effect*)new (4471, g_chr_element_cpp_name) BattleCommonModelEffect;
                 Battle298760Effect* shown = effect;
 
                 if (effect != 0 && effect->func_slot68(hit, 0x33) == 0 && shown != 0)
@@ -2365,7 +2353,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     if (resident_random_below(character_max_hp(self->record)) < character_hp(self->record))
                     {
                         announce_ability(self, 0x80);
-                        Battle298760Effect* effect = (Battle298760Effect*)new (4592, D_3E1B48) BattleCommonModelEffect;
+                        Battle298760Effect* effect = (Battle298760Effect*)new (4592, g_chr_element_cpp_name) BattleCommonModelEffect;
                         Battle298760Effect* shown = effect;
 
                         if (effect != 0)
@@ -2395,7 +2383,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     if (resident_random_below(character_max_mp(self->record)) < character_mp(self->record))
                     {
                         announce_ability(self, 0x81);
-                        Battle298760Effect* effect = (Battle298760Effect*)new (4618, D_3E1B48) BattleCommonModelEffect;
+                        Battle298760Effect* effect = (Battle298760Effect*)new (4618, g_chr_element_cpp_name) BattleCommonModelEffect;
                         Battle298760Effect* shown = effect;
 
                         if (effect != 0)
@@ -2763,7 +2751,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 if (!blocked && (self->get_chain_flags() & 4))
                 {
                     announce_ability(self, 0x71);
-                    Battle298760Effect* effect = (Battle298760Effect*)new (4948, D_3E1B48) BattleCommonModelEffect;
+                    Battle298760Effect* effect = (Battle298760Effect*)new (4948, g_chr_element_cpp_name) BattleCommonModelEffect;
                     Battle298760Effect* shown = effect;
 
                     if (effect != 0 && effect->func_slot68(hit, 0x39) == 0 && shown != 0)
@@ -2780,7 +2768,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 if (!blocked && (self->get_chain_flags() & 8))
                 {
                     announce_ability(self, 0x72);
-                    Battle298760Effect* effect = (Battle298760Effect*)new (4966, D_3E1B48) BattleCommonModelEffect;
+                    Battle298760Effect* effect = (Battle298760Effect*)new (4966, g_chr_element_cpp_name) BattleCommonModelEffect;
                     Battle298760Effect* shown = effect;
 
                     if (effect != 0 && effect->func_slot68(hit, 0x35) == 0 && shown != 0)
@@ -3010,7 +2998,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     {
                         lose_hp(target, (-(character_max_hp(target->record) / 5)), 1);
                         announce_ability(target, 0x83);
-                        Battle298760Effect* effect = (Battle298760Effect*)new (5205, D_3E1B48) BattleCommonModelEffect;
+                        Battle298760Effect* effect = (Battle298760Effect*)new (5205, g_chr_element_cpp_name) BattleCommonModelEffect;
                         Battle298760Effect* shown = effect;
 
                         if (effect != 0)
@@ -3045,7 +3033,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     if (((u32)resident_next_random_word() & 0xFF) < rate * 2 + 8)
                     {
                         announce_ability(target, 0x84);
-                        BattleCommonSkillEffect* effect = new (5222, D_3E1B48) BattleCommonSkillEffect;
+                        BattleCommonSkillEffect* effect = new (5222, g_chr_element_cpp_name) BattleCommonSkillEffect;
 
                         if (effect != 0 && effect->start_common_skill_effect(target) == 0)
                         {
@@ -3149,7 +3137,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 if (!blocked && (self->get_chain_flags() & 2))
                 {
                     announce_ability(self, 0x70);
-                    Battle298760Effect* effect = (Battle298760Effect*)new (5323, D_3E1B48) BattleCommonModelEffect;
+                    Battle298760Effect* effect = (Battle298760Effect*)new (5323, g_chr_element_cpp_name) BattleCommonModelEffect;
                     Battle298760Effect* shown = effect;
 
                     if (effect != 0 && effect->func_slot68(hit, 0x31) == 0 && shown != 0)
@@ -3168,7 +3156,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             if (self->miss_effect_timer <= 0.0f)
             {
-                void* memory = operator new((s32)0x70, 5343, D_3E1B48);
+                void* memory = operator new((s32)0x70, 5343, g_chr_element_cpp_name);
 
                 if (memory != 0)
                 {
@@ -3649,14 +3637,14 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
 
     if (attacker == 0)
     {
-        func_115C20(3804, D_3E1B48, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(3804, g_chr_element_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     if (hit == 0)
     {
-        func_115C20(3805, D_3E1B48, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(3805, g_chr_element_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     float aura_time = aura_timer;
@@ -3719,7 +3707,7 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
             if (is_seen)
             {
                 shows_flash = 1;
-                BattleScreenFade* new_fade = new (3869, D_3E1B48) BattleScreenFade();
+                BattleScreenFade* new_fade = new (3869, g_chr_element_cpp_name) BattleScreenFade();
 
                 fade = new_fade;
 
@@ -3754,7 +3742,7 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
                 shows_flash = 1;
 
                 g_battle->pads->start_pad_motor_fade(0, 0, 0xFF, 0, 0xB);
-                BattleScreenFade* new_fade2 = new (3907, D_3E1B48) BattleScreenFade();
+                BattleScreenFade* new_fade2 = new (3907, g_chr_element_cpp_name) BattleScreenFade();
 
                 fade = new_fade2;
 

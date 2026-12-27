@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -88,6 +85,13 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /** @brief Destroy the object. */
 FieldExtraMatrixTransform::~FieldExtraMatrixTransform()

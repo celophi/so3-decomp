@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -56,7 +56,7 @@ void BattleFugasumiEffect::update()
 
         break;
     case 2:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             state = 3;
         }
@@ -183,7 +183,7 @@ void BattleNelActor::update_fugasumi_skill()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

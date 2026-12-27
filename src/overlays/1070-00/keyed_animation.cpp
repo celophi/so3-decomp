@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -75,7 +74,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
@@ -103,57 +101,22 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_335040[];
+extern const char g_animation_manager_fld_cpp_name[];
 
-/** Partial record with a relative next offset and a trailing word discriminator. */
-typedef struct FieldRelativeRecord18
+#define ANIMATION_VERSION 8
+
+/** Start of an animation resource's 'SAFH' chunk. */
+struct FieldAnimationChunkHeader
 {
-    u32 unk00;
-    u8 unk04[8];
-    u32 unk0c;
+    LibResourceChunkHeader chunk;
     u8 unk10[8];
-    u32 unk18;
-} FieldRelativeRecord18;
-
-/**
- * @brief Build the map's line colour with the fade as its alpha.
- * @param map Map with the fade and the colour mode.
- * @param highlighted Nonzero for the highlighted colour.
- * @return Packed colour; undefined for the hidden layout.
- */
-static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
-{
-    u32 colour;
-
-    switch (map->drawn_layout)
-    {
-    case FIELD_MAP_LAYOUT_CORNER:
-        if (highlighted)
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    case FIELD_MAP_LAYOUT_FULL:
-        if (highlighted)
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    }
-
-    return colour;
-}
+    u32 version;
+};
 
 #pragma push
 #pragma auto_inline on
@@ -162,18 +125,18 @@ static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
  * @param source Resource, a chain of records.
  * @return Whether its first 'SAFH' record has kind 8.
  */
-bool func_00262000(const void* source)
+bool is_supported_animation_file(const void* source)
 {
-    const FieldRelativeRecord18* record = (const FieldRelativeRecord18*)source;
+    const FieldAnimationChunkHeader* record = (const FieldAnimationChunkHeader*)source;
 
     for (;;)
     {
-        if (record->unk00 == 0x53414648)
+        if (record->chunk.magic == 'SAFH')
         {
             break;
         }
 
-        record = record->unk0c == 0 ? 0 : (const FieldRelativeRecord18*)((const u8*)record + record->unk0c);
+        record = record->chunk.next_offset == 0 ? 0 : (const FieldAnimationChunkHeader*)((const u8*)record + record->chunk.next_offset);
 
         if (record == 0)
         {
@@ -181,7 +144,7 @@ bool func_00262000(const void* source)
         }
     }
 
-    if (record->unk18 != 8)
+    if (record->version != ANIMATION_VERSION)
     {
         return false;
     }
@@ -190,12 +153,13 @@ bool func_00262000(const void* source)
 }
 #pragma pop
 
-void func_00262060(FieldPointerReset66* object)
+/** @brief Forget the animation and its target without releasing them, and leave the list. */
+void FieldMotionNode::clear_animation()
 {
-    object->unk14 = 0;
-    object->unk18 = 0;
-    object->unk66_1 = 0;
-    object->unk10 = 0;
+    animation = 0;
+    animation_target = 0;
+    flags.owns_animation = 0;
+    owner = 0;
 }
 
 /** @brief Move the animation to its last frame and clear the target's pose deltas. */
@@ -265,7 +229,7 @@ void FieldMotionNode::init_animation(float start, float end)
         if (!lib_animation_bind_channels(animation, actor->scene, 0))
         {
             resident_exchange_allocation_heap(heap);
-            func_115C20(617, D_335040, 0xA037, key, 0, 0, 0);
+            debug_report_error(617, g_animation_manager_fld_cpp_name, 0xA037, key, 0, 0, 0);
             return;
         }
 
@@ -499,7 +463,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
                 if (vector_length(vector) > 100.0f)
                 {
                     FieldDebugState* debug = g_field_context_ref->context->debug_state;
-                    func_002BB300(debug, 0x5E, (u32)vector_length(vector), 0);
+                    debug_record_missing_number(debug, 0x5E, (u32)vector_length(vector), 0);
                 }
             }
         }
@@ -520,25 +484,25 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
  */
 bool FieldMotionNode::load_animation(void* data, FieldAnimatedActor* owner, u32 key)
 {
-    animation = new (441, D_335040) LibAnimation;
+    animation = new (441, g_animation_manager_fld_cpp_name) LibAnimation;
 
     if (!animation)
     {
-        func_115C20(444, D_335040, 0xA079, 0, 0, 0, 0);
+        debug_report_error(444, g_animation_manager_fld_cpp_name, 0xA079, 0, 0, 0, 0);
         return false;
     }
 
-    animation_target = new (448, D_335040) LibAnimationTarget;
+    animation_target = new (448, g_animation_manager_fld_cpp_name) LibAnimationTarget;
 
     if (!animation_target)
     {
-        func_115C20(451, D_335040, 0xA07A, 0, 0, 0, 0);
+        debug_report_error(451, g_animation_manager_fld_cpp_name, 0xA07A, 0, 0, 0, 0);
         return false;
     }
 
-    if (!func_00262000(data))
+    if (!is_supported_animation_file(data))
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x67, key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x67, key, 0);
     }
 
     flags.owns_animation = 1;
@@ -548,7 +512,7 @@ bool FieldMotionNode::load_animation(void* data, FieldAnimatedActor* owner, u32 
 
     if (!lib_animation_bind_targets(animation, actor->scene))
     {
-        func_115C20(467, D_335040, 0xA049, key, 0, 0, 0);
+        debug_report_error(467, g_animation_manager_fld_cpp_name, 0xA049, key, 0, 0, 0);
         return false;
     }
 
@@ -663,11 +627,11 @@ s32 FieldMotionList::load_animation(s32 key)
         return 0;
     }
 
-    FieldMotionNode* item = new (342, D_335040) FieldMotionNode;
+    FieldMotionNode* item = new (342, g_animation_manager_fld_cpp_name) FieldMotionNode;
 
     if (!item)
     {
-        func_115C20(344, D_335040, 0xA07C, 0, 0, 0, 0);
+        debug_report_error(344, g_animation_manager_fld_cpp_name, 0xA07C, 0, 0, 0, 0);
         return 0;
     }
 
@@ -676,22 +640,28 @@ s32 FieldMotionList::load_animation(s32 key)
     return 1;
 }
 
-FieldKeyedListElement54* func_00263230(FieldKeyedFloatState98* object, u32 key)
+/**
+ * @brief Find the listed motion with a key; the out-of-line copy of find.
+ * @param key Key to find.
+ * @return The first matching motion, or null if none matches.
+ */
+FieldMotionNode* FieldMotionList::find_by_key(u32 key)
 {
-    FieldResourceListNode* node = &object->link;
+    FieldListLinks* list = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->link == node)
+        if (list == node)
         {
             break;
         }
 
-        if (key == ((FieldKeyedListElement54*)node)->unk54)
+        if (key == static_cast<FieldMotionNode*>(node)->key)
         {
-            return (FieldKeyedListElement54*)node;
+            return static_cast<FieldMotionNode*>(node);
         }
     }
 
@@ -918,12 +888,12 @@ void FieldMotionList::select_animation()
                     cache[cache_slot] = 0;
                 }
 
-                cache[cache_slot] = new (242, D_335040) FieldMotionNode;
+                cache[cache_slot] = new (242, g_animation_manager_fld_cpp_name) FieldMotionNode;
                 FieldMotionNode* item = cache[cache_slot];
 
                 if (!item)
                 {
-                    func_115C20(244, D_335040, 0xA078, 0, 0, 0, 0);
+                    debug_report_error(244, g_animation_manager_fld_cpp_name, 0xA078, 0, 0, 0, 0);
                     return;
                 }
 
@@ -1013,7 +983,7 @@ void FieldMotionList::select_animation()
 
         if (blend_time != 0.0f && current != previous && previous)
         {
-            blend = new (300, D_335040) FieldMotionBlend(current->animation, target, blend_time);
+            blend = new (300, g_animation_manager_fld_cpp_name) FieldMotionBlend(current->animation, blend_time, target);
             float frame = lib_animation_prepare_transition(item_animation(current), owner_key(actor), item_animation(previous), blend_time);
             FieldVec4A length;
             const FieldVec4B& value = previous->root_motion;
@@ -1048,15 +1018,16 @@ void FieldMotionList::select_animation()
     }
 }
 
-void func_00263B20(FieldKeyedFloatState98* object, u32 key, u16 flags, float first, float second, float third, float fourth, float fifth)
+void FieldMotionList::set_parameters(u32 key, u16 flags, float start_frame, float frame, float blend_time, float speed,
+                                     float end_frame)
 {
-    object->unkac = 300.0f;
-    object->unk98 = key;
-    object->unk9c = first;
-    object->unka0 = second;
-    object->unka8 = third;
-    object->unkb0 = fourth;
-    object->unkb8 = 2;
-    object->unkb4 = (object->unkb4 & ~0xFF) | flags;
-    object->unka4 = fifth;
+    request_timeout = 300.0f;
+    this->key = key;
+    this->start_frame = start_frame;
+    this->frame = frame;
+    this->blend_time = blend_time;
+    this->speed = speed;
+    play_state = 2;
+    this->flags = (this->flags & ~0xFF) | flags;
+    this->end_frame = end_frame;
 }

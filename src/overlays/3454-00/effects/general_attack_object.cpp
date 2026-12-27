@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
@@ -250,14 +250,14 @@ void BattleGeneralAttack::update()
 
     if (!is_fading)
     {
-        if (!ends_with_animation || !battle_part_is_finished((BattlePartSet*)&part_set))
+        if (!ends_with_animation || !motion_player.is_finished())
         {
-            void* parts = &part_set;
+            BattleMotionPlayer* player = &motion_player;
             float frame = 0.0f;
 
-            if (parts != 0)
+            if (player != 0)
             {
-                frame = battle_get_part_frame((BattlePartSet*)parts);
+                frame = player->get_frame();
             }
 
             s32 can_hit = g_battle->status->phase < 5;

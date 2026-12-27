@@ -18,7 +18,7 @@ void BattleMagicScript::create_healing_effect()
     BattleActorBody* target_actor = (BattleActorBody*)targets[0];
     position = target_actor->position;
     battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 18, 0, 0x100, 0, 0);
-    BattleModelEffect* effect = new (118, D_3E8AB0) BattleModelEffect;
+    BattleModelEffect* effect = new (118, g_healing_cpp_name) BattleModelEffect;
 
     if (effect != 0)
     {
@@ -75,14 +75,14 @@ void BattleMagicScript::create_healing_effect()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (165, D_3E8AB0) BattleDebugText, D_3E8AC0);
+        battle_show_debug_text(new (165, g_healing_cpp_name) BattleDebugText, g_healing_effect_text);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 1));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (169, D_3E8AB0) BattleDebugText, D_3E8AE0);
+        battle_show_debug_text(new (169, g_healing_cpp_name) BattleDebugText, g_healing_sequencer_text);
     }
 }
 

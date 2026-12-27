@@ -35,6 +35,7 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/character_unload_request.h"
 #include "overlays/1067-00/animated_actor.h"
 
 extern const char g_character_transform_name[];
@@ -110,66 +111,6 @@ enum
 static const s32 STREAM_RELOAD_FREE_MEMORY = 0x100000;
 static const float STREAM_FADE_TICKS = 15.0f;
 static const float STEER_TURN_STEP = 10.0f * DEGREES_TO_RADIANS;
-
-/** Stages of a FieldCharacterUnloadRequest. */
-enum FieldStreamStage
-{
-    STREAM_STAGE_RELOAD = 0,
-    STREAM_STAGE_UNLOAD = 1,
-    STREAM_STAGE_RELEASE = 2
-};
-
-/**
- * Update-list task that streams a character in or out, with vtable D_152EB0 in main data: it reloads the actor once
- * enough memory is free, or unloads it after a short delay and then releases its resources.
- */
-class FieldCharacterUnloadRequest : public FieldListObject
-{
-public:
-    /** @brief Start with no delays. */
-    FieldCharacterUnloadRequest()
-    {
-        release_delay = 0;
-        unload_delay = 0;
-    }
-
-    /** @brief Destroy the object. */
-    virtual ~FieldCharacterUnloadRequest();
-
-    /**
-     * @brief Report the list kind a stream request goes in.
-     * @return Always 9.
-     */
-    virtual s32 get_default_list_kind();
-
-    /** @brief Detach the request and add it to the resident release queue. */
-    virtual void release();
-
-    /**
-     * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
-     */
-    virtual void update();
-
-    /**
-     * @brief Bind the request to an actor and remember the actor's id.
-     * @param actor Actor to bind.
-     * @param kind First stage (FieldStreamStage).
-     */
-    void bind(FieldCharacterActor* actor, u8 kind)
-    {
-        owner = actor;
-        stage = kind;
-        release_delay = 0;
-        actor_id = owner->object_id;
-    }
-
-    FieldCharacterActor* owner;
-    s32 actor_id;
-    s32 release_delay;
-    s32 unload_delay;
-    u8 stage;
-    u8 unk25[3];
-};
 
 FieldCharacterUnloadRequest::~FieldCharacterUnloadRequest()
 {

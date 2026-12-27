@@ -6,6 +6,7 @@
 #include "clamp.h"
 #include "vu0.h"
 #include "overlays/1067-00/curve_tracks.h"
+#include "overlays/1067-00/curve_tracks_inlines.h"
 
 extern LibTrackPool<FieldPooledHermiteVectorTrack>* g_vector_curve_track_pool;
 extern LibTrackPool<FieldPooledVectorTrack>* g_vector_track_pool;
@@ -15,60 +16,6 @@ void field_hermite_vector_track_pool_free(LibTrackPool<FieldPooledHermiteVectorT
 void field_vector_track_pool_free(LibTrackPool<FieldPooledVectorTrack>* pool, FieldPooledVectorTrack* track);
 
 #include "overlays/lib/vector_inlines.h"
-
-/** 32-byte keyframe of FieldSlerpQuaternionTrackBase: a key and a value at offset 0x10. */
-struct FieldSlerpQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldSlerpQuaternionKey();
-
-    float key;
-    FieldVec4B value;
-};
-
-/** 48-byte keyframe of FieldQuaternionCurveTrackBase: a key, a rotation and its control rotation. */
-struct FieldQuaternionCurveKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldQuaternionCurveKey();
-
-    float key;
-    FieldVec4B value;
-    FieldVec4B control;
-};
-
-/** 32-byte keyframe of FieldFloatQuaternionTrackBase: a key, two extra values and a rotation quaternion at offset 0x10. */
-struct FieldFloatQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldFloatQuaternionKey();
-
-    float key;
-    float first;
-    float second;
-    FieldVec4B value;
-};
-
-/** 8-byte packed keyframe of FieldPackedQuaternionTrackBase: three halfword values and a halfword key. */
-struct FieldPackedQuaternionKey
-{
-    /**
-     * @brief Copy the values and key.
-     * @param entry Entry to copy.
-     * @return This entry.
-     */
-    FieldPackedQuaternionKey& operator=(const FieldPackedQuaternionKey& entry)
-    {
-        values[0] = entry.values[0];
-        values[1] = entry.values[1];
-        values[2] = entry.values[2];
-        key = entry.key;
-        return *this;
-    }
-
-    s16 values[3];
-    s16 key;
-};
 
 /**
  * @brief Subtract the first three components.
@@ -111,94 +58,6 @@ static inline FieldVec4B track_vector_scaled(float scale, const FieldVec4B& vect
 {
     FieldVec4B value(vector);
     return value *= scale;
-}
-
-/**
- * @brief Return a FieldHermiteVectorTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldHermiteVectorKey* track_entry(const FieldHermiteVectorTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldHermiteVectorKey*>(object->keys)[index];
-}
-
-/**
- * @brief Return a FieldVectorTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldVectorKey* track_entry(const FieldVectorTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldVectorKey*>(object->keys)[index];
-}
-
-/**
- * @brief Return a FieldSlerpQuaternionTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldSlerpQuaternionKey* track_entry(const FieldSlerpQuaternionTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldSlerpQuaternionKey*>(object->keys)[index];
-}
-
-/**
- * @brief Return a FieldQuaternionCurveTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldQuaternionCurveKey* track_entry(const FieldQuaternionCurveTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldQuaternionCurveKey*>(object->keys)[index];
-}
-
-/**
- * @brief Return a FieldFloatQuaternionTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldFloatQuaternionKey* track_entry(const FieldFloatQuaternionTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldFloatQuaternionKey*>(object->keys)[index];
-}
-
-/**
- * @brief Return a FieldPackedQuaternionTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldPackedQuaternionKey* track_entry(const FieldPackedQuaternionTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldPackedQuaternionKey*>(object->keys)[index];
-}
-
-/**
- * @brief Return a FieldPackedQuaternionTrackBase keyframe's key.
- * @param object Track.
- * @param index Entry index.
- * @return Key as a float.
- */
-static inline float track_entry_key(const FieldPackedQuaternionTrackBase* object, s32 index)
-{
-    return track_entry(object, index)->key;
-}
-
-/**
- * @brief Return a FieldFloatTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldFloatKey* track_entry(const FieldFloatTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldFloatKey*>(object->keys)[index];
 }
 
 /**

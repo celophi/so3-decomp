@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -71,8 +69,11 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3349D0[];
+extern const char g_read_file_data_cpp_name[];
 
 /** @brief Destroy the Lib list owner and detach the inherited field node. */
 FieldResourceLoaderList::~FieldResourceLoaderList()
@@ -115,7 +116,7 @@ s32 FieldResourceRequest::release_buffer()
  * @param owner Resource-loader list to traverse.
  * @param load_kind Load kind's low byte, or -1 to include every loader.
  */
-void func_0021A9D0(FieldResourceLoaderList* owner, s16 load_kind)
+void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind)
 {
     FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(&owner->sentinel);
 
@@ -171,11 +172,11 @@ void FieldResourceLoaderList::request_loader_removal(s16 load_kind)
 u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject* excluded)
 {
     owner->active_node_count = owner->node_count;
-    owner->active_node_buffer = new (49, D_3349D0) void*[owner->active_node_count];
+    owner->active_node_buffer = new (49, g_read_file_data_cpp_name) void*[owner->active_node_count];
 
     if (!owner->active_node_buffer)
     {
-        func_115C20(52, D_3349D0, 0x12, owner->active_node_count, 0, 0, 0);
+        debug_report_error(52, g_read_file_data_cpp_name, 0x12, owner->active_node_count, 0, 0, 0);
         return 0;
     }
 
@@ -213,12 +214,12 @@ void FieldResourceLoaderList::update_nodes()
         return;
     }
 
-    void** items = new (20, D_3349D0) void*[active_node_count];
+    void** items = new (20, g_read_file_data_cpp_name) void*[active_node_count];
 
     if (!items)
     {
         static_cast<ResidentHeap*>(resident_get_allocation_heap())->report_used_blocks();
-        func_115C20(24, D_3349D0, 0x12, active_node_count, 0, 0, 0);
+        debug_report_error(24, g_read_file_data_cpp_name, 0x12, active_node_count, 0, 0, 0);
         return;
     }
 

@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
@@ -16,6 +16,8 @@
 #include "overlays/3454-00/battle_laser.h"
 #include "overlays/3454-00/battle_random.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
 
 struct Battle3B4160Object;
 struct Battle3C6640Object;
@@ -51,7 +53,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A angles;
-    BattleGeneralLaser* laser = new (1214, D_3E2B00) BattleGeneralLaser;
+    BattleGeneralLaser* laser = new (1214, g_tri_funnel_object_cpp_name) BattleGeneralLaser;
 
     if (laser != 0)
     {
@@ -71,7 +73,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
 
         if (muzzle_node == 0)
         {
-            func_115C20(1231, D_3E2B00, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(1231, g_tri_funnel_object_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (!muzzle_node->matrix_ready)
@@ -85,7 +87,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
         position.w = 1.0f;
         direction = this->direction;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&laser->rotation, (const float*)&angles);
         vu0_move_along_xyz(&position, &position, &direction, 80.0f);
         u8 has_failed = 1;
@@ -113,7 +115,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
 
     if (laser == 0)
     {
-        battle_show_debug_text(new (1282, D_3E2B00) BattleDebugText, D_3E2B20);
+        battle_show_debug_text(new (1282, g_tri_funnel_object_cpp_name) BattleDebugText, g_tri_funnel_bee_laser_text);
     }
 
     s32 sound_slot = ((BattleEffectOwner*)(&pool))->find_free_sound_slot();
@@ -127,7 +129,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
 /** @brief Find the node the bee shoots from and reserve two sounds. */
 void BattleTriFunnelBee::on_model_created()
 {
-    weapon_node = (LibTransform*)lib_find_named_entry(model, (char*)D_3E2B38);
+    weapon_node = (LibTransform*)lib_find_named_entry(model, g_ctrl02_text);
     ((BattleEffectOwner*)(&pool))->allocate_sound_slots(2);
 }
 
@@ -291,7 +293,7 @@ void BattleTriFunnelBee::update()
 
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         }
 
@@ -310,7 +312,7 @@ void BattleTriFunnelBee::update()
         this->direction = heading;
         FieldVec4A rotation;
         clear_vector((LibVector4*)&rotation);
-        func_004E9850(&rotation, &heading, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)&heading, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&rotation);
         const FieldVec4A* place2 = &this->position;
         const FieldVec4A* direction2 = &heading;
@@ -388,7 +390,7 @@ s32 BattleTriFunnelBomb::update_tri_funnel_bomb()
 s32 BattleTriFunnelBomb::load_tri_funnel_bomb_model()
 {
     FieldVec4A size;
-    BattleModelEffect* model = new (883, D_3E2B00) BattleModelEffect;
+    BattleModelEffect* model = new (883, g_tri_funnel_object_cpp_name) BattleModelEffect;
 
     if (model != 0 && model->load((void*)model_data, 0, 0))
     {
@@ -403,7 +405,7 @@ s32 BattleTriFunnelBomb::load_tri_funnel_bomb_model()
 
     if (model == 0)
     {
-        battle_show_debug_text(new (895, D_3E2B00) BattleDebugText, D_3E2B40);
+        battle_show_debug_text(new (895, g_tri_funnel_object_cpp_name) BattleDebugText, g_tri_funnel_ball_bomb_text);
     }
 
     return 1;
@@ -421,7 +423,7 @@ BattleTriFunnelBomb::~BattleTriFunnelBomb()
 /** @brief Find the node of the ball that its bombs belong to. */
 void BattleTriFunnelBall::on_model_created()
 {
-    weapon_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E2B38);
+    weapon_node = (LibTransform*)lib_find_named_entry(model, g_ctrl02_text);
 }
 
 void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
@@ -434,7 +436,7 @@ void turn_direction_toward(const void* self, const void* object, FieldVec4A* obj
 static inline float wave(float time)
 {
     s32 rounds = 0.016666668f * time;
-    return func_004E70B0(0.10471976f * (time - 60.0f * rounds));
+    return lib_sine_degree9(0.10471976f * (time - 60.0f * rounds));
 }
 
 /**
@@ -515,7 +517,7 @@ void BattleTriFunnelBall::update()
 
                 if (ee_sqrt(offset.x * offset.x + offset.z * offset.z) <= 350.0f && has_target)
                 {
-                    BattleTriFunnelBomb* bomb = new (606, D_3E2B00) BattleTriFunnelBomb;
+                    BattleTriFunnelBomb* bomb = new (606, g_tri_funnel_object_cpp_name) BattleTriFunnelBomb;
 
                     if (bomb != 0)
                     {
@@ -560,7 +562,7 @@ void BattleTriFunnelBall::update()
 
                     while (j < 4)
                     {
-                        BattleTriFunnelBomb* bomb2 = new (648, D_3E2B00) BattleTriFunnelBomb;
+                        BattleTriFunnelBomb* bomb2 = new (648, g_tri_funnel_object_cpp_name) BattleTriFunnelBomb;
 
                         if (bomb2 != 0)
                         {
@@ -635,7 +637,7 @@ void BattleTriFunnelBall::update()
         clear_vector((LibVector4*)&angles);
         flat_direction = direction;
         flat_direction.y = 0.01f;
-        func_004E9850(&angles, &flat_direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&flat_direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         this->base_position = base_position;
         float height = wave(time);
@@ -671,7 +673,7 @@ void BattleTriFunnelBall::update()
 
                 if (g_battle->status->phase <= 5)
                 {
-                    BattleFlightExplosion* explosion = new (794, D_3E2B00) BattleFlightExplosion;
+                    BattleFlightExplosion* explosion = new (794, g_tri_funnel_object_cpp_name) BattleFlightExplosion;
 
                     if (explosion != 0)
                     {
@@ -713,7 +715,7 @@ void BattleTriFunnelBall::update()
 
                     if (explosion == 0)
                     {
-                        battle_show_debug_text(new (826, D_3E2B00) BattleDebugText, D_3E2B60);
+                        battle_show_debug_text(new (826, g_tri_funnel_object_cpp_name) BattleDebugText, g_tri_funnel_ball_explode_text);
                     }
                 }
 
@@ -803,7 +805,7 @@ struct Battle2C2A70Params
  */
 void BattleTriFunnelFish::shoot_tri_funnel_wave(BattleActor* target)
 {
-    Battle2C2A70Object* shot = (Battle2C2A70Object*)operator new(0x110, 419, D_3E2B00);
+    Battle2C2A70Object* shot = (Battle2C2A70Object*)operator new(0x110, 419, g_tri_funnel_object_cpp_name);
 
     if (shot != 0)
     {
@@ -870,7 +872,7 @@ void BattleTriFunnelFish::shoot_tri_funnel_wave(BattleActor* target)
 
     if (shot == 0)
     {
-        battle_show_debug_text(new (469, D_3E2B00) BattleDebugText, D_3E2B80);
+        battle_show_debug_text(new (469, g_tri_funnel_object_cpp_name) BattleDebugText, g_tri_funnel_fish_ripple_text);
     }
 }
 
@@ -895,7 +897,7 @@ void* copy_wave_layer(Battle2C2A70Params* self, Battle2C2A70Params* source)
 /** @brief Find the node of the fish that its shots belong to. */
 void BattleTriFunnelFish::on_model_created()
 {
-    weapon_node = (LibTransform*)lib_find_named_entry(model, (const char*)D_3E2B38);
+    weapon_node = (LibTransform*)lib_find_named_entry(model, g_ctrl02_text);
 }
 
 /**
@@ -1041,7 +1043,7 @@ void BattleTriFunnelFish::update()
 
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         }
 
@@ -1067,7 +1069,7 @@ void BattleTriFunnelFish::update()
         place.y -= drop;
         place.z += direction.z * speed;
         this->position = place;
-        func_004E9850(&angles, &place, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&place, 0.0f);
         angles.z += 0.2617994f * time;
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
 

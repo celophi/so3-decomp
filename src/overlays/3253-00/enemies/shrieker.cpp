@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -423,7 +423,7 @@ s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec
         return 0;
     }
 
-    Battle327A20Object2* wave = (Battle327A20Object2*)new (514, D_3E7488) BattleSoundWave;
+    Battle327A20Object2* wave = (Battle327A20Object2*)new (514, g_shrieker_cpp_name) BattleSoundWave;
 
     if (wave != 0)
     {
@@ -484,7 +484,7 @@ s32 shoot_shrieker_sound_wave(BattleShriekerActor* self, s32 wave_kind, FieldVec
 
     if (wave == 0)
     {
-        battle_show_debug_text(new (567, D_3E7488) BattleDebugText, D_3E74A0);
+        battle_show_debug_text(new (567, g_shrieker_cpp_name) BattleDebugText, g_shrieker_sound_wave_text);
     }
 
     return (s32)wave;
@@ -753,8 +753,8 @@ void BattleShriekerActor::update_skill_2()
     case 0:
         if (variant >> 4 == 0)
         {
-            BattlePartSet* slots = (BattlePartSet*)part_set.parts;
-            ((BattleBodyPart*)slots->parts[slots->index])->is_looping = 1;
+            BattleMotionPlayer* slots = (BattleMotionPlayer*)motion_player.motions;
+            slots->motions[slots->index]->is_looping = 1;
         }
     case 6:
     case 4:
@@ -762,7 +762,7 @@ void BattleShriekerActor::update_skill_2()
         Battle328270Data* timing = (Battle328270Data*)action_data[action];
         Battle328270Entry* entry = get_entry(timing, action_step >> 1);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)entry->unk02))
+        if (!(motion_player.get_frame() < (float)(u32)entry->unk02))
         {
             create_shrieker_shock_wave((Battle327E30Object8*)this, 1);
             action_step++;
@@ -776,7 +776,7 @@ void BattleShriekerActor::update_skill_2()
         {
             Battle328270Entry* timing2 = get_entry((Battle328270Data*)action_data[action], step >> 1);
 
-            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->unk02)
+            if (motion_player.get_frame() < (float)(u32)timing2->unk02)
             {
                 s32 step2 = action_step;
 
@@ -842,7 +842,7 @@ void BattleShriekerActor::update_skill_1()
     case 1:
         Battle328270Entry* timing = get_entry((Battle3284A0Object2*)action_data[action], step);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->unk02))
+        if (!(motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             create_shrieker_shock_wave((Battle327E30Object8*)this, 0);
             action_step++;
@@ -872,7 +872,7 @@ void BattleShriekerActor::update_attack()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_counter2 = 1;
@@ -882,7 +882,7 @@ void BattleShriekerActor::update_attack()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
             action_counter2 = 1;

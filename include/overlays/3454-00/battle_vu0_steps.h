@@ -9,31 +9,6 @@
  */
 
 /**
- * @brief Battle VU0 arithmetic on vf1, vf3, starting with vitof15.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); quaternion_track_find_key_value in 3454-00.
- */
-static inline void vu0_itof15_xyz_vf1_vf1_mul_xyz_vf3_vf1_vf1()
-{
-    asm __volatile__(
-        "vitof15.xyz $vf1, $vf1\n"
-        "vmul.xyz $vf3, $vf1, $vf1\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf0, vf31, vf3, vf5, starting with vaddaw.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); quaternion_track_find_key_value in 3454-00.
- */
-static inline void vu0_battle_step2()
-{
-    asm __volatile__(
-        "vaddaw.x $ACC, $vf0, $vf0w\n"
-        "vmsuba.x $ACC, $vf31, $vf3\n"
-        "vmsubay.x $ACC, $vf31, $vf3y\n"
-        "vmsubz.x $vf5, $vf31, $vf3z\n"
-        "vsqrt $Q, $vf5x\n");
-}
-
-/**
  * @brief Load vf30 from memory.
  * @param source Aligned source.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); is_off_screen in 3454-00.
@@ -67,20 +42,6 @@ static inline void vu0_sub_xyz_vf31_vf31_vf30()
 {
     asm __volatile__(
         "vsub.xyz $vf31, $vf31, $vf30\n");
-}
-
-/**
- * @brief Store vf31 to memory.
- * @param out Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); is_off_screen in 3454-00.
- */
-static inline void vu0_store_vf31(void* out)
-{
-    asm __volatile__(
-        "sqc2 $vf31, 0x0(%0)\n"
-        :
-        : "r"(out)
-        : "memory");
 }
 
 /**
@@ -157,16 +118,6 @@ static inline void vu0_addq_y_vf31_vf0_q_mul_xy_vf6_vf6_vf31()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf12, vf13, starting with vmul.xyzw.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); lib_update_color_factor in 3454-00.
- */
-static inline void vu0_mul_xyzw_vf12_vf12_vf13()
-{
-    asm __volatile__(
-        "vmul.xyzw $vf12, $vf12, $vf13\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf3, vf2, vf1, vf4, starting with vsub.xyz.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); step_path in 3454-00.
  */
@@ -175,49 +126,6 @@ static inline void vu0_sub_xyz_vf3_vf2_vf1_abs_xyz_vf4_vf3()
     asm __volatile__(
         "vsub.xyz $vf3, $vf2, $vf1\n"
         "vabs.xyz $vf4, $vf3\n");
-}
-
-/**
- * @brief Wait for the running VU0 microprogram.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_head_tracking in 3454-00.
- */
-static inline void vu0_battle_step10()
-{
-    asm __volatile__(
-        "cfc2.i $9, $vi0\n"
-        :
-        :
-        : "$9");
-}
-
-/**
- * @brief Load vf26, vf27, vf28, vf29, vf30 from consecutive quadwords.
- * @param source Aligned source.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002B1410 in 3454-00.
- */
-static inline void vu0_load_vf26_vf27_vf28_vf29_vf30_at_10(const void* source)
-{
-    asm __volatile__(
-        "lqc2 $vf26, 0x10(%0)\n"
-        "lqc2 $vf27, 0x20(%0)\n"
-        "lqc2 $vf28, 0x30(%0)\n"
-        "lqc2 $vf29, 0x40(%0)\n"
-        "lqc2 $vf30, 0x50(%0)\n"
-        :
-        : "r"(source));
-}
-
-/**
- * @brief Load vf31 from memory.
- * @param source Aligned source.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_002B1410 in 3454-00.
- */
-static inline void vu0_load_vf31_at_60(const void* source)
-{
-    asm __volatile__(
-        "lqc2 $vf31, 0x60(%0)\n"
-        :
-        : "r"(source));
 }
 
 /**
@@ -237,48 +145,6 @@ static inline void vu0_set_vf3(float value)
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf1, vf3, vf2, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_strayer_void_skill in 3454-00.
- */
-static inline void vu0_mulx_xyz_vf1_vf1_vf3x_sub_xyz_vf2_vf2_vf1()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf1, $vf1, $vf3x\n"
-        "vsub.xyz $vf2, $vf2, $vf1\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf2, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_strayer_void_skill in 3454-00.
- */
-static inline void vu0_sub_xyz_vf1_vf2_vf1()
-{
-    asm __volatile__(
-        "vsub.xyz $vf1, $vf2, $vf1\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf2, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf1_one_maddx_xz_vf1_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xz $vf1, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, starting with vaddw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
- */
-static inline void vu0_addw_xyz_vf1_vf0_one()
-{
-    asm __volatile__(
-        "vaddw.xyz $vf1, $vf0, $vf0w\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf1, vf0, vf2, vf3, starting with vmulaw.xyz.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
  */
@@ -287,17 +153,6 @@ static inline void vu0_mulaw_xyz_acc_vf1_one_maddx_xyz_vf1_vf2_vf3x()
     asm __volatile__(
         "vmulaw.xyz $ACC, $vf1, $vf0w\n"
         "vmaddx.xyz $vf1, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf2, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_frozen_dagger in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf1_one_msubx_xz_vf1_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmsubx.xz $vf1, $vf2, $vf3x\n");
 }
 
 /**
@@ -322,17 +177,6 @@ static inline void vu0_addq_x_vf24_vf0_q()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf2, vf3, starting with vmulaw.xyzw.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_arts in 3454-00.
- */
-static inline void vu0_mulaw_xyzw_acc_vf1_one_msubx_xyz_vf1_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyzw $ACC, $vf1, $vf0w\n"
-        "vmsubx.xyz $vf1, $vf2, $vf3x\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf1, vf0, vf5, vf2, vf3, vf4, starting with vmulaw.xz.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); get_departure_point in 3454-00.
  */
@@ -352,17 +196,6 @@ static inline void vu0_sub_xyz_vf2_vf1_vf2()
 {
     asm __volatile__(
         "vsub.xyz $vf2, $vf1, $vf2\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf0, vf1, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleCannonShieldMissile::update_homing in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf2_one_maddx_xyz_vf1_vf1_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf2, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf1, $vf3x\n");
 }
 
 /**
@@ -395,67 +228,6 @@ static inline void vu0_mulax_xyz_acc_vf1_vf3x_maddx_xyz_vf1_vf2_vf4x()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf4, vf6, vf0, starting with vmulax.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cockatrice_rockfall in 3454-00.
- */
-static inline void vu0_mulax_xyz_acc_vf4_vf6x_maddw_xyz_vf4_vf4_one()
-{
-    asm __volatile__(
-        "vmulax.xyz $ACC, $vf4, $vf6x\n"
-        "vmaddw.xyz $vf4, $vf4, $vf0w\n");
-}
-
-/**
- * @brief Load vf12, vf13, vf14 from consecutive quadwords.
- * @param source Aligned source.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_water_reaper_skill_1 in 3454-00.
- */
-static inline void vu0_load_vf12_vf13_vf14_at_10(const void* source)
-{
-    asm __volatile__(
-        "lqc2 $vf12, 0x10(%0)\n"
-        "lqc2 $vf13, 0x20(%0)\n"
-        "lqc2 $vf14, 0x30(%0)\n"
-        :
-        : "r"(source));
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf11, vf15, vf12, vf13, vf14, vf31, vf5, vf0, starting with vmul.xyzw.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_water_reaper_skill_1 in 3454-00.
- */
-static inline void vu0_battle_step25()
-{
-    asm __volatile__(
-        "vmul.xyzw $vf11, $vf11, $vf15\n"
-        "vmul.xyzw $vf12, $vf12, $vf15\n"
-        "vmul.xyzw $vf13, $vf13, $vf15\n"
-        "vmul.xyzw $vf14, $vf14, $vf15\n"
-        "vadday.x $ACC, $vf11, $vf11y\n"
-        "vmaddaz.x $ACC, $vf31, $vf11z\n"
-        "vmaddw.x $vf5, $vf31, $vf11w\n"
-        "vaddax.y $ACC, $vf12, $vf12x\n"
-        "vmaddaz.y $ACC, $vf31, $vf12z\n"
-        "vmaddw.y $vf5, $vf31, $vf12w\n"
-        "vadday.z $ACC, $vf13, $vf13y\n"
-        "vmaddax.z $ACC, $vf31, $vf13x\n"
-        "vmaddw.z $vf5, $vf31, $vf13w\n"
-        "vadday.w $ACC, $vf14, $vf14y\n"
-        "vmaddaz.w $ACC, $vf0, $vf14z\n"
-        "vmaddx.w $vf5, $vf0, $vf14x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf3, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_azazel_attack in 3454-00.
- */
-static inline void vu0_add_xyz_vf1_vf1_vf3()
-{
-    asm __volatile__(
-        "vadd.xyz $vf1, $vf1, $vf3\n");
-}
-
-/**
  * @brief Set the x lanes of vf2.
  * @param value New x of vf2.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_killer_wasp in 3454-00.
@@ -479,159 +251,6 @@ static inline void vu0_mulx_xyz_vf1_vf1_vf2x()
 {
     asm __volatile__(
         "vmulx.xyz $vf1, $vf1, $vf2x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf0, vf1, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); splash_dragon_zombie_attacker in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf2_one_maddx_xyz_vf2_vf1_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf2, $vf0w\n"
-        "vmaddx.xyz $vf2, $vf1, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf1, vf3, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_stag_beetle_skill_1 in 3454-00.
- */
-static inline void vu0_add_xyz_vf2_vf1_vf2_sub_xyz_vf1_vf2_vf3()
-{
-    asm __volatile__(
-        "vadd.xyz $vf2, $vf1, $vf2\n"
-        "vsub.xyz $vf1, $vf2, $vf3\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf2, vf3, starting with vmulaw.xyzw.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); create_earth_pluto_ground_attack in 3454-00.
- */
-static inline void vu0_mulaw_xyzw_acc_vf1_one_maddx_xyz_vf1_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyzw $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf1, vf3, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); move_arc_demon_beside_actor in 3454-00.
- */
-static inline void vu0_sub_xyz_vf2_vf1_vf3()
-{
-    asm __volatile__(
-        "vsub.xyz $vf2, $vf1, $vf3\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf3, vf1, vf2, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_thunder_flare in 3454-00.
- */
-static inline void vu0_sub_xyz_vf3_vf1_vf2()
-{
-    asm __volatile__(
-        "vsub.xyz $vf3, $vf1, $vf2\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf3, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_thunder_flare in 3454-00.
- */
-static inline void vu0_sub_xyz_vf1_vf1_vf3()
-{
-    asm __volatile__(
-        "vsub.xyz $vf1, $vf1, $vf3\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf4, vf2, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); create_gremlin_lair_gate in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf1_one_maddx_xyz_vf4_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf4, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf3, vf4, vf1, vf0, vf2, starting with vmulx.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fire_bolt in 3454-00.
- */
-static inline void vu0_mulx_x_vf3_vf3_vf4x_mulaw_xyz_acc_vf1_one_maddx_xyz_vf1_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulx.x $vf3, $vf3, $vf4x\n"
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Set the x lanes of vf3, vf4, vf5.
- * @param value0 New x of vf3.
- * @param value1 New x of vf4.
- * @param value2 New x of vf5.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fire_bolt in 3454-00.
- */
-static inline void vu0_set_vf3_vf4_vf5(float value0, float value1, float value2)
-{
-    asm __volatile__(
-        "mfc1 $8, %0\n"
-        "mfc1 $9, %1\n"
-        "mfc1 $10, %2\n"
-        "qmtc2.ni $8, $vf3\n"
-        "qmtc2.ni $9, $vf4\n"
-        "qmtc2.ni $10, $vf5\n"
-        :
-        : "f"(value0), "f"(value1), "f"(value2)
-        : "$8", "$9", "$10");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf3, vf4, vf5, vf1, vf0, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fire_bolt in 3454-00.
- */
-static inline void vu0_battle_step36()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf2, $vf2, $vf3x\n"
-        "vmulx.x $vf4, $vf4, $vf5x\n"
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf2, $vf4x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf1, vf3, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_fairy_light in 3454-00.
- */
-static inline void vu0_add_xyz_vf2_vf2_vf1_mulx_xyz_vf2_vf2_vf3x()
-{
-    asm __volatile__(
-        "vadd.xyz $vf2, $vf2, $vf1\n"
-        "vmulx.xyz $vf2, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf4, vf0, starting with vaddw.z.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_shock_wave_vertices in 3454-00.
- */
-static inline void vu0_addw_z_vf4_vf0_one()
-{
-    asm __volatile__(
-        "vaddw.z $vf4, $vf0, $vf0w\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf4, vf1, vf3, vf0, vf2, starting with vmulx.xy.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_shock_wave_vertices in 3454-00.
- */
-static inline void vu0_mulx_xy_vf4_vf1_vf3x_mulaw_xyz_acc_vf1_one_madd_xyz_vf1_vf4_vf2()
-{
-    asm __volatile__(
-        "vmulx.xy $vf4, $vf1, $vf3x\n"
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmadd.xyz $vf1, $vf4, $vf2\n");
 }
 
 /**
@@ -936,36 +555,6 @@ static inline void vu0_mulw_xyz_vf3_vf2_one_mulw_xyz_vf4_vf5_one()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf13, vf10, vf12, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
- */
-static inline void vu0_mulx_xyz_vf13_vf10_vf12x()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf13, $vf10, $vf12x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf10, vf11, vf13, starting with vmadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
- */
-static inline void vu0_madd_xyz_vf10_vf11_vf13()
-{
-    asm __volatile__(
-        "vmadd.xyz $vf10, $vf11, $vf13\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf1, starting with vmul.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_sparks in 3454-00.
- */
-static inline void vu0_mul_xyz_vf2_vf1_vf1()
-{
-    asm __volatile__(
-        "vmul.xyz $vf2, $vf1, $vf1\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf3, vf1, vf2, starting with vmulx.xyz.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_sparks in 3454-00.
  */
@@ -1028,94 +617,6 @@ static inline void vu0_battle_step68()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf28, vf1, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf28_vf1()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf28, $vf1\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf28, vf2, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf28_vf2()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf28, $vf2\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf28, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf28_vf3()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf28, $vf3\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf28, vf4, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf28_vf4()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf28, $vf4\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf29, vf1, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf29_vf1()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf29, $vf1\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf29, vf2, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf29_vf2()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf29, $vf2\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf29, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf29_vf3()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf29, $vf3\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf25, vf0, vf5, vf29, vf4, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); hit_actors_with_wave in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf5_vf29_vf4()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf25, $vf0w\n"
-        "vmadd.xyz $vf5, $vf29, $vf4\n");
-}
-
-/**
  * @brief Load vf24 from memory.
  * @param source Aligned source.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
@@ -1139,19 +640,6 @@ static inline void vu0_sub_xyz_vf1_vf1_vf24()
 }
 
 /**
- * @brief Load vf28 from memory.
- * @param source Aligned source.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
- */
-static inline void vu0_load_vf28(const void* source)
-{
-    asm __volatile__(
-        "lqc2 $vf28, 0x0(%0)\n"
-        :
-        : "r"(source));
-}
-
-/**
  * @brief Load vf25 from memory.
  * @param source Aligned source.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
@@ -1162,17 +650,6 @@ static inline void vu0_load_vf25(const void* source)
         "lqc2 $vf25, 0x0(%0)\n"
         :
         : "r"(source));
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf28, vf1, vf29, vf2, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
- */
-static inline void vu0_add_xyz_vf28_vf28_vf1_add_xyz_vf29_vf29_vf2()
-{
-    asm __volatile__(
-        "vadd.xyz $vf28, $vf28, $vf1\n"
-        "vadd.xyz $vf29, $vf29, $vf2\n");
 }
 
 /**
@@ -1207,59 +684,6 @@ static inline void vu0_mulaw_xyz_acc_vf25_one_madd_xyz_vf1_vf29_vf1()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf26, vf24, vf27, vf25, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
- */
-static inline void vu0_battle_step82()
-{
-    asm __volatile__(
-        "vsub.xyz $vf26, $vf26, $vf24\n"
-        "vsub.xyz $vf27, $vf27, $vf24\n"
-        "vmul.xyz $vf26, $vf26, $vf26\n"
-        "vmul.xyz $vf27, $vf27, $vf27\n"
-        "vadday.x $ACC, $vf26, $vf26y\n"
-        "vmaddz.x $vf26, $vf25, $vf26z\n"
-        "vsqrt $Q, $vf26x\n"
-        "vadday.x $ACC, $vf27, $vf27y\n"
-        "vmaddz.x $vf27, $vf25, $vf27z\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf26, vf0, vf27, starting with vaddq.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
- */
-static inline void vu0_addq_x_vf26_vf0_q_sqrt_q_vf27x()
-{
-    asm __volatile__(
-        "vaddq.x $vf26, $vf0, $Q\n"
-        "vsqrt $Q, $vf27x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf27, vf0, starting with vaddq.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
- */
-static inline void vu0_addq_x_vf27_vf0_q()
-{
-    asm __volatile__(
-        "vaddq.x $vf27, $vf0, $Q\n");
-}
-
-/**
- * @brief Store vf27 to memory.
- * @param out Aligned destination.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); draw_waves in 3454-00.
- */
-static inline void vu0_store_vf27(void* out)
-{
-    asm __volatile__(
-        "sqc2 $vf27, 0x0(%0)\n"
-        :
-        : "r"(out)
-        : "memory");
-}
-
-/**
  * @brief Set the x lanes of vf4.
  * @param value New x of vf4.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
@@ -1273,61 +697,6 @@ static inline void vu0_set_vf4(float value)
         :
         : "f"(value)
         : "$8");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf25, vf3, vf4, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf1_one_maddx_xyz_vf25_vf3_vf4x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf25, $vf3, $vf4x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf24, vf25, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
- */
-static inline void vu0_sub_xyz_vf24_vf24_vf25_mul_xyz_vf24_vf24_vf24()
-{
-    asm __volatile__(
-        "vsub.xyz $vf24, $vf24, $vf25\n"
-        "vmul.xyz $vf24, $vf24, $vf24\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf3, vf4, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_laser_trails in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf1_one_maddx_xyz_vf1_vf3_vf4x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf3, $vf4x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf0, vf1, starting with vsubw.x.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AA510 in 3454-00.
- */
-static inline void vu0_subw_x_vf2_vf0_one_mulx_xyz_vf1_vf1_vf2x()
-{
-    asm __volatile__(
-        "vsubw.x $vf2, $vf0, $vf0w\n"
-        "vmulx.xyz $vf1, $vf1, $vf2x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf0, vf3, vf4, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); trace_battle_ray in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf2_one_maddx_xyz_vf2_vf3_vf4x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf2, $vf0w\n"
-        "vmaddx.xyz $vf2, $vf3, $vf4x\n");
 }
 
 /**
@@ -1361,16 +730,6 @@ static inline void vu0_addq_x_vf2_vf0_q()
 {
     asm __volatile__(
         "vaddq.x $vf2, $vf0, $Q\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf2, vf0, starting with vmulw.y.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); battle_get_angle_to in 3454-00.
- */
-static inline void vu0_mulw_y_vf1_vf2_one()
-{
-    asm __volatile__(
-        "vmulw.y $vf1, $vf2, $vf0w\n");
 }
 
 /**
@@ -1446,46 +805,6 @@ static inline void vu0_battle_step97()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf12, vf13, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); turn_direction_toward in 3454-00.
- */
-static inline void vu0_sub_xyz_vf12_vf12_vf13()
-{
-    asm __volatile__(
-        "vsub.xyz $vf12, $vf12, $vf13\n");
-}
-
-/**
- * @brief Set the x lanes of vf15.
- * @param value New x of vf15.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); turn_direction_toward in 3454-00.
- */
-static inline void vu0_set_vf15(float value)
-{
-    asm __volatile__(
-        "mfc1 $8, %0\n"
-        "nop\n"
-        "qmtc2.ni $8, $vf15\n"
-        :
-        : "f"(value)
-        : "$8");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf14, vf15, vf12, vf13, vf16, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); turn_direction_toward in 3454-00.
- */
-static inline void vu0_battle_step99()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf14, $vf14, $vf15x\n"
-        "vmulw.xyz $vf12, $vf12, $vf13w\n"
-        "vsub.xyz $vf16, $vf16, $vf14\n"
-        "vadda.xyz $ACC, $vf14, $vf12\n"
-        "vmaddz.xyz $vf12, $vf16, $vf13z\n");
-}
-
-/**
  * @brief Set the x lanes of vf1.
  * @param value New x of vf1.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); subtract_from_field_heights in 3454-00.
@@ -1524,18 +843,6 @@ static inline void vu0_mulaw_xyzw_acc_vf3_one_maddx_xyzw_vf3_vf2_vf1x()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf2, vf3, vf4, vf1, vf5, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); search_effect_hit in 3454-00.
- */
-static inline void vu0_mulx_xyz_vf2_vf2_vf3x_sub_xyz_vf4_vf1_vf2_add_xyz_vf5_vf1_vf2()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf2, $vf2, $vf3x\n"
-        "vsub.xyz $vf4, $vf1, $vf2\n"
-        "vadd.xyz $vf5, $vf1, $vf2\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf2, vf0, vf1, starting with vsubx.w.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
  */
@@ -1543,28 +850,6 @@ static inline void vu0_subx_w_vf2_vf0_vf1x()
 {
     asm __volatile__(
         "vsubx.w $vf2, $vf0, $vf1x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf21, vf1, vf20, vf2, starting with vmulax.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
- */
-static inline void vu0_mulax_xyz_acc_vf21_vf1x_maddw_xyz_vf1_vf20_vf2w()
-{
-    asm __volatile__(
-        "vmulax.xyz $ACC, $vf21, $vf1x\n"
-        "vmaddw.xyz $vf1, $vf20, $vf2w\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf22, vf1, vf21, vf2, starting with vmulax.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
- */
-static inline void vu0_mulax_xyz_acc_vf22_vf1x_maddw_xyz_vf1_vf21_vf2w()
-{
-    asm __volatile__(
-        "vmulax.xyz $ACC, $vf22, $vf1x\n"
-        "vmaddw.xyz $vf1, $vf21, $vf2w\n");
 }
 
 /**
@@ -1576,36 +861,6 @@ static inline void vu0_mulaw_xyz_acc_vf1_one_madd_xyz_vf1_vf2_vf3()
     asm __volatile__(
         "vmulaw.xyz $ACC, $vf1, $vf0w\n"
         "vmadd.xyz $vf1, $vf2, $vf3\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf1, vf25, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
- */
-static inline void vu0_add_xyz_vf2_vf1_vf25()
-{
-    asm __volatile__(
-        "vadd.xyz $vf2, $vf1, $vf25\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf25, starting with vadd.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); advance_breath_particles in 3454-00.
- */
-static inline void vu0_add_xyz_vf1_vf1_vf25()
-{
-    asm __volatile__(
-        "vadd.xyz $vf1, $vf1, $vf25\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); calculate_breath_fade_start in 3454-00.
- */
-static inline void vu0_mulx_xyz_vf1_vf0_vf0x()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf1, $vf0, $vf0x\n");
 }
 
 /**
@@ -1624,49 +879,6 @@ static inline void vu0_battle_step110()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf2, vf0, starting with vaddw.w.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_breath_particles in 3454-00.
- */
-static inline void vu0_addw_w_vf2_vf0_one()
-{
-    asm __volatile__(
-        "vaddw.w $vf2, $vf0, $vf0w\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf0, vf1, vf2, starting with vaddaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_breath_particles in 3454-00.
- */
-static inline void vu0_addaw_xyz_acc_vf0_one_msubw_xyz_vf1_vf1_vf2w()
-{
-    asm __volatile__(
-        "vaddaw.xyz $ACC, $vf0, $vf0w\n"
-        "vmsubw.xyz $vf1, $vf1, $vf2w\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf29, vf0, vf1, vf2, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); emit_breath_particles in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf29_one_maddx_xyz_vf1_vf1_vf2x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf29, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf1, $vf2x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf0, vf1, vf3, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003BAFB0 in 3454-00.
- */
-static inline void vu0_mulaw_xyz_acc_vf2_one_msubx_xyz_vf2_vf1_vf3x()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf2, $vf0w\n"
-        "vmsubx.xyz $vf2, $vf1, $vf3x\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf1, vf3, vf2, vf4, starting with vmulax.xyzw.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); reset_tail_line_points in 3454-00.
  */
@@ -1675,42 +887,6 @@ static inline void vu0_mulax_xyzw_acc_vf1_vf3x_maddx_xyzw_vf3_vf2_vf4x()
     asm __volatile__(
         "vmulax.xyzw $ACC, $vf1, $vf3x\n"
         "vmaddx.xyzw $vf3, $vf2, $vf4x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf1, vf0, vf2, vf3, vf4, starting with vmulaw.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003C6D60 in 3454-00.
- */
-static inline void vu0_battle_step116()
-{
-    asm __volatile__(
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf2, $vf3x\n"
-        "vmulaw.xyz $ACC, $vf4, $vf0w\n"
-        "vmaddx.xyz $vf4, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf5, vf3, vf4, vf1, vf0, vf2, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); move_flight in 3454-00.
- */
-static inline void vu0_battle_step117()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf5, $vf3, $vf4x\n"
-        "vmulaw.xyz $ACC, $vf1, $vf0w\n"
-        "vmaddx.xyz $vf1, $vf2, $vf5x\n"
-        "vaddy.x $vf3, $vf3, $vf5y\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf0, starting with vaddx.w.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
- */
-static inline void vu0_addx_w_vf2_vf0_vf0x()
-{
-    asm __volatile__(
-        "vaddx.w $vf2, $vf0, $vf0x\n");
 }
 
 /**
@@ -1805,36 +981,6 @@ static inline void vu0_maddax_xyz_acc_vf8_vf22x_maddx_xyz_vf10_vf9_vf20x()
 }
 
 /**
- * @brief Battle VU0 arithmetic on vf2, vf1, starting with vsub.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
- */
-static inline void vu0_sub_xyz_vf2_vf2_vf1()
-{
-    asm __volatile__(
-        "vsub.xyz $vf2, $vf2, $vf1\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf2, vf3, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
- */
-static inline void vu0_mulx_xyz_vf2_vf2_vf3x()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf2, $vf2, $vf3x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf10, vf1, vf2, starting with vmaddx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_tiled_sparks in 3454-00.
- */
-static inline void vu0_maddx_xyz_vf10_vf1_vf2x()
-{
-    asm __volatile__(
-        "vmaddx.xyz $vf10, $vf1, $vf2x\n");
-}
-
-/**
  * @brief Battle VU0 arithmetic on vf8, vf0, vf7, vf22, starting with vmulaw.xyz.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); start_tiled_spark_trail in 3454-00.
  */
@@ -1843,19 +989,6 @@ static inline void vu0_mulaw_xyz_acc_vf8_one_maddx_xyz_vf8_vf7_vf22x()
     asm __volatile__(
         "vmulaw.xyz $ACC, $vf8, $vf0w\n"
         "vmaddx.xyz $vf8, $vf7, $vf22x\n");
-}
-
-/**
- * @brief Battle VU0 arithmetic on vf6, vf4, vf21, vf22, vf3, vf5, starting with vmulx.xyz.
- * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); start_tiled_spark_trail in 3454-00.
- */
-static inline void vu0_battle_step128()
-{
-    asm __volatile__(
-        "vmulx.xyz $vf6, $vf4, $vf21x\n"
-        "vmulx.xyz $vf22, $vf3, $vf22x\n"
-        "vmula.xyz $ACC, $vf6, $vf3\n"
-        "vmadd.xyz $vf6, $vf5, $vf22\n");
 }
 
 /**

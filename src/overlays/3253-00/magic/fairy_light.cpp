@@ -9,6 +9,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleEffect;
 
@@ -215,7 +216,7 @@ void BattleMagicScript::create_fairy_lights()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleActorBody* target_actor = (BattleActorBody*)targets[index];
-        BattleFairyLightEffect* effect = new (128, D_3E8ED8) BattleFairyLightEffect;
+        BattleFairyLightEffect* effect = new (128, g_fairy_light_cpp_name) BattleFairyLightEffect;
 
         if (effect != 0)
         {
@@ -268,7 +269,7 @@ void BattleMagicScript::create_fairy_lights()
 
             start_position.w = 1.0f;
             effect->position = start_position;
-            func_004E9850(&start_position, &center, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&start_position, (const LibVector4*)&center, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&start_position);
             bool has_failed = true;
             effect->rotation = rotation;
@@ -288,7 +289,7 @@ void BattleMagicScript::create_fairy_lights()
 
                     if (sequencer == 0)
                     {
-                        battle_show_debug_text(new (195, D_3E8ED8) BattleDebugText, D_3E8EF0);
+                        battle_show_debug_text(new (195, g_fairy_light_cpp_name) BattleDebugText, g_fairy_light_sequencer_text);
                     }
 
                     effect->light_sequencer = sequencer;
@@ -307,7 +308,7 @@ void BattleMagicScript::create_fairy_lights()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (205, D_3E8ED8) BattleDebugText, D_3E8F10);
+            battle_show_debug_text(new (205, g_fairy_light_cpp_name) BattleDebugText, g_fairy_light_object_text);
         }
     }
 }

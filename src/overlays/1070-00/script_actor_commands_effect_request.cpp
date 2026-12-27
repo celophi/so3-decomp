@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -133,10 +132,17 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/lib/counted_list.h"
 
-extern void* D_001B6620;
+/** @brief Destroy the look-at transform and its transform base. */
+inline LibLookAtTransform::~LibLookAtTransform()
+{
+}
 
-void func_121E80(void* owner, void* object);
+/** @brief Destroy the light and its look-at base. */
+inline LibLight::~LibLight()
+{
+}
 
 /** @brief Destroy the callback object. */
 FieldDisplayEffectRequest::~FieldDisplayEffectRequest()
@@ -151,13 +157,18 @@ void FieldDisplayEffectRequest::update()
     release();
 }
 
-s32 func_001EB5A0(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 16.
+ */
+s32 FieldDisplayEffectRequest::get_default_list_kind()
 {
     return 16;
 }
 
-void func_001EB5B0(void* object)
+/** @brief Unlink the callback and add it to the resident queue. */
+void FieldDisplayEffectRequest::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }

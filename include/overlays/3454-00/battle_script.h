@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/lib/clip_region.h"

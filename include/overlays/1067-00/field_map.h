@@ -14,7 +14,6 @@ class LibLightList;
 class LibScene;
 #ifdef SO3_FIELD_1070
 class LibPacketBuffer;
-class LibScreenText;
 #endif
 struct LibTextWidget;
 class LibTransform;
@@ -38,7 +37,7 @@ enum FieldMapImageFlag
  * Map image file: its size, the map position of the world origin and its block size, then the image header 0x20 bytes
  * in. Maps flagged FIELD_MAP_IMAGE_EXPLORED_CELLS only show the 16-pixel cells the player has visited.
  */
-typedef struct FieldMapImage
+struct FieldMapImage
 {
     u8 pad[8];
     s16 width;
@@ -51,7 +50,7 @@ typedef struct FieldMapImage
     u8 pad16[0xE];
     u32 first;
     u32 second;
-} FieldMapImage;
+};
 
 /**
  * Completion record of one area's map, in a table that ends at a flag of -1: the script flag set once its message was
@@ -227,7 +226,7 @@ public:
 #ifdef SO3_FIELD_1070
     LibPacketBuffer* packet;
 #else
-    FieldGsPacket* packet;
+    LibPacketBuffer* packet;
 #endif
     FieldImageHook* hook;
     const FieldMapCompletion* completion;

@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
@@ -17,6 +17,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/shape_lines.h"
+#include "overlays/lib/shape.h"
 
 class Battle3B5BE0Object2;
 struct Battle3B41F0Object;
@@ -90,7 +91,7 @@ public:
  */
 static inline Battle3B3DF0Task* create_task()
 {
-    return (Battle3B3DF0Task*)new (1117, D_3EA490) BattleTimedSparkEmitter;
+    return (Battle3B3DF0Task*)new (1117, g_base_polygon_object_cpp_name) BattleTimedSparkEmitter;
 }
 
 /**
@@ -213,7 +214,7 @@ void BattleEffectOwner::show_hit_flash(const FieldVec4A* position)
 
     if (task == 0)
     {
-        battle_show_debug_text(new (1206, D_3EA490) BattleDebugText, D_3EA550);
+        battle_show_debug_text(new (1206, g_base_polygon_object_cpp_name) BattleDebugText, g_base_polygon_hit_particle_text);
     }
 }
 
@@ -396,17 +397,17 @@ void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32
 
     if (attacker == 0)
     {
-        func_115C20(1032, D_3EA490, 0x18A97, 0, 0, 0, 0);
+        debug_report_error(1032, g_base_polygon_object_cpp_name, 0x18A97, 0, 0, 0, 0);
     }
 
     if (self->unkc8 == -1)
     {
-        func_115C20(1033, D_3EA490, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(1033, g_base_polygon_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     if (self->unkcc == -1)
     {
-        func_115C20(1034, D_3EA490, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(1034, g_base_polygon_object_cpp_name, 0x18A98, 0, 0, 0, 0);
     }
 
     battle_apply_attack_hit(attacker, (void*)hit_actor, (void*)point, self->unkc8, self->unkcc, self->unk11c != 0 ? 0 : hit_origin, self->unk100, 0, 0);
@@ -417,22 +418,6 @@ void hit_actor_with_effect(Battle3B41F0Object2* self, s32 origin, s32 point, s32
     attacker->overrides_knockback_power = 0;
     attacker->overrides_knockback_resistance = 0;
     attacker->unk542_2 = 0;
-}
-
-/**
- * @brief Get a part of a list.
- * @param list The list, or null.
- * @param index Number of the part.
- * @return The part, or null without a list.
- */
-static inline LibParticleEmitter* get_part(LibParticleEmitter** list, u8 index)
-{
-    if (list == 0)
-    {
-        return 0;
-    }
-
-    return list[index];
 }
 
 // TODO: this one only matches with changed optimizer settings; I haven't worked out what the original did.
@@ -578,7 +563,7 @@ void trace_effect_line(Battle3B46E0Object* self)
 
                         if (collision_hits_segment(((Battle3B46E0Actor*)actor)->unk294, &start, &end))
                         {
-                            s32 index = find_nearest_point(&start, hits, func_004713A0(hits), 0);
+                            s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
                             self->func_slot18(self->unk130, &hits[index], actor);
                             hit = true;
                             break;
@@ -594,7 +579,7 @@ void trace_effect_line(Battle3B46E0Object* self)
 
             if (collision_hits_segment(g_battle->app->stage_holder->stage->ground, &start, &end))
             {
-                s32 index = find_nearest_point(&start, hits, func_004713A0(hits), 0);
+                s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
                 self->func_slot1C(self->unk130, &hits[index]);
                 hit = true;
             }
@@ -656,7 +641,7 @@ void trace_effect_line(Battle3B46E0Object* self)
 
             if (collision_hits_segment(((Battle3B46E0Actor*)actor)->unk294, &start, &end))
             {
-                s32 index = find_nearest_point(&start, hits, func_004713A0(hits), 0);
+                s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
                 self->func_slot18(self->unk130, &hits[index], actor);
                 count++;
                 *timer = self->unkc0;
@@ -691,7 +676,7 @@ void trace_effect_line_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     trace_effect_line((Battle3B46E0Object*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 851, D_3EA490, 1003);
+    check_scratchpad_guard(guard, mark, 851, g_base_polygon_object_cpp_name, 1003);
 }
 
 struct Battle3B4C50Object
@@ -921,7 +906,7 @@ void search_effect_hit(Battle3B4CF0Object2* self)
                     vu0_store_ends_around_vf1_vf2_vf3(&start, &end);
                     collision_hits_segment(map->ground, &start, &end);
 
-                    if (func_004713A0(contacts) > 1)
+                    if (shape_hit_contact_points((LibVector4*)contacts) > 1)
                     {
                         s32 nearest = find_nearest_point(&position, contacts, 2, 0);
                         *request->unk04 = contacts[nearest];
@@ -972,7 +957,7 @@ void search_effect_hit_on_scratchpad(s32 self)
     stack = ee_use_scratchpad_stack();
     search_effect_hit((Battle3B4CF0Object2*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 657, D_3EA490, 1002);
+    check_scratchpad_guard(guard, mark, 657, g_base_polygon_object_cpp_name, 1002);
 }
 
 struct Battle3B5210Object
@@ -1266,7 +1251,7 @@ void apply_effect_hits_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     apply_effect_hits(self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 474, D_3EA490, 1001);
+    check_scratchpad_guard(guard, mark, 474, g_base_polygon_object_cpp_name, 1001);
 }
 
 struct Battle3B5870Object
@@ -1392,7 +1377,7 @@ struct Battle3B5AC0Object
  */
 s32 BattleEffectOwner::allocate_sound_slots(s32 count)
 {
-    sounds = new (299, D_3EA490) s32[count];
+    sounds = new (299, g_base_polygon_object_cpp_name) s32[count];
 
     if ((Battle3B5AC0Object*)sounds != 0)
     {
@@ -1563,7 +1548,7 @@ u8 BattleEffectOwner::has_live_particles()
         {
             LibImageModel* particles = emitter->source;
 
-            s32 kind = ((LibGridEmitter*)particles->reference)->func_slot3c();
+            s32 kind = particles->reference->feature_mask();
 
             if (kind == 1 || kind == 0x21)
             {
@@ -1571,9 +1556,9 @@ u8 BattleEffectOwner::has_live_particles()
                 continue;
             }
 
-            LibGridEmitter* grid = (LibGridEmitter*)particles->reference;
+            LibGrid* grid = particles->reference;
 
-            if (grid->emission_kind != 0)
+            if (static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition != LIB_PARTICLE_END_NEVER)
             {
                 LibGridBitset* cells = grid->get_live_cells();
 
@@ -1597,16 +1582,6 @@ u8 BattleEffectOwner::has_live_particles()
     }
 
     return 0;
-}
-
-/**
- * @brief Return minus one.
- * @param object Not used.
- * @return Always minus one.
- */
-s32 func_003B0D20(void* object)
-{
-    return -1;
 }
 
 struct Battle3B5E00Object3

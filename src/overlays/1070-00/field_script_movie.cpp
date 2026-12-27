@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00234310.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/grid_emitter.h"
@@ -93,10 +91,11 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
 
-extern const char D_334D58[];
-extern const char D_334D68[];
-extern const char D_334D78[];
+extern const char g_sce_movie_cpp_name[];
+extern const char g_c_so3_image_text[];
+extern const char g_fm_text[];
 
 void func_42C4B0(void* object);
 
@@ -131,7 +130,7 @@ s32 FieldDisplayScript::start_movie_slot(u32 count)
 
     if (!movie_slot)
     {
-        movie_slot = new (154, D_334D58) FieldMovieSlot;
+        movie_slot = new (154, g_sce_movie_cpp_name) FieldMovieSlot;
 
         if (movie_slot)
         {
@@ -179,7 +178,7 @@ s32 FieldDisplayScript::ignore_opcode_d8(u32 count)
         return 1;
     }
 
-    FieldMovieManager* manager = new (87, D_334D58) FieldMovieManager;
+    FieldMovieManager* manager = new (87, g_sce_movie_cpp_name) FieldMovieManager;
     g_field_context_ref->context->movie_manager = manager;
     float length = *current++;
 
@@ -190,7 +189,7 @@ s32 FieldDisplayScript::ignore_opcode_d8(u32 count)
 
     char path[32];
     s32 options = 0;
-    strcpy(path, D_334D68);
+    strcpy(path, g_c_so3_image_text);
 
     if (count > 1)
     {
@@ -210,7 +209,7 @@ s32 FieldDisplayScript::ignore_opcode_d8(u32 count)
     }
     else
     {
-        strcat(path, D_334D78);
+        strcat(path, g_fm_text);
     }
 
     manager->start(path, length, options);
@@ -297,7 +296,7 @@ s32 FieldDisplayScript::start_movie(u32 count)
         return 1;
     }
 
-    movie = new (22, D_334D58) FieldChangeMovie;
+    movie = new (22, g_sce_movie_cpp_name) FieldChangeMovie;
 
     if (!movie)
     {

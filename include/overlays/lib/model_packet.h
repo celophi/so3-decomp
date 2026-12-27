@@ -11,7 +11,7 @@ extern LibVector4 D_00508210[];
 extern LibVector4 D_00508220[];
 
 /** Partial view of the model's draw packet at unk220, written through the uncached accelerated segment. */
-typedef struct LibModelPacketHeader
+struct LibModelPacketHeader
 {
     u8 unk00[0x20];
     unsigned __int128 light_matrix[4];
@@ -48,7 +48,7 @@ typedef struct LibModelPacketHeader
     s32 unk29c;
     u8 unk2a0[8];
     s32 unk2a8;
-} LibModelPacketHeader;
+};
 
 /**
  * @brief Return the camera's TEST register value with the model's destination alpha test applied.

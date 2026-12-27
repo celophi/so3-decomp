@@ -44,7 +44,7 @@ void FieldColorTransition::set_default_draw_bucket()
 void FieldTextureTransition::allocate_packet()
 {
     void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-    packet = new (0) FieldGsPacket(0x100);
+    packet = new (0) LibPacketBuffer(0x100);
     resident_exchange_allocation_heap(heap);
 }
 
@@ -580,7 +580,7 @@ void FieldColorTransition::build_packet(const void* matrix, void* context)
     }
 
     resident_packet_rewind(packet);
-    FieldGsPacket* buffer = packet;
+    LibPacketBuffer* buffer = packet;
     buffer->unk15 = 1;
     add_drawing_state();
     LibDisplay* display = g_display;
@@ -863,7 +863,7 @@ FieldColorTransition::~FieldColorTransition()
     packet = 0;
 }
 
-FieldGsPacket::~FieldGsPacket()
+LibPacketBuffer::~LibPacketBuffer()
 {
     if (!unk14)
     {
@@ -875,7 +875,7 @@ FieldGsPacket::~FieldGsPacket()
 void FieldColorTransition::allocate_packet()
 {
     void* heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-    packet = new (0) FieldGsPacket(0x80);
+    packet = new (0) LibPacketBuffer(0x80);
     resident_exchange_allocation_heap(heap);
 }
 

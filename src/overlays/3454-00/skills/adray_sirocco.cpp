@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -22,17 +22,17 @@ struct BattleIndexedData;
 
 extern u8 D_161B30[];
 extern float D_3DD648[];
-extern u8 D_3DD658[];
-extern char D_3E00C0[5][0x11];
+extern float D_3DD658[];
+extern char g_lazer_text[5][0x11];
 extern float D_3E0120[];
-extern const u8 D_3E1008[];
-extern const u8 D_3E1018[];
-extern u8 D_3E1028[];
-extern u8 D_3E1038[];
-extern const u8 D_3E1048[];
-extern u8 D_3E1058[];
-extern u8 D_3E1068[];
-extern u8 D_3E1078[];
+extern const char g_dummy_link_text[];
+extern const char g_sfxmajic_wave_a_text[];
+extern const char g_cylinder01_text[];
+extern const char g_cylinder02_text[];
+extern const char g_dummy_tama_text[];
+extern const char g_efob_wave00_text[];
+extern const char g_efob_wave01_text[];
+extern const char g_sfxshockwave00_text[];
 
 /**
  * @brief Run Adray's Sirocco: one attack with a long hit window and a last hit that pushes the target up.
@@ -46,7 +46,7 @@ void BattleAdrayActor::update_adray_sirocco()
         reset_adray_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         release_sequencer(3);
 
@@ -86,7 +86,7 @@ void BattleAdrayActor::update_adray_sirocco()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 191.0f))
+        if (!(motion_player.get_frame() < 191.0f))
         {
             BattleGeneralAttack* moved_attack = skill_effect.object;
 
@@ -107,7 +107,7 @@ void BattleAdrayActor::update_adray_sirocco()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 268.0f))
+        if (!(motion_player.get_frame() < 268.0f))
         {
             BattleGeneralAttack* running_attack = skill_effect.object;
 
@@ -122,7 +122,7 @@ void BattleAdrayActor::update_adray_sirocco()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

@@ -4,10 +4,9 @@
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Show the spinning rings of a spell that starts. They face the way the caster does and their color depends on its side.
@@ -18,12 +17,12 @@ void BattleMagicScript::create_magic_start_rings(float delay)
     FieldVec4A facing;
     FieldVec4A position;
     BattleActor* owner = caster;
-    func_004E7600((void*)((s32)owner->sound_emitter + 0x30), &facing);
+    ((FieldVec4B*)((void*)((s32)owner->sound_emitter + 0x30)))->lib_quaternion_inverse_z_direction(&facing);
     LibTransform* bone = (LibTransform*)owner->control_joint2;
 
     if (bone == 0)
     {
-        func_115C20(60, D_3E88D0, 0x18A88, 0, 0, 0, 0);
+        debug_report_error(60, g_magic_start_effect_cpp_name, 0x18A88, 0, 0, 0, 0);
     }
 
     if (bone->matrix_ready == 0)
@@ -47,7 +46,7 @@ void BattleMagicScript::create_magic_start_rings(float delay)
         kind = 1;
     }
 
-    BattleMagicStartRing* ring = new (76, D_3E88D0) BattleMagicStartRing;
+    BattleMagicStartRing* ring = new (76, g_magic_start_effect_cpp_name) BattleMagicStartRing;
 
     if (ring != 0)
     {
@@ -87,7 +86,7 @@ void BattleMagicScript::create_magic_start_rings(float delay)
         }
     }
 
-    BattleMagicStartRing* ring2 = new (111, D_3E88D0) BattleMagicStartRing;
+    BattleMagicStartRing* ring2 = new (111, g_magic_start_effect_cpp_name) BattleMagicStartRing;
 
     if (ring2 != 0)
     {

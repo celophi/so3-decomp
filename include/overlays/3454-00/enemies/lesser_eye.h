@@ -58,8 +58,7 @@ public:
     float shadow_follow_rate;
     float shadow_follow_goal;
     BattleObjectRef<BattleGeneralAttack> shadow;
-    void* second_shadow_node;
-    s32 third_shadow_node;
+    void* shadow_nodes[2];
     u8 unk2fec[0x4];
     FieldVec4A shadow_position;
     float shadow_turn_time;

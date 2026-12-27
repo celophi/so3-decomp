@@ -1,6 +1,6 @@
 #include "overlays/3454-00/skills/gravity_bullet_object.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -22,7 +22,7 @@ void BattleGravityBulletEffect::fade_out_gravity_bullet()
 {
     if (fade_timer == 0.0f)
     {
-        battle_set_part_frame(&part_set, 168.0f);
+        motion_player.set_frame(168.0f);
         second_step = 2;
         BattleEffect* ground_effect = this->ground_effect.object;
 
@@ -38,7 +38,7 @@ void BattleGravityBulletEffect::fade_out_gravity_bullet()
 
 class BattleEffect;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2D8E80Object
 {
@@ -206,13 +206,13 @@ void create_gravity_bullet_rings(BattleGravityBulletEffect* bullet)
 
     if (rings != 0)
     {
-        set_shared_texture((Battle39B040Object2*)rings, 0x12, 4);
+        set_shared_texture((BattleBufferedModel*)rings, 0x12, 4);
         direction = bullet->direction;
         vu0_begin_move_along_xyz(&bullet->position, &direction, 60.0f);
         rings->unk910 = direction;
         vu0_end_move_against_xz(&ring_position);
         rings->func_slot20((s32)&ring_position);
-        set_ring_shape((Battle3AE210Object*)rings, 0x80808080, 0x80808080, 60.0f, -40.0f, 0.0f);
+        set_ring_shape((BattleRingModel*)rings, 0x80808080, 0x80808080, 60.0f, -40.0f, 0.0f);
         rings->unk828 = 0;
         rings->unk82c = 0.0f;
         clear_vector((LibVector4*)&ring_values);
@@ -262,7 +262,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
 
     func_003B2750((BattlePolygonFilter*)this);
 
-    if (battle_part_is_finished((BattlePartSet*)&part_set) == 0)
+    if (motion_player.is_finished() == 0)
     {
         if (second_step > 0)
         {

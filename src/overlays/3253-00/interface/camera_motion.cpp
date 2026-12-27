@@ -7,12 +7,12 @@
 #include "overlays/3253-00/characters/character_element3.h"
 
 extern s32 D_1B6450;
-extern const char D_3E0F78[];
+extern const char g_chr_text[];
 extern const char D_3E0F80[];
 extern const char D_3E0F88[];
-extern const char D_3E0F90[];
-extern const char D_3E0F98[];
-extern const char D_3E0FA0[];
+extern const char g_len_text[];
+extern const char g_near_text[];
+extern const char g_far_text[];
 
 /**
  * @brief Show a dying boss: first together with the player, then past a player's shoulder, then from the front while turning.
@@ -167,25 +167,25 @@ void BattleCamera::update_boss_dying_camera()
         char distance_text[16];
         char near_text[16];
         char far_text[16];
-        func_004D9980((LibScreenText*)g_screen_text, 350, 50);
-        func_004D91E0((LibScreenText*)g_screen_text, 0x80808080, 24, 24);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F78);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
-        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(actor_text, D_1B6450, 0, 0x20));
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F90);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
-        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(distance_text, (s32)distance, 0, 0x20));
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F98);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
-        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(near_text, (s32)(100.0f * near_side), 0, 0x20));
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0FA0);
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F80);
-        func_004D9590((LibScreenText*)g_screen_text, resident_format_decimal(far_text, (s32)(100.0f * far_side), 0, 0x20));
-        func_004D9590((LibScreenText*)g_screen_text, D_3E0F88);
-        func_004D91E0((LibScreenText*)g_screen_text, 0x80808080, 16, 16);
+        g_screen_text->set_position(350, 50);
+        g_screen_text->set_style(0x80808080, 24, 24);
+        g_screen_text->print(g_chr_text);
+        g_screen_text->print(D_3E0F80);
+        g_screen_text->print(resident_format_decimal(actor_text, D_1B6450, 0, 0x20));
+        g_screen_text->print(D_3E0F88);
+        g_screen_text->print(g_len_text);
+        g_screen_text->print(D_3E0F80);
+        g_screen_text->print(resident_format_decimal(distance_text, (s32)distance, 0, 0x20));
+        g_screen_text->print(D_3E0F88);
+        g_screen_text->print(g_near_text);
+        g_screen_text->print(D_3E0F80);
+        g_screen_text->print(resident_format_decimal(near_text, (s32)(100.0f * near_side), 0, 0x20));
+        g_screen_text->print(D_3E0F88);
+        g_screen_text->print(g_far_text);
+        g_screen_text->print(D_3E0F80);
+        g_screen_text->print(resident_format_decimal(far_text, (s32)(100.0f * far_side), 0, 0x20));
+        g_screen_text->print(D_3E0F88);
+        g_screen_text->set_style(0x80808080, 16, 16);
 
         if (D_1B6450 < closeup_player_count)
         {

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -37,9 +37,9 @@ extern float D_1B617C;
 extern u8 D_3E25D0[];
 extern u8 D_3E25E0[];
 extern u8 D_3E25F0[];
-extern u8 D_3E3D70[];
-extern u8 D_3E3D80[];
-extern u8 D_3E3D90[];
+extern const char g_dummy_box17_text[];
+extern const char g_e_lma_fc0_text[];
+extern const char g_e_lma_fc0_4_text[];
 
 struct Battle330370ObjectBase
 {
@@ -212,7 +212,7 @@ void BattleMachine06Actor::drop_machine06_bomb(Battle330370Object5* files, Field
         bomb->unk14 = 0;
         bomb->unk18 = 0x7F7FFFFF;
         func_003B3430(flight);
-        func_003C9DF0((Battle3C9DF0Object*)&flight->unk480);
+        func_003C9DF0((FieldVec4A*)&flight->unk480);
         flight->unk20 = (s32)D_1701D0;
         flight->unk2c8 = (s32)D_1701F4;
         flight->unk520 = (s32)D_170230;
@@ -310,7 +310,7 @@ void BattleMachine06Actor::hit_actors_near_machine06_point(FieldVec4A* center, f
 
             if (hit_delay2 <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center_position, (BattleActor*)member, radius))
                 {
                     other_position = member->position;
                     other_position.y -= 0.5f * member->get_height();
@@ -359,7 +359,7 @@ void* create_machine06_heat_ring(void* self, void* position, Battle330830Object5
     {
         heat_ring2->facing = rotation->unk00;
         heat_ring2->set_translation_vector((const LibVector4*)position);
-        set_ring_shape((Battle3AE210Object*)heat_ring2, 0, 0x60408080, 0.0f, 20.0f, 0.0f);
+        set_ring_shape((BattleRingModel*)heat_ring2, 0, 0x60408080, 0.0f, 20.0f, 0.0f);
         heat_ring2->end_mode = 0;
         heat_ring2->end_limit = 0;
         heat_ring2->blend_mode = 1;
@@ -413,7 +413,7 @@ void BattleMachine06Actor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -429,7 +429,7 @@ void BattleMachine06Actor::update_skill_2()
         clear_vector((LibVector4*)&forward);
         forward.z = 8.0f;
         vu0_dot_matrix_rows(&sound_emitter->transform, &forward, &velocity);
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 3.0f))
         {
@@ -456,7 +456,7 @@ void BattleMachine06Actor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -472,7 +472,7 @@ void BattleMachine06Actor::update_skill_1()
         clear_vector((LibVector4*)&forward);
         forward.z = -8.0f;
         vu0_dot_matrix_rows(&sound_emitter->transform, &forward, &velocity);
-        get_motion_marker(&part_set, &marker2);
+        motion_player.get_marker(&marker2);
 
         if (!(marker2 < 3.0f))
         {
@@ -498,7 +498,7 @@ void BattleMachine06Actor::update_special_attack_1()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 2.0f))
         {
@@ -514,16 +514,11 @@ void BattleMachine06Actor::update_special_attack_1()
     enemy_update_action();
 }
 
-struct Battle330E10Object6
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run the attacks: a flame thrower that hits in front of the machine. The long attack adds rings. */
 void BattleMachine06Actor::update_attack()
 {
     FieldVec4A joint_position;
-    Battle330E10Object6 rotation;
+    FieldVec4A rotation;
     Battle330830Object5 forward;
     FieldVec4A forward2;
 
@@ -541,7 +536,7 @@ void BattleMachine06Actor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame)))
+            if (!(!(motion_player.get_frame() < (float)(u32)timing->start_frame)))
             {
                 break;
             }
@@ -588,7 +583,7 @@ void BattleMachine06Actor::update_attack()
             hit_actors_near_machine06_point(&joint_position, 320.0f);
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
 
@@ -756,11 +751,6 @@ public:
     virtual float func_slot34(void* value0);
 };
 
-struct Battle331290Object5
-{
-    u8 unk00[0x10];
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -783,7 +773,7 @@ void BattleMachine06Actor::update()
     FieldVec4A direction;
     FieldVec4A roll;
     FieldVec4A angles;
-    Battle331290Object5 rotation;
+    FieldVec4A rotation;
     Battle331290Object* self2 = self;
 
     if (self->is_ready != 0)
@@ -800,7 +790,7 @@ void BattleMachine06Actor::update()
 
                 if (delay <= 0.0f)
                 {
-                    Battle331290Object4* drop_node = (Battle331290Object4*)lib_find_named_entry((const LibEntryManager*)self2->unk50, (const char*)D_3E3D70);
+                    Battle331290Object4* drop_node = (Battle331290Object4*)lib_find_named_entry((const LibEntryManager*)self2->unk50, g_dummy_box17_text);
 
                     if (drop_node->unk61 == 0)
                     {
@@ -868,22 +858,6 @@ void BattleMachine06Actor::update()
 }
 #pragma pop
 
-struct Battle331740ObjectBits798
-{
-    u8 bit0 : 1;
-    u8 bit1 : 7;
-};
-
-struct Battle331740Object
-{
-    u8 unk00[0x798];
-    union
-    {
-    u8 unk798;
-    Battle331740ObjectBits798 unk798_bits;
-    };
-};
-
 /** @brief Pick the variant from the character number and find the two spinning parts. */
 void BattleMachine06Actor::on_model_created()
 {
@@ -909,29 +883,28 @@ void BattleMachine06Actor::on_model_created()
         break;
     }
 
-    this->spinning_node = lib_find_named_entry((LibEntryManager*)this->model, (char*)D_3E3D80);
-    spinning_node2 = (s32)lib_find_named_entry((LibEntryManager*)this->model, (char*)D_3E3D90);
-    s32 spinning_node = (s32)this->spinning_node;
+    spinning_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->model, g_e_lma_fc0_text);
+    spinning_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->model, g_e_lma_fc0_4_text);
 
-    if (spinning_node != 0)
+    if (spinning_nodes[0] != 0)
     {
-        ((LibVector4*)&node_angles)->func_004CDA40((LibVector4*)((spinning_node + 0x30)));
-        spin_angle = node_angles.y;
+        ((LibVector4*)&node_angles)->func_004CDA40(&spinning_nodes[0]->orientation);
+        spin_angles[0] = node_angles.y;
     }
 
-    if (spinning_node2 != 0)
+    if (spinning_nodes[1] != 0)
     {
-        ((LibVector4*)&node_angles2)->func_004CDA40((LibVector4*)(((s32)this->spinning_node + 0x30)));
-        spin_angle2 = node_angles2.y;
+        ((LibVector4*)&node_angles2)->func_004CDA40(&spinning_nodes[0]->orientation);
+        spin_angles[1] = node_angles2.y;
     }
 
     find_model_joints((Battle2A1390Object4*)this);
-    void* model = this->model;
-    Battle331740Object* model_node = (Battle331740Object*)lib_find_renderable_entry((LibEntryManager*)model, 0);
+    LibEntryManager* model = this->model;
+    LibModel* node = (LibModel*)lib_find_renderable_entry(model, 0);
 
-    while (model_node != 0)
+    while (node != 0)
     {
-        model_node->unk798_bits.bit0 = 0;
-        model_node = (Battle331740Object*)lib_find_next_renderable_entry((LibEntryManager*)model, model_node);
+        node->unk798_0 = 0;
+        node = (LibModel*)lib_find_next_renderable_entry(model, node);
     }
 }

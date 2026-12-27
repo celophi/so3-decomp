@@ -1,7 +1,8 @@
 #include "overlays/3253-00/effects/ring_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
+#include "overlays/lib/render_buffer.h"
 
 struct Battle3AE2A0Object6
 {
@@ -74,7 +75,7 @@ s32 build_ring_quads(Battle3AE2A0Object6* self)
         size += size >> 1;
     }
 
-    if (func_0046A590(buffer, 1, size, 2, 8) == 0)
+    if (buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }
@@ -265,7 +266,7 @@ s32 build_ring_strip(Battle3AE940Object7* self)
         size += size >> 1;
     }
 
-    if (func_0046A590(buffer, 1, size, 2, 8) == 0)
+    if (buffer->allocate_storage(1, size, 2, 8) == 0)
     {
         return 0;
     }

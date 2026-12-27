@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_spells.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
@@ -144,7 +144,7 @@ void BattleMagicScript::update()
             {
                 if (file != 0)
                 {
-                    free_debug_block(file, D_3E8410, 352);
+                    free_debug_block(file, g_magic_kernel_cpp_name, 352);
                     file = 0;
                 }
             }
@@ -199,7 +199,7 @@ s32 BattleMagicScript::set_file(void* file, s32 is_borrowed)
     }
 
     this->file = (s32)file;
-    set_indexed_data((CachedDescriptorF2520*)&index, (BattleIndexedDataBlock*)file);
+    set_indexed_data(&index, (BattleIndexedDataBlock*)file);
 
     if (battle_get_indexed_entry(&index, 0) == 0)
     {
@@ -207,7 +207,7 @@ s32 BattleMagicScript::set_file(void* file, s32 is_borrowed)
     }
 
     file_data = (BattleIndexedDataBlock*)battle_get_indexed_entry(&index, 0);
-    set_indexed_data((CachedDescriptorF2520*)&data, file_data);
+    set_indexed_data((BattleIndexedData*)&data, file_data);
     s32 count;
     s32 found_count = 0;
     state.is_file_borrowed = is_borrowed;
@@ -386,7 +386,7 @@ BattleMagicScript::~BattleMagicScript()
     {
         if (file != 0)
         {
-            free_debug_block(file, D_3E8410, 68);
+            free_debug_block(file, g_magic_kernel_cpp_name, 68);
             file = 0;
         }
     }

@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/named_actor.h"
@@ -106,14 +104,17 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/follow_camera.h"
+#include "main/object.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_334670[];
-extern const char D_334690[];
-extern const char D_3346B0[];
-extern const char D_3346D0[];
-extern const char D_3346F0[];
-extern const char D_334700[];
-extern const char D_3347C0[];
+extern const char g_read_packing_data_cpp_name[];
+extern const char g_comp_end_x_format[];
+extern const char g_decomp_end_x_format[];
+extern const char g_read_of_seek_file_format[];
+extern const char g_read_data_text[];
+extern const char g_read_of_seek_finish_format[];
+extern const char g_read_file_data_h_name[];
 
 /** File offset and size of one range in a field resource file. */
 struct FieldResourceRange
@@ -123,46 +124,6 @@ struct FieldResourceRange
 };
 
 extern FieldResourceRange g_field_resource_ranges[];
-
-extern void* D_001B6620;
-
-extern FieldContextRef* D_001B64B0;
-
-void func_121E80(void* owner, void* object);
-
-void func_00206880(void* object);
-
-void func_002B3010(void* context, u32 value);
-
-static inline FieldStateListElement3C* find_state_element(FieldContext34* object, s32 key);
-
-/**
- * @brief Find the first element whose signed key matches the supplied key.
- * @param object Receiver containing the circular list.
- * @param key Signed key to find.
- * @return The matching element, or null at the sentinel.
- */
-static inline FieldStateListElement3C* find_state_element(FieldContext34* object, s32 key)
-{
-    FieldResourceListNode* node = &object->unk14;
-
-    for (;;)
-    {
-        node = node->next;
-
-        if (&object->unk14 == node)
-        {
-            break;
-        }
-
-        if (key == ((FieldStateListElement3C*)node)->unk3c)
-        {
-            return (FieldStateListElement3C*)node;
-        }
-    }
-
-    return 0;
-}
 
 /** @brief Release every request's buffer. */
 inline FieldRangeLoader::~FieldRangeLoader()
@@ -175,40 +136,33 @@ FieldSingleBlockLoader::~FieldSingleBlockLoader()
 {
 }
 
-s32 func_00204470(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 2.
+ */
+s32 FieldRangeLoader::get_default_list_kind()
 {
     return 2;
 }
 
-void func_00204480(FieldRecordQueue* object)
+/**
+ * @brief Reset request slots, counts, and the completion callback. Existing buffer addresses are cleared without
+ *        freeing their storage.
+ */
+void FieldSceneResourceLoader::reset_requests()
 {
-    if (object->unk1c != 0)
+    if (requests != 0)
     {
-        for (s32 index = 0; index < object->unk24; index++)
+        for (s32 i = 0; i < request_capacity; ++i)
         {
-            FieldRecord1C* record = &object->unk1c[index];
-            record->unk0c = -1;
-            record->unk04 = 0;
-            record->unk10 = 0;
-            record->unk16_0 = 0;
-            record->unk16_1 = 1;
-            record->unk08_0 = 0;
-            record->unk16_2 = 0;
-            record->unk14 = 0;
-            record->unk15 = 0;
+            requests[i].reset_request();
         }
     }
 
-    object->unk20 = 0;
-    object->unk33 = 0;
-    object->unk31 = 0;
-    object->unk32 = 0;
-}
-
-void func_00204550(void* object)
-{
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    completion_callback = 0;
+    keep_buffer = 0;
+    request_count = 0;
+    current_request = 0;
 }
 
 /**
@@ -229,13 +183,13 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
     {
         FieldArchive* bundle = reinterpret_cast<FieldArchive*>(requests->buffer_address());
         void* previous_heap = resident_exchange_allocation_heap(0);
-        u8* copy = new (415, D_334670) u8[bundle->entries[0].size + 0x80];
+        u8* copy = new (415, g_read_packing_data_cpp_name) u8[bundle->entries[0].size + 0x80];
         resident_exchange_allocation_heap(previous_heap);
         memcpy(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
                      reinterpret_cast<u8*>(bundle) + bundle->entries[0].offset,
                      bundle->entries[0].size);
         requests->release_buffer();
-        FieldArchiveLoader* block = new (419, D_334670) FieldArchiveLoader;
+        FieldArchiveLoader* block = new (419, g_read_packing_data_cpp_name) FieldArchiveLoader;
 
         if (!block)
         {
@@ -276,11 +230,11 @@ void FieldScriptResourceLoader::add_char_block_loader(void* data, s32 streamed)
 {
     FlushCache(0);
     u8* bundle = reinterpret_cast<u8*>(requests->buffer_address());
-    FieldArchiveLoader* block = new (355, D_334670) FieldArchiveLoader;
+    FieldArchiveLoader* block = new (355, g_read_packing_data_cpp_name) FieldArchiveLoader;
 
     if (!block)
     {
-        func_115C20(358, D_334670, 0xA0E9, 0, 0, 0, 0);
+        debug_report_error(358, g_read_packing_data_cpp_name, 0xA0E9, 0, 0, 0, 0);
         return;
     }
 
@@ -378,7 +332,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         if ((reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->key & 0x80000000)
         {
             heap = resident_exchange_allocation_heap(0);
-            copy = new (288, D_334670) u8[(reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size];
+            copy = new (288, g_read_packing_data_cpp_name) u8[(reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size];
             resident_exchange_allocation_heap(heap);
 
             if (!copy)
@@ -390,7 +344,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
             memcpy(copy, source, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size);
             add_char_block_loader(copy, 1);
             u32 kind = (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->kind;
-            printf(D_334690, &kind, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->key);
+            printf(g_comp_end_x_format, &kind, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->key);
             advance_block(this);
             break;
         }
@@ -399,7 +353,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         FlushCache(0);
         u8 reclaimed = 0;
 
-        if (func_00460080() < 0x100000)
+        if (lib_largest_free_block() < 0x100000)
         {
             reclaimed = field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
         }
@@ -423,7 +377,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         if (!resident_start_stream_decode(g_resident_resource_decoder, &decode_stream, reinterpret_cast<ResidentResourceHeader*>(source),
                                           reinterpret_cast<u8*>((reinterpret_cast<u32>(decode_buffer) + 0x7F) & ~0x7F), 0))
         {
-            func_115C20(322, D_334670, 0xA06F, requests->file_key, reinterpret_cast<s32*>(requests->buffer_address())[1], block_index, 0);
+            debug_report_error(322, g_read_packing_data_cpp_name, 0xA06F, requests->file_key, reinterpret_cast<s32*>(requests->buffer_address())[1], block_index, 0);
             return;
         }
 
@@ -435,7 +389,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
             add_char_block_loader(decode_buffer, 0);
             u8* bundle = reinterpret_cast<u8*>(requests->buffer_address());
             u32 kind = (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->kind;
-            printf(D_3346B0, &kind, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->key);
+            printf(g_decomp_end_x_format, &kind, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->key);
             advance_block(this);
             decode_buffer = 0;
         }
@@ -446,14 +400,11 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
     FieldRangeLoader::update_requests(cancel_request);
 }
 
-/**
- * @brief Initialize the receiver and update its shared context value.
- * @param object Receiver containing the value at offset 0x3C.
- */
-void func_00205090(void* object)
+/** @brief Release every request slot, then drop the scene's resource entry for this loader's key. */
+void FieldRangeLoader::release_requests()
 {
-    func_00206880(object);
-    func_002B3010(D_001B64B0->context->unk2c, *(u32*)((u8*)object + 0x3C));
+    FieldSceneResourceLoader::release_requests();
+    g_field_context_ref->context->archives->destroy_matching(key);
 }
 
 /** @brief Read the loader's file range when the range has an offset, else start a whole-file read. */
@@ -471,14 +422,14 @@ void FieldRangeLoader::start_current_read()
         u32 buffer_address = requests->buffer_address();
         requests->request_address = resident_find_resource_request(g_resource_queue, requests->file_key, buffer_address, 0x80000000, byte_count, 0);
         request_state = FIELD_REQUEST_READING;
-        printf(D_3346D0, requests->file_key, requests->buffer_address());
+        printf(g_read_of_seek_file_format, requests->file_key, requests->buffer_address());
 
         if (debug_watch != -1)
         {
-            func_00115490(debug_watch);
+            debug_remove_watch(debug_watch);
         }
 
-        debug_watch = func_001154E0(D_3346F0, &request_state, sizeof(request_state));
+        debug_watch = debug_add_watch(g_read_data_text, &request_state, sizeof(request_state));
     }
     else
     {
@@ -553,7 +504,7 @@ void FieldRangeLoader::advance_requests()
 
     if (request_state == FIELD_REQUEST_READING)
     {
-        printf(D_334700, key);
+        printf(g_read_of_seek_finish_format, key);
         request_state = 2;
     }
 }
@@ -574,7 +525,7 @@ static inline void allocate_loader_requests(FieldRangeLoader* loader, s32 count)
 
     if (!loader->requests)
     {
-        func_115C20(209, D_3347C0, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name, 0xA119, 0, 0, 0, 0);
         return;
     }
 
@@ -611,7 +562,7 @@ s32 point_loader_at_file(FieldRangeLoader* loader, s32 key)
 
     if (!loader->range)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0xD, key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0xD, key, 0);
         return 0;
     }
 
@@ -623,18 +574,9 @@ s32 point_loader_at_file(FieldRangeLoader* loader, s32 key)
 }
 #pragma pop
 
-FieldRecord1C* func_00205620(FieldRecord1C* record)
+/** @brief Initialize the inherited record state. */
+FieldSceneResourceRequest::FieldSceneResourceRequest()
 {
-    record->unk0c = -1;
-    record->unk04 = 0;
-    record->unk10 = 0;
-    record->unk16_0 = 0;
-    record->unk16_1 = 1;
-    record->unk08_0 = 0;
-    record->unk16_2 = 0;
-    record->unk14 = 0;
-    record->unk15 = 0;
-    return record;
 }
 
 /**
@@ -730,30 +672,35 @@ void remove_loader_by_key(void* manager, u32 key, u32 unused)
     }
 }
 
-u8 func_002058A0(FieldContext34* object, s32 key)
+/**
+ * @brief Report the request state of the loader with a key.
+ * @param manager The field's loader manager.
+ * @param key Loader key.
+ * @param unused Unused.
+ * @return The loader's request state, or 0xFE when no loader has the key.
+ */
+u8 loader_state_for_key(void* manager, u32 key, u32 unused)
 {
-    FieldStateListElement3C* found = find_state_element(object, key);
+    FieldRangeLoader* loader = static_cast<FieldLoaderManager*>(manager)->find_loader(key);
 
-    if (found == 0)
+    if (loader == 0)
     {
         return 0xFE;
     }
 
-    return found->unk15;
-}
-
-FieldStateListElement3C* func_002058F0(FieldContext34* object, s32 key, s32 unused)
-{
-    return find_state_element(object, key);
+    return loader->request_state;
 }
 
 /**
- * @brief Report this object's default list kind.
- * @return Always 3.
+ * @brief Find the loader with a key.
+ * @param manager The field's loader manager.
+ * @param key Loader key.
+ * @param unused Unused.
+ * @return The loader, or null.
  */
-s32 FieldRangeLoader::get_default_list_kind()
+FieldRangeLoader* find_loader_by_key(void* manager, u32 key, u32 unused)
 {
-    return 3;
+    return static_cast<FieldLoaderManager*>(manager)->find_loader(key);
 }
 
 /** @brief Destroy the script loader. */
@@ -782,19 +729,19 @@ void FieldLoaderManager::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-extern const char D_3346F0[];
-extern const char D_334720[];
-extern const char D_334740[];
-extern const char D_334760[];
-extern const char D_334780[];
-extern const char D_3347A0[];
+extern const char g_read_data_text[];
+extern const char g_read_file_adr_format[];
+extern const char g_read_data_destruction_text[];
+extern const char g_read_data_destruction_text_2[];
+extern const char g_read_data_destruction_text_3[];
+extern const char g_read_data_destruction_text_4[];
 
-#define FIELD_LOADER_READ_MESSAGE D_334720
-#define FIELD_LOADER_WATCH_NAME D_3346F0
-#define FIELD_LOADER_RECLAIMED_MESSAGE D_334740
-#define FIELD_LOADER_REMOVED_MESSAGE D_334760
-#define FIELD_LOADER_RELEASED_MESSAGE D_334780
-#define FIELD_LOADER_DELETED_MESSAGE D_3347A0
+#define FIELD_LOADER_READ_MESSAGE g_read_file_adr_format
+#define FIELD_LOADER_WATCH_NAME g_read_data_text
+#define FIELD_LOADER_RECLAIMED_MESSAGE g_read_data_destruction_text
+#define FIELD_LOADER_REMOVED_MESSAGE g_read_data_destruction_text_2
+#define FIELD_LOADER_RELEASED_MESSAGE g_read_data_destruction_text_3
+#define FIELD_LOADER_DELETED_MESSAGE g_read_data_destruction_text_4
 #define FIELD_LOADER FieldSceneResourceLoader
 #define FIELD_LOADER_REQUEST FieldSceneResourceRequest
 #define FIELD_LOADER_ALLOCATE allocate_scene_buffer
@@ -802,3 +749,8 @@ extern const char D_3347A0[];
 
 #include "overlays/1070-00/resource_loader_allocate.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/light.h"
+#include "overlays/1067-00/foot_placement.h"
+#include "overlays/1067-00/release_rings.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/retained_field.h"

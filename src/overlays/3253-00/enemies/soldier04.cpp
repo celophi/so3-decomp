@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
@@ -23,7 +23,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle3B31B0Object2;
 struct Battle3B5210Object;
@@ -140,17 +140,17 @@ void BattleSoldier04Effect::update()
         {
             if (self->attacker == 0)
             {
-                func_115C20(435, D_3E7588, 0x18A97, 0, 0, 0, 0);
+                debug_report_error(435, g_soldier04_cpp_name, 0x18A97, 0, 0, 0, 0);
             }
 
             if (self->attack_kind == -1)
             {
-                func_115C20(436, D_3E7588, 0x18A98, 0, 0, 0, 0);
+                debug_report_error(436, g_soldier04_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
             if (self->attack_index == -1)
             {
-                func_115C20(437, D_3E7588, 0x18A98, 0, 0, 0, 0);
+                debug_report_error(437, g_soldier04_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
             battle_apply_attack_hit(self->attacker, hit_actor, self->unk460, self->attack_kind, self->attack_index, &ray_end, 0x100, 0, 0);
@@ -356,7 +356,7 @@ void BattleSoldier04Actor::update_skill_2()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E6250, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -367,10 +367,10 @@ void BattleSoldier04Actor::update_skill_2()
     case 1:
         Battle32C550Object2* timing2 = (Battle32C550Object2*)((s32)action_data[action] + 0x30);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32) * (u16*)((u8*)timing2 + 2)))
+        if (!(motion_player.get_frame() < (float)(u32) * (u16*)((u8*)timing2 + 2)))
         {
             action_step++;
-            timing2 = (Battle32C550Object2*)new (189, D_3E7588) BattleSoldier04Effect;
+            timing2 = (Battle32C550Object2*)new (189, g_soldier04_cpp_name) BattleSoldier04Effect;
 
             if (timing2 != 0)
             {
@@ -441,7 +441,7 @@ void BattleSoldier04Actor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             this->attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E6230, 4, (Battle27BF90Object7*)&position,
@@ -451,13 +451,13 @@ void BattleSoldier04Actor::update_skill_1()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             BattleGeneralAttack* target = this->attack.get();
 
             if (is_other_object(target, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 0x1CC, (LibTransform*)(lib_find_named_entry((LibEntryManager*)target->model, (char*)D_3E7458)), 0, 0,
+                resident_sound_play_at(g_sound, 0x1CC, (LibTransform*)(lib_find_named_entry((LibEntryManager*)target->model, g_emitter01_text)), 0, 0,
                                        0x7F, 0);
             }
 
@@ -466,13 +466,13 @@ void BattleSoldier04Actor::update_skill_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 96.0f))
+        if (!(motion_player.get_frame() < 96.0f))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
             if (is_other_object(attack, 0) != 0)
             {
-                resident_sound_play_at(g_sound, 432, (LibTransform*)(lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E7458)), 0, 0, 110,
+                resident_sound_play_at(g_sound, 432, (LibTransform*)(lib_find_named_entry((LibEntryManager*)attack->model, g_emitter01_text)), 0, 0, 110,
                                        -0xDAC);
             }
 
@@ -481,7 +481,7 @@ void BattleSoldier04Actor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }

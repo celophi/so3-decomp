@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -13,7 +13,8 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle3A6600Object3;
+class LibParticleEmitter;
+
 struct Battle3A70E0Object10;
 struct Battle3A70E0Object5;
 extern u8 D_3E4AB0[];
@@ -24,8 +25,8 @@ extern u8 D_3E4B20[];
 extern u8 D_3E4B28[];
 extern u8 D_3E4B30[];
 extern u8 D_3E4B40[];
-extern u8 D_3E4B88[];
-extern u8 D_3E4B90[];
+extern const char g_root_text_2[];
+extern const char g_gg01_text[];
 
 struct Battle3A6600Object6
 {
@@ -45,21 +46,6 @@ struct Battle3A6600Object
     u8 unk04;
     s8 unk05;
     s8 unk06;
-};
-
-struct Battle3A6600Object3
-{
-    u8 unk00[0x380];
-    float unk380;
-    float unk384;
-    u8 unk388[0x8];
-    float unk390;
-    float unk394;
-};
-
-struct Battle3A6600Object5
-{
-    u8 unk00[0x8];
 };
 
 // TODO: My guess is that this is the constructor of BattleRootParticle, but written that way it takes one more register here.
@@ -115,7 +101,7 @@ struct Battle3A6600ObjectLayoutMade : Battle3A6600ObjectLayoutInit
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_breaking)
 {
-    Battle3A6600Object5 file_list;
+    BattleIndexedData file_list;
     FieldVec4A scale;
 
     if (g_battle->status->phase <= 5)
@@ -141,10 +127,10 @@ void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_b
 
             if (fragments != 0)
             {
-                set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+                set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
                 bool has_failed = 1;
 
-                if (fragments->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x34)), 0, 0) & 0xFF)
+                if (fragments->load((void*)(battle_get_indexed_entry(&file_list, 0x34)), 0, 0) & 0xFF)
                 {
                     s32 slot = g_battle->app->effects->add(fragments, 1, 2);
 
@@ -153,17 +139,17 @@ void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_b
                         fragments->pool = 2;
                         fragments->slot = slot;
                         scale = *(FieldVec4A*)((u8*)self + 0x70);
-                        Battle3A6600Object3* emitter = (Battle3A6600Object3*)fragments->emitter;
+                        LibParticleEmitter* emitter = (LibParticleEmitter*)fragments->emitter;
                         has_failed = 0;
 
                         if (emitter != 0)
                         {
                             float start_size = 2.0f * scale.x;
-                            emitter->unk380 = start_size;
-                            emitter->unk384 = start_size;
+                            emitter->unk380.x = start_size;
+                            emitter->unk380.y = start_size;
                             float end_size = 2.5f * scale.x;
-                            emitter->unk390 = end_size;
-                            emitter->unk394 = end_size;
+                            emitter->unk390.x = end_size;
+                            emitter->unk390.y = end_size;
                         }
                     }
                 }
@@ -624,7 +610,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     lights->ambient.x = ambient_red;
     lights->ambient.y = ambient_green;
     lights->ambient.z = ambient_blue;
-    self->unk58 = (LibTransform*)lib_find_transform_entry((LibEntryManager*)self->unk540, (const char*)D_3E4B88);
+    self->unk58 = (LibTransform*)lib_find_transform_entry((LibEntryManager*)self->unk540, g_root_text_2);
     self->unk58->set_orientation((const LibVector4*)((s32)self->unk90));
     self->unk58->set_scale_vector((const LibVector4*)((s32)&self->unk70));
     self->unk58->set_translation_vector((const LibVector4*)((s32)self->unk60));
@@ -645,7 +631,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
         entry = (Battle3A70E0Object4*)lib_find_next_renderable_entry((const LibEntryManager*)self->unk540, entry);
     }
 
-    self->unk220 = (Battle3A70E0Object5*)lib_find_renderable_entry((LibEntryManager*)self->unk540, (const char*)D_3E4B90);
+    self->unk220 = (Battle3A70E0Object5*)lib_find_renderable_entry((LibEntryManager*)self->unk540, g_gg01_text);
     self->unk224 = (s32)operator new[](0x1FD0, 0);
     s32 palettes = (self->unk224 + 0x7F) & ~0x7F;
     memcpy((void*)palettes, (void*)(model_data + 0x14100), 0x1F50);

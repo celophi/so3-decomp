@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -19,14 +19,7 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
-struct Battle3B41F0Object2;
-
-extern u8 D_16C320[];
-extern u8 D_16C340[];
-extern u8 D_16C37C[];
-extern u8 D_170260[];
-extern u8 D_170280[];
-extern u8 D_1702BC[];
+class BattleEffectOwner;
 
 /**
  * @brief Run the spell Meteor Swarm: dim the field, let 12 to 20 meteors fall by the level of the spell, light the field up again and end.
@@ -294,7 +287,7 @@ BattleMeteorSwarmMeteor::~BattleMeteorSwarmMeteor()
  */
 void hit_actor_with_meteor(void* meteor, s32 origin, void* emitter, void* target)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)((u8*)meteor + 0xD0), origin, (s32)emitter, (s32)target);
+    hit_actor_with_effect((BattleEffectOwner*)((u8*)meteor + 0xD0), origin, (s32)emitter, (s32)target);
     ((u8*)meteor)[0x1DD] = 0;
     ((u8*)meteor)[0x2BC] = 1;
 }

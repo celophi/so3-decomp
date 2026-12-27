@@ -417,8 +417,8 @@ void BattleSequencer::set_sequence(BattleSequence* new_sequence)
 {
     if (new_sequence == 0 || new_sequence->tag != BattleSequence::TAG)
     {
-        func_115C20(132, D_3E13C0, 0x186D1, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(132, g_vibe_se_sequencer_cpp_name, 0x186D1, 0, 0, 0, 0);
+        debug_show_errors(g_display);
         return;
     }
 

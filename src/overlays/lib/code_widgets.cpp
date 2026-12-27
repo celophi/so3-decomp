@@ -31,21 +31,21 @@
 extern LibGameState* g_game_state;
 
 /** Opaque 0x50-byte runtime resource slot. */
-typedef struct LibCodeResourceSlot
+struct LibCodeResourceSlot
 {
     u8 bytes[0x50];
-} LibCodeResourceSlot;
+};
 /** Partial sixteen-slot runtime table and code-resource selectors. */
-typedef struct LibRuntimeCodeResources
+struct LibRuntimeCodeResources
 {
     u8 pad00[0x14];
     LibCodeResourceSlot slots[16];
     s32 item_slot;
     u8 pad518[4];
     s32 factor_slot;
-} LibRuntimeCodeResources;
+};
 /** Partial code-widget state and inherited initialization flag. */
-typedef struct LibCodeWidgetState
+struct LibCodeWidgetState
 {
     u8 pad00[0x39];
     u8 initialized;
@@ -56,7 +56,7 @@ typedef struct LibCodeWidgetState
     u8 padf9[3];
     u16 code;
     u8 variation;
-} LibCodeWidgetState;
+};
 
 /** @brief Destroy the widget. */
 LibItemCodeWidget::~LibItemCodeWidget()

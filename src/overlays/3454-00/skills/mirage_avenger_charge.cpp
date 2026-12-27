@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -32,7 +32,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
     {
         self->ability_active = 1;
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold((BattlePartSet*)&self->part_set, (u8)1);
+        self->motion_player.set_hold((u8)1);
         self->action_step++;
         self->release_sequencer(3);
 
@@ -57,7 +57,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E0F98);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy11_text);
             s32 first_window = attack->add_window((s8)4, (float)20.0f, (float)26.0f);
             s32 second_window = attack->add_window((s8)4, (float)38.0f, (float)46.0f);
             s32 third_window = attack->add_window((s8)4, (float)57.0f, (float)63.0f);
@@ -108,9 +108,9 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
                 reset_attack->has_hit_target = 0;
             }
         }
-        else if (step == 0xD && get_motion_marker((BattlePartSet*)&self->part_set, (float*)&marker))
+        else if (step == 0xD && self->motion_player.get_marker((float*)&marker))
         {
-            resume_motion((BattlePartSet*)&self->part_set);
+            self->motion_player.resume();
             BattleGeneralAttack* checked_attack = self->skill_effect.object;
 
             if (checked_attack == 0 || checked_attack->has_hit_target == 0 || ((BattleActor*)self->target)->is_down() ||
@@ -120,9 +120,9 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
                 self->action_step = 100;
                 self->action_counter2 = 1;
                 self->action_counter3 = 0;
-                set_motion_hold((BattlePartSet*)&self->part_set, (u8)0);
-                skip_motion_movement((BattlePartSet*)&self->part_set);
-                battle_set_part_frame((BattlePartSet*)&self->part_set, (float)333.0f);
+                self->motion_player.set_hold((u8)0);
+                self->motion_player.skip_movement();
+                self->motion_player.set_frame((float)333.0f);
 
                 if (checked_attack != 0)
                 {
@@ -151,7 +151,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
         {
             Battle2B7510Object* turn = (Battle2B7510Object*)((s32)D_3E0180 + (self->action_step >> 1) * 0x10);
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < turn->unk00))
+            if (!(self->motion_player.get_frame() < turn->unk00))
             {
                 ((BattleActor*)self)->turn_to_actor((BattleActor*)self->target, turn->unk04);
                 self->action_step++;
@@ -168,7 +168,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
     case 0xE:
         Battle2B17D0Object5* move = (Battle2B17D0Object5*)((s32)D_3E0180 + ((self->action_step - 1) >> 1) * 0x10);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < move->unk08))
+        if (!(self->motion_player.get_frame() < move->unk08))
         {
             BattleGeneralAttack* moved_attack = self->skill_effect.object;
 
@@ -190,7 +190,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
         switch (self->action_counter3)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 337.0f))
+            if (!(self->motion_player.get_frame() < 337.0f))
             {
                 FieldVec4A velocity;
                 ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&velocity);
@@ -203,7 +203,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
 
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 340.0f))
+            if (!(self->motion_player.get_frame() < 340.0f))
             {
                 self->action_counter3++;
                 return;
@@ -213,7 +213,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
         default:
             func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->position, 2, self->radius);
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 355.0f))
+            if (!(self->motion_player.get_frame() < 355.0f))
             {
                 self->action_step++;
                 return;
@@ -228,12 +228,12 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
 
         if (self->action_counter2 == 0)
         {
-            if (get_motion_marker((BattlePartSet*)&self->part_set, (float*)&end_marker))
+            if (self->motion_player.get_marker((float*)&end_marker))
             {
                 has_ended = 1;
             }
         }
-        else if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        else if (self->motion_player.is_finished())
         {
             has_ended = 1;
         }

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -39,7 +39,7 @@ u8 BattleMirageActor::update_mirage_attack_chain()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 40.0f))
+            if (!(motion_player.get_frame() < 40.0f))
             {
                 action_step++;
             }
@@ -59,7 +59,7 @@ u8 BattleMirageActor::update_mirage_attack_chain()
         }
     }
 
-    if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+    if (motion_player.is_finished())
     {
         starts_action = 0;
 
@@ -88,7 +88,7 @@ u8 BattleMirageActor::update_mirage_attack_chain()
             action_counter3 = 0;
             action = next_action;
 
-            if (func_00277C90((Battle277C90Object4*)this, (Battle277C90Object5*)target, next_action & 0xFF) != 0)
+            if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, next_action & 0xFF) != 0)
             {
                 turn_to_actor(target, 0.1f);
                 return 1;
@@ -104,43 +104,42 @@ u8 BattleMirageActor::update_mirage_attack_chain()
  */
 void BattleMirageActor::update_attack()
 {
-    BattleMirageActor* self = (BattleMirageActor*)this;
     FieldVec4A position;
     FieldVec4A target_position;
-    u8 action = self->action;
+    u8 action = this->action;
 
-    if (0 <= action && action <= 5 && check_ability_cancel((Battle278710Object4*)self, 4) != 0)
+    if (0 <= action && action <= 5 && check_ability_cancel((Battle278710Object4*)this, 4) != 0)
     {
-        self->can_cancel = 1;
+        can_cancel = 1;
         return;
     }
 
     switch (action)
     {
     case 0xC:
-        self->update_dash_attack_loop(26.0f, 28.0f);
+        update_dash_attack_loop(26.0f, 28.0f);
         break;
     case 0xD:
-        if (self->can_cancel != 0 && check_ability_cancel((Battle278710Object4*)self, 0))
+        if (can_cancel != 0 && check_ability_cancel((Battle278710Object4*)this, 0))
         {
             return;
         }
 
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            BattleActionData* dash_data = (BattleActionData*)self->action_data[self->action];
+            BattleActionData* dash_data = (BattleActionData*)action_data[this->action];
             dash_data->knockback_forward = 0xF;
             dash_data->knockback_up = 20;
-            self->action_step++;
+            action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 40.0f))
+            if (!(motion_player.get_frame() < 40.0f))
             {
-                BattleActionData* dash_end_data = (BattleActionData*)self->action_data[self->action];
+                BattleActionData* dash_end_data = (BattleActionData*)action_data[this->action];
                 dash_end_data->knockback_forward = 0x2D;
                 dash_end_data->knockback_up = 0x4B;
-                self->action_step++;
+                action_step++;
             }
 
             break;
@@ -148,21 +147,21 @@ void BattleMirageActor::update_attack()
 
         break;
     case 2:
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            BattleActionData* knee_data = (BattleActionData*)self->action_data[self->action];
+            BattleActionData* knee_data = (BattleActionData*)action_data[this->action];
             knee_data->knockback_forward = 20;
             knee_data->knockback_up = 0x23;
-            self->action_step++;
+            action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 20.0f))
+            if (!(motion_player.get_frame() < 20.0f))
             {
-                BattleActionData* knee_end_data = (BattleActionData*)self->action_data[self->action];
+                BattleActionData* knee_end_data = (BattleActionData*)action_data[this->action];
                 knee_end_data->knockback_forward = 40;
                 knee_end_data->knockback_up = 0xF;
-                self->action_step++;
+                action_step++;
             }
 
             break;
@@ -170,21 +169,21 @@ void BattleMirageActor::update_attack()
 
         break;
     case 3:
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            BattleActionData* kick_data = (BattleActionData*)self->action_data[self->action];
+            BattleActionData* kick_data = (BattleActionData*)action_data[this->action];
             kick_data->knockback_forward = 0xF;
             kick_data->knockback_up = 0x2D;
-            self->action_step++;
+            action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 15.0f))
+            if (!(motion_player.get_frame() < 15.0f))
             {
-                BattleActionData* kick_end_data = (BattleActionData*)self->action_data[self->action];
+                BattleActionData* kick_end_data = (BattleActionData*)action_data[this->action];
                 kick_end_data->knockback_forward = 40;
                 kick_end_data->knockback_up = 60;
-                self->action_step++;
+                action_step++;
             }
 
             break;
@@ -193,25 +192,25 @@ void BattleMirageActor::update_attack()
         break;
     case 0:
     case 1:
-        if (self->action_step == 0)
+        if (action_step == 0)
         {
-            position = self->position;
-            target_position = self->target->position;
+            position = this->position;
+            target_position = target->position;
 
             if (!(position.y - target_position.y < 150.0f))
             {
-                self->action = 3;
-                func_00277C90((Battle277C90Object4*)self, (Battle277C90Object5*)self->target, 3);
+                this->action = 3;
+                func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 3);
             }
             else
             {
-                self->action_step++;
+                action_step++;
             }
         }
 
         break;
     case 6:
-        if (self->update_mirage_attack_chain() == 0)
+        if (update_mirage_attack_chain() == 0)
         {
             break;
         }
@@ -219,7 +218,7 @@ void BattleMirageActor::update_attack()
         return;
     }
 
-    ((BattlePlayerActor*)self)->BattlePlayerActor::update_attack();
+    BattlePlayerActor::update_attack();
 }
 
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
@@ -242,13 +241,13 @@ void BattleMirageActor::update_ability()
             update_mirage_current_knuckle((BattleMirageActor*)this);
             return;
         case 0x7A:
-            update_mirage_aerial_raid((Battle2EE2E0Object5*)this);
+            update_aerial_raid();
             return;
         case 0x7B:
             update_mirage_blazing_cannon((Battle2EB470Object11*)this);
             return;
         case 0x7C:
-            update_mirage_acrobat_locus((Battle2ED490Object3*)this);
+            update_mirage_acrobat_locus((BattleMirageActor*)this);
             return;
         case 0x7D:
             update_mirage_infinity_arts((BattleMirageActor*)this);
@@ -284,7 +283,7 @@ void BattleMirageActor::stop_mirage_skill(float last_frame)
             {
                 if (!(last_frame < 0.0f))
                 {
-                    if (battle_get_part_frame(&effect->part_set) < last_frame)
+                    if (effect->motion_player.get_frame() < last_frame)
                     {
                         effect->is_fading = 1;
                         effect->fade_rate = 0.035714287f;

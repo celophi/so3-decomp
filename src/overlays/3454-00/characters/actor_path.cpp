@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/battle_field.h"
@@ -42,16 +42,6 @@ struct Battle271330Object8
 struct Battle271330Object6
 {
     FieldVec4A unk00;
-};
-
-struct Battle271330Object4
-{
-    u8 unk00[0x4];
-    Battle271330Object10* unk04;
-    u8 unk08[0x4];
-    s32 unk0c;
-    u8 unk10[0x4];
-    s32 unk14;
 };
 
 struct Battle271330Object10
@@ -158,13 +148,13 @@ s32 test_path_segment(Battle271330Object5* self, Battle271330Object6* start, Bat
     if (hit)
     {
         self->unk04 = 0;
-        Battle271330Object4* entry = (Battle271330Object4*)&g_last_shape_test;
-        self->unk1c = entry->unk0c;
-        void* matrix = (void*)(entry->unk14 + 0x150);
+        LibShapeTestResult* entry = (LibShapeTestResult*)&g_last_shape_test;
+        self->unk1c = ((s32)entry->record);
+        void* matrix = (void*)(((s32)entry->transform) + 0x150);
         void* position = (void*)(self->unk1c + 0x10);
         vu0_transform_emission_point(matrix, position, contact);
 
-        if (entry->unk04->get_flags() & 0x10)
+        if (((Battle271330Object10*)entry->owner)->get_flags() & 0x10)
         {
             return 2;
         }
@@ -181,12 +171,6 @@ struct Battle2715C0Object2
     void* unk18;
     u8 unk1c[0x4];
     s32 unk20;
-};
-
-struct Battle2715C0Object
-{
-    u8 unk00[0x294];
-    u8 unk294[1];
 };
 
 /**
@@ -207,7 +191,7 @@ s32 test_path_point(Battle2715C0Object2* self, void* sphere)
         void* actor = slots->actors[0];
 
         if (actor != 0 && !((BattleActor*)actor)->is_down() && (s32)actor != self->unk20 &&
-            collision_hits_sphere(((Battle2715C0Object*)actor)->unk294, (LibVector4*)sphere, D_50CAF0, 1.0f) != 0)
+            collision_hits_sphere((unsigned char*)&((BattleActor*)actor)->ground_shape, (LibVector4*)sphere, D_50CAF0, 1.0f) != 0)
         {
             return 1;
         }

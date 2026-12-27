@@ -5,7 +5,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -66,7 +66,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
     if (g_battle->status->phase >= 6)
     {
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step = 100;
         ability_effect.object = 0;
     }
@@ -85,10 +85,10 @@ void BattleNelActor::update_splitting_sky_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (69, D_3E3290) BattleDebugText, D_3E32B0);
+            battle_show_debug_text(new (69, g_fujin_seiraiha_cpp_name) BattleDebugText, g_fujin_seiraiha_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (72, D_3E3290) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (72, g_fujin_seiraiha_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -136,17 +136,17 @@ void BattleNelActor::update_splitting_sky_skill()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (120, D_3E3290) BattleDebugText, D_3E32D0);
+            battle_show_debug_text(new (120, g_fujin_seiraiha_cpp_name) BattleDebugText, g_fujin_seiraiha_object_text);
         }
 
         ability_effect.object = attack;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             unk2f40 = 0.0f;
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             BattleGeneralAttack* looping_attack = (BattleGeneralAttack*)ability_effect.object;
 
             if (looping_attack != 0)
@@ -155,7 +155,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
                 if (is_loaded)
                 {
-                    set_motion_repeat(&looping_attack->part_set, 1);
+                    looping_attack->motion_player.set_repeat(1);
                     return;
                 }
 
@@ -184,7 +184,7 @@ void BattleNelActor::update_splitting_sky_skill()
             }
 
             action_step++;
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             BattleGeneralAttack* ending_attack = (BattleGeneralAttack*)ability_effect.object;
 
             if (ending_attack != 0)
@@ -193,7 +193,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
                 if (is_still_loaded)
                 {
-                    set_motion_repeat(&ending_attack->part_set, 0);
+                    ending_attack->motion_player.set_repeat(0);
                 }
 
                 ability_effect.object = 0;
@@ -210,7 +210,7 @@ void BattleNelActor::update_splitting_sky_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

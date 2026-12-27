@@ -1,21 +1,19 @@
 #include "include_asm.h"
 #include "overlays/lib/colliders.h"
+#include "overlays/lib/scene_objects.h"
+#include "overlays/lib/vu0_state_guard.h"
 #include "overlays/lib/particle_grid.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/counted_list.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/row_fill.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/particle_history.h"
 #include "vu0.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/collider_vu0.h"
 #include "overlays/lib/light_vu0.h"
 #include "ee.h"
 #include "overlays/lib/model.h"
-#include "overlays/lib/particle_grid_inlines.h"
 #include "main/utility.h"
 
 /** @brief Destroy the transform. */
@@ -405,7 +403,7 @@ bool lib_collide_moving_point(LibColliderList* list, const LibVector4* previous,
 
     for (s32 i = 0; i < count; i++)
     {
-        hit = hit | list->colliders[i]->collide(previous, out_position, velocity, out_velocity, out_position);
+        hit = hit | static_cast<LibClass173BB0*>(list->items[i])->collide(previous, out_position, velocity, out_velocity, out_position);
     }
 
     return hit;
@@ -447,7 +445,7 @@ void LibColliderList::run_against(LibTransform* source)
     for (s32 i = 0; i < count; i++)
     {
         const LibMatrix44Value* matrix = &source->transform;
-        colliders[i]->func_slot84(inverse, &normalized, matrix);
+        static_cast<LibClass173BB0*>(items[i])->func_slot84(inverse, &normalized, matrix);
         hit = 1;
     }
 }

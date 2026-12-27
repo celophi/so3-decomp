@@ -5,9 +5,12 @@
 
 class BattlePlayerActor;
 class BattleActor;
-class Battle2822A0Object4;
-class Battle282A00Object8;
-class Battle2837D0Object2;
+class BattlePlayerActor;
+
+class BattlePlayerActor;
+
+class BattlePlayerActor;
+
 class Battle284220Actor;
 class BattleActor;
 class Battle285480Actor;
@@ -25,7 +28,7 @@ class BattlePlayerActor;
  * @param target Opponent, or null.
  * @return 1 if one was planned.
  */
-s32 plan_attack_spell(Battle2822A0Object4* self, BattleActor* target);
+s32 plan_attack_spell(BattlePlayerActor* self, BattleActor* target);
 
 /**
  * @brief Plan a spell that strengthens the own side or weakens an opponent.
@@ -35,14 +38,14 @@ s32 plan_attack_spell(Battle2822A0Object4* self, BattleActor* target);
  * @param self Character.
  * @return 1 if one was planned.
  */
-s32 plan_support_spell(Battle282A00Object8* self);
+s32 plan_support_spell(BattlePlayerActor* self);
 
 /**
  * @brief Plan a spell that heals, cures or revives a member of the own side.
  * @param self Character.
  * @return 1 if one was planned.
  */
-s32 plan_healing_spell(Battle2837D0Object2* self);
+s32 plan_healing_spell(BattlePlayerActor* self);
 
 /**
  * @brief Start an ability or attack that connects before the target can act.

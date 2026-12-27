@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element2.h"
@@ -26,36 +26,6 @@ extern u8 D_3E21F0[];
 struct Battle33CFB0Object2
 {
     FieldVec4A unk00;
-};
-
-class Battle33CFB0Object4
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual float func_slot38(s32 value0, s32 value1);
 };
 
 struct Battle33CFB0Object
@@ -89,7 +59,7 @@ void create_ground_slam(Battle33CFB0Object* self, Battle33CFB0Object2* position,
     BattleMultiWaveSettings particles;
     Battle33CFB0Object3 shake_range;
     ground_position = position->unk00;
-    ground_position.y = ((Battle33CFB0Object4*)g_battle->app->stage_holder->stage)->func_slot38((s32)&ground_position, 0);
+    ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&ground_position), 0);
     func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&ground_position, 0, dust_size);
 
     if (makes_waves != 0)
@@ -165,7 +135,7 @@ void BattleFloatingArmorActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             resident_sound_play_at(g_sound, 0x1A2, body_joint, 0, 0, 0x7F, -0x2000);
             action_step++;
@@ -175,7 +145,7 @@ void BattleFloatingArmorActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
             LibTransform* joint = control_joint3;
@@ -225,7 +195,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_counter2 = 0;
@@ -235,7 +205,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame)
+        if (motion_player.get_frame() < (float)(u32)timing2->end_frame)
         {
             if (action_counter2 == 0)
             {
@@ -252,7 +222,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -280,7 +250,7 @@ void BattleFloatingArmorActor::update_attack()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -293,7 +263,7 @@ void BattleFloatingArmorActor::update_attack()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 

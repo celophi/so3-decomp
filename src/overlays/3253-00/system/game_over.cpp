@@ -9,8 +9,8 @@
 struct Battle2087D0Object2;
 class Battle208EB0Object;
 extern float D_3D7C80[];
-extern const char D_3DFA38[];
-extern const char D_3DFA40[];
+extern const char g_pack_text[];
+extern const char g_data_utility_cpp_name[];
 
 struct Battle2087D0Object5
 {
@@ -53,16 +53,16 @@ static inline s32 count_screen_files(const Battle2087D0Object2* pack)
 {
     const u16* version = &pack->version;
 
-    if (memcmp(pack, D_3DFA38, 4) != 0)
+    if (memcmp(pack, g_pack_text, 4) != 0)
     {
-        func_115C20(43, D_3DFA40, 0x186BA, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(43, g_data_utility_cpp_name, 0x186BA, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     if (*version != 0)
     {
-        func_115C20(49, D_3DFA40, 0x186BB, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(49, g_data_utility_cpp_name, 0x186BB, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     return pack->count;
@@ -477,7 +477,7 @@ s32 set_up_game_over_screen(BattleGameOver* self)
     self->image_opacity = 0.0f;
     self->text_opacity = 0.0f;
     self->pad108 = 0.0f;
-    BattleScreenFade* fade = new (90, D_3E07E0) BattleScreenFade;
+    BattleScreenFade* fade = new (90, g_gameover_cpp_name) BattleScreenFade;
 
     if (fade != 0)
     {

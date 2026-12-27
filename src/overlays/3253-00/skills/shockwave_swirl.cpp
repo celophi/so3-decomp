@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/player_character.h"
@@ -40,10 +40,10 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (69, D_3E44C8) BattleDebugText, D_3E44E0);
+            battle_show_debug_text(new (69, g_shoreppa_cpp_name) BattleDebugText, g_shoreppa_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (73, D_3E44C8) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (73, g_shoreppa_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -90,14 +90,14 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (128, D_3E44C8) BattleDebugText, D_3E4500);
+            battle_show_debug_text(new (128, g_shoreppa_cpp_name) BattleDebugText, g_shoreppa_effect_text);
         }
 
         break;
     }
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

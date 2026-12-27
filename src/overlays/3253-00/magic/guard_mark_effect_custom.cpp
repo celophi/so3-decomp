@@ -4,10 +4,11 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
+#include "overlays/lib/camera_context.h"
 
 class BattleActor;
 
@@ -303,8 +304,8 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     position = &point->unk30;
     lib_compute_sine_cosine_pair_degree9(3.1415927f * resident_random_fraction() / 4.0f, (LibVector4*)&tilt);
     float* forward = &tilt.z;
-    direction->x = *forward * func_004E70B0(self->unk13c);
-    direction->z = *forward * func_004E6EF0(self->unk13c);
+    direction->x = *forward * lib_sine_degree9(self->unk13c);
+    direction->z = *forward * lib_cosine_degree9(self->unk13c);
     direction->y = -tilt.w;
     *position = self->unk140;
     FieldVec4A step = scaled(*direction, self->unk138);
@@ -314,7 +315,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
     direction->y = -direction->y;
     direction->z = -direction->z;
     self->unk13c += 1.5707964f + 3.1415927f * resident_random_fraction();
-    ring = (BattleMultiWaveModel*)operator new(0xA60, 116, D_3E8210);
+    ring = (BattleMultiWaveModel*)operator new(0xA60, 116, g_guard_mark_eff_custom_cpp_name);
 
     if (ring != 0)
     {
@@ -359,7 +360,7 @@ bool create_protection_wave_ring(Battle37CFD0Object6* self, s32 index)
 
     if (ring == 0)
     {
-        battle_show_debug_text(new (141, D_3E8210) BattleDebugText, D_3E8230);
+        battle_show_debug_text(new (141, g_guard_mark_eff_custom_cpp_name) BattleDebugText, g_guard_mark_eff_custom_multi_wave_text);
     }
 
     if (ring == 0)
@@ -606,7 +607,7 @@ s32 func_00370D90(Battle37D400Object5* self, BattleActor* actor, u32 color)
     self->unk140 = *position;
     self->unk140.y -= half_height;
     self->unk13c = 3.1415927f * (2.0f * resident_random_fraction());
-    LibLight* light = new (62, D_3E8210) LibLight;
+    LibLight* light = new (62, g_guard_mark_eff_custom_cpp_name) LibLight;
 
     if (light != 0)
     {

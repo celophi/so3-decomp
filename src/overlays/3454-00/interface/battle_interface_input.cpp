@@ -41,32 +41,15 @@ char* BattleCharacterNames::get_character_name(s32 character_id)
     return 0;
 }
 
-struct Battle220840ObjectBits2d
-{
-    u8 bit0 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 5;
-};
-
-struct Battle220840Object
-{
-    u8 unk00[0x2D];
-    union
-    {
-    u8 unk2d;
-    Battle220840ObjectBits2d unk2d_bits;
-    };
-};
-
 /**
  * @brief Play a voice of the announcer, when the bank is loaded and battle voices are on.
  * @param self Battle state.
  * @param sound_id Voice.
  * @return Sound handle, or -1.
  */
-s32 play_announcer_voice(Battle220840Object* self, s32 sound_id)
+s32 play_announcer_voice(BattleState* self, s32 sound_id)
 {
-    if (self->unk2d_bits.bit2 != 0 && g_battle->settings->battle_voices != 0)
+    if (self->unk2d_bits.has_announcer_voice != 0 && g_battle->settings->battle_voices != 0)
     {
         return resident_sound_play(g_sound, sound_id, 7, 0, 0x7F, 0x40, 0);
     }

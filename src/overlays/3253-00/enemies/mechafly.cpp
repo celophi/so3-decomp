@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_vectors.h"
@@ -17,6 +17,7 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/vector.h"
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -93,8 +94,8 @@ void BattleMechaflyActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        BattlePartSet* parts = &part_set;
-        parts->parts[parts->index]->is_looping = 1;
+        BattleMotionPlayer* parts = &motion_player;
+        parts->motions[parts->index]->is_looping = 1;
         is_flying = 0;
         is_falling = 1;
         is_on_ground = 0;
@@ -109,7 +110,7 @@ void BattleMechaflyActor::update_skill_1()
 
         if (is_equal((s32)attack.get(), 0))
         {
-            battle_show_debug_text(new (241, D_3E7638) BattleDebugText, D_3E7650);
+            battle_show_debug_text(new (241, g_machine01_cpp_name) BattleDebugText, g_machine01_special_attack1_text);
         }
 
         action_timer = 0.0f;
@@ -182,7 +183,7 @@ void BattleMechaflyActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame)
+            if (motion_player.get_frame() < (float)(u32)timing->start_frame)
             {
                 break;
             }
@@ -195,7 +196,7 @@ void BattleMechaflyActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
 
@@ -229,7 +230,7 @@ void BattleMechaflyActor::update_attack()
                 flame_position.z = joint->transform.m[2][3];
                 flame_position.w = 1.0f;
                 lib_matrix_to_quaternion((FieldVec4B*)&rotation, &joint->transform);
-                func_004E7600(&rotation, &forward);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
                 scale_vector(forward, 400.0f);
                 const FieldVec4A* origin = &flame_position;
                 forward.x += origin->x;

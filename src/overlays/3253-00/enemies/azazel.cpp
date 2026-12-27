@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/enemies/enemy_helpers.h"
@@ -42,7 +42,7 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle33C7F0Object2;
 struct Battle33CC30Object2;
@@ -96,7 +96,7 @@ void BattleAzazelActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
-        float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+        float frame = motion_player.get_frame();
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
@@ -113,7 +113,7 @@ void BattleAzazelActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E5D68, &position, &rotation, (s32)model, 0,
                                       0.0f);
@@ -125,7 +125,7 @@ void BattleAzazelActor::update_skill_2()
 
                 if (joint == 0)
                 {
-                    func_115C20(388, D_3E76B0, 0x18A89, 0, 0, 0, 0);
+                    debug_report_error(388, g_azazel_cpp_name, 0x18A89, 0, 0, 0, 0);
                 }
 
                 if (!joint->matrix_ready)
@@ -199,7 +199,7 @@ void BattleAzazelActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[this->action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (frame < (float)(u32)timing->start_frame - 3.0f)
         {
@@ -216,7 +216,7 @@ void BattleAzazelActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = &action_data[this->action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             create_enemy_model_effect((Battle27BD10Object3*)D_3E5D68, (FieldVec4A*)&position, (FieldVec4A*)&rotation, (s32)model, 0,
                                       0.0f);
@@ -228,7 +228,7 @@ void BattleAzazelActor::update_skill_1()
 
                 if (joint == 0)
                 {
-                    func_115C20(388, D_3E76B0, 0x18A89, 0, 0, 0, 0);
+                    debug_report_error(388, g_azazel_cpp_name, 0x18A89, 0, 0, 0, 0);
                 }
 
                 if (!joint->matrix_ready)
@@ -397,7 +397,7 @@ void BattleAzazelActor::update_attack()
             self->unk570++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 50.0f))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 50.0f))
             {
                 self->unk570++;
 
@@ -447,7 +447,7 @@ void BattleAzazelActor::update()
     {
         if (is_other_object((Battle33CC30Object2*)bind_effect.get(), 0) != 0 && !((BattleActor*)bound_actor)->is_down())
         {
-            get_motion_marker((BattlePartSet*)(((Battle33CC30Object2*)bind_effect.object)->unk1f0), &marker);
+            ((BattleEffectBody*)bind_effect.object)->motion_player.get_marker(&marker);
 
             if (!(marker < 2.0f))
             {

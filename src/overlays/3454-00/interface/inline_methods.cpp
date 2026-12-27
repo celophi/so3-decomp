@@ -25,7 +25,7 @@ void FieldDelayedLinkList::update()
 {
     if (g_battle->status->pause_flags == 0)
     {
-        ((LibLinkNodeArray*)this)->LibLinkNodeArray::update();
+        LibLinkNodeArray::update();
     }
 }
 
@@ -206,8 +206,7 @@ void BattleScrollArrows::update_state()
 /** @brief Draw the container in the bucket it was set up with. */
 void BattleCommandList::set_default_draw_bucket()
 {
-    u8* self = (u8*)this;
-    self[0x60] = self[0xA8];
+    draw_bucket = default_draw_bucket;
 }
 
 /** @brief Destroy the two arrow images. */

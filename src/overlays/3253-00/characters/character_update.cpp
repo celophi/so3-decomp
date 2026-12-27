@@ -5,20 +5,20 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
-#include "overlays/3253-00/characters/animation_manager.h"
 #include "overlays/3253-00/characters/character_collision.h"
 #include "overlays/3253-00/characters/character_condition.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_placement.h"
 #include "overlays/3253-00/characters/debug_label.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2A7900Object5;
 class Battle2A8300Object;
@@ -93,7 +93,7 @@ public:
     FieldVec4A unka0;
     FieldVec4A unkb0;
     u8 unkc0[0x130];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x31C];
@@ -240,7 +240,7 @@ public:
 /** Read the frame the current motion has reached; zero without a motion. */
 static inline float motion_frame(Battle2A7900Object8* self)
 {
-    BattleBodyPart* motion = self->unk1f0[self->unk213];
+    BattleMotion* motion = self->unk1f0[self->unk213];
 
     if (motion == 0)
     {
@@ -451,7 +451,7 @@ void BattleActor::update()
     {
         if (!(motion_frame(self) <= 0.0f))
         {
-            BattleBodyPart* motion = self->unk1f0[self->unk213];
+            BattleMotion* motion = self->unk1f0[self->unk213];
 
             if (motion != 0)
             {
@@ -464,7 +464,7 @@ void BattleActor::update()
         }
     }
 
-    advance_motion((BattlePartSet*)self->unk1f0, &movement, 0, speed);
+    ((BattleEffectBody*)self)->motion_player.advance(&movement, 0, speed);
 
     if (self->unk55e == 1)
     {
@@ -521,7 +521,7 @@ void BattleActor::update()
         if (!(x <= 0.001f) || !(z <= 0.001f))
         {
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &push, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&push, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&self->unka00, (const float*)&angles);
             self->unka10 = self->unk90;
             self->unk688 = 0.25f;
@@ -536,7 +536,7 @@ void BattleActor::update()
         self->skips_push_turn = 0;
     }
 
-    BattleBodyPart* motion = self->unk1f0[self->unk213];
+    BattleMotion* motion = self->unk1f0[self->unk213];
 
     if ((motion == 0 ? false : motion->sets_height) && self->unk55e != 0x10)
     {
@@ -595,7 +595,7 @@ void BattleActor::update()
     float fury = character_fury(self->unkb84);
     s32 hp = character_hp(self->unkb84);
     s32 mp = character_mp(self->unkb84);
-    sprintf(text, D_3E1B80, (s32)self->unk60.x, (s32)self->unk60.y, (s32)self->unk60.z, (s32)fury, hp, mp);
+    sprintf(text, g_g_hp_mp_format, (s32)self->unk60.x, (s32)self->unk60.y, (s32)self->unk60.z, (s32)fury, hp, mp);
 
     if (strlen(text) < 0x60)
     {
@@ -884,28 +884,18 @@ BattleActor::BattleActor()
         action_entry++;
     }
 
-    elemental_responses[0] = 0;
-    elemental_responses[1] = 0;
-    elemental_responses[2] = 0;
-    elemental_responses[3] = 0;
-    is_foot_down = 1;
-    was_foot_down = 1;
-    footstep_timer = 8.0f;
-    are_feet_down[0] = 1;
-    were_feet_down[0] = 1;
-    footstep_timers[0] = 8.0f;
-    are_feet_down[1] = 1;
-    were_feet_down[1] = 1;
-    footstep_timers[1] = 8.0f;
-    are_feet_down[2] = 1;
-    were_feet_down[2] = 1;
-    footstep_timers[2] = 8.0f;
-    are_feet_down[3] = 1;
-    were_feet_down[3] = 1;
-    footstep_timers[3] = 8.0f;
-    are_feet_down[4] = 1;
-    were_feet_down[4] = 1;
-    footstep_timers[4] = 8.0f;
+    for (s32 i = 0; i < 4; i++)
+    {
+        elemental_responses[i] = 0;
+    }
+
+    for (s32 i = 0; i < 6; i++)
+    {
+        are_feet_down[i] = 1;
+        were_feet_down[i] = 1;
+        footstep_timers[i] = 8.0f;
+    }
+
     appearance_delay = 6;
     voice_set = -1;
     cast_slot = -1;
@@ -917,7 +907,7 @@ BattleActor::BattleActor()
     for (s32 i = 0; i < 4; i++)
     {
         debug_lines[i] = 0;
-        debug_lines[i] = new (395, D_3E1B48) LibDebugLine;
+        debug_lines[i] = new (395, g_chr_element_cpp_name) LibDebugLine;
         FieldVec4A line_start;
         FieldVec4A line_end;
         line_end.x = 0.0f;

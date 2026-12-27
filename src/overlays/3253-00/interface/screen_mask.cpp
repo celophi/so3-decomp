@@ -189,7 +189,7 @@ void BattleScreenFade::update()
     }
 }
 
-extern const char D_3E1020[];
+extern const char g_screen_mask_cpp_name[];
 
 /**
  * @brief Create the packets of the fade and start it over the whole viewport.
@@ -202,8 +202,8 @@ s32 BattleScreenFade::start(const BattleScreenFadeSettings* new_settings, s32 ne
 {
     if (!(create_screen_packets(0xA8) & 0xFF))
     {
-        func_115C20(59, D_3E1020, 100003, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(59, g_screen_mask_cpp_name, 100003, 0, 0, 0, 0);
+        debug_show_errors(g_display);
         return 0;
     }
 

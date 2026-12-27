@@ -48,7 +48,7 @@ struct LibPacketQueue;
 #define LIB_PACKET_CAPTURE 6
 
 /** VRAM allocator: hands out texture space after the display's buffers. */
-typedef struct LibVramAllocator
+struct LibVramAllocator
 {
     u32 base_address;
     u32* unk04;
@@ -117,7 +117,7 @@ typedef struct LibVramAllocator
      * @return The slot, or -1 when there's no slot or room left.
      */
     s16 func_004DCB30(s16 format, s16 width, s16 height, s32 slot);
-} LibVramAllocator;
+};
 
 enum
 {

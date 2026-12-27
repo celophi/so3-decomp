@@ -6,7 +6,7 @@
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/skills/frozen_dagger_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
@@ -54,10 +54,10 @@ void BattlePeppitaActor::update_frozen_dagger_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (52, D_3E25D0) BattleDebugText, D_3E25F0);
+            battle_show_debug_text(new (52, g_frozen_dagger_cpp_name) BattleDebugText, g_frozen_dagger_sequencer_text);
         }
 
-        Battle2B9A60Object* new_effect = (Battle2B9A60Object*)operator new(0x94, 54, D_3E25D0);
+        Battle2B9A60Object* new_effect = (Battle2B9A60Object*)operator new(0x94, 54, g_frozen_dagger_cpp_name);
 
         if (new_effect != 0)
         {
@@ -99,7 +99,7 @@ void BattlePeppitaActor::update_frozen_dagger_skill()
 
         if (new_effect == 0)
         {
-            battle_show_debug_text(new (74, D_3E25D0) BattleDebugText, D_3E2610);
+            battle_show_debug_text(new (74, g_frozen_dagger_cpp_name) BattleDebugText, g_frozen_dagger_effect_text);
         }
 
         ability_active = 1;
@@ -107,7 +107,7 @@ void BattlePeppitaActor::update_frozen_dagger_skill()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

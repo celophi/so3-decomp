@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_laser.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -18,7 +18,8 @@ class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
 
-class Battle2C1B80Object16;
+class LibTransform;
+
 class Battle2C1B80Object5;
 class Battle2C1B80Object6;
 struct Battle2C2A70Params;
@@ -185,21 +186,11 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
     }
 }
 
-struct Battle2C1060Object
-{
-    u8 unk00[0x50];
-    LibEntryManager* unk50;
-    u8 unk54[0x23C];
-    u8 unk290[484];
-    s32 unk474;
-};
-
 /** @brief Find the node the bee shoots from and reserve two sounds. */
 void BattleTriFunnelBee::on_model_created()
 {
-    Battle2C1060Object* self = (Battle2C1060Object*)this;
-    self->unk474 = (s32)lib_find_named_entry(self->unk50, (char*)D_3E08F0);
-    ((BattleEffectOwner*)self->unk290)->allocate_sound_slots(2);
+    weapon_node = (LibTransform*)((s32)lib_find_named_entry(model, g_ctrl02_text));
+    ((BattleEffectOwner*)&pool)->allocate_sound_slots(2);
 }
 
 struct Battle2C10A0Object2Base
@@ -488,7 +479,7 @@ void BattleTriFunnelBee::update()
         case 1:
             FieldVec4A color;
             set_color(&color, 1.0f, 1.0f, 1.0f, ee_max(1.0f - 0.033333335f * time, 0.0f));
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)self, &color);
 
             if (time >= 30.0f)
             {
@@ -555,7 +546,7 @@ BattleTriFunnelBomb::~BattleTriFunnelBomb()
 void BattleTriFunnelBall::on_model_created()
 {
     NestedWordResultOwnertext_002BF510* self = (NestedWordResultOwnertext_002BF510*)this;
-    self->unk474 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E08F0);
+    self->unk474 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl02_text);
 }
 
 struct Battle2C1B80Object2Base
@@ -659,7 +650,7 @@ public:
     virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
 
     u8 unk04[0x54];
-    Battle2C1B80Object16* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x74];
     u8 unkd0[24];
     s32 unke8;
@@ -671,42 +662,6 @@ struct Battle2C1B80Object11
     s32 unk04;
     s32 unk08;
     float unk0c;
-};
-
-class Battle2C1B80Object16
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(void* object0);
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44(void* object0);
 };
 
 class Battle2C1B80Object9
@@ -739,7 +694,7 @@ struct Battle2C1B80Object6Layout
 {
     void* unk00;
     u8 unk04[0x54];
-    Battle2C1B80Object16* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x74];
     u8 unkd0[24];
     void* unke8;
@@ -999,8 +954,8 @@ void BattleTriFunnelBall::update()
                             size.unk0c = 1.0f;
                             size.unk04 = 0x3EAAAAAB;
                             size.unk08 = 0x3EAAAAAB;
-                            bomb_model->unk58->func_slot44(&size);
-                            bomb_model->unk58->func_slot20(&bomb->unk10);
+                            bomb_model->unk58->set_scale_vector((const LibVector4*)(&size));
+                            bomb_model->unk58->set_translation_vector((const LibVector4*)(&bomb->unk10));
                         }
 
                         Battle2C1B80Object5* first_bomb = self->unk4a0;
@@ -1056,8 +1011,8 @@ void BattleTriFunnelBall::update()
                                 size2.unk0c = 1.0f;
                                 size2.unk04 = 0x3EAAAAAB;
                                 size2.unk08 = 0x3EAAAAAB;
-                                bomb_model2->unk58->func_slot44(&size2);
-                                bomb_model2->unk58->func_slot20(&bomb2->unk10);
+                                bomb_model2->unk58->set_scale_vector((const LibVector4*)(&size2));
+                                bomb_model2->unk58->set_translation_vector((const LibVector4*)(&bomb2->unk10));
                             }
 
                             Battle2C1B80Object5* first_bomb2 = self->unk4a0;
@@ -1096,7 +1051,7 @@ void BattleTriFunnelBall::update()
                 break;
             case 1:
                 set_color(&color, 1.0f, 1.0f, 1.0f, ee_max(1.0f - 0.033333335f * time, 0.0f));
-                battle_effect_body_set_color((Battle270810Object6*)self, &color);
+                battle_effect_body_set_color((BattleModelObject*)self, &color);
 
                 if (!(time < 30.0f))
                 {
@@ -1215,34 +1170,16 @@ void BattleTriFunnelBall::update()
 }
 #pragma pop
 
-class Battle2C2970Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    u8 unk04[0x4];
-    Battle2C2970Object* unk08;
-};
-
 /** @brief Destroy the object. */
 BattleTriFunnelBall::~BattleTriFunnelBall()
 {
-    Battle2C2970Object* next;
-    Battle2C2970Object* part = first_bomb;
+    BattleTriFunnelBomb* bomb = first_bomb;
 
-    if (part != 0)
+    while (bomb != 0)
     {
-        do
-        {
-            next = part->unk08;
-
-            if (part != 0)
-            {
-                part->func_slot08(1);
-            }
-
-            part = next;
-        } while (next != 0);
+        BattleTriFunnelBomb* next_bomb = (BattleTriFunnelBomb*)bomb->next;
+        delete bomb;
+        bomb = next_bomb;
     }
 
     first_bomb = 0;
@@ -1349,33 +1286,8 @@ void* copy_wave_layer(Battle2C2A70Params* self, Battle2C2A70Params* source)
 void BattleTriFunnelFish::on_model_created()
 {
     NestedWordResultOwnertext_002BF510* self = (NestedWordResultOwnertext_002BF510*)this;
-    self->unk234 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E08F0);
+    self->unk234 = (u32)lib_find_named_entry((const LibEntryManager*)self->unk50, g_ctrl02_text);
 }
-
-struct Battle2C2CA0Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[64];
-    u8 unkd0[20];
-    u8 unke4;
-    u8 unke5[0xB];
-    FieldVec4A unkf0;
-    u8 unk100[0x78];
-    BattleActor* unk178;
-    u8 unk17c[0x2C];
-    float unk1a8;
-    u8 unk1ac;
-    u8 unk1ad;
-    u8 unk1ae[0x8A];
-    float unk238;
-    float unk23c;
-    u8 unk240;
-    u8 unk241[0xF];
-    float unk250;
-    u8 unk254;
-};
 
 class Battle2C2CA0Object4
 {
@@ -1401,45 +1313,43 @@ public:
  */
 void BattleTriFunnelFish::update()
 {
-    Battle2C2CA0Object5* self = (Battle2C2CA0Object5*)this;
-
-    if (g_battle->status->phase > 5 || self->unk240 != 0)
+    if (g_battle->status->phase > 5 || is_ending != 0)
     {
-        if (self->unk1ac != 1)
+        if (state != 1)
         {
-            self->unk1ac = 1;
-            self->unk1a8 = 0.0f;
-            FieldVec4A level = self->unkf0;
+            state = 1;
+            timer = 0.0f;
+            FieldVec4A level = this->direction;
             level.y = 0.0f;
             lib_normalize_vector3((float*)&level);
-            self->unkf0 = level;
+            this->direction = level;
         }
     }
 
-    if (has_missing_bits(g_battle->status->pause_flags, self->unke4))
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         return;
     }
 
     BattleModelEffect::update();
-    float time = self->unk1a8;
-    self->unk1a8 = time + g_frame_ticks;
+    float time = timer;
+    timer = time + g_frame_ticks;
 
-    switch (self->unk1ac)
+    switch (state)
     {
     case 0:
-        self->unk238 -= g_frame_ticks;
+        attack_timer -= g_frame_ticks;
 
-        if (self->unk238 <= 30.0f)
+        if (attack_timer <= 30.0f)
         {
             BattleActor* target;
             float speed;
             bool chasing = false;
             FieldVec4A goal;
 
-            if (self->unk254 == 0)
+            if (is_chasing == 0)
             {
-                target = self->unk178;
+                target = ((BattleActor*)attacker);
                 speed = 5.0f * g_frame_ticks;
                 goal = target->position;
                 goal.x += 250.0f - 500.0f * battle_random_fraction();
@@ -1447,23 +1357,23 @@ void BattleTriFunnelFish::update()
                 goal.y -= 0.5f * height;
                 goal.z += 250.0f - 500.0f * battle_random_fraction();
 
-                if (self->unk238 <= 0.0f)
+                if (attack_timer <= 0.0f)
                 {
-                    if (self->unk178->state == 6 || self->unk178->state == 7 || self->unk178->state == 0x10)
+                    if (((BattleActor*)attacker)->state == 6 || ((BattleActor*)attacker)->state == 7 || ((BattleActor*)attacker)->state == 0x10)
                     {
-                        self->unk254 = 1;
+                        is_chasing = 1;
                     }
                 }
             }
             else
             {
-                if (self->unk178->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
+                if (((BattleActor*)attacker)->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
                 {
                     target = g_battle->app->kernel->targets[0];
                 }
                 else
                 {
-                    target = self->unk178->target;
+                    target = ((BattleActor*)attacker)->target;
                 }
 
                 if (target != 0)
@@ -1476,7 +1386,7 @@ void BattleTriFunnelFish::update()
                 }
                 else
                 {
-                    BattleActor* owner = self->unk178;
+                    BattleActor* owner = ((BattleActor*)attacker);
                     BattleCharacterManager* party = (BattleCharacterManager*)owner->owner;
                     s32 side = battle_get_side(owner, owner) & 0xFF;
 
@@ -1485,7 +1395,7 @@ void BattleTriFunnelFish::update()
                         BattleActor* other = party->actors[i];
 
                         if (!other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
-                            differs(battle_get_side(other, self->unk178), side))
+                            differs(battle_get_side(other, ((BattleActor*)attacker)), side))
                         {
                             target = other;
                             break;
@@ -1494,7 +1404,7 @@ void BattleTriFunnelFish::update()
 
                     if (target == 0)
                     {
-                        target = self->unk178;
+                        target = ((BattleActor*)attacker);
                     }
 
                     speed = 5.0f * g_frame_ticks;
@@ -1503,28 +1413,28 @@ void BattleTriFunnelFish::update()
                     float height = target->height;
                     goal.y -= 0.5f * height;
                     goal.z += 250.0f - 500.0f * battle_random_fraction();
-                    self->unk254 = 0;
+                    is_chasing = 0;
                 }
             }
 
-            FieldVec4A direction = self->unkf0;
-            self->unk250 += g_frame_ticks;
+            FieldVec4A direction = this->direction;
+            turn_timer += g_frame_ticks;
 
-            if (self->unk250 >= 12.0f)
+            if (turn_timer >= 12.0f)
             {
-                self->unk250 -= 12.0f;
-                turn_direction_toward((void*)&self->unk60, (void*)&goal, (FieldVec4A*)&direction, (float)1.3089969f, (s32)1);
-                self->unkf0 = direction;
+                turn_timer -= 12.0f;
+                turn_direction_toward((void*)&this->position, (void*)&goal, (FieldVec4A*)&direction, (float)1.3089969f, (s32)1);
+                this->direction = direction;
             }
 
             FieldVec4A place;
-            vu0_move_along_xyz(&place, &self->unk60, &direction, speed);
+            vu0_move_along_xyz(&place, &this->position, &direction, speed);
 
             if (place.y <= target->height)
             {
                 direction.y = 0.1f;
                 lib_normalize_vector3((float*)&direction);
-                self->unkf0 = direction;
+                this->direction = direction;
             }
 
             float ground = get_ground_height(&place) - 20.0f;
@@ -1534,10 +1444,10 @@ void BattleTriFunnelFish::update()
                 place.y = ground;
                 direction.y = -0.1f;
                 lib_normalize_vector3((float*)&direction);
-                self->unkf0 = direction;
+                this->direction = direction;
             }
 
-            self->unk60 = place;
+            this->position = place;
 
             if (chasing)
             {
@@ -1551,61 +1461,61 @@ void BattleTriFunnelFish::update()
 
                 if (distance - radius <= 200.0f)
                 {
-                    self->unk254 = 0;
-                    self->unk238 = 60.0f;
+                    is_chasing = 0;
+                    attack_timer = 60.0f;
                     vu0_subtract_xyz(&direction, &goal, &place);
                     lib_normalize_vector3((float*)&direction);
-                    self->unkf0 = direction;
-                    ((BattleTriFunnelFish*)self)->shoot_tri_funnel_wave((s32)((void*)target));
+                    this->direction = direction;
+                    ((BattleTriFunnelFish*)this)->shoot_tri_funnel_wave((s32)((void*)target));
                 }
             }
 
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         }
 
-        if (time >= self->unk23c)
+        if (time >= duration)
         {
-            self->unk1ac = 1;
-            self->unk1a8 = 0.0f;
-            FieldVec4A level = self->unkf0;
+            state = 1;
+            timer = 0.0f;
+            FieldVec4A level = this->direction;
             level.y = 0.0f;
             lib_normalize_vector3((float*)&level);
-            self->unkf0 = level;
+            this->direction = level;
         }
 
         break;
     case 1:
-        FieldVec4A place = self->unk60;
+        FieldVec4A place = this->position;
         FieldVec4A angles = place;
         float speed = 5.0f * g_frame_ticks;
         float seconds = 0.016666668f * time;
-        FieldVec4A direction = self->unkf0;
+        FieldVec4A direction = this->direction;
         float drop = 6.0f - 50.0f * seconds * seconds;
         place.x += direction.x * speed;
         place.y -= drop;
         place.z += direction.z * speed;
-        self->unk60 = place;
+        this->position = place;
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&place, 0.0f);
         angles.z += 0.2617994f * time;
-        lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
+        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
 
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
-            ((Battle2C2CA0Object4*)self->unkd0)->func_slot0C();
+            ((Battle2C2CA0Object4*)&pool)->func_slot0C();
             func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)((void*)&place), (s32)1, (float)5.0f);
             return;
         }
 
-        switch (self->unk1ad)
+        switch (second_step)
         {
         case 0:
             if (time >= 30.0f)
             {
-                ((BattleModelObject*)self)->set_model_render_mode(2);
-                self->unk1ad = 1;
+                ((BattleModelObject*)this)->set_model_render_mode(2);
+                second_step = 1;
             }
 
             break;
@@ -1616,11 +1526,11 @@ void BattleTriFunnelFish::update()
             color.x = 1.0f;
             color.y = 1.0f;
             color.z = 1.0f;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
 
             if (time >= 30.0f)
             {
-                ((Battle2C2CA0Object4*)self->unkd0)->func_slot0C();
+                ((Battle2C2CA0Object4*)&pool)->func_slot0C();
             }
 
             break;

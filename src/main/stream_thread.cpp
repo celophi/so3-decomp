@@ -453,11 +453,11 @@ extern "C" s32 resident_stream_thread_finish_state(ResidentStreamThread* thread,
     return 0;
 }
 
-typedef struct ResidentHelperObjectB0
+struct ResidentHelperObjectB0
 {
     u8 unk00[0xB0];
     u32 unkB0;
-} ResidentHelperObjectB0;
+};
 
 s32 resident_stream_thread_set_second_state(void* object, const s32* value)
 {
@@ -470,13 +470,13 @@ s32 resident_stream_thread_set_second_state(void* object, const s32* value)
     return 0;
 }
 
-typedef struct ResidentHelperObjectAC110
+struct ResidentHelperObjectAC110
 {
     u8 unk00[0xAC];
     u32 unkAC;
     u8 unkB0[0x60];
     u32 unk110;
-} ResidentHelperObjectAC110;
+};
 
 s32 resident_stream_thread_set_first_state(void* object, const s32* value)
 {
@@ -504,14 +504,14 @@ extern const u32 g_stream_vu1_patch_targets[3];
 
 void resident_stream_thread_send_chunk(ResidentStreamThread* stream, s32 value);
 
-typedef struct ResidentByteAndWordResetB730
+struct ResidentByteAndWordResetB730
 {
     u8 pad00[0x78];
     u8 unk78[4];
     u32 unk7C;
     u32 unk80;
     u32 unk84;
-} ResidentByteAndWordResetB730;
+};
 
 /**
  * @brief Point the receive blocks back at the start of the first buffer and clear their state.

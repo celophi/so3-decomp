@@ -43,10 +43,10 @@ enum
 /**
  * @brief Save type-6 animation entries and replace their channels with pooled channels.
  * @param animation Animation whose entries are updated.
- * @param owner Owner argument; unused.
  * @param duration Duration argument; unused.
+ * @param owner Owner argument; unused.
  */
-FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, void* owner, float duration)
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* owner)
 {
     this->animation = animation;
     saved_entries = 0;

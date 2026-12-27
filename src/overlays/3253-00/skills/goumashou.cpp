@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -12,12 +12,11 @@
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 struct BattleIndexedData;
 
 extern const AlbelSlashStep D_3E1CD0[];
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Run Albel's Goumashou: one attack with four hit windows, turning to the target twice.
@@ -44,10 +43,10 @@ void BattleAlbelActor::update_albel_goumashou()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (80, D_3E4430) BattleDebugText, D_3E4440);
+            battle_show_debug_text(new (80, g_goumashou_cpp_name) BattleDebugText, g_goumashou_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (84, D_3E4430) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (84, g_goumashou_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -103,7 +102,7 @@ void BattleAlbelActor::update_albel_goumashou()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (149, D_3E4430) BattleDebugText, D_3E4460);
+            battle_show_debug_text(new (149, g_goumashou_cpp_name) BattleDebugText, g_goumashou_effect_text);
         }
 
         break;
@@ -113,7 +112,7 @@ void BattleAlbelActor::update_albel_goumashou()
     {
         const AlbelSlashStep* turn = &D_3E1CD0[action_step >> 1];
 
-        if (!(battle_get_part_frame(&part_set) < turn->turn_frame))
+        if (!(motion_player.get_frame() < turn->turn_frame))
         {
             turn_to_actor(target, turn->turn_rate);
             action_step++;
@@ -127,14 +126,14 @@ void BattleAlbelActor::update_albel_goumashou()
         s32 index = (action_step - 1) >> 1;
         const AlbelSlashStep* move = &D_3E1CD0[index];
 
-        if (!(battle_get_part_frame(&part_set) < move->move_frame))
+        if (!(motion_player.get_frame() < move->move_frame))
         {
             BattleGeneralAttack* attack = skill_effect.object;
 
             if (attack != 0)
             {
                 FieldVec4A heading;
-                func_004E7600(&this->rotation, &heading);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&heading);
                 vu0_move_against_xyz(&attack->position, &this->position, &heading, move->distance);
                 const FieldVec4A* rotation = &this->rotation;
                 attack->rotation = *rotation;
@@ -161,7 +160,7 @@ void BattleAlbelActor::update_albel_goumashou()
     }
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

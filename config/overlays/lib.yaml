@@ -87,7 +87,6 @@ segments:
       - [0x4E6B0, cpp, grid_emitter]
       - [0x55480, cpp, colliders]
       - [0x567C0, cpp, particle_grid]
-      - [0x5B3C0, cpp, grid_cells]
       - [0x61550, cpp, color_model]
       - [0x62310, cpp, quaternion_curve_track]
       - [0x63B80, cpp, depth_of_field]
@@ -107,11 +106,7 @@ segments:
       - [0x80D80, cpp, string_label]
       - [0x81AE0, cpp, sprite_model]
       - [0x84FB0, cpp, scene]
-      - [0x92EE0, cpp, grid_settings]
-      - [0x97570, cpp, grid_types]
-      - [0x9B240, cpp, grid_update]
-      - [0xB4A50, cpp, particle_step]
-      - [0xBBA30, cpp, model]
+      - [0xBBA40, cpp, model]
       - [0xC1F90, cpp, lod_controller]
       - [0xC2550, cpp, entry_list]
       - [0xC51E0, cpp, matrix_entry]
@@ -232,11 +227,11 @@ segments:
         linker_section_order: .rodata
       - start: 0x11F1A0
         type: .rodata
-        name: grid_cells
+        name: particle_grid
         linker_section: .rodata.00505A20
         rodata_anchors:
-          - {function: func_00445950__20LibScriptedParticlesFiP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
-          - {function: func_00445950__20LibScriptedParticlesFiP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
+          - {function: fill_batch__45LibScriptedParticles<21LibScriptedSpriteCell>FiPv, table: 1, offset: 0x0, size: 0x28}
+          - {function: fill_batch__45LibScriptedParticles<21LibScriptedSpriteCell>FiPv, table: 0, offset: 0x30, size: 0xA8}
         linker_section_order: .rodata
       - [0x11F278, rodatabin, rodata_00505AF8]
       - start: 0x11F280
@@ -360,11 +355,11 @@ segments:
         linker_section_order: .rodata
       - start: 0x11F7F0
         type: .rodata
-        name: particle_step
+        name: scene
         linker_section: .rodata.00506070
         rodata_anchors:
-          - {function: func_0049ED80__23LibScriptedParticles140FiP23LibGridParticleOutput20, table: 1, offset: 0x0, size: 0x28}
-          - {function: func_0049ED80__23LibScriptedParticles140FiP23LibGridParticleOutput20, table: 0, offset: 0x30, size: 0xA8}
+          - {function: fill_batch__39LibScriptedParticles<15LibScriptedCell>FiPv, table: 1, offset: 0x0, size: 0x28}
+          - {function: fill_batch__39LibScriptedParticles<15LibScriptedCell>FiPv, table: 0, offset: 0x30, size: 0xA8}
         linker_section_order: .rodata
       - [0x11F8C8, rodatabin, rodata_00506148]
       - start: 0x11F8D0

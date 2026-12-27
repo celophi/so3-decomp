@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -11,8 +11,9 @@
 #include "overlays/3454-00/interface/bonus_announcement.h"
 #include "overlays/3454-00/battle_items.h"
 
-struct Battle2ABE30Object6;
-struct Battle2AC310Object9;
+class BattleApp;
+
+class BattleApp;
 
 class Battle2ABE30Object5
 {
@@ -125,20 +126,6 @@ public:
     s8 unkcec;
 };
 
-struct Battle2ABE30Object4
-{
-    u8 unk00[0x18];
-    Battle2ABE30Object6* unk18;
-};
-
-struct Battle2ABE30Object6
-{
-    u8 unk00[0xAC];
-    s32 unkac;
-    u8 unkb0[0x64];
-    void* unk114;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -194,7 +181,7 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
 
                     if (code > 0)
                     {
-                        if (accessories == 0 && try_break_factor_item((Battle2AC310Object6*)self, code, (u8) false, (s32)1))
+                        if (accessories == 0 && try_break_factor_item((BattleActor*)self, code, (u8) false, (s32)1))
                         {
                             self->unkcec = -1;
                             return;
@@ -219,8 +206,8 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories)
                     {
                         lib_remove_allocation(g_game_state, item_id);
                         set_equipment_item_id(equipment, first_slot + slot, 0);
-                        ((BattleItemEffectPlayer*)(((Battle2ABE30Object4*)g_battle)->unk18->unk114))->show_item_found((BattleActor*)self);
-                        add_word_popup(((Battle2ABE30Object4*)g_battle)->unk18->unkac, (BattleActor*)self, 3, 0, 0);
+                        ((BattleItemEffectPlayer*)(((BattleState*)g_battle)->app->item_effects))->show_item_found((BattleActor*)self);
+                        add_word_popup(((s32)((BattleState*)g_battle)->app->word_popups), (BattleActor*)self, 3, 0, 0);
                         broken = true;
                     }
                 }
@@ -257,114 +244,6 @@ void BattleActor::refresh_equipment()
 {
 }
 
-class Battle2AC310Object6
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88();
-
-    virtual void func_slot8C();
-
-    virtual void func_slot90();
-
-    virtual void func_slot94();
-
-    virtual void func_slot98();
-
-    virtual void func_slot9C();
-
-    virtual LibCharacterEquipment* func_slotA0();
-
-    virtual void func_slotA4();
-
-    virtual void func_slotA8();
-
-    virtual void func_slotAC();
-
-    virtual void func_slotB0();
-
-    virtual void func_slotB4();
-
-    virtual void func_slotB8();
-
-    virtual void func_slotBC();
-
-    virtual void func_slotC0();
-
-    virtual void func_slotC4();
-
-    virtual void func_slotC8();
-
-    virtual void func_slotCC();
-
-    virtual void func_slotD0();
-
-    virtual void func_slotD4();
-};
-
 struct Battle2AC310ObjectCode
 {
     s16 code;
@@ -378,20 +257,6 @@ struct Battle2AC310ObjectCodes
 
 extern const Battle2AC310ObjectCodes D_3DCB40;
 
-struct Battle2AC310Object3
-{
-    u8 unk00[0x18];
-    Battle2AC310Object9* unk18;
-};
-
-struct Battle2AC310Object9
-{
-    u8 unk00[0xAC];
-    s32 unkac;
-    u8 unkb0[0x64];
-    void* unk114;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -403,9 +268,9 @@ struct Battle2AC310Object9
  * @param weapon Nonzero for the weapon, 0 for the accessories.
  * @return True if an item broke.
  */
-bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32 weapon)
+bool try_break_factor_item(BattleActor* self, s32 factor, u8 always, s32 weapon)
 {
-    LibCharacterEquipment* equipment = self->func_slotA0();
+    LibCharacterEquipment* equipment = self->get_equipment();
 
     if (equipment == 0)
     {
@@ -460,20 +325,20 @@ bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32
                         {
                             lib_remove_allocation(g_game_state, item_id);
                             set_equipment_item_id(equipment, first_slot + slot, 0);
-                            ((BattleItemEffectPlayer*)(((Battle2AC310Object3*)g_battle)->unk18->unk114))->show_item_found((BattleActor*)self);
-                            add_word_popup(((Battle2AC310Object3*)g_battle)->unk18->unkac, (BattleActor*)self, 3, 0, 0);
+                            ((BattleItemEffectPlayer*)(((BattleState*)g_battle)->app->item_effects))->show_item_found((BattleActor*)self);
+                            add_word_popup(((s32)((BattleState*)g_battle)->app->word_popups), (BattleActor*)self, 3, 0, 0);
                             s32 stamina;
 
-                            if (self->func_slotA0() != 0)
+                            if (self->get_equipment() != 0)
                             {
-                                stamina = equipment_stamina(self->func_slotA0());
+                                stamina = equipment_stamina(self->get_equipment());
                             }
 
-                            self->func_slotD4();
+                            self->refresh_equipment();
 
-                            if (self->func_slotA0() != 0)
+                            if (self->get_equipment() != 0)
                             {
-                                set_equipment_stamina(self->func_slotA0(), stamina);
+                                set_equipment_stamina(self->get_equipment(), stamina);
                             }
 
                             return true;
@@ -506,17 +371,17 @@ void BattlePlayerActor::wear_protective_accessories(s32 by_effect, u8 always)
 
     if (value5f8 & 0x1000)
     {
-        state = ::try_break_factor_item((Battle2AC310Object6*)this, 120, always, 0) & 0xFF;
+        state = ::try_break_factor_item((BattleActor*)this, 120, always, 0) & 0xFF;
     }
 
     if (state == 0 && value5f8 & 0x2000)
     {
-        state = ::try_break_factor_item((Battle2AC310Object6*)this, 0x251, always, 0) & 0xFF;
+        state = ::try_break_factor_item((BattleActor*)this, 0x251, always, 0) & 0xFF;
     }
 
     if (state == 0 && value5f8 & 0x4000)
     {
-        ::try_break_factor_item((Battle2AC310Object6*)this, 0x79, always, 0);
+        ::try_break_factor_item((BattleActor*)this, 0x79, always, 0);
     }
 
     if (by_effect == 0)
@@ -525,34 +390,34 @@ void BattlePlayerActor::wear_protective_accessories(s32 by_effect, u8 always)
 
         if (value5f8 & 0x80000000)
         {
-            state2 = ::try_break_factor_item((Battle2AC310Object6*)this, 0x87, 0, 0) & 0xFF;
+            state2 = ::try_break_factor_item((BattleActor*)this, 0x87, 0, 0) & 0xFF;
         }
 
         if (state2 == 0 && value5fc & 1)
         {
-            state2 = ::try_break_factor_item((Battle2AC310Object6*)this, 0x88, 0, 0) & 0xFF;
+            state2 = ::try_break_factor_item((BattleActor*)this, 0x88, 0, 0) & 0xFF;
         }
 
         if (state2 == 0 && value5fc & 2)
         {
-            ::try_break_factor_item((Battle2AC310Object6*)this, 0x89, 0, 0);
+            ::try_break_factor_item((BattleActor*)this, 0x89, 0, 0);
         }
 
         s32 state3 = 0;
 
         if (value5f8 & 0x400000)
         {
-            state3 = ::try_break_factor_item((Battle2AC310Object6*)this, 0xC5, 0, 0) & 0xFF;
+            state3 = ::try_break_factor_item((BattleActor*)this, 0xC5, 0, 0) & 0xFF;
         }
 
         if (state3 == 0 && value5f8 & 0x800000)
         {
-            state3 = ::try_break_factor_item((Battle2AC310Object6*)this, 0xC6, 0, 0) & 0xFF;
+            state3 = ::try_break_factor_item((BattleActor*)this, 0xC6, 0, 0) & 0xFF;
         }
 
         if (state3 == 0 && value5f8 & 0x1000000)
         {
-            ::try_break_factor_item((Battle2AC310Object6*)this, 0xC7, 0, 0);
+            ::try_break_factor_item((BattleActor*)this, 0xC7, 0, 0);
         }
     }
 }

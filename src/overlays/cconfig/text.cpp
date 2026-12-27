@@ -337,7 +337,7 @@ struct ConfigCornerWindow : public FieldMenuWindow
     float height;
 };
 
-typedef struct
+struct ConfigObjectFields
 {
     u8 pad_00[4];
     u32 field_04;
@@ -353,68 +353,68 @@ typedef struct
     u8 pad_24[0x74];
     u32 field_98;
     u32 field_9c;
-} ConfigObjectFields;
+};
 
-typedef struct
+struct ConfigValue24
 {
     u8 pad_00[0x24];
     u32 field_24;
-} ConfigValue24;
+};
 
-typedef struct
+struct ConfigValue34
 {
     u8 pad_00[0x34];
     u32 field_34;
-} ConfigValue34;
+};
 
-typedef struct
+struct ConfigInputFields
 {
     u8 pad_00[0x24];
     u32 field_24;
     s8 field_28;
     u8 pad_29[0xF];
     u8 field_38;
-} ConfigInputFields;
+};
 
-typedef struct
+struct ConfigDisplay
 {
     u8 pad_00[0xAE];
     u8 flag_ae;
     u8 pad_af[0x31];
     float value_e0;
-} ConfigDisplay;
+};
 
-typedef struct
+struct ConfigDisplayOwner
 {
     u8 pad_00[0xAC];
     ConfigDisplay* display;
-} ConfigDisplayOwner;
+};
 
-typedef struct
+struct ConfigIcon
 {
     u8 pad_00[0x3C];
     u8 active;
     u8 pad_3d[0x57];
     u32 color;
-} ConfigIcon;
+};
 
-typedef struct ConfigIconNode
+struct ConfigIconNode
 {
     ConfigIcon* icon;
     struct ConfigIconNode* next;
-} ConfigIconNode;
+};
 
-typedef struct
+struct ConfigIconList
 {
     u8 pad_00[4];
     ConfigIconNode* next;
-} ConfigIconList;
+};
 
-typedef struct
+struct ConfigIconOwner
 {
     u8 pad_00[0x2C];
     ConfigIconList* list;
-} ConfigIconOwner;
+};
 
 extern ConfigRuntime* g_menu_runtime;
 
@@ -422,8 +422,6 @@ extern ConfigRuntime* g_menu_runtime;
 extern LibPanelColors g_config_corner_panel_colors;
 
 extern LibDisplay* g_display;
-
-void func_2642D0(void* object);
 
 /**
  * @brief Read the extra-row flag when its protected bytes pass the checksum.

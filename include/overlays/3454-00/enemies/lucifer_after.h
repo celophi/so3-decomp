@@ -29,7 +29,7 @@ public:
         turn_angle = 0.0f;
         scroll_time = 0.0f;
         beam_node = 0;
-        unk528 = 0;
+        beam_box = 0;
         unk52c = 65535.0f;
     }
 
@@ -56,7 +56,7 @@ public:
     float turn_angle;
     float scroll_time;
     Battle30FFE0Object* beam_node;
-    s32 unk528;
+    LibTransform* beam_box;
     float unk52c;
 };
 

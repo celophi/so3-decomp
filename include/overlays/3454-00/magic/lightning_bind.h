@@ -6,7 +6,8 @@
 
 class BattleMagicScript;
 
-class Battle386D60Line;
+class BattleThunderEmitter;
+
 class BattleActor;
 
 /** Burst of lightning at a target, with vtable D_16C3B0 in main data. */
@@ -33,15 +34,15 @@ public:
     s32 start_lightning_blast();
 
     u8 unk28[0x8];
-    FieldVec4A unk30;
-    FieldVec4A unk40;
-    BattleActor* unk50;
-    BattleActor* unk54;
-    s32 unk58;
-    Battle386D60Line* unk5c;
-    float unk60;
-    s32 unk64;
-    s32 unk68;
+    FieldVec4A position;
+    FieldVec4A direction;
+    BattleActor* caster;
+    BattleActor* target;
+    s32 texture;
+    BattleThunderEmitter* unk5c;
+    float hit_timer;
+    s32 attack_kind;
+    s32 attack_index;
     float unk6c;
     u8 unk70;
 };

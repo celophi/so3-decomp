@@ -260,7 +260,7 @@ void update_equipment_page(BattleMenuWindows* self)
                 if (self->has_changed_equipment != 0)
                 {
                     lib_character_recalculate_stats(self->character, self->equipment, 0, -1);
-                    BattleEquipmentChange* equipment_change = new (1437, D_3E0BB8) BattleEquipmentChange;
+                    BattleEquipmentChange* equipment_change = new (1437, g_battle_camp_cpp_name) BattleEquipmentChange;
 
                     if (equipment_change != 0)
                     {
@@ -1712,7 +1712,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
         memset(remembered_positions, 0, sizeof(BattleMenuPositions));
     }
 
-    commands = new (152, D_3E0BB8) BattleCommandList;
+    commands = new (152, g_battle_camp_cpp_name) BattleCommandList;
 
     if (commands == 0)
     {
@@ -1726,7 +1726,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
 
     commands->set_codes_and_z(0, 9, 0.0f, base, 0);
 
-    text_list = new (161, D_3E0BB8) BattleTextList;
+    text_list = new (161, g_battle_camp_cpp_name) BattleTextList;
 
     if (text_list == 0)
     {
@@ -1740,7 +1740,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
 
     text_list->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
 
-    tactical_window = new (170, D_3E0BB8) BattleTacticalSkillWindow;
+    tactical_window = new (170, g_battle_camp_cpp_name) BattleTacticalSkillWindow;
 
     if (tactical_window == 0)
     {
@@ -1754,7 +1754,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
 
     tactical_window->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
 
-    equipment_list = new (179, D_3E0BB8) BattleEquipmentList;
+    equipment_list = new (179, g_battle_camp_cpp_name) BattleEquipmentList;
 
     if (equipment_list == 0)
     {
@@ -1768,7 +1768,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
 
     equipment_list->set_codes_and_z(0, 9, 0.0f, base + 0x10, 0);
 
-    item_list = new (188, D_3E0BB8) BattleCampItemList;
+    item_list = new (188, g_battle_camp_cpp_name) BattleCampItemList;
 
     if (item_list == 0)
     {
@@ -1782,7 +1782,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
 
     item_list->set_codes_and_z(0, 9, 0.0f, base + 0x20, 1);
 
-    factor_tooltip = new (197, D_3E0BB8) BattleFactorTooltip;
+    factor_tooltip = new (197, g_battle_camp_cpp_name) BattleFactorTooltip;
 
     if (factor_tooltip == 0)
     {

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -35,36 +35,6 @@ void BattleCockatriceRockfall::land_rockfall()
     has_ended = 1;
 }
 
-struct Battle32F3B0Object6
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    u8 unk50[0x8];
-    Battle32F3B0Object2* unk58;
-    u8 unk5c[0x4];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x38];
-    s32 unkd8;
-    u8 unkdc[0x8];
-    u8 unke4;
-    u8 unke5[0xC3];
-    float unk1a8;
-    u8 unk1ac[0x31];
-    u8 unk1dd;
-    u8 unk1de[0x42];
-    FieldVec4A unk220;
-    u8 unk230[0x74];
-    float unk2a4;
-    u8 unk2a8[0xC];
-    u8 unk2b4;
-    u8 unk2b5[0x1B];
-    u8 unk2d0;
-    u8 unk2d1[0xF];
-    FieldVec4A unk2e0;
-};
-
 struct Battle32F3B0Object2
 {
     u8 unk00[0x9C];
@@ -78,42 +48,40 @@ struct Battle32F3B0Object2
 /** @brief Keep the rotation of the rock, show dust when it lands and fade it out. */
 void BattleCockatriceRockfall::update()
 {
-    Battle32F3B0Object6* self = (Battle32F3B0Object6*)this;
-
-    if (has_missing_bits(g_battle->status->pause_flags, self->unke4) || g_battle->status->phase >= 9)
+    if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
         return;
     }
 
-    ((BattleGeneralFlightModel*)self)->BattleGeneralFlightModel::update();
-    self->unk90 = self->unk2e0;
+    BattleGeneralFlightModel::update();
+    rotation = fixed_rotation;
 
-    if (self->unk1dd == 0)
+    if (is_finished == 0)
     {
         FieldVec4A position;
         FieldVec4A movement;
-        position = self->unk60;
-        movement = self->unk220;
+        position = this->position;
+        movement = speed;
         vu0_step_point_xyz(&position, &movement, g_frame_ticks);
 
-        if (!self->unk2b4)
+        if (!is_ending)
         {
-            if (self->unkd8 != 0)
+            if (end_mode != 0)
             {
                 // TODO: The branch only matches with a store in front of the return; this one is a guess.
                 bool waiting = true;
                 return;
             }
 
-            if (self->unk2d0 != 0)
+            if (has_landed != 0)
             {
-                self->unk2b4 = 1;
-                self->unk220.x = 0.001f;
-                self->unk220.y = 0.001f;
-                self->unk220.z = 0.001f;
-                ((BattleModelObject*)self)->set_model_render_mode(2);
-                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&self->unk60, 0, 20.0f);
-                Battle32F3B0Object2* emitter = self->unk58;
+                is_ending = 1;
+                speed.x = 0.001f;
+                speed.y = 0.001f;
+                speed.z = 0.001f;
+                ((BattleModelObject*)this)->set_model_render_mode(2);
+                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (Battle3BCBE0Object3*)&this->position, 0, 20.0f);
+                Battle32F3B0Object2* emitter = ((Battle32F3B0Object2*)sound_emitter);
                 FieldVec4A center;
                 FieldVec4A size;
                 FieldVec4A end_size;
@@ -161,25 +129,25 @@ void BattleCockatriceRockfall::update()
         }
         else
         {
-            float ticks = self->unk1a8 + g_frame_ticks;
-            float alpha = 1.0f - self->unk2a4 * ticks;
+            float ticks = timer + g_frame_ticks;
+            float alpha = 1.0f - end_fade_rate * ticks;
 
             if (alpha < 0.5f && alpha <= 0.0f)
             {
                 alpha = 0.0f;
-                ((BattleGeneralFlightModel*)self)->finish_model_flight();
+                ((BattleGeneralFlightModel*)this)->finish_model_flight();
             }
 
-            self->unk1a8 = ticks;
+            timer = ticks;
             FieldVec4A color;
-            color = self->unk40;
+            color = this->color;
             color.w = alpha;
-            battle_effect_body_set_color((Battle270810Object6*)self, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
         }
     }
     else
     {
-        ((BattleGeneralFlightModel*)self)->finish_model_flight();
+        ((BattleGeneralFlightModel*)this)->finish_model_flight();
     }
 }
 
@@ -363,11 +331,11 @@ void BattleCockatriceActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 3.0f))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             breath_time = 60.0f + 60.0f * battle_random_fraction();
             s32 joint = (s32)control_joint3;
 
@@ -397,7 +365,7 @@ void BattleCockatriceActor::update_skill_2()
 
         if (!(ticks < breath_time))
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             breath = this->breath;
 
             if (breath != 0)
@@ -472,7 +440,7 @@ void BattleCockatriceActor::update_skill_1()
     case 2:
         Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], step + 1);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             LibTransform* control_joint4 = self->unk26c;
 
@@ -492,7 +460,7 @@ void BattleCockatriceActor::update_skill_1()
             if (attack != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3870);
+                attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy00_text);
             }
 
             self->unk570++;
@@ -545,7 +513,7 @@ void BattleCockatriceActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 start_battle_camera_shake_at(g_battle->app->camera, D_3E2630, sound_emitter, 30.0f, 0.0f);
                 LibTransform* emitter = sound_emitter;
@@ -629,12 +597,6 @@ void BattleCockatriceActor::update_attack()
 
     enemy_update_action();
 }
-
-struct WordSetterOwnertext_00330240
-{
-    u8 unk00[0x2FDC];
-    u32 unk2fdc;
-};
 
 /**
  * @brief End the breath.

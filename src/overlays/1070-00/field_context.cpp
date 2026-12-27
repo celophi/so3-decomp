@@ -1,8 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002C55D0.h"
-#include "overlays/1070-00/text_002D55D0.h"
-#include "overlays/1070-00/text_001E2B40.h"
-#include "overlays/1070-00/text_00244310.h"
 #include "overlays/lib/vector.h"
 #include "overlays/1067-00/triangle_overlap_vu0.h"
 #include "sdk/main/libc_guess_00137290.h"
@@ -82,6 +78,9 @@
 #include "overlays/1067-00/battle_resource_preloader.h"
 #include "overlays/1067-00/curve_tracks.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/particles.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/window_base.h"
@@ -118,42 +117,24 @@
 #include "overlays/1067-00/vector_curve.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/screen_transitions.h"
+#include "overlays/1067-00/curve_tracks_inlines.h"
+#include "types.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
 
-extern const char D_336120[];
+extern const char g_field_main_loop_enter_text[];
 
-extern const char D_336110[];
-extern const char D_336140[];
+extern const char g_fld_main_cpp_name[];
+extern const char g_controller_pool_memory_leak_format[];
 
-extern const char D_336208[];
+extern const char g_controller_h_name_2[];
 
-extern const char D_334988[];
-extern const char D_3361F0[];
-
-/** 32-byte keyframe of FieldSlerpQuaternionTrackBase: a key and a value at offset 0x10. */
-struct FieldSlerpQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldSlerpQuaternionKey();
-
-    float key;
-    FieldVec4B value;
-};
-
-
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
+extern const char g_afx_h_name[];
+extern const char g_controllerpool_h_name_2[];
 
 void field_initialize_context(ResidentContext* context);
-
-void func_4815A0(void);
-
-void func_481620(void);
-
-void func_137F40(void* object, s32 start, s32 size);
-
-
-void func_4F4840(void* object);
 
 void field_hermite_vector_track_pool_free(LibTrackPool<FieldPooledHermiteVectorTrack>* pool, FieldPooledHermiteVectorTrack* track);
 
@@ -166,14 +147,10 @@ extern LibTrackPool<FieldPooledHermiteTrack>* g_float_curve_track_pool;
 extern LibTrackPool<FieldPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
 extern LibTrackPool<FieldPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;
 extern LibTrackPool<FieldPooledPackedQuaternionTrack>* g_quaternion_track_pool;
-extern u32 g_link_ground;
-extern LibShadowGround* g_floor_query;
-extern u32 g_shadow_caster_ground;
-extern u32 g_particle_grid_ground;
 extern u8 g_single_payload_lists;
-extern const char D_3361B0[];
-extern const char D_3361D0[];
-extern const char D_3347C0[];
+extern const char g_field_first_format[];
+extern const char g_read_of_battle_format[];
+extern const char g_read_file_data_h_name[];
 
 extern const char D_336260[];
 extern const char D_336258[];
@@ -185,6 +162,62 @@ extern const char D_336230[];
 extern const char D_336228[];
 extern const char D_336220[];
 extern const char D_336218[];
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_float_tracks(const LibTrackPool<FieldPooledFloatTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_vector_tracks(const LibTrackPool<FieldPooledVectorTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_slerp_quaternion_tracks(const LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_float_curve_tracks(const LibTrackPool<FieldPooledHermiteTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_vector_curve_tracks(const LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_float_quaternion_tracks(const LibTrackPool<FieldPooledFloatQuaternionTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_quaternion_curve_tracks(const LibTrackPool<FieldPooledQuaternionCurveTrack>* pool);
+
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_quaternion_tracks(const LibTrackPool<FieldPooledPackedQuaternionTrack>* pool);
 
 /** @brief Clear runtime values and restore the default character names. */
 inline FieldRuntimeValues::FieldRuntimeValues()
@@ -231,7 +264,7 @@ extern u8 g_scheduler[];
 /** Chunk list built into the overlay. */
 extern LibResourceChunkHeader D_3257F0;
 
-extern LibChunkData* D_001B64B4;
+extern LibChunkData* g_builtin_chunk_data;
 
 /** Heap totals from func_139030; laid out like newlib's struct mallinfo. */
 struct FieldHeapUsage
@@ -324,7 +357,7 @@ FieldHeapUsage func_139030();
  * @brief Work out how much memory the C heap could still hand out.
  * @return Size in bytes: main memory above the program and its stack, less what the heap has allocated.
  */
-s32 func_002CDB10(void)
+s32 get_free_c_heap_bytes(void)
 {
     FieldHeapUsage usage;
     usage = func_139030();
@@ -344,8 +377,6 @@ bool ResidentContext::is_disc_notice_shown()
 
     return notice->read_notice_shown || notice->flag_notice_shown;
 }
-
-
 
 /**
  * @brief Fill the used VRAM with one byte value, one 256x256 32-bit block per 0x40 pages, waiting for each upload.
@@ -398,11 +429,11 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
     delete g_screen_text;
     g_screen_text = 0;
     lib_settle_c_heap();
-    context->display = new (1458, D_336110) LibDisplay;
+    context->display = new (1458, g_fld_main_cpp_name) LibDisplay;
 
     if (!context->display)
     {
-        func_115C20(1461, D_336110, 0xA0C2, 0, 0, 0, 0);
+        debug_report_error(1461, g_fld_main_cpp_name, 0xA0C2, 0, 0, 0, 0);
         return;
     }
 
@@ -466,7 +497,7 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
 
     if (!g_texture_cache)
     {
-        func_115C20(1529, D_336110, 0xA0C3, 0, 0, 0, 0);
+        debug_report_error(1529, g_fld_main_cpp_name, 0xA0C3, 0, 0, 0, 0);
         return;
     }
 
@@ -480,11 +511,11 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
 
     delete g_field_runtime;
     g_field_runtime = 0;
-    g_field_runtime = new (1539, D_336110) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
+    g_field_runtime = new (1539, g_fld_main_cpp_name) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
 
     if (!g_field_runtime)
     {
-        func_115C20(1542, D_336110, 0xA0C4, 0, 0, 0, 0);
+        debug_report_error(1542, g_fld_main_cpp_name, 0xA0C4, 0, 0, 0, 0);
         return;
     }
 
@@ -566,11 +597,11 @@ void field_set_display_blend(ResidentContext* context, float alpha)
     {
         if (context->display_blend_node == 0)
         {
-            context->display_blend_node = new (1437, D_336110) FieldDisplayBlendNode;
+            context->display_blend_node = new (1437, g_fld_main_cpp_name) FieldDisplayBlendNode;
 
             if (!context->display_blend_node)
             {
-                func_115C20(1440, D_336110, 0xA0C1, 0, 0, 0, 0);
+                debug_report_error(1440, g_fld_main_cpp_name, 0xA0C1, 0, 0, 0, 0);
                 return;
             }
 
@@ -584,14 +615,11 @@ void field_set_display_blend(ResidentContext* context, float alpha)
     }
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002CE640(void* object)
+/** @brief Detach the node and add it to the resident release queue. */
+void FieldDisplayBlendNode::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -734,7 +762,7 @@ void field_run_update_loop(ResidentContext* context)
     }
 
     g_display->set_output(true, false);
-    printf(D_336120);
+    printf(g_field_main_loop_enter_text);
     g_program_running = 1;
 
     for (; !context->state_flags.exit_requested;)
@@ -757,7 +785,7 @@ void field_run_update_loop(ResidentContext* context)
         if (g_screen_text != 0)
         {
             resident_packet_submit(g_screen_text->packet, 0);
-            lib_screen_text_begin(g_screen_text, 16, 16);
+            g_screen_text->begin(16, 16);
         }
 
         lib_begin_frame_packet();
@@ -787,7 +815,7 @@ void field_run_update_loop(ResidentContext* context)
 
         if (g_screen_text)
         {
-            func_001158F0(g_display);
+            debug_show_errors(g_display);
         }
 
         ResidentSystem* system = resident_get_system();
@@ -899,10 +927,14 @@ void field_run_update_loop(ResidentContext* context)
     }
 }
 
-void func_002CEEB0(void* object)
+/**
+ * @brief Initialize the field context and run its update loop.
+ * @param context Field context to initialize and run.
+ */
+void field_initialize_and_run(ResidentContext* context)
 {
-    field_initialize_context(static_cast<ResidentContext*>(object));
-    field_run_update_loop(static_cast<ResidentContext*>(object));
+    field_initialize_context(context);
+    field_run_update_loop(context);
 }
 
 /**
@@ -946,7 +978,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         lib_object_detach_owner(&static_cast<FieldListObject&>(*context->object_manager));
         lib_object_detach_owner(context->controllers);
         field_detach_release_context_object(context->display_blend_node);
-        context->event_shapes->func_00236760();
+        context->event_shapes->release_outlines();
         lib_object_detach_owner(context->loader);
 
         if (full_release)
@@ -1067,7 +1099,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         }
 
         g_link_ground = 0;
-        g_floor_query = 0;
+        g_shadow_model_ground = 0;
         g_shadow_caster_ground = 0;
         g_particle_step_ground = 0;
         g_particle_grid_ground = 0;
@@ -1075,8 +1107,8 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         field_detach_release_context_object(context->release_rings);
         delete g_field_runtime;
         g_field_runtime = 0;
-        delete D_001B64B4;
-        D_001B64B4 = 0;
+        delete g_builtin_chunk_data;
+        g_builtin_chunk_data = 0;
 
         for (s32 pool = 0; pool < 8; pool++)
         {
@@ -1085,41 +1117,41 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             switch (pool)
             {
             case 0:
-                leaked = func_002D1DE0(reinterpret_cast<FieldBitCountState*>(g_float_track_pool));
+                leaked = count_float_tracks(g_float_track_pool);
                 break;
 
             case 1:
-                leaked = func_002D2490(reinterpret_cast<FieldBitCountState*>(g_vector_track_pool));
+                leaked = count_vector_tracks(g_vector_track_pool);
                 break;
 
             case 2:
-                leaked = func_002D2B50(reinterpret_cast<FieldBitCountState*>(g_slerp_quaternion_track_pool));
+                leaked = count_slerp_quaternion_tracks(g_slerp_quaternion_track_pool);
                 break;
 
             case 3:
-                leaked = func_002D3180(reinterpret_cast<FieldBitCountState*>(g_float_curve_track_pool));
+                leaked = count_float_curve_tracks(g_float_curve_track_pool);
                 break;
 
             case 4:
-                leaked = func_002D36F0(reinterpret_cast<FieldBitCountState*>(g_vector_curve_track_pool));
+                leaked = count_vector_curve_tracks(g_vector_curve_track_pool);
                 break;
 
             case 5:
-                leaked = func_002D3D30(reinterpret_cast<FieldBitCountState*>(g_float_quaternion_track_pool));
+                leaked = count_float_quaternion_tracks(g_float_quaternion_track_pool);
                 break;
 
             case 6:
-                leaked = func_002D42B0(reinterpret_cast<FieldBitCountState*>(g_quaternion_curve_track_pool));
+                leaked = count_quaternion_curve_tracks(g_quaternion_curve_track_pool);
                 break;
 
             case 7:
-                leaked = func_002D4850(reinterpret_cast<FieldBitCountState*>(g_quaternion_track_pool));
+                leaked = count_quaternion_tracks(g_quaternion_track_pool);
                 break;
             }
 
             if (leaked > 0)
             {
-                printf(D_336140, pool, leaked);
+                printf(g_controller_pool_memory_leak_format, pool, leaked);
             }
         }
 
@@ -1212,7 +1244,7 @@ static inline void allocate_loader_requests(FieldSceneResourceLoader* loader, s3
 
     if (!loader->requests)
     {
-        func_115C20(209, D_3347C0, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name, 0xA119, 0, 0, 0, 0);
         return;
     }
 
@@ -1232,7 +1264,7 @@ inline FieldContextResourceLoader::FieldContextResourceLoader()
 }
 
 /**
- * @brief Work out how much memory the C heap could still hand out, as func_002CDB10 does.
+ * @brief Work out how much memory the C heap could still hand out, as get_free_c_heap_bytes does.
  * @return Size in bytes.
  */
 static inline s32 get_free_heap_size()
@@ -1274,7 +1306,7 @@ void field_initialize_context(ResidentContext* context)
         }
     } while (step > 0x40);
 
-    printf(D_3361B0, get_free_heap_size(), last, size);
+    printf(g_field_first_format, get_free_heap_size(), last, size);
     lib_packet_queue_sync(g_packet_queue, 0);
     g_program_running = 0;
     g_building_object = 0;
@@ -1361,12 +1393,12 @@ void field_initialize_context(ResidentContext* context)
     }
 
     lib_settle_c_heap();
-    g_image_registry = new (225, D_336110) LibImageRegistry(768);
+    g_image_registry = new (225, g_fld_main_cpp_name) LibImageRegistry(768);
 
     if (!g_image_registry)
     {
-        func_115C20(226, D_336110, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(226, g_fld_main_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     g_update_list->append_node(g_image_registry, -1);
@@ -1378,12 +1410,12 @@ void field_initialize_context(ResidentContext* context)
     if (saved == 0)
     {
         resident_input_reset_seconds(g_input_system);
-        LibBufferOwner* buffers = new (243, D_336110) LibBufferOwner;
+        LibBufferOwner* buffers = new (243, g_fld_main_cpp_name) LibBufferOwner;
 
         if (!buffers)
         {
-            func_115C20(244, D_336110, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(244, g_fld_main_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         lib_load_game_tables();
@@ -1391,26 +1423,26 @@ void field_initialize_context(ResidentContext* context)
         LibCharacterRecord* output = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, LIB_ENTRY_RECORD_OUTPUTS));
         LibCharacterEquipment* input = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(directory, LIB_ENTRY_RECORD_INPUTS));
         lib_init_character(output, input, 1);
-        context->field_heap = new (253, D_336110) ResidentHeap;
+        context->field_heap = new (253, g_fld_main_cpp_name) ResidentHeap;
 
         if (!context->field_heap)
         {
-            func_115C20(254, D_336110, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(254, g_fld_main_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         if (!context->field_heap->create_memory(0x40000))
         {
-            func_115C20(257, D_336110, 0xA039, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(257, g_fld_main_cpp_name, 0xA039, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
 
-        context->battle_heap = new (263, D_336110) ResidentHeap;
+        context->battle_heap = new (263, g_fld_main_cpp_name) ResidentHeap;
 
         if (!context->battle_heap)
         {
-            func_115C20(264, D_336110, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(264, g_fld_main_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         lib_create_value_table();
@@ -1430,8 +1462,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!state)
         {
-            func_115C20(279, D_336110, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(279, g_fld_main_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         resident_store_entry(directory, state, 4);
@@ -1439,18 +1471,18 @@ void field_initialize_context(ResidentContext* context)
 
     g_screen_step_enabled = 1;
     g_screen_step = 2;
-    context->resident_heap = new (291, D_336110) ResidentHeap;
+    context->resident_heap = new (291, g_fld_main_cpp_name) ResidentHeap;
 
     if (!context->resident_heap)
     {
-        func_115C20(292, D_336110, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(292, g_fld_main_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     if (!context->resident_heap->create_memory(0x600000))
     {
-        func_115C20(295, D_336110, 0xA04A, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(295, g_fld_main_cpp_name, 0xA04A, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     resident_exchange_allocation_heap(context->resident_heap);
@@ -1492,24 +1524,24 @@ void field_initialize_context(ResidentContext* context)
 
         if (!state)
         {
-            func_115C20(348, D_336110, 0xA0BF, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(348, g_fld_main_cpp_name, 0xA0BF, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
 
         resident_store_entry(directory, state, 6);
     }
 
-    context->input = new (356, D_336110) FieldInputState;
+    context->input = new (356, g_fld_main_cpp_name) FieldInputState;
 
     if (!context->input)
     {
-        func_115C20(359, D_336110, 0xA040, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(359, g_fld_main_cpp_name, 0xA040, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
-    func_001E7600(context->input, 1);
+    context->input->clear(1);
     g_update_list->append_node(context->input, -1);
-    ResidentContextRef* reference = new (366, D_336110) ResidentContextRef;
+    ResidentContextRef* reference = new (366, g_fld_main_cpp_name) ResidentContextRef;
 
     if (reference != 0)
     {
@@ -1521,24 +1553,24 @@ void field_initialize_context(ResidentContext* context)
 
     if (!g_field_context_ref)
     {
-        func_115C20(369, D_336110, 0xA042, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(369, g_fld_main_cpp_name, 0xA042, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
-    D_001B64B4 = new (374, D_336110) LibChunkData(&D_3257F0);
+    g_builtin_chunk_data = new (374, g_fld_main_cpp_name) LibChunkData(&D_3257F0);
 
-    if (!D_001B64B4)
+    if (!g_builtin_chunk_data)
     {
-        func_115C20(377, D_336110, 0xA09B, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(377, g_fld_main_cpp_name, 0xA09B, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
-    context->debug_state = new (383, D_336110) FieldDebugState;
+    context->debug_state = new (383, g_fld_main_cpp_name) FieldDebugState;
 
     if (!context->debug_state)
     {
-        func_115C20(385, D_336110, 0xA03F, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(385, g_fld_main_cpp_name, 0xA03F, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     static_cast<LibUpdateList*>(g_renderer)->append_node(context->debug_state, -1);
@@ -1548,30 +1580,30 @@ void field_initialize_context(ResidentContext* context)
         context->debug_state->options = saved->debug_options;
     }
 
-    context->archives = new (393, D_336110) FieldArchiveList;
+    context->archives = new (393, g_fld_main_cpp_name) FieldArchiveList;
 
     if (!context->archives)
     {
-        func_115C20(396, D_336110, 0xA0B8, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(396, g_fld_main_cpp_name, 0xA0B8, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     g_update_list->append_node(context->archives, -1);
-    context->loader_list = new (403, D_336110) FieldResourceLoaderList;
+    context->loader_list = new (403, g_fld_main_cpp_name) FieldResourceLoaderList;
 
     if (!context->loader_list)
     {
-        func_115C20(406, D_336110, 0xA051, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(406, g_fld_main_cpp_name, 0xA051, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     g_update_list->append_node(context->loader_list, -1);
-    context->loader = new (416, D_336110) FieldLoader;
+    context->loader = new (416, g_fld_main_cpp_name) FieldLoader;
 
     if (!context->loader)
     {
-        func_115C20(420, D_336110, 0xA03E, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(420, g_fld_main_cpp_name, 0xA03E, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     g_update_list->append_node(context->loader, -1);
@@ -1582,8 +1614,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->camera)
         {
-            func_115C20(431, D_336110, 0xA041, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(431, g_fld_main_cpp_name, 0xA041, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1592,12 +1624,12 @@ void field_initialize_context(ResidentContext* context)
     }
 
     g_update_list->append_node(context->camera, -1);
-    context->script = new (441, D_336110) FieldDisplayScript;
+    context->script = new (441, g_fld_main_cpp_name) FieldDisplayScript;
 
     if (!context->script)
     {
-        func_115C20(444, D_336110, 0xA043, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(444, g_fld_main_cpp_name, 0xA043, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     if (saved != 0)
@@ -1617,8 +1649,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->object_manager)
         {
-            func_115C20(468, D_336110, 0xA03D, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(468, g_fld_main_cpp_name, 0xA03D, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1627,12 +1659,12 @@ void field_initialize_context(ResidentContext* context)
     }
 
     g_update_list->append_node(static_cast<FieldListObject*>(context->object_manager), -1);
-    context->menu_camera = new (479, D_336110) FieldMenuCamera;
+    context->menu_camera = new (479, g_fld_main_cpp_name) FieldMenuCamera;
 
     if (!context->menu_camera)
     {
-        func_115C20(482, D_336110, 0xA099, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(482, g_fld_main_cpp_name, 0xA099, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     FieldMenuCamera* camera_controller = context->menu_camera;
@@ -1649,8 +1681,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->controllers)
         {
-            func_115C20(495, D_336110, 0xA04F, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(495, g_fld_main_cpp_name, 0xA04F, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1666,8 +1698,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->event_shapes)
         {
-            func_115C20(510, D_336110, 0xA085, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(510, g_fld_main_cpp_name, 0xA085, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1681,8 +1713,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->loader_manager)
         {
-            func_115C20(523, D_336110, 0xA044, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(523, g_fld_main_cpp_name, 0xA044, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1698,8 +1730,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->sounds)
         {
-            func_115C20(538, D_336110, 0xA0BC, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(538, g_fld_main_cpp_name, 0xA0BC, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1708,30 +1740,30 @@ void field_initialize_context(ResidentContext* context)
     }
 
     g_update_list->append_node(context->sounds, -1);
-    context->transform_list = new (548, D_336110) FieldTransformList;
+    context->transform_list = new (548, g_fld_main_cpp_name) FieldTransformList;
 
     if (!context->transform_list)
     {
-        func_115C20(551, D_336110, 0xA0BD, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(551, g_fld_main_cpp_name, 0xA0BD, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     static_cast<LibUpdateList*>(g_renderer)->append_node(context->transform_list, -1);
-    context->release_rings = new (558, D_336110) FieldReleaseRings;
+    context->release_rings = new (558, g_fld_main_cpp_name) FieldReleaseRings;
 
     if (!context->release_rings)
     {
-        func_115C20(561, D_336110, 0xA0BE, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(561, g_fld_main_cpp_name, 0xA0BE, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     g_update_list->append_node(context->release_rings, -1);
-    context->disc_notice = new (569, D_336110) FieldDiscNotice;
+    context->disc_notice = new (569, g_fld_main_cpp_name) FieldDiscNotice;
 
     if (!context->disc_notice)
     {
-        func_115C20(572, D_336110, 0xA125, 0, 0, 0, 0);
-        func_001158F0(context->display);
+        debug_report_error(572, g_fld_main_cpp_name, 0xA125, 0, 0, 0, 0);
+        debug_show_errors(context->display);
     }
 
     g_update_list->append_node(context->disc_notice, -1);
@@ -1742,7 +1774,7 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->object_slots)
         {
-            func_001158F0(context->display);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1755,12 +1787,12 @@ void field_initialize_context(ResidentContext* context)
     if (saved == 0)
     {
         void* previous_heap = resident_exchange_allocation_heap(context->field_heap);
-        context->sound_banks = new (596, D_336110) ResidentSoundBankSet;
+        context->sound_banks = new (596, g_fld_main_cpp_name) ResidentSoundBankSet;
         resident_exchange_allocation_heap(previous_heap);
 
         if (!context->sound_banks)
         {
-            func_001158F0(context->display);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1782,8 +1814,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->effects)
         {
-            func_115C20(623, D_336110, 0xA09F, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(623, g_fld_main_cpp_name, 0xA09F, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1799,8 +1831,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->item_panel)
         {
-            func_115C20(638, D_336110, 0xA0D7, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(638, g_fld_main_cpp_name, 0xA0D7, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1816,8 +1848,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->status_panel)
         {
-            func_115C20(652, D_336110, 0xA084, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(652, g_fld_main_cpp_name, 0xA084, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1834,8 +1866,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->occluders)
         {
-            func_115C20(669, D_336110, 0xA12A, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(669, g_fld_main_cpp_name, 0xA12A, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
     }
     else
@@ -1856,8 +1888,8 @@ void field_initialize_context(ResidentContext* context)
 
         if (!context->player)
         {
-            func_115C20(691, D_336110, 0xA072, 0, 0, 0, 0);
-            func_001158F0(context->display);
+            debug_report_error(691, g_fld_main_cpp_name, 0xA072, 0, 0, 0, 0);
+            debug_show_errors(context->display);
         }
 
         context->player->resource_key = 0;
@@ -1908,8 +1940,8 @@ void field_initialize_context(ResidentContext* context)
 
             if (!loader)
             {
-                func_115C20(807, D_336110, 0xA0C0, 0, 0, 0, 0);
-                func_001158F0(context->display);
+                debug_report_error(807, g_fld_main_cpp_name, 0xA0C0, 0, 0, 0, 0);
+                debug_show_errors(context->display);
             }
 
             allocate_loader_requests(loader, FIELD_RECORD_KIND_COUNT);
@@ -1934,7 +1966,7 @@ void field_initialize_context(ResidentContext* context)
                     break;
                 }
 
-                printf(D_3361D0, command->kind, command->buffer_address, command->buffer_address + (s32)state->positions[i].y);
+                printf(g_read_of_battle_format, command->kind, command->buffer_address, command->buffer_address + (s32)state->positions[i].y);
             }
 
             const u32 present_kinds = kinds;
@@ -2017,14 +2049,19 @@ FieldDisplayBlendNode::~FieldDisplayBlendNode()
     state->blend_alpha = 0.5f;
 }
 
-s32 func_002D1C40(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 14.
+ */
+s32 FieldDisplayBlendNode::get_default_list_kind()
 {
     return 14;
 }
 
-void func_002D1C50(void)
+/** @brief Rebuild the display drawing commands. */
+void FieldDisplayBlendNode::update()
 {
-    func_4F4840(g_display);
+    g_display->refresh_scaled_packets();
 }
 
 /**
@@ -2049,20 +2086,25 @@ void FieldContextResourceLoader::append_loaded_resource(u32 buffer_address, u8 k
     }
 }
 
-s32 func_002D1DE0(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_float_tracks(const LibTrackPool<FieldPooledFloatTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2076,11 +2118,11 @@ s32 field_float_track_pool_init(LibTrackPool<FieldPooledFloatTrack>* pool, s32 c
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledFloatTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledFloatTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2096,7 +2138,7 @@ s32 field_float_track_pool_init(LibTrackPool<FieldPooledFloatTrack>* pool, s32 c
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2128,20 +2170,25 @@ void field_float_track_pool_clear(LibTrackPool<FieldPooledFloatTrack>* pool)
     pool->release();
 }
 
-s32 func_002D2490(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_vector_tracks(const LibTrackPool<FieldPooledVectorTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2155,11 +2202,11 @@ s32 field_vector_track_pool_init(LibTrackPool<FieldPooledVectorTrack>* pool, s32
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledVectorTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledVectorTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2175,7 +2222,7 @@ s32 field_vector_track_pool_init(LibTrackPool<FieldPooledVectorTrack>* pool, s32
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2207,20 +2254,25 @@ void field_vector_track_pool_clear(LibTrackPool<FieldPooledVectorTrack>* pool)
     pool->release();
 }
 
-s32 func_002D2B50(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_slerp_quaternion_tracks(const LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2234,11 +2286,11 @@ s32 field_slerp_quaternion_track_pool_init(LibTrackPool<FieldPooledSlerpQuaterni
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledSlerpQuaternionTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledSlerpQuaternionTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2254,7 +2306,7 @@ s32 field_slerp_quaternion_track_pool_init(LibTrackPool<FieldPooledSlerpQuaterni
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2286,20 +2338,25 @@ void field_slerp_quaternion_track_pool_clear(LibTrackPool<FieldPooledSlerpQuater
     pool->release();
 }
 
-s32 func_002D3180(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_float_curve_tracks(const LibTrackPool<FieldPooledHermiteTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2313,11 +2370,11 @@ s32 field_hermite_track_pool_init(LibTrackPool<FieldPooledHermiteTrack>* pool, s
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledHermiteTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledHermiteTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2333,7 +2390,7 @@ s32 field_hermite_track_pool_init(LibTrackPool<FieldPooledHermiteTrack>* pool, s
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2378,20 +2435,25 @@ void field_hermite_track_pool_clear(LibTrackPool<FieldPooledHermiteTrack>* pool)
     pool->count = 0;
 }
 
-s32 func_002D36F0(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_vector_curve_tracks(const LibTrackPool<FieldPooledHermiteVectorTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2405,11 +2467,11 @@ s32 field_hermite_vector_track_pool_init(LibTrackPool<FieldPooledHermiteVectorTr
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledHermiteVectorTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledHermiteVectorTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2425,7 +2487,7 @@ s32 field_hermite_vector_track_pool_init(LibTrackPool<FieldPooledHermiteVectorTr
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2457,20 +2519,25 @@ void field_hermite_vector_track_pool_clear(LibTrackPool<FieldPooledHermiteVector
     pool->release();
 }
 
-s32 func_002D3D30(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_float_quaternion_tracks(const LibTrackPool<FieldPooledFloatQuaternionTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2484,11 +2551,11 @@ s32 field_float_quaternion_track_pool_init(LibTrackPool<FieldPooledFloatQuaterni
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledFloatQuaternionTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledFloatQuaternionTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2504,7 +2571,7 @@ s32 field_float_quaternion_track_pool_init(LibTrackPool<FieldPooledFloatQuaterni
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2522,23 +2589,8 @@ FieldPooledFloatQuaternionTrack::~FieldPooledFloatQuaternionTrack()
 {
 }
 
-extern u8 D_17BB30[];
-
-extern u8 D_17ACD0[];
-
-extern u8 D_179540[];
-
-struct FieldPrimaryVTableState
+FieldPooledFloatQuaternionTrack::FieldPooledFloatQuaternionTrack()
 {
-    void* vtable;
-};
-
-void* func_002D40E0(void* object)
-{
-    FieldPrimaryVTableState* state = (FieldPrimaryVTableState*)object;
-    func_002D8130(object);
-    state->vtable = D_17BB30;
-    return object;
 }
 
 /**
@@ -2550,20 +2602,25 @@ void field_float_quaternion_track_pool_clear(LibTrackPool<FieldPooledFloatQuater
     pool->release();
 }
 
-s32 func_002D42B0(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_quaternion_curve_tracks(const LibTrackPool<FieldPooledQuaternionCurveTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2577,11 +2634,11 @@ s32 field_quaternion_curve_track_pool_init(LibTrackPool<FieldPooledQuaternionCur
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledQuaternionCurveTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledQuaternionCurveTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2597,7 +2654,7 @@ s32 field_quaternion_curve_track_pool_init(LibTrackPool<FieldPooledQuaternionCur
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2615,12 +2672,8 @@ FieldPooledQuaternionCurveTrack::~FieldPooledQuaternionCurveTrack()
 {
 }
 
-void* func_002D4670(void* object)
+FieldPooledQuaternionCurveTrack::FieldPooledQuaternionCurveTrack()
 {
-    FieldPrimaryVTableState* state = (FieldPrimaryVTableState*)object;
-    func_002D8B70(object);
-    state->vtable = D_17ACD0;
-    return object;
 }
 
 /**
@@ -2632,20 +2685,25 @@ void field_quaternion_curve_track_pool_clear(LibTrackPool<FieldPooledQuaternionC
     pool->release();
 }
 
-s32 func_002D4850(const FieldBitCountState* object)
+/**
+ * @brief Count the pool's tracks in use.
+ * @param pool Pool to count.
+ * @return Number of used slots.
+ */
+s32 count_quaternion_tracks(const LibTrackPool<FieldPooledPackedQuaternionTrack>* pool)
 {
-    s32 limit = object->unk00;
-    s32 count = 0;
+    s32 limit = pool->count;
+    s32 used = 0;
 
     for (s32 index = 0; index < limit; index++)
     {
-        if ((object->unk14[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
+        if ((pool->slots.bits[(u32)index >> 6] >> ((u32)index & 0x3F)) & 1)
         {
-            count++;
+            used++;
         }
     }
 
-    return count;
+    return used;
 }
 
 /**
@@ -2659,11 +2717,11 @@ s32 field_packed_quaternion_track_pool_init(LibTrackPool<FieldPooledPackedQuater
     s32 index;
     s32 words;
     s32 word;
-    pool->items = new (73, D_3361F0) FieldPooledPackedQuaternionTrack[count];
+    pool->items = new (73, g_controllerpool_h_name_2) FieldPooledPackedQuaternionTrack[count];
 
     if (pool->items == 0)
     {
-        func_115C20(75, D_3361F0, 0x40, count, 0, 0, 0);
+        debug_report_error(75, g_controllerpool_h_name_2, 0x40, count, 0, 0, 0);
         return 0;
     }
 
@@ -2679,7 +2737,7 @@ s32 field_packed_quaternion_track_pool_init(LibTrackPool<FieldPooledPackedQuater
 
     pool->slots.count = count;
     pool->slots.words = (u32)(count + 63) >> 6;
-    pool->slots.bits = new (52, D_334988) u64[pool->slots.words];
+    pool->slots.bits = new (52, g_afx_h_name) u64[pool->slots.words];
     pool->slots.borrowed = false;
     pool->count = count;
     pool->search_index = 0;
@@ -2697,12 +2755,8 @@ FieldPooledPackedQuaternionTrack::~FieldPooledPackedQuaternionTrack()
 {
 }
 
-void* func_002D4C20(void* object)
+FieldPooledPackedQuaternionTrack::FieldPooledPackedQuaternionTrack()
 {
-    FieldPrimaryVTableState* state = (FieldPrimaryVTableState*)object;
-    func_002D7EF0(object);
-    state->vtable = D_179540;
-    return object;
 }
 
 /**
@@ -2714,9 +2768,14 @@ void field_packed_quaternion_track_pool_clear(LibTrackPool<FieldPooledPackedQuat
     pool->release();
 }
 
-void func_002D4E00(void)
+/**
+ * @brief Evaluate the segment at a key.
+ * @param key Evaluation key.
+ * @return Evaluated vector.
+ */
+FieldVec4B FieldHermiteVectorEvaluator::evaluate_segment(float key)
 {
-    func_4815A0();
+    return lib_vector_segment_interpolate(this, key);
 }
 
 void FieldPooledHermiteVectorTrack::release_track()
@@ -2740,9 +2799,9 @@ void FieldPooledHermiteVectorTrack::return_to_pool()
     field_hermite_vector_track_pool_free(g_vector_curve_track_pool, this);
 }
 
-void func_002D4EB0(void)
+float FieldHermiteEvaluator::evaluate_segment(float key)
 {
-    func_481620();
+    return lib_float_segment_interpolate(this, key);
 }
 
 void FieldPooledVectorTrack::release_track()
@@ -2768,10 +2827,10 @@ void FieldPooledVectorTrack::return_to_pool()
 
 struct ResetVector90_002C55D0 { u8 pad[0x90]; FieldVec4B value; };
 
-void func_002D4F60(void* object)
+void FieldVectorTrack::reset()
 {
-    ((ResetVector90_002C55D0*)object)->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    func_002D6D10((FieldSequenceState20*)object);
+    last_value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    FieldVectorTrackBase::reset();
 }
 
 /**
@@ -2922,31 +2981,28 @@ void FieldVectorTrack::get_total_change(FieldVec4B* output) const
     }
 }
 
-void func_002D5500(const void* object, void* result)
+void FieldVectorTrack::get_rate(FieldVec4B* output) const
 {
-    *(FieldVec4B*)result = *(const FieldVec4A*)((const u8*)object + 0xA0);
+    *output = rate;
 }
 
-void func_002D5520(void* object)
+void FieldFloatTrack::reset()
 {
-    *(u32*)((u8*)object + 0x48) = 0;
-    func_002D71E0((FieldSequenceState10*)object);
+    last_value = 0;
+    FieldFloatTrackBase::reset();
 }
 
-void func_002D5540(void* object, float* result)
+void FieldFloatTrack::get_total_change(float* output) const
 {
-    float* values = *(float**)((u8*)object + 4);
-
-    if (values != 0)
+    if (keys != 0)
     {
-        s16 count = *(s16*)((u8*)object + 0x18);
-        *result = values[count * 2 - 1] - values[1];
+        *output = keys[state.key_count - 1].value - keys[0].value;
     }
 }
 
-void func_002D5570(const FieldFloat4C* object, float* result)
+void FieldFloatTrack::get_rate(float* output) const
 {
-    *result = object->unk4c;
+    *output = rate;
 }
 
 FieldQuaternionHistory::FieldQuaternionHistory()
@@ -2974,188 +3030,6 @@ static inline const FieldVec4A* track_vector(const FieldVec4A* vector, FieldVec4
     return vector;
 }
 
-extern u8 D_1752C0[];
-
-/** Partial callback interface with methods at offsets 0x64 through 0x70. */
-class FieldCallbackDispatch70
-{
-public:
-    virtual void slot8();
-
-    virtual void slotc();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34();
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void slot5c();
-
-    virtual void slot60();
-
-    virtual void slot64();
-
-    virtual void slot68();
-
-    virtual void slot6c();
-
-    virtual void slot70();
-
-    virtual void slot74();
-
-    virtual void slot78();
-
-    virtual float slot7c();
-};
-
-extern u8 D_1752A0[];
-
-extern u8 D_1752B0[];
-
-extern u8 D_175290[];
-
-extern u8 D_175280[];
-
-extern u8 D_175270[];
-
-void func_121E80(void* owner, void* object);
-
-typedef struct PackedModePair
-{
-    u8 lowMode : 4;
-    u8 highMode : 4;
-    u8 hasModeFour : 1;
-    u8 unk01_1_7 : 7;
-} PackedModePair;
-
-typedef struct PackedModesOwner
-{
-    u8 unk00[0x22];
-    PackedModePair at22;
-    u8 unk24[0x1E];
-    PackedModePair at42;
-    u8 unk44[0xE];
-    PackedModePair at52;
-} PackedModesOwner;
-
-typedef struct FloatKeyScanEntry_text_002D55D0_08
-{
-    float key00;
-    u8 unk04[0x4];
-} FloatKeyScanEntry_text_002D55D0_08;
-
-typedef struct FloatKeyScanOwner_text_002D55D0_08
-{
-    u8 unk00[0x4];
-    FloatKeyScanEntry_text_002D55D0_08* entries;
-    u8 unk08[0x10];
-    s16 count18;
-    u8 unk1a[0xE];
-    s16 count28;
-    u8 unk2a[0xE];
-    s16 count38;
-    u8 unk3a[0xE];
-    s16 count48;
-} FloatKeyScanOwner_text_002D55D0_08;
-
-typedef struct FloatKeyScanEntry_text_002D55D0_10
-{
-    float key00;
-    u8 unk04[0x8];
-    float key0c;
-} FloatKeyScanEntry_text_002D55D0_10;
-
-typedef struct FloatKeyScanOwner_text_002D55D0_10
-{
-    u8 unk00[0x4];
-    FloatKeyScanEntry_text_002D55D0_10* entries;
-    u8 unk08[0x10];
-    s16 count18;
-    u8 unk1a[0xE];
-    s16 count28;
-    u8 unk2a[0xE];
-    s16 count38;
-    u8 unk3a[0xE];
-    s16 count48;
-} FloatKeyScanOwner_text_002D55D0_10;
-
-typedef struct FloatKeyScanEntry_text_002D55D0_20
-{
-    float key00;
-    u8 unk04[0x8];
-    float key0c;
-    u8 unk10[0x10];
-} FloatKeyScanEntry_text_002D55D0_20;
-
-typedef struct FloatKeyScanOwner_text_002D55D0_20
-{
-    u8 unk00[0x4];
-    FloatKeyScanEntry_text_002D55D0_20* entries;
-    u8 unk08[0x10];
-    s16 count18;
-    u8 unk1a[0xE];
-    s16 count28;
-    u8 unk2a[0xE];
-    s16 count38;
-    u8 unk3a[0xE];
-    s16 count48;
-} FloatKeyScanOwner_text_002D55D0_20;
-
-typedef struct FloatKeyScanEntry_text_002D55D0_30
-{
-    float key00;
-    u8 unk04[0x8];
-    float key0c;
-    u8 unk10[0x20];
-} FloatKeyScanEntry_text_002D55D0_30;
-
-typedef struct FloatKeyScanOwner_text_002D55D0_30
-{
-    u8 unk00[0x4];
-    FloatKeyScanEntry_text_002D55D0_30* entries;
-    u8 unk08[0x10];
-    s16 count18;
-    u8 unk1a[0xE];
-    s16 count28;
-    u8 unk2a[0xE];
-    s16 count38;
-    u8 unk3a[0xE];
-    s16 count48;
-} FloatKeyScanOwner_text_002D55D0_30;
-
 FieldVectorHistory::FieldVectorHistory()
 {
     unk00 = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
@@ -3182,17 +3056,9 @@ void FieldVectorHistory::push_sample(float key, const FieldVec4A* value)
     }
 }
 
-/**
- * @brief Initialize the secondary receiver pointer and return the object.
- * @param object Receiver to initialize.
- * @return The initialized receiver.
- */
-FieldPointerAt10* func_002D56A0(FieldPointerAt10* object)
+FieldFloatHistory::FieldFloatHistory()
 {
-    func_002D66B0(object);
-    object->unk10 = D_1752C0;
-    *(void**)object = 0;
-    return object;
+    unk00 = 0;
 }
 
 s32 FieldVectorKeyTrack::append_key_impl(const FieldVec4A* value, float key)
@@ -3266,21 +3132,10 @@ s32 FieldVectorKeyTrack::read_key(s32 index, float* key, FieldVec4B* value, Fiel
     return 1;
 }
 
-/** Receiver field initialized by func_002D5890 before resetting its sequence. */
-struct FieldSequenceResetReceiver
+void FieldHermiteVectorTrack::reset()
 {
-    u8 unk00[0xB0];
-    FieldVec4B value;
-};
-
-/**
- * @brief Clear the receiver's vector and reset its sequence state.
- * @param object Receiver whose vector and sequence state are reset.
- */
-void func_002D5890(FieldSequenceResetReceiver* object)
-{
-    object->value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    func_002D78D0((FieldSequenceState40*)object);
+    last_value = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    FieldHermiteVectorTrackBase::reset();
 }
 
 /**
@@ -3627,20 +3482,9 @@ void LibVectorCurveTrack::reset_keys()
     set_single_key(&zero, &zero, &zero, 0.0f);
 }
 
-void func_002D64B0(const void* object, void* result)
+void FieldHermiteVectorTrack::get_rate(FieldVec4B* output) const
 {
-    *(FieldVec4B*)result = *(const FieldVec4A*)((const u8*)object + 0xC0);
-}
-
-/**
- * @brief Return a FieldHermiteVectorTrackBase keyframe.
- * @param object Track.
- * @param index Entry index.
- * @return Entry.
- */
-static inline const FieldHermiteVectorKey* track_entry(const FieldHermiteVectorTrackBase* object, s32 index)
-{
-    return &static_cast<const FieldHermiteVectorKey*>(object->keys)[index];
+    *output = rate;
 }
 
 /**
@@ -3655,10 +3499,8 @@ void FieldHermiteVectorTrackBase::get_total_change(FieldVec4B* output) const
     }
 }
 
-FieldPointerAt4C* func_002D6550(FieldPointerAt4C* object)
+FieldHermiteVectorSegment::FieldHermiteVectorSegment()
 {
-    object->unk4c = D_1752B0;
-    return object;
 }
 
 /**
@@ -3687,55 +3529,47 @@ void FieldHermiteVectorSegment::set_segment(float from_key, float to_key, const 
     }
 }
 
-FieldPointerAt1C* func_002D65D0(FieldPointerAt1C* object)
+FieldHermiteSegment::FieldHermiteSegment()
 {
-    object->unk1c = D_1752A0;
-    return object;
 }
 
-FieldPointerAt1C* func_002D65F0(FieldPointerAt1C* object)
+FieldQuaternionHistoryBase::FieldQuaternionHistoryBase()
 {
-    object->unk1c = D_175290;
-    func_002D6630((FieldResetState10*)object);
-    return object;
+    clear_samples();
 }
 
-void func_002D6630(FieldResetState10* object)
+void FieldQuaternionHistoryBase::clear_samples()
 {
-    object->unk10 = 0;
-    object->unk12 = 0;
-    object->unk14 = 0;
-    object->unk18 = 0;
+    sample_count = 0;
+    next_index = 0;
+    unk14 = 0;
+    unk18 = 0;
 }
 
-FieldPointerAt1C* func_002D6650(FieldPointerAt1C* object)
+FieldVectorHistoryBase::FieldVectorHistoryBase()
 {
-    object->unk1c = D_175280;
-    func_002D6690((FieldResetState10*)object);
-    return object;
+    clear_samples();
 }
 
-void func_002D6690(FieldResetState10* object)
+void FieldVectorHistoryBase::clear_samples()
 {
-    object->unk10 = 0;
-    object->unk12 = 0;
-    object->unk14 = 0;
-    object->unk18 = 0;
+    sample_count = 0;
+    next_index = 0;
+    unk14 = 0;
+    unk18 = 0;
 }
 
-FieldPointerAt10* func_002D66B0(FieldPointerAt10* object)
+FieldFloatHistoryBase::FieldFloatHistoryBase()
 {
-    object->unk10 = D_175270;
-    func_002D66F0((FieldResetState04*)object);
-    return object;
+    clear_samples();
 }
 
-void func_002D66F0(FieldResetState04* object)
+void FieldFloatHistoryBase::clear_samples()
 {
-    object->unk04 = 0;
-    object->unk06 = 0;
-    object->unk08 = 0;
-    object->unk0c = 0;
+    sample_count = 0;
+    next_index = 0;
+    unk08 = 0;
+    unk0c = 0;
 }
 
 /** @brief Report a pooled track that is destroyed directly, then release the track storage. */
@@ -3743,22 +3577,11 @@ FieldQuaternionCurveTrackBase::~FieldQuaternionCurveTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
-
-/** 48-byte keyframe of FieldQuaternionCurveTrackBase: a key, a rotation and its control rotation. */
-struct FieldQuaternionCurveKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldQuaternionCurveKey();
-
-    float key;
-    FieldVec4B value;
-    FieldVec4B control;
-};
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -3778,45 +3601,50 @@ FieldSlerpQuaternionTrackBase::~FieldSlerpQuaternionTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     // TODO: the key release lives in another unit and is typed for Lib's slerp track, which this class mirrors.
     free_channel_keys(reinterpret_cast<LibTrackRoot*>(this));
 }
 
-/** Set the low packed mode at 0x42 and record whether either mode equals four. */
-void func_002D68C0(void* object, u8 mode)
+void FieldSlerpQuaternionTrackBase::set_before_mode(s32 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at42.lowMode = mode;
-    receiver->at42.hasModeFour = receiver->at42.lowMode == 4 || receiver->at42.highMode == 4;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-/** Set the high packed mode at 0x42 and record whether either mode equals four. */
-void func_002D6920(void* object, u8 mode)
+void FieldSlerpQuaternionTrackBase::set_after_mode(s32 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at42.highMode = mode;
-    receiver->at42.hasModeFour = receiver->at42.lowMode == 4 || receiver->at42.highMode == 4;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-u32 func_002D6980(const FieldWordAt30* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldSlerpQuaternionTrackBase::get_cycle_count() const
 {
-    return object->unk30;
+    return state.cycle_count;
 }
 
-s16 func_002D6990(const FieldSignedHalfAt38* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldSlerpQuaternionTrackBase::get_key_count() const
 {
-    return object->unk38;
+    return state.key_count;
 }
 
-void func_002D69A0(FieldWords002D69A0* object)
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldSlerpQuaternionTrackBase::get_zero_value() const
 {
-    object->words[0] = 0;
-    object->words[1] = 0;
-    object->words[2] = 0;
-    object->words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
@@ -3829,9 +3657,9 @@ void FieldSlerpQuaternionTrackBase::evaluate_to(float key, FieldVec4B* output) c
     *output = evaluate(key);
 }
 
-void* func_002D6A10(const FieldPointerAt04* object)
+void* FieldSlerpQuaternionTrackBase::get_keys()
 {
-    return object->unk04;
+    return keys;
 }
 
 /**
@@ -3940,25 +3768,25 @@ FieldVectorTrackBase::~FieldVectorTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
 
-void func_002D6D10(FieldSequenceState20* object)
+void FieldVectorTrackBase::reset()
 {
-    object->keys = 0;
-    object->state.before_mode = 1;
-    object->state.after_mode = 1;
-    object->state.key_capacity = 0;
-    object->state.key_count = 0;
-    object->state.search_index = -1;
-    object->state.cycle_count = 0;
-    object->state.segment_lower = -1;
-    object->state.segment_upper = -1;
-    object->state.extends_segment = 0;
-    object->state.external_keys = 0;
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -3978,39 +3806,58 @@ void LibVectorTrackBase::bind_keys(s32 count, void* keys)
     state.span = last->value.w - key_array[0].value.w;
 }
 
-void func_002D6DF0(FieldSequenceState20* object, u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldVectorTrackBase::set_before_mode(u8 mode)
 {
-    object->state.before_mode = mode;
-    object->state.extends_segment = object->state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || object->state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void func_002D6E50(FieldSequenceState20* object, u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldVectorTrackBase::set_after_mode(u8 mode)
 {
-    object->state.after_mode = mode;
-    object->state.extends_segment = object->state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || object->state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 func_002D6EB0(const FieldSequenceState20* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldVectorTrackBase::get_cycle_count() const
 {
-    return object->state.cycle_count;
+    return state.cycle_count;
 }
 
-s16 func_002D6EC0(const FieldSequenceState20* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldVectorTrackBase::get_key_count() const
 {
-    return object->state.key_count;
+    return state.key_count;
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002D6ED0(void* object, float key)
+/**
+ * @brief Test whether the track contains the supplied key.
+ * @param key Key to find.
+ * @return One when the key exists, otherwise zero.
+ */
+s32 FieldVectorTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_002D55D0_10* receiver = static_cast<FloatKeyScanOwner_text_002D55D0_10*>(object);
-    s16 count = receiver->count28;
+    s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == receiver->entries[index].key0c)
+        if (key == track_entry(this, index)->value.w)
         {
             return 1;
         }
@@ -4019,24 +3866,27 @@ s32 func_002D6ED0(void* object, float key)
     return 0;
 }
 
-void func_002D6F20(FieldWords002D6F20* object)
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldVectorTrackBase::get_zero_value() const
 {
-    object->words[0] = 0;
-    object->words[1] = 0;
-    object->words[2] = 0;
-    object->words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-float func_002D6F40(const FieldFloatValueSequence28* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldVectorTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatValueEntryC16* last = object->entries + lastIndex;
-    return last->value - object->entries[0].value;
+    return track_entry(this, state.key_count - 1)->value.w - track_entry(this, 0)->value.w;
 }
 
 /**
@@ -4098,9 +3948,9 @@ float LibVectorTrackBase::wrap_key(float key) const
     return key;
 }
 
-void* func_002D70D0(const FieldSequenceState10* object)
+void* FieldVectorTrackBase::get_keys()
 {
-    return object->keys;
+    return keys;
 }
 
 /** @brief Delete the key storage unless it is external, and clear the key pointer. */
@@ -4119,25 +3969,25 @@ FieldFloatTrackBase::~FieldFloatTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
 
-void func_002D71E0(FieldSequenceState10* object)
+void FieldFloatTrackBase::reset()
 {
-    object->keys = 0;
-    object->state.before_mode = 1;
-    object->state.after_mode = 1;
-    object->state.key_capacity = 0;
-    object->state.key_count = 0;
-    object->state.search_index = -1;
-    object->state.cycle_count = 0;
-    object->state.segment_lower = -1;
-    object->state.segment_upper = -1;
-    object->state.extends_segment = 0;
-    object->state.external_keys = 0;
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -4148,56 +3998,76 @@ void FieldFloatTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldFloatKey*>(keys);
-    keys = new (330, D_336208) FieldFloatKey[count];
+    keys = new (330, g_controller_h_name_2) FieldFloatKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
-void func_002D7340(FieldSequenceState10* object, u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldFloatTrackBase::set_before_mode(u8 mode)
 {
-    object->state.before_mode = mode;
-    object->state.extends_segment = object->state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || object->state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void func_002D73A0(FieldSequenceState10* object, u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldFloatTrackBase::set_after_mode(u8 mode)
 {
-    object->state.after_mode = mode;
-    object->state.extends_segment = object->state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || object->state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 func_002D7400(const FieldSequenceState10* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldFloatTrackBase::get_cycle_count() const
 {
-    return object->state.cycle_count;
+    return state.cycle_count;
 }
 
-s16 func_002D7410(const FieldSequenceState10* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldFloatTrackBase::get_key_count() const
 {
-    return object->state.key_count;
+    return state.key_count;
 }
 
-float func_002D7420(void* object)
+/**
+ * @brief Return zero.
+ * @return Zero.
+ */
+float FieldFloatTrackBase::get_zero_value() const
 {
     return 0.0f;
 }
 
 /**
- * @brief Store the receiver's virtual float result in the supplied output.
- * @param object Receiver with the float callback at vtable offset 0x7C.
- * @param output Destination for the returned float.
+ * @brief Evaluate the track at a key.
+ * @param key Evaluation key.
+ * @param output Receives the evaluated value.
  */
-void func_002D7430(void* object, float* output)
+void FieldFloatTrackBase::evaluate_to(float key, float* output)
 {
-    *output = ((FieldCallbackDispatch70*)object)->slot7c();
+    *output = evaluate(key);
 }
 
-void* func_002D7460(const FieldPointerAt04* object)
+void* FieldFloatTrackBase::get_keys()
 {
-    return object->unk04;
+    return keys;
 }
 
 /**
@@ -4218,23 +4088,11 @@ FieldFloatQuaternionTrackBase::~FieldFloatQuaternionTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
-
-/** 32-byte keyframe of FieldFloatQuaternionTrackBase: a key, two extra values and a rotation quaternion at offset 0x10. */
-struct FieldFloatQuaternionKey
-{
-    /** @brief Leave the keyframe uninitialized. */
-    FieldFloatQuaternionKey();
-
-    float key;
-    float first;
-    float second;
-    FieldVec4B value;
-};
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -4355,25 +4213,25 @@ FieldHermiteVectorTrackBase::~FieldHermiteVectorTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
 
-void func_002D78D0(FieldSequenceState40* object)
+void FieldHermiteVectorTrackBase::reset()
 {
-    object->keys = 0;
-    object->state.before_mode = 1;
-    object->state.after_mode = 1;
-    object->state.key_capacity = 0;
-    object->state.key_count = 0;
-    object->state.search_index = -1;
-    object->state.cycle_count = 0;
-    object->state.segment_lower = -1;
-    object->state.segment_upper = -1;
-    object->state.extends_segment = 0;
-    object->state.external_keys = 0;
+    keys = 0;
+    state.before_mode = LIB_TRACK_END_CYCLE;
+    state.after_mode = LIB_TRACK_END_CYCLE;
+    state.key_capacity = 0;
+    state.key_count = 0;
+    state.search_index = -1;
+    state.cycle_count = 0;
+    state.segment_lower = -1;
+    state.segment_upper = -1;
+    state.extends_segment = 0;
+    state.external_keys = 0;
 }
 
 /**
@@ -4393,58 +4251,90 @@ void LibVectorCurveTrackBase::bind_keys(s32 count, void* keys)
     state.span = last->value.w - static_cast<LibVectorCurveTrackKey*>(key_array)[0].value.w;
 }
 
-void func_002D79B0(FieldSequenceState40* object, u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldHermiteVectorTrackBase::set_before_mode(u8 mode)
 {
-    object->state.before_mode = mode;
-    object->state.extends_segment = object->state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || object->state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void func_002D7A10(FieldSequenceState40* object, u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldHermiteVectorTrackBase::set_after_mode(u8 mode)
 {
-    object->state.after_mode = mode;
-    object->state.extends_segment = object->state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || object->state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 func_002D7A70(const FieldSequenceState40* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldHermiteVectorTrackBase::get_cycle_count() const
 {
-    return object->state.cycle_count;
+    return state.cycle_count;
 }
 
-s16 func_002D7A80(const FieldSequenceState40* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldHermiteVectorTrackBase::get_key_count() const
 {
-    return object->state.key_count;
+    return state.key_count;
 }
 
-s32 func_002D7A90(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldHermiteVectorTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
-s32 func_002D7AA0(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldHermiteVectorTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-s32 func_002D7AB0(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldHermiteVectorTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
-void func_002D7AC0(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldHermiteVectorTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002D7AD0(void* object, float key)
+/**
+ * @brief Test whether the track contains the supplied key.
+ * @param key Key to find.
+ * @return One when the key exists, otherwise zero.
+ */
+s32 FieldHermiteVectorTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_002D55D0_30* receiver = static_cast<FloatKeyScanOwner_text_002D55D0_30*>(object);
-    s16 count = receiver->count48;
+    s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == receiver->entries[index].key0c)
+        if (key == track_entry(this, index)->value.w)
         {
             return 1;
         }
@@ -4453,24 +4343,27 @@ s32 func_002D7AD0(void* object, float key)
     return 0;
 }
 
-void func_002D7B20(FieldWords002D7B20* object)
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldHermiteVectorTrackBase::get_zero_value() const
 {
-    object->words[0] = 0;
-    object->words[1] = 0;
-    object->words[2] = 0;
-    object->words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-float func_002D7B40(const FieldFloatValueSequence48* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldHermiteVectorTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatValueEntry48* last = object->entries + lastIndex;
-    return last->value - object->entries[0].value;
+    return track_entry(this, state.key_count - 1)->value.w - track_entry(this, 0)->value.w;
 }
 
 /**
@@ -4534,9 +4427,9 @@ float LibVectorCurveTrackBase::wrap_key(float key) const
     return key;
 }
 
-void* func_002D7CF0(const FieldPointerAt04* object)
+void* FieldHermiteVectorTrackBase::get_keys()
 {
-    return object->unk04;
+    return keys;
 }
 
 /**
@@ -4557,32 +4450,11 @@ FieldPackedQuaternionTrackBase::~FieldPackedQuaternionTrackBase()
 {
     if (state.pooled)
     {
-        func_115C20(312, D_336208, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
 }
-
-/** 8-byte packed keyframe of FieldPackedQuaternionTrackBase: three halfword values and a halfword key. */
-struct FieldPackedQuaternionKey
-{
-    /**
-     * @brief Copy the values and key.
-     * @param entry Entry to copy.
-     * @return This entry.
-     */
-    FieldPackedQuaternionKey& operator=(const FieldPackedQuaternionKey& entry)
-    {
-        values[0] = entry.values[0];
-        values[1] = entry.values[1];
-        values[2] = entry.values[2];
-        key = entry.key;
-        return *this;
-    }
-
-    s16 values[3];
-    s16 key;
-};
 
 /**
  * @brief Release owned keyframe storage and clear the keyframe pointer.
@@ -4638,13 +4510,13 @@ void FieldHermiteVectorTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldHermiteVectorKey*>(keys);
-    keys = new (330, D_336208) FieldHermiteVectorKey[count];
+    keys = new (330, g_controller_h_name_2) FieldHermiteVectorKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -4709,29 +4581,34 @@ float LibFloatTrackBase::find_key_value(float key)
     return 0.0f;
 }
 
-float func_002D8290(const FieldFloatValueSequence18* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldFloatTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatValueEntry8* last = object->entries + lastIndex;
-    return last->value - object->entries[0].value;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002D82E0(void* object, float key)
+/**
+ * @brief Test whether the track contains the supplied key.
+ * @param key Key to find.
+ * @return One when the key exists, otherwise zero.
+ */
+s32 FieldFloatTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_002D55D0_08* receiver = static_cast<FloatKeyScanOwner_text_002D55D0_08*>(object);
-    s16 count = receiver->count18;
+    s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == receiver->entries[index].key00)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -4741,68 +4618,94 @@ s32 func_002D82E0(void* object, float key)
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param key Sort key.
  */
-void func_002D8330(void* object)
+void FieldFloatTrackBase::add_key(const float* value, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, key);
 }
 
-void func_002D8360(void* object)
+/** @brief Handle a keyframe with a key; the base implementation ignores it. */
+void FieldFloatTrackBase::add_key_impl(const float* value, float key)
 {
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Insertion status.
  */
-void func_002D8370(void* object)
+s32 FieldFloatTrackBase::insert_key(s32 index, float key, const float* value)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value);
 }
 
-s32 func_002D83A0(void* object)
+/**
+ * @brief Handle an indexed keyframe with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldFloatTrackBase::insert_key_impl(s32 index, float key, const float* value)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Replacement status.
  */
-void func_002D83B0(void* object)
+s32 FieldFloatTrackBase::set_key(s32 index, float key, const float* value)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value);
 }
 
-s32 func_002D83E0(void* object)
+/**
+ * @brief Handle an indexed keyframe with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldFloatTrackBase::set_key_impl(s32 index, float key, const float* value)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a keyframe.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002D83F0(void* object)
+s32 FieldFloatTrackBase::append_key(const float* value, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, key);
 }
 
-s32 func_002D8420(void* object)
+/**
+ * @brief Handle a keyframe with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldFloatTrackBase::append_key_impl(const float* value, float key)
 {
     return 0;
 }
 
-void func_002D8430(FieldFloatSequenceState24* object, s32 count, FieldFloatValueEntry8* entries)
+/**
+ * @brief Bind an external keyframe array.
+ * @param count Keyframe count.
+ * @param entries External keyframe storage.
+ */
+void FieldFloatTrackBase::attach_keys(s32 count, void* entries)
 {
-    object->flags23_1 = 1;
-    object->entries = entries;
-    object->count1a = count;
-    object->count18 = count;
-    const FieldFloatValueEntry8* last = object->entries + (count - 1);
-    object->range14 = last->value - object->entries[0].value;
+    state.external_keys = 1;
+    keys = static_cast<FieldFloatKey*>(entries);
+    state.key_capacity = count;
+    state.key_count = count;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
 FieldFloatTrackBase::FieldFloatTrackBase()
@@ -4812,56 +4715,78 @@ FieldFloatTrackBase::FieldFloatTrackBase()
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param key Sort key.
  */
-void func_002D84F0(void* object)
+void FieldVectorTrackBase::add_key(const FieldVec4A* value, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, key);
 }
 
-void func_002D8520(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldVectorTrackBase::add_key_impl(const FieldVec4A* value, float key)
 {
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Insertion status.
  */
-void func_002D8530(void* object)
+s32 FieldVectorTrackBase::insert_key(s32 index, float key, const FieldVec4A* value)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value);
 }
 
-s32 func_002D8560(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldVectorTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Replacement status.
  */
-void func_002D8570(void* object)
+s32 FieldVectorTrackBase::set_key(s32 index, float key, const FieldVec4A* value)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value);
 }
 
-s32 func_002D85A0(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldVectorTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002D85B0(void* object)
+s32 FieldVectorTrackBase::append_key(const FieldVec4A* value, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, key);
 }
 
-s32 func_002D85E0(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldVectorTrackBase::append_key_impl(const FieldVec4A* value, float key)
 {
     return 0;
 }
@@ -4874,13 +4799,13 @@ void FieldVectorTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldVectorKey*>(keys);
-    keys = new (330, D_336208) FieldVectorKey[count];
+    keys = new (330, g_controller_h_name_2) FieldVectorKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -4941,29 +4866,34 @@ FieldVec4A FieldSlerpQuaternionTrackBase::find_value(float key)
     return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-float func_002D8830(const FieldFloatValueSequence38* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldSlerpQuaternionTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatValueEntry32* last = object->entries + lastIndex;
-    return last->value - object->entries[0].value;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002D8880(void* object, float key)
+/**
+ * @brief Test whether the track contains the supplied key.
+ * @param key Key to find.
+ * @return One when the key exists, otherwise zero.
+ */
+s32 FieldSlerpQuaternionTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_002D55D0_20* receiver = static_cast<FloatKeyScanOwner_text_002D55D0_20*>(object);
-    s16 count = receiver->count38;
+    s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == receiver->entries[index].key00)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -4973,68 +4903,94 @@ s32 func_002D8880(void* object, float key)
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param key Sort key.
  */
-void func_002D88D0(void* object)
+void FieldSlerpQuaternionTrackBase::add_key(const FieldVec4A* value, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, key);
 }
 
-void func_002D8900(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldSlerpQuaternionTrackBase::add_key_impl(const FieldVec4A* value, float key)
 {
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Insertion status.
  */
-void func_002D8910(void* object)
+s32 FieldSlerpQuaternionTrackBase::insert_key(s32 index, float key, const FieldVec4A* value)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value);
 }
 
-s32 func_002D8940(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldSlerpQuaternionTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @return Replacement status.
  */
-void func_002D8950(void* object)
+s32 FieldSlerpQuaternionTrackBase::set_key(s32 index, float key, const FieldVec4A* value)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value);
 }
 
-s32 func_002D8980(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldSlerpQuaternionTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002D8990(void* object)
+s32 FieldSlerpQuaternionTrackBase::append_key(const FieldVec4A* value, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, key);
 }
 
-s32 func_002D89C0(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldSlerpQuaternionTrackBase::append_key_impl(const FieldVec4A* value, float key)
 {
     return 0;
 }
 
-void func_002D89D0(FieldFloatSequenceState44* object, s32 count, FieldFloatValueEntry32* entries)
+/**
+ * @brief Bind an external keyframe array.
+ * @param count Keyframe count.
+ * @param entries External keyframe storage.
+ */
+void FieldSlerpQuaternionTrackBase::attach_keys(s32 count, void* entries)
 {
-    object->flags43_1 = 1;
-    object->entries = entries;
-    object->count3a = count;
-    object->count38 = count;
-    const FieldFloatValueEntry32* last = object->entries + (count - 1);
-    object->range34 = last->value - object->entries[0].value;
+    state.external_keys = 1;
+    keys = entries;
+    state.key_capacity = count;
+    state.key_count = count;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
@@ -5045,13 +5001,13 @@ void FieldSlerpQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldSlerpQuaternionKey*>(keys);
-    keys = new (330, D_336208) FieldSlerpQuaternionKey[count];
+    keys = new (330, g_controller_h_name_2) FieldSlerpQuaternionKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -5542,28 +5498,30 @@ void FieldVectorTrack::add_zero_key()
     set_before_mode(1);
 }
 
-/** Set the low packed mode at 0x22 and record whether either mode equals four. */
-void func_002D9960(void* object, u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldPackedQuaternionTrackBase::set_before_mode(u8 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at22.lowMode = mode;
-    receiver->at22.hasModeFour = receiver->at22.lowMode == 4 || receiver->at22.highMode == 4;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-/** Set the low packed mode at 0x42 and record whether either mode equals four. */
-void func_002D99C0(void* object, u8 mode)
+void FieldFloatQuaternionTrackBase::set_before_mode(s32 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at42.lowMode = mode;
-    receiver->at42.hasModeFour = receiver->at42.lowMode == 4 || receiver->at42.highMode == 4;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-/** Set the low packed mode at 0x52 and record whether either mode equals four. */
-void func_002D9A20(void* object, u8 mode)
+/**
+ * @brief Set the lower mode nibble.
+ * @param mode Mode value.
+ */
+void FieldQuaternionCurveTrackBase::set_before_mode(u8 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at52.lowMode = mode;
-    receiver->at52.hasModeFour = receiver->at52.lowMode == 4 || receiver->at52.highMode == 4;
+    state.before_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
 /**
@@ -5608,15 +5566,15 @@ void LibLinearFloatHistory::push_sample(const float* value, float key)
     }
 }
 
-void func_002D9B80(void* object)
+void FieldQuaternionHistoryBase::func_slot08()
 {
 }
 
-void func_002D9B90(void* object)
+void FieldVectorHistoryBase::func_slot08()
 {
 }
 
-void func_002D9BA0(void* object)
+void FieldFloatHistoryBase::func_slot08()
 {
 }
 
@@ -5646,13 +5604,13 @@ void FieldQuaternionCurveTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldQuaternionCurveKey*>(keys);
-    keys = new (330, D_336208) FieldQuaternionCurveKey[count];
+    keys = new (330, g_controller_h_name_2) FieldQuaternionCurveKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -5673,90 +5631,133 @@ void LibQuaternionCurveTrackBase::bind_keys(s32 count, void* keys)
     state.span = last->key - key_array[0].key;
 }
 
-/** Set the high packed mode at 0x52 and record whether either mode equals four. */
-void func_002D9D70(void* object, u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldQuaternionCurveTrackBase::set_after_mode(u8 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at52.highMode = mode;
-    receiver->at52.hasModeFour = receiver->at52.lowMode == 4 || receiver->at52.highMode == 4;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 func_002D9DD0(const FieldSequenceState40* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldQuaternionCurveTrackBase::get_cycle_count() const
 {
-    return object->state.cycle_count;
+    return state.cycle_count;
 }
 
-s16 func_002D9DE0(const FieldSequenceState40* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldQuaternionCurveTrackBase::get_key_count() const
 {
-    return object->state.key_count;
+    return state.key_count;
 }
 
-s32 func_002D9DF0(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldQuaternionCurveTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002D9E00(void* object)
+s32 FieldQuaternionCurveTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, first, second, key);
 }
 
-s32 func_002D9E30(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldQuaternionCurveTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
  */
-void func_002D9E40(void* object)
+s32 FieldQuaternionCurveTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value, first, second);
 }
 
-s32 func_002D9E70(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldQuaternionCurveTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
  */
-void func_002D9E80(void* object)
+s32 FieldQuaternionCurveTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value, first, second);
 }
 
-void func_002D9EB0(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldQuaternionCurveTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
  */
-void func_002D9EC0(void* object)
+void FieldQuaternionCurveTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, first, second, key);
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002D9EF0(void* object, float key)
+/**
+ * @brief Test whether the track contains the supplied key.
+ * @param key Key to find.
+ * @return One when the key exists, otherwise zero.
+ */
+s32 FieldQuaternionCurveTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_002D55D0_30* receiver = static_cast<FloatKeyScanOwner_text_002D55D0_30*>(object);
-    s16 count = receiver->count48;
+    s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == receiver->entries[index].key00)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -5765,24 +5766,27 @@ s32 func_002D9EF0(void* object, float key)
     return 0;
 }
 
-void func_002D9F40(FieldWords002D9F40* object)
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldQuaternionCurveTrackBase::get_zero_value() const
 {
-    object->words[0] = 0;
-    object->words[1] = 0;
-    object->words[2] = 0;
-    object->words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-float func_002D9F60(const FieldFloatFirstSequence48* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldQuaternionCurveTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatFirstEntry48* last = object->entries + lastIndex;
-    return last->value - object->entries[0].value;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /**
@@ -5846,9 +5850,9 @@ float LibQuaternionCurveTrackBase::wrap_key(float key) const
     return key;
 }
 
-void* func_002DA110(const FieldPointerAt04* object)
+void* FieldQuaternionCurveTrackBase::get_keys()
 {
-    return object->unk04;
+    return keys;
 }
 
 /**
@@ -5977,95 +5981,132 @@ void FieldFloatQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldFloatQuaternionKey*>(keys);
-    keys = new (330, D_336208) FieldFloatQuaternionKey[count];
+    keys = new (330, g_controller_h_name_2) FieldFloatQuaternionKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
-/** Set the high packed mode at 0x42 and record whether either mode equals four. */
-void func_002DA4C0(void* object, u8 mode)
+void FieldFloatQuaternionTrackBase::set_after_mode(s32 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at42.highMode = mode;
-    receiver->at42.hasModeFour = receiver->at42.lowMode == 4 || receiver->at42.highMode == 4;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-u32 func_002DA520(const FieldWordAt30* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldFloatQuaternionTrackBase::get_cycle_count() const
 {
-    return object->unk30;
+    return state.cycle_count;
 }
 
-s16 func_002DA530(const FieldSignedHalfAt38* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldFloatQuaternionTrackBase::get_key_count() const
 {
-    return object->unk38;
+    return state.key_count;
 }
 
-s32 func_002DA540(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldFloatQuaternionTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002DA550(void* object)
+s32 FieldFloatQuaternionTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, first, second, key);
 }
 
-s32 func_002DA580(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldFloatQuaternionTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
  */
-void func_002DA590(void* object)
+s32 FieldFloatQuaternionTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value, first, second);
 }
 
-s32 func_002DA5C0(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldFloatQuaternionTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
  */
-void func_002DA5D0(void* object)
+s32 FieldFloatQuaternionTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value, first, second);
 }
 
-void func_002DA600(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldFloatQuaternionTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
  */
-void func_002DA610(void* object)
+void FieldFloatQuaternionTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, first, second, key);
 }
 
-void func_002DA640(FieldWords002DA640* object)
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldFloatQuaternionTrackBase::get_zero_value() const
 {
-    object->words[0] = 0;
-    object->words[1] = 0;
-    object->words[2] = 0;
-    object->words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
@@ -6078,45 +6119,64 @@ void FieldFloatQuaternionTrackBase::evaluate_to(float key, FieldVec4B* output) c
     *output = evaluate(key);
 }
 
-void* func_002DA6B0(const FieldPointerAt04* object)
+void* FieldFloatQuaternionTrackBase::get_keys()
 {
-    return object->unk04;
+    return keys;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002DA6C0(void* object)
+s32 FieldHermiteVectorTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, first, second, key);
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
  */
-void func_002DA6F0(void* object)
+s32 FieldHermiteVectorTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first,
+                                                                    const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value, first, second);
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
  */
-void func_002DA720(void* object)
+s32 FieldHermiteVectorTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first,
+                                                                       const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value, first, second);
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
  */
-void func_002DA750(void* object)
+void FieldHermiteVectorTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, first, second, key);
 }
 
 /** @brief Reset the keys, counts, modes and cached indices. */
@@ -6143,13 +6203,13 @@ void FieldPackedQuaternionTrackBase::allocate_keys(s32 count)
 {
     state.external_keys = 0;
     delete[] static_cast<FieldPackedQuaternionKey*>(keys);
-    keys = new (330, D_336208) FieldPackedQuaternionKey[count];
+    keys = new (330, g_controller_h_name_2) FieldPackedQuaternionKey[count];
     state.key_capacity = count;
 
     if (!keys)
     {
         state.key_capacity = 0;
-        func_115C20(335, D_336208, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name_2, 0x2C, count, 0, 0, 0);
     }
 }
 
@@ -6170,77 +6230,117 @@ void LibQuaternionTrackBase::bind_keys(s32 count, void* keys)
     state.span = (float)last->key - (float)key_array[0].key;
 }
 
-/** Set the high packed mode at 0x22 and record whether either mode equals four. */
-void func_002DA940(void* object, u8 mode)
+/**
+ * @brief Set the upper mode nibble.
+ * @param mode Mode value.
+ */
+void FieldPackedQuaternionTrackBase::set_after_mode(u8 mode)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at22.highMode = mode;
-    receiver->at22.hasModeFour = receiver->at22.lowMode == 4 || receiver->at22.highMode == 4;
+    state.after_mode = mode;
+    state.extends_segment = state.before_mode == LIB_TRACK_END_EXTEND_SEGMENT || state.after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-s32 func_002DA9A0(const FieldWordAt10* object)
+/**
+ * @brief Report how many whole key spans the last evaluated key was past the first key.
+ * @return Cycle count, negative before the first key.
+ */
+s32 FieldPackedQuaternionTrackBase::get_cycle_count() const
 {
-    return object->unk10;
+    return state.cycle_count;
 }
 
-s16 func_002DA9B0(const FieldSignedHalfAt18* object)
+/**
+ * @brief Return the stored keyframe count.
+ * @return Keyframe count.
+ */
+s16 FieldPackedQuaternionTrackBase::get_key_count() const
 {
-    return object->unk18;
+    return state.key_count;
 }
 
-s32 func_002DA9C0(void* object)
+/**
+ * @brief Handle a vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldPackedQuaternionTrackBase::append_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Append a vector keyframe.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
+ * @return Append status.
  */
-void func_002DA9D0(void* object)
+s32 FieldPackedQuaternionTrackBase::append_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot64();
+    return append_key_impl(value, first, second, key);
 }
 
-s32 func_002DAA00(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldPackedQuaternionTrackBase::set_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Replace an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Replacement status.
  */
-void func_002DAA10(void* object)
+s32 FieldPackedQuaternionTrackBase::set_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot68();
+    return set_key_impl(index, key, value, first, second);
 }
 
-s32 func_002DAA40(void* object)
+/**
+ * @brief Handle an indexed vector set with a key; the base implementation ignores it.
+ * @return Handler result.
+ */
+s32 FieldPackedQuaternionTrackBase::insert_key_impl(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
     return 0;
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Insert an indexed vector keyframe.
+ * @param index Keyframe index.
+ * @param key Sort key.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @return Insertion status.
  */
-void func_002DAA50(void* object)
+s32 FieldPackedQuaternionTrackBase::insert_key(s32 index, float key, const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second)
 {
-    ((FieldCallbackDispatch70*)object)->slot6c();
+    return insert_key_impl(index, key, value, first, second);
 }
 
-void func_002DAA80(void* object)
+/** @brief Handle a vector set with a key; the base implementation ignores it. */
+void FieldPackedQuaternionTrackBase::add_key_impl(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
 }
 
 /**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
+ * @brief Add a vector keyframe through the track implementation.
+ * @param value Keyframe value.
+ * @param first Optional first auxiliary vector.
+ * @param second Optional second auxiliary vector.
+ * @param key Sort key.
  */
-void func_002DAA90(void* object)
+void FieldPackedQuaternionTrackBase::add_key(const FieldVec4A* value, const FieldVec4A* first, const FieldVec4A* second, float key)
 {
-    ((FieldCallbackDispatch70*)object)->slot70();
+    add_key_impl(value, first, second, key);
 }
 
 /**
@@ -6264,24 +6364,27 @@ s32 LibQuaternionTrackBase::has_key(float key) const
     return 0;
 }
 
-void func_002DAB20(FieldWords002DAB20* object)
+/**
+ * @brief Return the zero vector.
+ * @return Zero vector.
+ */
+FieldVec4A FieldPackedQuaternionTrackBase::get_zero_value() const
 {
-    object->words[0] = 0;
-    object->words[1] = 0;
-    object->words[2] = 0;
-    object->words[3] = 0;
+    return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-float func_002DAB40(const FieldSignedValueSequence18* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldPackedQuaternionTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldSignedValueEntry8* last = object->entries + lastIndex;
-    return (float)last->value - (float)object->entries[0].value;
+    return track_entry_key(this, state.key_count - 1) - track_entry_key(this, 0);
 }
 
 /**
@@ -6368,9 +6471,9 @@ float LibQuaternionTrackBase::wrap_key(float key) const
     return key;
 }
 
-void* func_002DAD80(const FieldPointerAt04* object)
+void* FieldPackedQuaternionTrackBase::get_keys()
 {
-    return object->unk04;
+    return keys;
 }
 
 /**
@@ -6424,29 +6527,34 @@ FieldVec4A FieldFloatQuaternionTrackBase::find_value(float key)
     return FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-float func_002DAE80(const FieldFloatValueSequence38* object)
+/**
+ * @brief Return the span between the first and last keys.
+ * @return Last key minus first key, or zero with fewer than two entries.
+ */
+float FieldFloatQuaternionTrackBase::get_span() const
 {
-    if (object->count < 2)
+    if (state.key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatValueEntry32* last = object->entries + lastIndex;
-    return last->value - object->entries[0].value;
+    return track_entry(this, state.key_count - 1)->key - track_entry(this, 0)->key;
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002DAED0(void* object, float key)
+/**
+ * @brief Test whether the track contains the supplied key.
+ * @param key Key to find.
+ * @return One when the key exists, otherwise zero.
+ */
+s32 FieldFloatQuaternionTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_002D55D0_20* receiver = static_cast<FloatKeyScanOwner_text_002D55D0_20*>(object);
-    s16 count = receiver->count38;
+    s16 count = state.key_count;
     s32 index;
 
     for (index = 0; index < count; index++)
     {
-        if (key == receiver->entries[index].key00)
+        if (key == track_entry(this, index)->key)
         {
             return 1;
         }
@@ -6455,14 +6563,18 @@ s32 func_002DAED0(void* object, float key)
     return 0;
 }
 
-void func_002DAF20(FieldFloatSequenceState44* object, s32 count, FieldFloatValueEntry32* entries)
+/**
+ * @brief Bind an external keyframe array.
+ * @param count Keyframe count.
+ * @param entries External keyframe storage.
+ */
+void FieldFloatQuaternionTrackBase::attach_keys(s32 count, void* entries)
 {
-    object->flags43_1 = 1;
-    object->entries = entries;
-    object->count3a = count;
-    object->count38 = count;
-    const FieldFloatValueEntry32* last = object->entries + (count - 1);
-    object->range34 = last->value - object->entries[0].value;
+    state.external_keys = 1;
+    keys = entries;
+    state.key_capacity = count;
+    state.key_count = count;
+    state.span = track_entry(this, count - 1)->key - track_entry(this, 0)->key;
 }
 
 FieldFloatQuaternionKey::FieldFloatQuaternionKey()

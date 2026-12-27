@@ -3,9 +3,11 @@
 
 #include "types.h"
 
-struct Battle2AAA10Object;
 class BattleActor;
-struct Battle2AB240Object2;
+
+class BattleActor;
+class BattleActor;
+
 class BattlePlayerActor;
 class BattleActor;
 class BattleActor;
@@ -18,7 +20,7 @@ struct ObjAAAA0;
  * @brief Disable an actor with the second disable flag.
  * @param self Actor to change.
  */
-void func_002AAA10(Battle2AAA10Object* self);
+void func_002AAA10(BattleActor* self);
 
 /**
  * @brief Slow an actor down for at least the given time.
@@ -73,7 +75,7 @@ void clear_full_bonus_gauge(s32 unused);
  * @param dancer Actor that dances.
  * @param ability Ability number.
  */
-void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 ability);
+void apply_dance_ability(BattleActor* self, BattleActor* dancer, s32 ability);
 
 /**
  * @brief Count one use of ability 0x94 if the actor has it set.

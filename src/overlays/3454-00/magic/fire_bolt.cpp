@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/ring_object.h"
@@ -202,7 +202,7 @@ void BattleMagicScript::update_fire_bolt_spell()
 
                 if (wave != 0)
                 {
-                    set_shared_texture((Battle39B040Object2*)wave, 0x12, -1);
+                    set_shared_texture((BattleBufferedModel*)wave, 0x12, -1);
                     ((FieldVec4B*)&caster->sound_emitter->orientation)->lib_quaternion_inverse_z_direction(&direction);
                     wave->facing = direction;
                     LibTransform* hand = (LibTransform*)caster->control_joint2;
@@ -219,7 +219,7 @@ void BattleMagicScript::update_fire_bolt_spell()
                     position.x += 20.0f * direction.x;
                     position.z += 20.0f * direction.z;
                     wave->set_translation_vector((LibVector4*)&position);
-                    set_ring_shape((Battle3AE210Object*)wave, 0x804060FF, 0x804060FF, 80.0f, 40.0f, 0.0f);
+                    set_ring_shape((BattleRingModel*)wave, 0x804060FF, 0x804060FF, 80.0f, 40.0f, 0.0f);
                     wave->end_mode = 0;
                     wave->end_limit = 0;
                     clear_vector((LibVector4*)&size);

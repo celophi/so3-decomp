@@ -1,7 +1,7 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -21,7 +21,8 @@ struct BattleIndexedData;
 class BattleEnemyActor;
 
 struct Battle27B490Object5;
-struct Battle27B870Object5;
+class BattleEnemyActor;
+
 struct Battle3B4160Object2;
 struct Battle3C7DA0Object;
 
@@ -359,7 +360,7 @@ static inline BattleRootParticle* create_registered_effect(void* records, s32 in
  * @param hit_value Value stored in the hit data of the projectile.
  * @param position Place it starts from.
  * @param rotation Rotation, or null.
- * @param velocity Velocity.
+ * @param speed Speed settings of the flight.
  * @param handle Receives the slot, serial number, list and address of the projectile, or null.
  * @return Projectile, or null if it could not be created.
  * TODO: My guess is that hit_value is the time the projectile lives.
@@ -412,7 +413,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         bool has_failed = 1;
 
         if (flight->func_slot54(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00),
-                                battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), data, 1) != 0)
+                                battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), data, 1))
         {
             BattleEffectManager* effects = g_battle->app->effects;
             slot = effects->add(flight, 1, 2);
@@ -463,105 +464,6 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
     return (s32)flight;
 }
 
-class Battle27B870Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual s32 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x30];
-    s32 unkd0;
-    s32 unkd4;
-    s32 unkd8;
-    float unkdc;
-    u8 unke0[0x8];
-    s32 unke8;
-    u8 unkec[0x88];
-    s32 unk174;
-    Battle27B870Object5* unk178;
-    u8 unk17c[0x1C];
-    s32 unk198;
-    s32 unk19c;
-    u8 unk1a0[0x3A];
-    s8 unk1da;
-    u8 unk1db[0x45];
-    FieldVec4A unk220;
-    u8 unk230[0x58];
-    BattleRootParticle* unk288;
-    BattleRootParticle* unk28c;
-    float unk290;
-    u8 unk294[0x21];
-    s8 unk2b5;
-    u8 unk2b6[0x2];
-    s8 unk2b8;
-    u8 unk2b9[0x7];
-    s32 unk2c0;
-};
-
-struct Battle27B870Object5
-{
-    u8 unk00[0x561];
-    u8 unk561;
-    u8 unk562[0x626];
-    s32 unkb88;
-    u8 unkb8c[0x134];
-    u8 unkcc0[1];
-};
-
-struct Battle27B870Object7
-{
-    FieldVec4A unk00;
-};
-
-struct Battle27B870Object8
-{
-    FieldVec4A unk00;
-};
-
-struct Battle27B870Object9
-{
-    FieldVec4A unk00;
-};
-
 struct Battle27B870Object6
 {
     s32 unk00;
@@ -575,7 +477,7 @@ struct Battle27B870Object10
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle27B870Object* unk0c;
+    BattleGeneralFlightModel* unk0c;
 };
 
 /**
@@ -625,43 +527,43 @@ static inline BattleRootParticle* create_effect(void* records, s32 index)
  * @param hit_value Value stored in the hit data of the projectile.
  * @param position Place it starts from.
  * @param rotation Rotation, or null.
- * @param velocity Velocity.
+ * @param speed Speed settings of the flight.
  * @param handle Receives the slot, serial number, list and address of the projectile, or null.
  * @return Projectile, or null if it could not be created.
  * TODO: My guess is that hit_value is the time the projectile lives.
  */
-s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Object6* files, float hit_value, Battle27B870Object7* position,
-                                     Battle27B870Object8* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle)
+BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position,
+                                     FieldVec4A* rotation, const FieldVec4A* speed, Battle27B870Object10* handle)
 {
     s32 data;
-    Battle27B870Object* flight = (Battle27B870Object*)new (0) BattleGeneralFlightModel;
+    BattleGeneralFlightModel* flight = new (0) BattleGeneralFlightModel;
     s32 slot = -1;
     s32 serial = -1;
 
     if (flight != 0)
     {
-        flight->unk174 = self->unkb88;
-        flight->unk178 = self;
-        ((BattleEffectOwner*)&flight->unkd0)->link_owner();
-        s32 action = self->unk561;
-        flight->unk198 = 1;
-        flight->unk19c = action;
-        flight->unk2b5 = 1;
-        flight->unk1da = 1;
-        ((BattleFlightState*)&flight->unk220)->set_homing(0, 0, 0.0f);
-        flight->unk60 = position->unk00;
+        flight->target = self->target;
+        flight->attacker = self;
+        ((BattleEffectOwner*)&flight->pool)->link_owner();
+        s32 action = self->action;
+        flight->attack_kind = 1;
+        flight->attack_index = action;
+        flight->deletes_itself = 1;
+        flight->hit_mode = 1;
+        flight->set_homing(BattleFlightState::HOMING_NONE, 0, 0.0f);
+        flight->position = *position;
 
         if (rotation != 0)
         {
-            flight->unk90 = rotation->unk00;
+            flight->rotation = *rotation;
         }
 
-        flight->unk220 = velocity->unk00;
-        flight->unkd8 = 1;
-        flight->unkdc = hit_value;
-        set_hit_flash((BattleEffectOwner*)&flight->unkd0, (s8)2, (Battle3B4160Object2*)0);
+        flight->speed = *speed;
+        flight->end_mode = 1;
+        flight->end_limit = hit_value;
+        set_hit_flash((BattleEffectOwner*)&flight->pool, (s8)2, (Battle3B4160Object2*)0);
         s32 data_index = files->unk04;
-        void* records = self->unkcc0;
+        void* records = (unsigned char*)&self->effect_records;
 
         if (data_index >= 0)
         {
@@ -670,21 +572,21 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         }
         else
         {
-            flight->unk2b8 = 0;
+            flight->can_hit = 0;
             data = 0;
         }
 
         bool has_failed = 1;
 
-        if (flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), data, 1) != 0)
+        if (flight->load((void*)battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), data, 1))
         {
             BattleEffectManager* effects = g_battle->app->effects;
             slot = effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
-                flight->unkd0 = 2;
-                flight->unkd4 = slot;
+                flight->pool = 2;
+                flight->slot = slot;
                 serial = effects->get_serial((s32)2, slot);
                 s32 effect_index = files->unk08;
                 has_failed = 0;
@@ -695,26 +597,26 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
 
                     if (effect_index & 0x40000000)
                     {
-                        flight->unk288 = effect_source;
-                        flight->unk28c = (BattleRootParticle*)(effect_index & 0xFFFF);
-                        flight->unk290 = 1.0f;
+                        flight->trail = effect_source;
+                        flight->trail_kind = effect_index & 0xFFFF;
+                        flight->trail_interval = 1.0f;
                         effect_source->user_count++;
                     }
                     else
                     {
-                        void* effect_records = self->unkcc0;
+                        void* effect_records = (unsigned char*)&self->effect_records;
                         BattleRootParticle* created_effect = create_effect(effect_records, effect_index & 0xFFFF);
 
                         if (created_effect != 0)
                         {
-                            flight->unk288 = created_effect;
-                            flight->unk28c = effect_source;
-                            flight->unk290 = 1.0f;
+                            flight->trail = created_effect;
+                            flight->trail_kind = (s32)effect_source;
+                            flight->trail_interval = 1.0f;
                             created_effect->user_count++;
 
                             if (!(effect_index & 0x20000000))
                             {
-                                created_effect->queue_particle_request((const FieldVec4A*)((s32)position), (s32)effect_source);
+                                created_effect->queue_particle_request(position, (s32)effect_source);
                                 created_effect->is_finished = 1;
                             }
                         }
@@ -725,7 +627,7 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
 
         if (has_failed)
         {
-            flight->func_slot10();
+            flight->destroy();
             flight = 0;
             FlushCache(0);
         }
@@ -739,7 +641,7 @@ s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Obje
         handle->unk0c = flight;
     }
 
-    return (s32)flight;
+    return flight;
 }
 
 struct Battle27BD10Object3

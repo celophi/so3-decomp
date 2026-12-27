@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -48,7 +48,7 @@ void BattleDireWolfActor::update_skill_2()
             action_step++;
         }
 
-        color.w = this->scale.w;
+        color.w = this->color.w;
         color.x = action_timer;
         color.y = action_timer;
         color.z = action_timer;
@@ -93,7 +93,7 @@ void BattleDireWolfActor::update_skill_2()
             action_step++;
         }
 
-        color2.w = this->scale.w;
+        color2.w = this->color.w;
         color2.x = action_timer2;
         color2.y = action_timer2;
         color2.z = action_timer2;
@@ -176,7 +176,7 @@ void BattleDireWolfActor::update_skill_1()
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleIndexedData* records = &effect_records;
             action_step++;
@@ -184,7 +184,7 @@ void BattleDireWolfActor::update_skill_1()
 
             if (joint == 0)
             {
-                func_115C20(334, D_3E7518, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(334, g_dire_wolf_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 0x1B), 0x160);
@@ -202,7 +202,7 @@ void BattleDireWolfActor::update_skill_1()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (355, D_3E7518) BattleDebugText, D_3E7530);
+                battle_show_debug_text(new (355, g_dire_wolf_cpp_name) BattleDebugText, g_direwolf_breath_text);
             }
         }
 
@@ -210,7 +210,7 @@ void BattleDireWolfActor::update_skill_1()
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             action_step++;
             BattleBreathObject* breath = this->breath;
@@ -286,7 +286,7 @@ void BattleDireWolfActor::update_special_attack_1()
             action_step++;
         }
 
-        color.w = this->scale.w;
+        color.w = this->color.w;
         color.x = action_timer;
         color.y = action_timer;
         color.z = action_timer;
@@ -314,7 +314,7 @@ void BattleDireWolfActor::update_special_attack_1()
             action_step++;
         }
 
-        color2.w = this->scale.w;
+        color2.w = this->color.w;
         color2.x = action_timer2;
         color2.y = action_timer2;
         color2.z = action_timer2;
@@ -352,7 +352,7 @@ void BattleDireWolfActor::update_attack()
         case 0:
             suppresses_hits = 1;
 
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 set_motion(0x29, 0.0f, 0, 0);
                 suppresses_hits = 0;
@@ -372,7 +372,7 @@ void BattleDireWolfActor::update_attack()
                 }
             }
 
-            if (has_hit & 0xFF || battle_part_is_finished(&part_set))
+            if (has_hit & 0xFF || motion_player.is_finished())
             {
                 set_motion(0x2A, 0.0f, 0, 0);
                 suppresses_hits = 1;
@@ -388,7 +388,7 @@ void BattleDireWolfActor::update_attack()
             velocity = forward;
             break;
         case 2:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 battle_actor_set_state((Battle2A0720Object4*)this, 0);
                 action_step++;
@@ -406,7 +406,7 @@ void BattleDireWolfActor::update_attack()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             get_direction_between_nodes(this, (LibTransform*)sound_emitter, (LibTransform*)target->sound_emitter, &direction);
             direction.y = 0.0f;
@@ -433,7 +433,7 @@ void BattleDireWolfActor::update_attack()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             BattleEffect* effect2 = mouth_effect.get();
 

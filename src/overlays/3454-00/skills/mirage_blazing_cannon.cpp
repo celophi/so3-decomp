@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -41,14 +41,14 @@ struct Battle2EB120Object
  */
 void hit_actor_with_blazing_cannon(Battle2EB120Object* self, s32 origin, void* point, void* hit_actor)
 {
-    set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
+    ((BattleEffectBody*)self)->motion_player.set_repeat(0);
     ((BattleFlightState*)&self->unk460)->set_homing(0, 0, 0.0f);
     FieldVec4A velocity;
     clear_vector((LibVector4*)&velocity);
     self->unk460 = velocity;
     self->unk298 = 1;
     self->unk29c = 0;
-    hit_actor_with_flight((Battle3C8990Object*)self, origin, (Battle3C8990Object2*)point, hit_actor);
+    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (Battle3C8990Object2*)point, hit_actor);
 }
 
 struct Battle2EB1B0Object
@@ -62,7 +62,7 @@ struct Battle2EB1B0Object
  */
 void BattleMirageActor::show_mirage_blazing_cannon_hit(Battle2EB1B0Object* position)
 {
-    if (g_battle->status->phase <= 5 && battle_get_part_frame(&part_set) < 120.0f && action_counter2 == 0)
+    if (g_battle->status->phase <= 5 && motion_player.get_frame() < 120.0f && action_counter2 == 0)
     {
         BattleEffectSettings settings;
         settings.data = &ability_data[find_ability_slot(ability)];
@@ -106,8 +106,6 @@ void BattleMirageActor::stop_mirage_blazing_cannon()
     {
         ending_sequencer->signals[6] = 1;
     }
-
-    BattleSequencer* sequencer = this->sequencer;
 
     release_sequencer(3);
 
@@ -325,7 +323,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
     case 0:
         self->unkcd1 = 1;
         self->func_slot20(((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold((BattlePartSet*)self->unk1f0, (u8)1);
+        ((BattleEffectBody*)self)->motion_player.set_hold((u8)1);
         self->unk570++;
         ((BattleActor*)self)->release_sequencer(3);
 
@@ -334,7 +332,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             (void*)battle_get_indexed_entry((BattleIndexedData*)(&self->unkda4[((BattlePlayerActor*)self)->find_ability_slot((s32)self->unkcdf)]), (s32)0xB));
         break;
     case 1:
-        if (is_motion_held((BattlePartSet*)self->unk1f0) != 0)
+        if (((BattleEffectBody*)self)->motion_player.is_held() != 0)
         {
             BattleRootParticle* particle_memory = new (0) BattleRootParticle;
 
@@ -372,11 +370,11 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             }
 
             self->unk2ec0 = particles;
-            skip_motion_movement((BattlePartSet*)self->unk1f0);
-            battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)52.0f);
-            set_motion_hold((BattlePartSet*)self->unk1f0, (u8)0);
-            resume_motion((BattlePartSet*)self->unk1f0);
-            set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)1);
+            ((BattleEffectBody*)self)->motion_player.skip_movement();
+            ((BattleEffectBody*)self)->motion_player.set_frame((float)52.0f);
+            ((BattleEffectBody*)self)->motion_player.set_hold((u8)0);
+            ((BattleEffectBody*)self)->motion_player.resume();
+            ((BattleEffectBody*)self)->motion_player.set_repeat((u8)1);
             self->unk2f00 = 30.0f;
             self->unk2f04 = 0.08726646f;
             self->unk2f08 = 0.0f;
@@ -477,8 +475,8 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
         {
             clear_vector((LibVector4*)&zero_velocity);
             knock_back_actor((BattleActor*)self, (Battle2928D0Object3*)&zero_velocity, (s32)0, (s32)1);
-            skip_motion_movement((BattlePartSet*)self->unk1f0);
-            set_motion_repeat((BattlePartSet*)self->unk1f0, (u8)0);
+            ((BattleEffectBody*)self)->motion_player.skip_movement();
+            ((BattleEffectBody*)self)->motion_player.set_repeat((u8)0);
 
             if (has_hit)
             {
@@ -507,7 +505,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                     self->unk2ec0 = 0;
                 }
 
-                battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)54.0f);
+                ((BattleEffectBody*)self)->motion_player.set_frame((float)54.0f);
                 ((BattleActor*)self)->release_sequencer(20);
 
                 self->unkbb8 = (BattleSequencer*)(s32)battle_start_sequencer(
@@ -590,7 +588,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         const Battle2B2050Object2* turn = &D_3E01F0[turn_index];
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < turn->unk00))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < turn->unk00))
         {
             ((BattleActor*)self)->turn_to_actor(self->unk2ecc, (float)turn->unk04);
             self->unk570++;
@@ -616,7 +614,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         const Battle2B2050Object2* move = &D_3E01F0[move_index];
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < move->unk08))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < move->unk08))
         {
             BattleEffect* moved_attack = self->unk2ed8;
 
@@ -635,9 +633,9 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
         break;
     case 9:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 181.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 181.0f))
         {
-            set_motion_hold((BattlePartSet*)self->unk1f0, (u8)1);
+            ((BattleEffectBody*)self)->motion_player.set_hold((u8)1);
             ((BattleActor*)self)->release_sequencer(20);
 
             if (g_battle->status->phase == 4)
@@ -695,7 +693,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             break;
         case 1:
         case 2:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < D_3E023C[self->unk572]))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < D_3E023C[self->unk572]))
             {
                 BattleBlazingCannonShot* shot = new (0) BattleBlazingCannonShot;
 
@@ -768,7 +766,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                                 shot->hit_mode = 1;
                                 shot->pool = 2;
                                 shot->slot = shot_slot;
-                                set_motion_repeat(&shot->part_set, (u8)1);
+                                shot->motion_player.set_repeat((u8)1);
                                 shot->ends_at_hit = 0;
                                 shot->hit_override.sound = 0x17D;
                                 is_shot_unused = 0;
@@ -795,7 +793,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
             break;
         }
 
-        if (is_motion_held((BattlePartSet*)self->unk1f0) != 0)
+        if (((BattleEffectBody*)self)->motion_player.is_held() != 0)
         {
             BattleEffect* held_attack = self->unk2ed8;
 
@@ -815,11 +813,11 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
             if (g_battle->status->phase <= 5 && self->unk573 != 0 && ((BattlePlayerActor*)self)->pay_skill_step_fury(0x17, 0, 1) != 0)
             {
-                battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)181.0f);
+                ((BattleEffectBody*)self)->motion_player.set_frame((float)181.0f);
 
                 if (held_attack != 0)
                 {
-                    battle_set_part_frame((BattlePartSet*)&held_attack->part_set, (float)127.0f);
+                    held_attack->motion_player.set_frame((float)127.0f);
                 }
 
                 const Battle2B2050Object2* entry = &D_3E0220[0];
@@ -832,14 +830,14 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
             if (ends_loop)
             {
-                battle_set_part_frame((BattlePartSet*)self->unk1f0, (float)236.0f);
+                ((BattleEffectBody*)self)->motion_player.set_frame((float)236.0f);
 
                 if (held_attack != 0)
                 {
-                    battle_set_part_frame((BattlePartSet*)&held_attack->part_set, (float)182.0f);
+                    held_attack->motion_player.set_frame((float)182.0f);
                 }
 
-                set_motion_hold((BattlePartSet*)self->unk1f0, (u8)0);
+                ((BattleEffectBody*)self)->motion_player.set_hold((u8)0);
                 BattleSequencer* loop_sequencer = self->unkbb8;
 
                 if (loop_sequencer != 0)
@@ -859,13 +857,13 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                 self->unk570++;
             }
 
-            resume_motion((BattlePartSet*)self->unk1f0);
+            ((BattleEffectBody*)self)->motion_player.resume();
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             self->unkcd1 = 0;
             self->unk2ec0 = 0;

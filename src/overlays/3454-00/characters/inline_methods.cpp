@@ -1,4 +1,5 @@
 #include "overlays/3454-00/characters/inline_methods.h"
+#include "overlays/lib/animation_target_inlines.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -7,6 +8,7 @@
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/3454-00/characters/boss_dying_effect.h"
 #include "overlays/3454-00/characters/item_ball.h"
 #include "overlays/3454-00/characters/rock_emitter.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
@@ -15,287 +17,11 @@ class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
-struct ConstantByteSetterOwnertext_002AF470;
 
 class Battle2B0950Object2;
 struct Battle3776F0Object2;
 
 extern u8 D_15F5A0[];
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Copy the position and keep its change from the previous position.
- * @param value New position.
- */
-void LibAnimationTarget::copy_translation(const LibVector4* value)
-{
-    LibVector4* previous = &translation;
-
-    if (has_translation)
-    {
-        translation_delta.x = value->x - previous->x;
-        translation_delta.y = value->y - previous->y;
-        translation_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_translation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&translation, value);
-}
-#pragma pop
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Copy the position and keep its change from the previous position.
- * @param value New position.
- */
-void LibAnimationTarget::set_translation_vector(const LibVector4* value)
-{
-    LibVector4* previous = &translation;
-
-    if (has_translation)
-    {
-        translation_delta.x = value->x - previous->x;
-        translation_delta.y = value->y - previous->y;
-        translation_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_translation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&translation, value);
-}
-#pragma pop
-
-/**
- * @brief Set the position and keep its change from the previous position.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void LibAnimationTarget::set_translation(float x, float y, float z)
-{
-    LibVector4* previous = &translation;
-
-    if (has_translation)
-    {
-        translation_delta.x = x - previous->x;
-        translation_delta.y = y - previous->y;
-        translation_delta.z = z - previous->z;
-    }
-    else
-    {
-        has_translation = 1;
-    }
-
-    transform_dirty = 1;
-    translation.x = x;
-    translation.y = y;
-    translation.z = z;
-    translation.w = 1.0f;
-}
-
-/**
- * @brief Multiply two quaternions.
- * @param first Left factor.
- * @param second Right factor.
- * @return first * second.
- */
-static inline FieldVec4B quaternion_product(const FieldVec4B& first, const FieldVec4B& second)
-{
-    FieldVec4B result;
-    result.x = first.w * second.x + second.w * first.x + first.y * second.z - first.z * second.y;
-    result.y = first.w * second.y + second.w * first.y + first.z * second.x - first.x * second.z;
-    result.z = first.w * second.z + second.w * first.z + first.x * second.y - first.y * second.x;
-    result.w = first.w * second.w - first.x * second.x - first.y * second.y - first.z * second.z;
-    return result;
-}
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Copy the rotation and keep the rotation from the previous one.
- * @param value New rotation quaternion.
- */
-void LibAnimationTarget::copy_orientation(const LibVector4* value)
-{
-    LibVector4* previous = &orientation;
-
-    if (has_orientation)
-    {
-        orientation_delta =
-            quaternion_product(lib_quaternion_inverse(*reinterpret_cast<const FieldVec4B*>(previous)), *reinterpret_cast<const FieldVec4B*>(value));
-    }
-    else
-    {
-        has_orientation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&orientation, value);
-}
-#pragma pop
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Copy the rotation and keep the rotation from the previous one.
- * @param value New rotation quaternion.
- */
-void LibAnimationTarget::set_orientation(const LibVector4* value)
-{
-    LibVector4* previous = &orientation;
-
-    if (has_orientation)
-    {
-        orientation_delta =
-            quaternion_product(lib_quaternion_inverse(*reinterpret_cast<const FieldVec4B*>(previous)), *reinterpret_cast<const FieldVec4B*>(value));
-    }
-    else
-    {
-        has_orientation = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&orientation, value);
-}
-#pragma pop
-
-// TODO: this one only matches with these pragmas; I haven't worked out what the original did.
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Set the rotation and keep the rotation from the previous one.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- * @param w Fourth component.
- */
-void LibAnimationTarget::set_orientation_components(float x, float y, float z, float w)
-{
-    LibVector4* previous = &orientation;
-
-    if (has_orientation)
-    {
-        orientation_delta = quaternion_product(lib_quaternion_inverse(*reinterpret_cast<const FieldVec4B*>(previous)), FieldVec4B(x, y, z, w));
-    }
-    else
-    {
-        has_orientation = 1;
-    }
-
-    transform_dirty = 1;
-    orientation.x = x;
-    orientation.y = y;
-    orientation.z = z;
-    orientation.w = w;
-}
-#pragma pop
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Copy the scale and keep its change from the previous scale.
- * @param value New scale.
- */
-void LibAnimationTarget::copy_scale(const LibVector4* value)
-{
-    LibVector4* previous = &scale;
-
-    if (has_scale)
-    {
-        scale_delta.x = value->x - previous->x;
-        scale_delta.y = value->y - previous->y;
-        scale_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_scale = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&scale, value);
-}
-#pragma pop
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Copy the scale and keep its change from the previous scale.
- * @param value New scale.
- */
-void LibAnimationTarget::set_scale_vector(const LibVector4* value)
-{
-    LibVector4* previous = &scale;
-
-    if (has_scale)
-    {
-        scale_delta.x = value->x - previous->x;
-        scale_delta.y = value->y - previous->y;
-        scale_delta.z = value->z - previous->z;
-    }
-    else
-    {
-        has_scale = 1;
-    }
-
-    transform_dirty = 1;
-    copy_vector(&scale, value);
-}
-#pragma pop
-
-#pragma push
-#pragma optimization_level 4
-#pragma inline_depth(7)
-#pragma inline_bottom_up on
-/**
- * @brief Set the scale's xyz and keep its change from the previous scale.
- * @param x First component.
- * @param y Second component.
- * @param z Third component.
- */
-void LibAnimationTarget::set_scale(float x, float y, float z)
-{
-    LibVector4* previous = &scale;
-
-    if (has_scale)
-    {
-        scale_delta.x = x - previous->x;
-        scale_delta.y = y - previous->y;
-        scale_delta.z = z - previous->z;
-    }
-    else
-    {
-        has_scale = 1;
-    }
-
-    transform_dirty = 1;
-    scale.x = x;
-    scale.y = y;
-    scale.z = z;
-}
-#pragma pop
 
 /** @brief Nothing to update in every frame. */
 void BattlePooledEffect::update()
@@ -337,22 +63,19 @@ void BattleEffectOwner::on_no_hit()
 /** @brief Set one flag of a model effect. */
 void BattleEffectOwner::on_hit_object()
 {
-    ConstantByteSetterOwnertext_002AF470* self = (ConstantByteSetterOwnertext_002AF470*)this;
-    self->unk10d = 0x1;
+    is_finished = 1;
 }
 
 /** @brief Set one flag of a model effect. */
 void BattleEffectOwner::on_hit_ground()
 {
-    ConstantByteSetterOwnertext_002AF470* self = (ConstantByteSetterOwnertext_002AF470*)this;
-    self->unk10d = 0x1;
+    is_finished = 1;
 }
 
 /** @brief Set one flag of a model effect. */
 void BattleEffectOwner::on_leave_field()
 {
-    ConstantByteSetterOwnertext_002AF470* self = (ConstantByteSetterOwnertext_002AF470*)this;
-    self->unk10d = 0x1;
+    is_finished = 1;
 }
 
 /**
@@ -573,79 +296,29 @@ void BattleTimedEmitter::update()
     }
 }
 
-struct SmallConditionalInput04
-{
-    u8 unk00[4];
-    float unk04;
-};
-
-/**
- * @brief Test whether a point is below a flat ground at height zero.
- * @param self Object the ground belongs to.
- * @param position Point to test.
- * @param height_out Receives the height of the ground.
- * @param friction_out Receives the friction of the ground.
- * @return 1 if it is, otherwise 0.
- */
-s32 sample_flat_ground(void* self, const void* position, float* height_out, float* friction_out)
-{
-    const SmallConditionalInput04* point = (const SmallConditionalInput04*)position;
-
-    if (!(point->unk04 <= 0.0f))
-    {
-        *height_out = 0.0f;
-        *friction_out = 0.05f;
-        return 1;
-    }
-
-    return 0;
-}
-
-struct FieldVtableB5CE0
-{
-    const void* vtable;
-};
-
 /** @brief Destroy the equipment change; it has nothing of its own to free. */
 BattleEquipmentChange::~BattleEquipmentChange()
 {
 }
 
-struct Battle2B0C90Object3
-{
-    u8 unk00[0x4];
-    float unk04;
-};
-
-struct Battle2B0C90Object4
-{
-    float unk00;
-};
-
-struct Battle2B0C90Object5
-{
-    s32 unk00;
-};
-
 /**
- * @brief Test whether a point is below the ground of a height grid.
- * @param self Object that owns the grid.
- * @param position Point to test.
- * @param height_out Receives the height of the ground.
- * @param friction_out Receives the friction of the ground.
+ * @brief Test whether a point is below the ground of the height grid.
+ * @param point Point to test.
+ * @param height Receives the height of the ground.
+ * @param depth Receives how deep links may sink into it.
  * @return 1 if it is, otherwise 0.
  */
-s32 sample_grid_ground(BattleRockyField* self, Battle2B0C90Object3* position, Battle2B0C90Object4* height_out, Battle2B0C90Object5* friction_out)
+s32 BattleStage::test(const FieldVec4A* point, float* height, float* depth)
 {
     bool is_valid;
 
-    if (!(self->unk1e4 <= position->unk04))
+    if (!(ground_top <= point->y))
     {
         return 0;
     }
 
-    LibHeightGridTransform* grid = self->height_grid;
-    float height = 0.0f;
+    LibHeightGridTransform* grid = height_grid;
+    float ground = 0.0f;
 
     if (grid == 0)
     {
@@ -653,7 +326,7 @@ s32 sample_grid_ground(BattleRockyField* self, Battle2B0C90Object3* position, Ba
     }
     else
     {
-        height = lib_height_grid_sample((LibHeightGridTransform*)grid, (LibVector4*)position);
+        ground = lib_height_grid_sample(grid, reinterpret_cast<const LibVector4*>(point));
 
         if (grid->out_of_range == 0)
         {
@@ -665,10 +338,10 @@ s32 sample_grid_ground(BattleRockyField* self, Battle2B0C90Object3* position, Ba
         }
     }
 
-    if (is_valid && height < position->unk04)
+    if (is_valid && ground < point->y)
     {
-        height_out->unk00 = height;
-        friction_out->unk00 = 0x3EC7AE14;
+        *height = ground;
+        *depth = 0.39f;
         return 1;
     }
 
@@ -700,8 +373,7 @@ BattleRockyField::~BattleRockyField()
 /** @brief Set one value of a screen filter to 8. */
 void BattleNoiseFilter::set_default_draw_bucket()
 {
-    ConstantByteSetterOwnertext_002AF470* self = (ConstantByteSetterOwnertext_002AF470*)this;
-    self->unk60 = 0x8;
+    draw_bucket = 8;
 }
 
 // TODO: only matches with this inline depth; I haven't worked out what the original did.
@@ -753,17 +425,13 @@ void func_002B0EF0(u8* receiver, void* color, void* source, void* unused)
 /** @brief Set one value of a filter or an effect to 8. */
 void BattleFrameFilter::set_default_draw_bucket()
 {
-    ConstantByteSetterOwnertext_002AF470* self = (ConstantByteSetterOwnertext_002AF470*)this;
-    self->unk60 = 0x8;
+    draw_bucket = 8;
 }
 
-/**
- * @brief Set one of the two flags that let the effect of a dying boss end.
- * @param self Effect to change.
- */
-void func_002B0F40(ConstantByteSetterOwnertext_002AF470* self)
+/** @brief Let the effect end once the boss has shrunk away. */
+void BattleBossDyingEffect::release()
 {
-    self->unk4a3 = 0x1;
+    is_finished = 1;
 }
 
 struct Battle2B0F50Object
@@ -809,11 +477,17 @@ void* func_002B0F50(Battle2B0F50Object* self, s16 free_memory)
     return self;
 }
 
+struct Battle2B0FE0Object
+{
+    u8 unk00[0x4];
+    u8 unk04;
+};
+
 /**
  * @brief Set one flag of a model object.
  * @param self Object to change.
  */
-void func_002B0FE0(ConstantByteSetterOwnertext_002AF470* self)
+void func_002B0FE0(Battle2B0FE0Object* self)
 {
     self->unk04 = 0x1;
 }
@@ -912,7 +586,6 @@ s32 BattlePlayerActor::func_002B1110()
  */
 s32 BattleActor::get_drop_item(s32)
 {
-    BattlePlayerActor* self = (BattlePlayerActor*)this;
     return 0;
 }
 
@@ -922,7 +595,6 @@ s32 BattleActor::get_drop_item(s32)
  */
 s32 BattleActor::get_drop_chance(s32)
 {
-    BattlePlayerActor* self = (BattlePlayerActor*)this;
     return 0;
 }
 
@@ -976,7 +648,6 @@ s32 BattleEnemyActor::get_money()
  */
 s32 BattleActor::get_used_item_flags()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     return 0;
 }
 
@@ -986,7 +657,6 @@ s32 BattleActor::get_used_item_flags()
  */
 s32 BattleActor::get_used_item_flags2()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     return 0;
 }
 
@@ -996,7 +666,6 @@ s32 BattleActor::get_used_item_flags2()
  */
 s32 BattleActor::was_player_controlled()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     return 0;
 }
 
@@ -1006,7 +675,6 @@ s32 BattleActor::was_player_controlled()
  */
 s32 BattleActor::has_tactical_skill()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     return 0;
 }
 
@@ -1016,7 +684,6 @@ s32 BattleActor::has_tactical_skill()
  */
 s32 BattleActor::get_chain_count()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     return 0;
 }
 
@@ -1142,48 +809,38 @@ s32 count_live_image_cells(void* model)
     return set_count;
 }
 
-class Battle2B1410Object
-{
-public:
-    virtual float func_slot08(s32 value0, s32 value1);
-};
-
 /**
  * @brief Test whether a particle is below the ground.
- *
- * The place is only tested at age zero. Every later call answers yes.
- *
- * @param self Object the test belongs to.
- * @param matrix Matrix of the particle.
- * @param position Position of the particle.
- * @param age Second input of the test.
- * @return Nonzero if it is below the ground.
- *
- * TODO: My guess is that the number that switches the test off is the particle's age.
+ * @param transform Transform of the particle's grid.
+ * @param position Particle position.
+ * @param color Not used.
+ * @param travel Not used.
+ * @param limit End limit of the grid. Only 0 asks for the test against the ground.
+ * @return Whether it is, or true for any other limit.
  */
-s32 func_002B1410(s32 self, s32 matrix, s32 position, float age)
+bool BattleGridCollider::collide(const LibVector4* transform, const LibVector4* position, const void* color, const void* travel, float limit)
 {
     FieldVec4A registers[7];
     FieldVec4A world_position;
-    s32 is_below;
+    bool is_below;
 
-    if (age == 0.0f)
+    if (limit == 0.0f)
     {
         vu0_save_particle_registers(registers);
-        vu0_apply_matrix((void*)matrix, (void*)position, &world_position);
+        vu0_apply_matrix((void*)transform, (void*)position, &world_position);
 
         if (!(g_ground_top <= world_position.y))
         {
-            is_below = 0;
+            is_below = false;
         }
         else
         {
-            is_below = (D_1B64A4->func_slot08((s32)&world_position, 0) < world_position.y) & 0xFF;
+            is_below = g_battle_ground->ground_height_at((const FieldVec4B*)&world_position, 0) < world_position.y;
         }
 
         vu0_restore_particle_registers(registers);
         return is_below;
     }
 
-    return 1;
+    return true;
 }

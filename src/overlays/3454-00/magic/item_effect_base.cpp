@@ -554,7 +554,7 @@ void set_up_item_light(Battle377630Object4* self, BattleGutsGuardScene* links)
 
         if (emitter != 0)
         {
-            LibGridBase* image = emitter->source->reference;
+            LibGrid* image = emitter->source->reference;
             self->unk14 = 1.0f / (image->get_cell_count() * image->get_columns());
         }
     }

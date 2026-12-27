@@ -9,11 +9,11 @@ struct Battle27B490Object6;
 class FieldVec4A;
 struct Battle27B490Object9;
 struct Battle27B870Object10;
-struct Battle27B870Object5;
+class BattleEnemyActor;
+class BattleGeneralFlightModel;
+class FieldVec4A;
+
 struct Battle27B870Object6;
-struct Battle27B870Object7;
-struct Battle27B870Object8;
-struct Battle27B870Object9;
 class FieldVec4A;
 class FieldVec4A;
 class LibTransform;
@@ -44,12 +44,12 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
  * @param hit_value Value stored in the hit data of the projectile.
  * @param position Place it starts from.
  * @param rotation Rotation, or null.
- * @param velocity Velocity.
+ * @param speed Speed settings of the flight.
  * @param handle Receives the slot, serial number, list and address of the projectile, or null.
  * @return Projectile, or null if it could not be created.
  * TODO: My guess is that hit_value is the time the projectile lives.
  */
-s32 battle_enemy_create_flight_model(Battle27B870Object5* self, Battle27B870Object6* files, float hit_value, Battle27B870Object7* position, Battle27B870Object8* rotation, Battle27B870Object9* velocity, Battle27B870Object10* handle);
+BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6* files, float hit_value, FieldVec4A* position, FieldVec4A* rotation, const FieldVec4A* speed, Battle27B870Object10* handle);
 
 /**
  * @brief Create an effect from a record of an enemy without placing it.

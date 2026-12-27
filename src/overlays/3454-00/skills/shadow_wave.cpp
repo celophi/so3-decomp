@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -21,7 +21,7 @@
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-extern u8 D_3E0AA0[];
+extern const char g_weapon02_text[];
 
 /**
  * @brief Update Shadow Wave: create an attack that can hit from frame 38 to 67. From frame 68 on it goes on without Nel.
@@ -72,7 +72,7 @@ void BattleNelActor::update_shadow_wave_skill()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             ability_effect.object = 0;
             action_step++;
@@ -80,7 +80,7 @@ void BattleNelActor::update_shadow_wave_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

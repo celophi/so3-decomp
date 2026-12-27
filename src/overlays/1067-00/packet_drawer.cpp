@@ -75,7 +75,7 @@ s32 FieldPacketBuilder::allocate_packet(s32 size)
         return 0;
     }
 
-    gs_packet = new (0) FieldGsPacket(size);
+    gs_packet = new (0) LibPacketBuffer(size);
 
     if (!gs_packet)
     {

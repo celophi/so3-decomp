@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -75,16 +75,6 @@ void BattleItemBall::on_item_ball_hit_ground()
     }
 }
 
-struct Battle26A940Object2
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-};
-
 /**
  * @brief Play a sound of an emitter at full volume.
  * @param sound Sound number.
@@ -129,7 +119,7 @@ static inline void add_in_place(FieldVec4A& vector, const FieldVec4A& other)
  * @param target Actor the ball touches.
  * @return 1 if the hit counts, 0 for a party member.
  */
-s32 on_item_ball_hit_actor(BattleItemBall* self, Battle26A940Object2* target)
+s32 on_item_ball_hit_actor(BattleItemBall* self, BattleActor* target)
 {
     FieldVec4A offset;
     FieldVec4A direction;
@@ -148,15 +138,15 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, Battle26A940Object2* target)
         float push = 0.0f;
         offset = self->position;
         float x = offset.x;
-        offset.x = x - target->unk60.x;
-        offset.y -= target->unk60.y;
-        offset.z -= target->unk60.z;
+        offset.x = x - target->position.x;
+        offset.y -= target->position.y;
+        offset.z -= target->position.z;
         FieldVec4A other;
         other = offset;
         offset_copy = offset;
         offset.y = 0.0f;
         distance = vector_length(&offset);
-        float width = target->unk520;
+        float width = target->radius;
         float reach = self->radius + width;
 
         push = reach > distance ? reach - distance : push;
@@ -185,7 +175,7 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, Battle26A940Object2* target)
         return 0;
     }
 
-    direction = target->unk60;
+    direction = target->position;
     subtract_in_place(direction, self->position);
     direction_copy = direction;
     lib_normalize_vector3((float*)&direction);
@@ -193,7 +183,7 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, Battle26A940Object2* target)
     if (((s32)resident_next_random_word() & 0xFFFF) < 0xB6D0u)
     {
         direction.x *= self->pad4e0 / 2.0f;
-        direction.y = -0.15f * (float)target->unk698;
+        direction.y = -0.15f * (float)target->height;
         direction.z *= self->pad4e0 / 2.0f;
 
         if (!(direction.y <= -32.0f))
@@ -208,7 +198,7 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, Battle26A940Object2* target)
     }
     else
     {
-        float speed = 0.15f * (float)target->unk698;
+        float speed = 0.15f * (float)target->height;
 
         if (speed < 32.0f)
         {
@@ -336,7 +326,7 @@ s32 set_up_item_ball(BattleItemBall* self, s32 unused, s32 thrower)
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->data, 0x3B)));
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)((void*)battle_get_indexed_entry(g_battle->app->item_effects->data, 0x3B)));
     }
 
     if (archive == 0)
@@ -697,24 +687,6 @@ void bounce_ball(Battle26B710Object* self, const FieldVec4B& normal, float bounc
     self->unk4c0 = FieldVec4B(bounce, bounce, bounce, bounce) * push + rest * ((length - loss) / length);
 }
 
-class Battle26BD50Listener
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(FieldVec4B* value0);
-};
-
 struct Battle26BD50Shape
 {
     u8 unk00[0x50];
@@ -722,28 +694,6 @@ struct Battle26BD50Shape
     s8 unk51;
     u8 unk52[0xF];
     s8 unk61;
-};
-
-struct Battle26BD50Entry
-{
-    u8 unk00;
-    u8 unk01[0x7];
-    Battle26BD50Shape* unk08;
-    u8 unk0c[0x4];
-};
-
-struct Battle26BD50Counts
-{
-    u8 unk00[0x4];
-    s32 unk04;
-};
-
-struct Battle26BD50Shapes
-{
-    u8 unk00[0x18];
-    Battle26BD50Entry* unk18;
-    u8 unk1c[0x4];
-    Battle26BD50Counts* unk20;
 };
 
 class Battle26BD50Object
@@ -806,9 +756,9 @@ public:
     virtual void func_slot74(FieldVec4B* value0);
 
     u8 unk04[0x4C];
-    Battle26BD50Shapes* unk50;
+    BattleScene* unk50;
     u8 unk54[0x4];
-    Battle26BD50Listener* unk58;
+    LibTransform* unk58;
     u8 unk5c[0x4];
     FieldVec4A unk60;
     u8 unk70[0x260];
@@ -839,20 +789,6 @@ struct Battle26BD50Record
     FieldVec4A unk10;
 };
 
-struct Battle26BD50Transform
-{
-    u8 unk00[0x150];
-    FieldVec4A unk150[4];
-};
-
-struct Battle26BD50Contact
-{
-    u8 unk00[0xC];
-    Battle26BD50Record* unk0c;
-    u8 unk10[0x4];
-    Battle26BD50Transform* unk14;
-};
-
 /**
  * @brief Let an effect fade out.
  * @param self Effect to stop.
@@ -874,17 +810,17 @@ static inline void stop(Battle26BD50Object* self, float time)
  * @brief Reset the state of all shapes.
  * @param shapes Shapes to change.
  */
-static inline void reset_shapes(Battle26BD50Shapes* shapes)
+static inline void reset_shapes(BattleScene* shapes)
 {
-    s32 count = shapes->unk20->unk04;
+    s32 count = shapes->header->count;
 
     for (s32 i = 0; i < count; i++)
     {
-        Battle26BD50Entry* entry = &shapes->unk18[i];
+        LibManagedEntry* entry = &shapes->entries[i];
 
         if (entry->unk00 == 0)
         {
-            Battle26BD50Shape* shape = entry->unk08;
+            Battle26BD50Shape* shape = ((Battle26BD50Shape*)entry->handle);
             shape->unk50 = 1;
             shape->unk61 = 0;
             shape->unk51 = 0;
@@ -941,18 +877,18 @@ void move_ball(Battle26BD50Object* self)
         BattleStage* map = g_battle->app->stage_holder->stage;
         g_shape_test_mask = 3;
         g_second_shape_test_mask = 1;
-        self->unk58->func_slot20(&next);
+        self->unk58->set_translation_vector((const LibVector4*)(&next));
         reset_shapes(self->unk50);
 
         if (collisions_touch(map->ground, self->unk2d0) != 0)
         {
             hit = 1;
-            Battle26BD50Record* record = (*(Battle26BD50Contact*)&g_last_shape_test).unk0c;
+            Battle26BD50Record* record = ((Battle26BD50Record*)(*(LibShapeTestResult*)&g_last_shape_test).record);
             extent = record->unk00;
             point.set(record->unk10);
-            Battle26BD50Transform* transform = (*(Battle26BD50Contact*)&g_last_shape_test).unk14;
+            LibTransform* transform = (*(LibShapeTestResult*)&g_last_shape_test).transform;
             point.w = 1.0f;
-            point = lib_multiply_vector_matrix((const FieldVec4B&)point, (const LibMatrix44Value&)transform->unk150);
+            point = lib_multiply_vector_matrix((const FieldVec4B&)point, (const LibMatrix44Value&)transform->transposed_transform);
             float top = point.y - extent.y;
 
             do

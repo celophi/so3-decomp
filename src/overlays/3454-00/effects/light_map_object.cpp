@@ -6,7 +6,8 @@
 #include "overlays/3454-00/effects/effect_global.h"
 
 struct Battle3A3620Object;
-struct Battle3A36F0Object2;
+class BattleLightMapModel;
+
 struct Battle3A3890Object8;
 
 struct Battle3A3620Object
@@ -18,11 +19,9 @@ struct Battle3A3620Object
 /** @brief Update a light spot on the ground. It stays below its light and is drawn again every frame. */
 void BattleLightMapModel::update()
 {
-    BattleLightMapModel* self = (BattleLightMapModel*)this;
-
-    if (!(self->draw_flags & 1))
+    if (!(draw_flags & 1))
     {
-        u8 pause_mask = self->effect_pause_mask;
+        u8 pause_mask = effect_pause_mask;
         BattleStatus* status = g_battle->status;
 
         if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -31,41 +30,27 @@ void BattleLightMapModel::update()
         }
 
         BattleBufferedModel::update();
-        Battle3A3620Object* light = self->light;
+        Battle3A3620Object* light = this->light;
 
         if (light != 0)
         {
             FieldVec4A position = light->unk20;
             ((BattleStage*)g_battle->app->stage_holder->stage)->sample_ground_height(&position, (Battle265660Object3*)&position.y);
-            self->set_translation_vector((const LibVector4*)&position);
+            set_translation_vector((const LibVector4*)&position);
         }
 
-        draw_light_map((Battle3A3890Object8*)self);
+        draw_light_map((Battle3A3890Object8*)this);
     }
 }
-
-struct Battle3A36F0Object2
-{
-    u8 unk00[0x20];
-    u8 unk20[4];
-    float unk24;
-    u8 unk28[0x934];
-    float unk95c;
-    u8 unk960[0x8];
-    s32 unk968;
-    float unk96c;
-    u8 unk970[0x8];
-    float unk978;
-};
 
 /**
  * @brief Place the points of the light spot in a square and lay them on the ground.
  * @param self Light spot to work on.
  * @param points Points to fill.
  */
-void place_light_map_points(Battle3A36F0Object2* self, FieldVec4A* points)
+void place_light_map_points(BattleLightMapModel* self, FieldVec4A* points)
 {
-    float start = -self->unk95c;
+    float start = -self->half_size;
     s32 points_per_side = self->unk968 + 1;
     float cell_size = self->unk96c;
     FieldVec4A* point = points;
@@ -73,7 +58,7 @@ void place_light_map_points(Battle3A36F0Object2* self, FieldVec4A* points)
     clear_vector((LibVector4*)&position);
     s32 row = 0;
     position.w = 1.0f;
-    position.y = -(self->unk978 + self->unk24);
+    position.y = -(self->height + self->translation.y);
     position.z = start;
 
     while (row < points_per_side)
@@ -93,7 +78,7 @@ void place_light_map_points(Battle3A36F0Object2* self, FieldVec4A* points)
         position.z += cell_size;
     }
 
-    set_points_on_ground(self->unk20, (LibVector4*)points, points_per_side * points_per_side, 1);
+    set_points_on_ground((unsigned char*)&self->translation, (LibVector4*)points, points_per_side * points_per_side, 1);
 }
 
 struct Battle3A3890Object8Bits797
@@ -215,7 +200,7 @@ void draw_light_map(Battle3A3890Object8* self)
     self->unk968 = segments;
     self->unk96c = size / segments;
     FieldVec4A* points = self->unk950;
-    place_light_map_points((Battle3A36F0Object2*)self, points);
+    place_light_map_points((BattleLightMapModel*)self, points);
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
@@ -365,42 +350,41 @@ void draw_light_map(Battle3A3890Object8* self)
 
 bool BattleLightMapModel::owner_slot08()
 {
-    BattleLightMapModel* self = (BattleLightMapModel*)this;
-    self->sets_alpha_bit = 1;
-    self->header_dirty = 1;
+    sets_alpha_bit = 1;
+    header_dirty = 1;
 
-    if (self->light_mask == 0)
+    if (light_mask == 0)
     {
-        self->light_mask = 4;
+        light_mask = 4;
     }
 
-    if (!(((LibModelBase*)self)->set_resource((LibResourceBuffer*)&self->draw_buffer) & 0xFF))
+    if (!(((LibModelBase*)this)->set_resource((LibResourceBuffer*)&draw_buffer) & 0xFF))
     {
         return 0;
     }
 
-    s32 value964 = self->segment_count;
-    void* state3 = (u8*)&self->draw_buffer;
+    s32 value964 = segment_count;
+    void* state3 = (u8*)&draw_buffer;
     s32 state2 = value964 + 1;
     s32 state = state2 * state2;
-    self->points = (FieldVec4A*)(func_00142F10((s32) operator new[](state * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, state));
+    points = (FieldVec4A*)(func_00142F10((s32) operator new[](state * 0x10 + 0x10, 0), D_1F5DD0, 0, 0x10, state));
 
-    if ((s32)self->points == 0)
+    if ((s32)points == 0)
     {
         return 0;
     }
 
-    if (!((u8)((LibDrawBuffer*)state3)->allocate_storage(2, (!(LibImageResource*)self->texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
+    if (!((u8)((LibDrawBuffer*)state3)->allocate_storage(2, (!(LibImageResource*)texture ? 250 : 300) * (value964 * value964), 2, 8) & 0xFF))
     {
         return 0;
     }
 
-    if (lib_draw_buffer_add_texture((LibDrawBuffer*)state3, (LibImageResource*)self->texture) < 0)
+    if (lib_draw_buffer_add_texture((LibDrawBuffer*)state3, (LibImageResource*)texture) < 0)
     {
         return 0;
     }
 
-    draw_light_map((Battle3A3890Object8*)self);
+    draw_light_map((Battle3A3890Object8*)this);
     return 1;
 }
 

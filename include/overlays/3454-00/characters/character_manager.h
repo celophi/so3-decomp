@@ -4,8 +4,10 @@
 #include "types.h"
 
 struct Battle272690Object8;
-struct Battle272AD0Object3;
-struct Battle272C90Object;
+class BattleCharacterManager;
+
+class BattleCharacterManager;
+
 struct Battle272D30Object;
 struct Battle272D30Object2;
 struct Battle272EA0Object4;
@@ -43,7 +45,7 @@ void collect_attack_targets_on_scratchpad(void* self);
  * @brief Search for the first actor that the line of the current request touches.
  * @param self Character manager with the request.
  */
-void search_actor_on_segment(Battle272AD0Object3* self);
+void search_actor_on_segment(BattleCharacterManager* self);
 
 /**
  * @brief Run the search along a line with its stack in the scratchpad.
@@ -63,7 +65,7 @@ void search_actor_on_segment_on_scratchpad(void* self);
  * @param side Side to test.
  * @return Nonzero if one was found.
  */
-u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side);
+u8 find_actor_on_segment(BattleCharacterManager* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side);
 
 /**
  * @brief Find the actors that stand close to another one.

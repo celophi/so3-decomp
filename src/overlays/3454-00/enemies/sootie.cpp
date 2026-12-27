@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -96,7 +96,7 @@ void BattleSootieActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -145,7 +145,7 @@ void BattleSootieActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -158,7 +158,7 @@ void BattleSootieActor::update_skill_1()
         break;
     case 2:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -209,7 +209,7 @@ void BattleSootieActor::update()
                     self_destruct_attack.object->position = joint_position;
                     BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[20] + 40);
 
-                    if (!(battle_get_part_frame((BattlePartSet*)self_destruct_attack.object->part_set.parts) < (float)(u32)timing->start_frame))
+                    if (!(self_destruct_attack.object->motion_player.get_frame() < (float)(u32)timing->start_frame))
                     {
                         resident_sound_play_at(g_sound, 0x1B7, sound_emitter, 0, 0, 0x7F, -0x3E8);
                         withholds_reward = 1;

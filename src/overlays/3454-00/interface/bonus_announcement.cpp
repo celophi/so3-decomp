@@ -8,7 +8,8 @@
 
 class BattleActor;
 
-struct Battle2422C0Object2;
+struct ResidentPacket;
+
 extern s32 D_3DC8DC[];
 
 struct Battle23F930Object
@@ -668,37 +669,14 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
 }
 #pragma pop
 
-struct Battle241C20Object2
-{
-    u8 unk00[0xB8];
-    float unkb8;
-    u8 unkbc[0x24];
-    u8 unke0;
-    u8 unke1[0x1];
-    u8 unke2;
-    u8 unke3[0x35];
-    float unk118;
-    float unk11c;
-    u8 unk120[0x8];
-    float unk128;
-    float unk12c;
-    s32 unk130;
-    u8 unk134[0x14];
-    float unk148;
-    float unk14c;
-    float unk150;
-    u8 unk154[0x40];
-    LibListObject* unk194;
-};
-
 /**
  * @brief Run the announcement of a new bonus: sound and vibration, slide the banner in, then wait for a button.
  * @param announcement Bonus announcement.
  * @return One when the announcement is over, else zero.
  */
-u8 update_new_bonus(Battle241C20Object2* announcement)
+u8 update_new_bonus(BattleBonusAnnouncement* announcement)
 {
-    s32 step = announcement->unke0;
+    s32 step = announcement->step;
     float ticks = g_battle->frame_ticks;
     s32 whole_ticks = ticks;
 
@@ -711,59 +689,59 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
         }
 
         g_battle->pads->start_pad_motor_fade(0, 0, 0xFF, 0, 0xE);
-        announcement->unke0++;
+        announcement->step++;
         break;
     case 1:
-        float opacity = announcement->unkb8 + 0.2f * ticks;
-        announcement->unkb8 = opacity;
+        float opacity = announcement->opacity + 0.2f * ticks;
+        announcement->opacity = opacity;
 
         if (!(opacity < 1.0f))
         {
-            announcement->unkb8 = 1.0f;
+            announcement->opacity = 1.0f;
             g_battle->pads->start_pad_motor_fade(0, 1, 0xFF, 0, 0x19);
-            announcement->unke0++;
+            announcement->step++;
         }
 
         break;
     case 2:
-        float shown_time = announcement->unk12c + ticks;
-        announcement->unk12c = shown_time;
+        float shown_time = announcement->timer + ticks;
+        announcement->timer = shown_time;
 
         if (!(shown_time < 12.0f))
         {
-            announcement->unke0++;
-            announcement->unk12c = 0.0f;
+            announcement->step++;
+            announcement->timer = 0.0f;
         }
 
         break;
     case 3:
         BattlePads* pads = g_battle->pads;
 
-        if (announcement->unk130 & (pads->pads[0].held & pads->pads[0].button_mask))
+        if (announcement->confirm_buttons & (pads->pads[0].held & pads->pads[0].button_mask))
         {
-            announcement->unke0 = step + 1;
+            announcement->step = step + 1;
         }
 
         break;
     case 4:
-        float closing_time = announcement->unk12c + ticks;
-        announcement->unk12c = closing_time;
+        float closing_time = announcement->timer + ticks;
+        announcement->timer = closing_time;
 
         if (!(closing_time < 6.0f))
         {
             g_battle->pads->start_pad_motor_fade(0, 0, 0, 0, 0);
             g_battle->pads->start_pad_motor_fade(0, 1, 0, 0, 0);
-            LibListObject* fade = announcement->unk194;
+            LibListObject* fade = announcement->screen_fade;
 
             if (fade != 0 && fade != 0)
             {
                 lib_object_detach_owner(fade);
-                announcement->unk194->destroy();
-                announcement->unk194 = 0;
+                announcement->screen_fade->destroy();
+                announcement->screen_fade = 0;
             }
 
-            announcement->unke0++;
-            announcement->unk12c = 0.0f;
+            announcement->step++;
+            announcement->timer = 0.0f;
         }
 
         break;
@@ -772,27 +750,27 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
         return 1;
     }
 
-    switch (announcement->unke2)
+    switch (announcement->slide_step)
     {
     case 0:
         for (s32 i = 0; i < whole_ticks; i++)
         {
-            float speed = announcement->unk11c - 1.39f;
-            announcement->unk11c = speed;
+            float speed = announcement->pad11c - 1.39f;
+            announcement->pad11c = speed;
 
             if (speed < 0.8f)
             {
-                announcement->unk11c = 0.8f;
+                announcement->pad11c = 0.8f;
             }
 
-            announcement->unk118 += announcement->unk11c;
+            announcement->slide_offset += announcement->pad11c;
         }
 
-        if (!(announcement->unk118 <= 0.0f))
+        if (!(announcement->slide_offset <= 0.0f))
         {
             announcement->unk150 = 1.0f;
-            announcement->unk118 = 0.0f;
-            announcement->unke2++;
+            announcement->slide_offset = 0.0f;
+            announcement->slide_step++;
         }
 
         break;
@@ -803,13 +781,13 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
         if (flash <= 0.0f)
         {
             announcement->unk150 = 0.0f;
-            announcement->unke2++;
+            announcement->slide_step++;
         }
 
         break;
     }
 
-    if (announcement->unke2 > 0)
+    if (announcement->slide_step > 0)
     {
         float row_opacity = announcement->unk128 + 0.065f * ticks;
         announcement->unk128 = row_opacity;
@@ -819,12 +797,12 @@ u8 update_new_bonus(Battle241C20Object2* announcement)
             announcement->unk128 = 1.0f;
         }
 
-        float pulse = announcement->unk14c + 0.1f * ticks;
-        announcement->unk14c = pulse;
+        float pulse = announcement->pulse + 0.1f * ticks;
+        announcement->pulse = pulse;
 
         if (!(pulse <= 50000.0f))
         {
-            announcement->unk14c = 0.0f;
+            announcement->pulse = 0.0f;
         }
 
         float prompt_phase = announcement->unk148 + 0.18f * ticks;
@@ -943,7 +921,7 @@ public:
     virtual void func_slot10();
 
     u8 unk04[0x8C];
-    Battle2422C0Object2* unk90[10];
+    ResidentPacket* unk90[10];
     float unkb8;
     s8 unkbc[2];
     s8 unkbe;
@@ -952,16 +930,6 @@ public:
     s32 unke4;
     u8 unke8[0xAC];
     LibListObject* unk194;
-};
-
-struct Battle2422C0Object2
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
 };
 
 /** @brief Run and draw the announcement, and destroy it once it is over or the battle ends. */
@@ -996,7 +964,7 @@ void BattleBonusAnnouncement::update()
         }
         else
         {
-            is_over = update_new_bonus((Battle241C20Object2*)self) & 0xFF;
+            is_over = update_new_bonus((BattleBonusAnnouncement*)self) & 0xFF;
         }
 
         if (is_over != 0)
@@ -1011,9 +979,9 @@ void BattleBonusAnnouncement::update()
     if (!(self->unkb8 <= 0.0f))
     {
         self->unkbc[self->unkbf] = 0;
-        Battle2422C0Object2* buffer = self->unk90[self->unkbf];
-        buffer->unk08 = buffer->unk00 + 0x40;
-        buffer->unk0c = buffer->unk08;
+        ResidentPacket* buffer = self->unk90[self->unkbf];
+        buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+        buffer->unk0c = (u8*)(((s32)buffer->unk08));
         buffer->unk15 = 1;
         resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
 
@@ -1092,32 +1060,6 @@ struct Battle242570Object5
     BattleScreenFade* unk194;
 };
 
-class Battle242570Object2
-{
-public:
-    u8 unk00[0x10];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C(s32 value0, s32 value1, s32 value2);
-};
-
 /**
  * @brief Set up the announcement with one text for each bonus the party has.
  * @param self Bonus announcement.
@@ -1194,7 +1136,7 @@ s32 init_bonus_announcement(Battle242570Object5* self, s32 is_new_bonus)
 
             if (fade->start(&fade_settings, 0xFFF861, 1) != 0)
             {
-                ((LibUpdateList*)g_renderer)->insert_node_after(((Battle242570Object2*)g_renderer), fade, -1);
+                ((LibUpdateList*)g_renderer)->insert_node_after(((LibRenderer*)g_renderer), fade, -1);
             }
             else
             {

@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00244310.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/field_script.h"
@@ -79,9 +76,11 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1067-00/retained_field.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/1067-00/field_map.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/particles.h"
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/1067-00/model_actor.h"
 #include "overlays/1067-00/target_shapes.h"
@@ -115,7 +114,6 @@
 #include "overlays/1067-00/field_random.h"
 #include "main/object_list.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/battle_start.h"
@@ -123,10 +121,15 @@
 #include "main/sound_set.h"
 #include "main/resource_queue.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334548[];
-extern const char D_3347C0[];
-extern const char D_334DE8[];
+extern const char g_read_file_data_h_name[];
+extern const char g_map_manager_cpp_name[];
 
 /** Handle of a kind-10 scene entry: a transform owner with an image model. */
 class FieldSceneImageEntry : public LibTransformOwner
@@ -137,8 +140,6 @@ public:
 };
 
 static const float NO_HEIGHT = 3.4028235e38f;
-
-s32 func_0025C620(void* object);
 
 /** @brief Destroy the thread. */
 LibMovieThread::~LibMovieThread()
@@ -443,17 +444,6 @@ FieldLoaderStart::FieldLoaderStart()
 }
 #pragma pop
 
-/**
- * @brief Start without a font, with a text packet of the given size.
- * @param quadwords Packet size in quadwords.
- */
-inline FieldPacketDrawer::FieldPacketDrawer(s32 quadwords)
-    : shared_font(0), font_image(0), packet(reinterpret_cast<FieldGsPacket*>(new (38, D_334548) LibPacketBuffer(quadwords)))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
-
 // TODO: the scene load has this function inlined, which only happens with these settings.
 #pragma push
 #pragma auto_inline on
@@ -467,14 +457,12 @@ void create_screen_text_drawer(FieldLoader* object)
 
     if (font != 0 && g_screen_text == 0)
     {
-        g_screen_text = new (1854, D_334DE8) FieldPacketDrawer(0x2000);
-        g_screen_text->unk18 = 1;
-        FieldPacketDrawer* text = g_screen_text;
-        text->shared_font = 1;
-        text->font_image = static_cast<u8*>(font);
+        g_screen_text = new (1854, g_map_manager_cpp_name) LibScreenText(0x2000);
+        g_screen_text->set_unk18(1);
+        g_screen_text->set_font(font);
         g_screen_text->load_font();
         g_screen_text->depth = g_screen_overlay_depth;
-        lib_screen_text_begin(g_screen_text, 0x10, 0x10);
+        g_screen_text->begin(0x10, 0x10);
     }
 }
 #pragma pop
@@ -537,11 +525,11 @@ void FieldLoader::replace_packet_batch(void* buffer)
         map_window = 0;
     }
 
-    map_window = new (1766, D_334DE8) FieldMapWindow;
+    map_window = new (1766, g_map_manager_cpp_name) FieldMapWindow;
 
     if (!map_window)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x37, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x37, 0, 0);
         return;
     }
 
@@ -749,7 +737,7 @@ FieldBattleResourcePreloader* preload_battle_resources(FieldLoader* loader, u32 
 
     if (!preloader)
     {
-        preloader = new (1643, D_334DE8) FieldBattleResourcePreloader;
+        preloader = new (1643, g_map_manager_cpp_name) FieldBattleResourcePreloader;
 
         if (!preloader)
         {
@@ -796,7 +784,7 @@ static inline void allocate_loader_requests(FieldSceneResourceLoader* loader, s3
 
     if (!loader->requests)
     {
-        func_115C20(209, D_3347C0, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name, 0xA119, 0, 0, 0, 0);
         return;
     }
 
@@ -829,7 +817,7 @@ void* start_field_transition(FieldLoader* loader, u32 resource_index, u32 notify
     
     if (!context_loader)
     {
-        func_115C20(1619, D_334DE8, 0xA050, 0, 0, 0, 0);
+        debug_report_error(1619, g_map_manager_cpp_name, 0xA050, 0, 0, 0, 0);
         return 0;
     }
 
@@ -1012,7 +1000,7 @@ bool FieldLoader::ground_height_within_step(const FieldVec4A* position, float* h
  * @param object Model whose attachment decides the search, or null.
  * @return The chosen height, or zero without a current object.
  */
-float FieldLoader::ground_height_at(const FieldVec4B* position, LibSecondPassTransform* object)
+float FieldLoader::ground_height_at(const FieldVec4B* position, LibModel* object)
 {
     FieldObject* current = current_object;
     float heights[8];
@@ -1442,7 +1430,7 @@ static inline u8* allocate_decode_buffer(ResidentResourceHeader* source, s32 ind
  */
 static inline void report_no_memory(const u32* kind)
 {
-    func_002BB0E0(g_field_context_ref->context->debug_state, 0x69, reinterpret_cast<const char*>(kind));
+    debug_record_missing_name(g_field_context_ref->context->debug_state, 0x69, reinterpret_cast<const char*>(kind));
 }
 
 /**
@@ -1539,7 +1527,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
         {
             if (!map_objects[0])
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 12, archive->entries[i].key, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 12, archive->entries[i].key, 0);
                 break;
             }
 
@@ -1552,7 +1540,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 return 0;
             }
 
-            FieldArchiveLoader* block = new (1049, D_334DE8) FieldArchiveLoader;
+            FieldArchiveLoader* block = new (1049, g_map_manager_cpp_name) FieldArchiveLoader;
 
             if (!block)
             {
@@ -1608,7 +1596,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
             if (streamed)
             {
                 void* previous = resident_exchange_allocation_heap(0);
-                buffer = new (1084, D_334DE8) u8[archive->entries[i].size];
+                buffer = new (1084, g_map_manager_cpp_name) u8[archive->entries[i].size];
                 resident_exchange_allocation_heap(previous);
 
                 if (!buffer)
@@ -1628,7 +1616,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 }
             }
 
-            FieldArchiveLoader* block = new (1096, D_334DE8) FieldArchiveLoader;
+            FieldArchiveLoader* block = new (1096, g_map_manager_cpp_name) FieldArchiveLoader;
 
             if (!block)
             {
@@ -1672,7 +1660,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
             {
                 streamed = true;
                 void* previous = resident_exchange_allocation_heap(0);
-                buffer = new (1114, D_334DE8) u8[archive->entries[i].size];
+                buffer = new (1114, g_map_manager_cpp_name) u8[archive->entries[i].size];
                 resident_exchange_allocation_heap(previous);
 
                 if (!buffer)
@@ -1693,7 +1681,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 }
             }
 
-            FieldArchiveLoader* block = new (1127, D_334DE8) FieldArchiveLoader;
+            FieldArchiveLoader* block = new (1127, g_map_manager_cpp_name) FieldArchiveLoader;
 
             if (!block)
             {
@@ -1737,7 +1725,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 return 0;
             }
 
-            FieldArchiveLoader* block = new (1146, D_334DE8) FieldArchiveLoader;
+            FieldArchiveLoader* block = new (1146, g_map_manager_cpp_name) FieldArchiveLoader;
 
             if (!block)
             {
@@ -1758,7 +1746,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
         case 'MSE':
         {
             void* previous = resident_exchange_allocation_heap(0);
-            buffer = new (1155, D_334DE8) u8[archive->entries[i].size + 0x80];
+            buffer = new (1155, g_map_manager_cpp_name) u8[archive->entries[i].size + 0x80];
             resident_exchange_allocation_heap(previous);
 
             if (!buffer)
@@ -1812,7 +1800,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
                 return 0;
             }
 
-            FieldArchiveLoader* block = new (1213, D_334DE8) FieldArchiveLoader;
+            FieldArchiveLoader* block = new (1213, g_map_manager_cpp_name) FieldArchiveLoader;
 
             if (!block)
             {
@@ -1861,7 +1849,7 @@ inline void FieldLoader::restart_worker_thread(s8 mode)
     delete thread;
     thread = 0;
     FlushCache(0);
-    thread = new (970, D_334DE8) FieldLoaderThread;
+    thread = new (970, g_map_manager_cpp_name) FieldLoaderThread;
     thread->mode = mode;
     resident_sliced_thread_create(thread, 300, 0x4000);
     thread->start_sliced();
@@ -1929,20 +1917,17 @@ s32 FieldLoader::read_record_buffers(FieldSceneResourceRequest* record, s8 mode,
 }
 
 extern s16 D_3249A0[][4];
-extern LibShadowGround* g_floor_query;
 extern u8 D_1B6228;
 extern u8 D_1B616C;
-extern void* g_shadow_caster_ground;
-extern void* g_particle_grid_ground;
 extern u32 D_1B65A4;
 
-extern const char D_334E00[];
+extern const char g_change_map_format[];
 
 void setup_map_object(FieldMapObject* object, s32 mode, s32 skip_script);
 
 void field_controllers_clear_state_bit(void* object);
 
-s32 func_002CDB10(ResidentContext* context);
+s32 get_free_c_heap_bytes(ResidentContext* context);
 
 void func_00345200();
 
@@ -2026,11 +2011,11 @@ void FieldLoader::step_scene_load()
 
         for (s32 i = 0; i < map_object_count; i++)
         {
-            map_objects[i] = new (526, D_334DE8) FieldMapObject;
+            map_objects[i] = new (526, g_map_manager_cpp_name) FieldMapObject;
 
             if (!map_objects[i])
             {
-                func_115C20(528, D_334DE8, 0xA04B, 0, 0, 0, 0);
+                debug_report_error(528, g_map_manager_cpp_name, 0xA04B, 0, 0, 0, 0);
                 return;
             }
         }
@@ -2107,11 +2092,11 @@ void FieldLoader::step_scene_load()
                 map_window = 0;
             }
 
-            map_window = new (1766, D_334DE8) FieldMapWindow;
+            map_window = new (1766, g_map_manager_cpp_name) FieldMapWindow;
 
             if (!map_window)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 55, 0, 0);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 55, 0, 0);
             }
             else
             {
@@ -2191,14 +2176,14 @@ void FieldLoader::step_scene_load()
         g_display->set_clear_color(0, 0, 0, 0x7F);
         memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
         D_1B6228 = 4;
-        g_floor_query = reinterpret_cast<LibShadowGround*>(static_cast<FieldGroundQuery*>(this));
+        g_shadow_model_ground = this;
         D_1B616C = 4;
-        g_shadow_caster_ground = static_cast<FieldGroundQuery*>(this);
+        g_shadow_caster_ground = this;
         g_field_context_ref->context->input->clear(0);
         g_field_context_ref->context->time_scale = 1.0f;
         g_grid_collider = reinterpret_cast<LibGridCollider*>(&D_1B65A4);
-        g_particle_step_ground = reinterpret_cast<LibGridGround*>(static_cast<FieldGroundQuery*>(this));
-        g_particle_grid_ground = static_cast<FieldGroundQuery*>(this);
+        g_particle_step_ground = this;
+        g_particle_grid_ground = this;
         fade_from_black = true;
         show_title = fade_from_black;
 
@@ -2424,7 +2409,7 @@ void FieldLoader::step_scene_load()
         if (show_title)
         {
             map_ready = 0;
-            FieldLoaderStart* hold = new (820, D_334DE8) FieldLoaderStart;
+            FieldLoaderStart* hold = new (820, g_map_manager_cpp_name) FieldLoaderStart;
             hold->fade_in = fade_from_black;
             g_update_list->append_node(hold, -1);
         }
@@ -2471,7 +2456,7 @@ void FieldLoader::step_scene_load()
             g_field_context_ref->context->debug_state->remove_watch(debug_watch);
         }
 
-        printf(D_334E00, map_index, func_002CDB10(g_field_context_ref->context));
+        printf(g_change_map_format, map_index, get_free_c_heap_bytes(g_field_context_ref->context));
         break;
     }
     }
@@ -2479,7 +2464,7 @@ void FieldLoader::step_scene_load()
 
 extern s32 D_1D5204[];
 
-extern const char D_334E28[];
+extern const char g_map_data_init_text[];
 
 extern const char g_loader_default_camera_name[];
 
@@ -2530,7 +2515,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
 
         g_field_context_ref->context->item_panel->step_timer();
         g_field_context_ref->context->object_slots->register_object_slots();
-        g_field_context_ref->context->event_shapes->func_002366D0();
+        g_field_context_ref->context->event_shapes->create_outlines();
         g_field_context_ref->context->occluders->rebuild_occluders();
         g_fixed_frame_step = saved->fixed_frame_step != 0;
         g_screen_step = saved->screen_step;
@@ -2641,7 +2626,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     lib_settle_c_heap();
     FlushCache(0);
 
-    debug_watch = g_field_context_ref->context->debug_state->add_watch(D_334E28, &load_stage, 1);
+    debug_watch = g_field_context_ref->context->debug_state->add_watch(g_map_data_init_text, &load_stage, 1);
 
     if (request->load_auxiliary)
     {
@@ -2664,46 +2649,6 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     D_1D5204[0] = 0;
     load_stage = 0;
 }
-
-void func_121E80(void* owner, void* object);
-
-/** Minimal observed input prefix containing a float at offset 0x04. */
-struct FieldScalar04
-{
-    u8 unk00[4];
-    float unk04;
-};
-
-/** Observed 28-byte record containing the advancement flag. */
-struct FieldAdvanceRecord1C
-{
-    u8 unk00[0x16];
-    u8 unk16_0 : 1;
-    u8 unk16_1_7 : 7;
-    u8 unk17[5];
-};
-
-/** Observed queue prefix containing the update flag, state, limit and index. */
-struct FieldAdvanceQueue34
-{
-    u8 unk00[0x15];
-    u8 unk15;
-    u8 unk16[6];
-    FieldAdvanceRecord1C* unk1c;
-    u8 unk20[0x11];
-    u8 unk31;
-    u8 unk32;
-    u8 unk33;
-    union
-    {
-        u8 raw;
-        struct
-        {
-            u8 bit0 : 1;
-            u8 bits1_7 : 7;
-        } bits;
-    } unk34;
-};
 
 /**
  * @brief Test whether a list walk is back at its sentinel.
@@ -2947,7 +2892,7 @@ void FieldLoader::update()
 
                     if (!loader)
                     {
-                        func_115C20(260, D_334DE8, 0xA0D5, 0, 0, 0, 0);
+                        debug_report_error(260, g_map_manager_cpp_name, 0xA0D5, 0, 0, 0, 0);
                         return;
                     }
 
@@ -3063,7 +3008,6 @@ bool remove_context_loaders()
     return result;
 }
 
-extern FieldLinkGround* g_link_ground;
 
 /** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
 FieldLoader::~FieldLoader()
@@ -3074,7 +3018,7 @@ FieldLoader::~FieldLoader()
     delete thread;
     thread = 0;
     g_link_ground = 0;
-    g_floor_query = 0;
+    g_shadow_model_ground = 0;
     g_shadow_caster_ground = 0;
     g_particle_grid_ground = 0;
     g_particle_step_ground = 0;
@@ -3113,25 +3057,6 @@ FieldLoader::FieldLoader()
 }
 
 /**
- * @brief Report ground at height zero under any raised point, with a fixed push depth.
- * @param point Point to test.
- * @param height Receives zero when the point is raised or NaN.
- * @param depth Receives 0.05 when the point is raised or NaN.
- * @return One for a raised or NaN point, otherwise zero.
- */
-s32 FieldLinkGround::test(const FieldVec4A* point, float* height, float* depth)
-{
-    if (!(point->y <= 0.0f))
-    {
-        *height = 0.0f;
-        *depth = 0.05f;
-        return 1;
-    }
-
-    return 0;
-}
-
-/**
  * @brief Report this object's default list kind.
  * @return Always 16.
  */
@@ -3156,19 +3081,19 @@ void FieldLoader::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-extern const char D_334E40[];
-extern const char D_334E60[];
-extern const char D_334E70[];
-extern const char D_334E90[];
-extern const char D_334EB0[];
-extern const char D_334ED0[];
+extern const char g_read_file_adr_format_4[];
+extern const char g_read_data_text_4[];
+extern const char g_read_data_destruction_text_13[];
+extern const char g_read_data_destruction_text_14[];
+extern const char g_read_data_destruction_text_15[];
+extern const char g_read_data_destruction_text_16[];
 
-#define FIELD_LOADER_READ_MESSAGE D_334E40
-#define FIELD_LOADER_WATCH_NAME D_334E60
-#define FIELD_LOADER_RECLAIMED_MESSAGE D_334E70
-#define FIELD_LOADER_REMOVED_MESSAGE D_334E90
-#define FIELD_LOADER_RELEASED_MESSAGE D_334EB0
-#define FIELD_LOADER_DELETED_MESSAGE D_334ED0
+#define FIELD_LOADER_READ_MESSAGE g_read_file_adr_format_4
+#define FIELD_LOADER_WATCH_NAME g_read_data_text_4
+#define FIELD_LOADER_RECLAIMED_MESSAGE g_read_data_destruction_text_13
+#define FIELD_LOADER_REMOVED_MESSAGE g_read_data_destruction_text_14
+#define FIELD_LOADER_RELEASED_MESSAGE g_read_data_destruction_text_15
+#define FIELD_LOADER_DELETED_MESSAGE g_read_data_destruction_text_16
 #define FIELD_LOADER FieldResourcePreloader
 #define FIELD_LOADER_REQUEST FieldPreloadRequest
 #define FIELD_LOADER_ALLOCATE allocate_preload_buffer
@@ -3209,42 +3134,3 @@ FieldSceneResourceRequest* FieldSceneResourceLoader::find_first_record_of_kind(u
 #define FIELD_LOADER_REQUEST FieldPreloadRequest
 #define FIELD_LOADER_ALLOCATE allocate_preload_buffer
 #include "overlays/1070-00/resource_loader_allocate.h"
-
-/**
- * @brief Build the map's line colour with the fade as its alpha.
- * @param map Map with the fade and the colour mode.
- * @param highlighted Nonzero for the highlighted colour.
- * @return Packed colour; undefined for the hidden layout.
- */
-static inline u32 map_colour(const FieldMapWindow* map, s32 highlighted)
-{
-    u32 colour;
-
-    switch (map->drawn_layout)
-    {
-    case FIELD_MAP_LAYOUT_CORNER:
-        if (highlighted)
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(64.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    case FIELD_MAP_LAYOUT_FULL:
-        if (highlighted)
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0xFFFF60;
-        }
-        else
-        {
-            colour = (s32)(40.0f * map->fade / 128.0f) << 24 | 0x808030;
-        }
-
-        break;
-    }
-
-    return colour;
-}

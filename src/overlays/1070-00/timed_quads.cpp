@@ -1,19 +1,13 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002A4F10.h"
-#include "overlays/lib/particle_history.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/model.h"
-#include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/vector.h"
@@ -46,8 +40,12 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/grid_effect.h"
 
-extern const char D_335920[];
+extern const char g_foot_mark_bump_map_cpp_name[];
 
 /**
  * @brief Delete a rendering buffer and clear its owning pointer.
@@ -58,20 +56,6 @@ static inline void field_delete_render_buffer(LibDrawBuffer*& buffer)
     delete buffer;
     buffer = 0;
 }
-
-/** Partial state object with bit zero of a halfword at offset 0x6C. */
-struct FieldFlagWord6C
-{
-    u8 unk00[0x6C];
-    u16 unk6c;
-};
-
-/** Partial receiver containing a pointer to the state object at offset 0x1B4. */
-struct FieldChildState1B4
-{
-    u8 unk00[0x1B4];
-    FieldFlagWord6C* child;
-};
 
 /** @brief Release the timed quad records. */
 FieldTimedQuadController::~FieldTimedQuadController()
@@ -86,7 +70,13 @@ FieldTimedQuadController::~FieldTimedQuadController()
     }
 }
 
-s32 func_002B3640(void* object)
+/**
+ * @brief Accept any actor and source for quad generation.
+ * @param actor Actor supplying the vertices; unused.
+ * @param source Source record associated with the actor; unused.
+ * @return Always one.
+ */
+s32 FieldTimedQuadController::accepts_source(const void* actor, const void* source)
 {
     return 1;
 }
@@ -132,23 +122,25 @@ void FieldTimedQuadController::release_resources()
     record_count = 0;
 }
 
-void func_002B3800(void* receiver)
+/** @brief Set the low flag bit on the attached transform when present. */
+void FieldTimedQuadController::set_attached_flag()
 {
-    FieldChildState1B4* object = (FieldChildState1B4*)receiver;
+    LibTransform* target = attached_object;
 
-    if (object->child != 0)
+    if (target != 0)
     {
-        object->child->unk6c |= 1;
+        target->draw_flags |= 1;
     }
 }
 
-void func_002B3820(void* receiver)
+/** @brief Clear the low flag bit on the attached transform when present. */
+void FieldTimedQuadController::clear_attached_flag()
 {
-    FieldChildState1B4* object = (FieldChildState1B4*)receiver;
+    LibTransform* target = attached_object;
 
-    if (object->child != 0)
+    if (target != 0)
     {
-        object->child->unk6c &= 0xFFFE;
+        target->draw_flags &= 0xFFFE;
     }
 }
 
@@ -303,7 +295,7 @@ void FieldTimedQuadController::add_quad(const FieldVector4* vertices, u8 side, u
     {
         if (records[i] == 0)
         {
-            records[i] = new (147, D_335920) FieldTimedQuad;
+            records[i] = new (147, g_foot_mark_bump_map_cpp_name) FieldTimedQuad;
 
             if (records[i] == 0)
             {
@@ -446,7 +438,7 @@ void FieldTimedQuadController::update()
 {
     if (!started)
     {
-        renderer = new (35, D_335920) LibDrawBuffer;
+        renderer = new (35, g_foot_mark_bump_map_cpp_name) LibDrawBuffer;
 
         if (renderer && renderer->allocate_storage(2, 0x88B8, 8, 8))
         {
@@ -457,7 +449,7 @@ void FieldTimedQuadController::update()
                 texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
             }
 
-            attached_object = new (41, D_335920) FieldFootprintModel;
+            attached_object = new (41, g_foot_mark_bump_map_cpp_name) FieldFootprintModel;
 
             if (attached_object)
             {

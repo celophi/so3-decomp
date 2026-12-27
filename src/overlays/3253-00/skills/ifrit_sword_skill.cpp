@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3454-00/battle_magic_manager.h"
@@ -13,17 +13,12 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle2E8CB0Object3
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run Sophia's cast of Efreet. The spell starts together with the motion.
  */
 void BattleSophiaActor::update_sophia_efreet()
 {
-    Battle2E8CB0Object3 resource;
+    BattleIndexedData resource;
 
     switch (action_step)
     {
@@ -33,21 +28,21 @@ void BattleSophiaActor::update_sophia_efreet()
         action_step++;
         BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
         void* resource_block = (void*)(s32)skill_data->block;
-        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)resource_block);
-        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)battle_get_indexed_entry((BattleIndexedData*)&resource, 0));
+        set_indexed_data(&resource, (BattleIndexedDataBlock*)resource_block);
+        set_indexed_data(&resource, (BattleIndexedDataBlock*)battle_get_indexed_entry(&resource, 0));
         release_sequencer(3);
 
-        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)&resource, 5));
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&resource, 5));
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (63, D_3E49E0) BattleDebugText, D_3E4A00);
+            battle_show_debug_text(new (63, g_ifrit_sword_skill_cpp_name) BattleDebugText, g_ifrit_sword_skill_sequencer_text);
         }
 
         g_battle->app->magic->start_on_target(ability, this, target, resource_block, 0);
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

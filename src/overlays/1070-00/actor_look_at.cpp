@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -90,6 +87,11 @@
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
 /**
  * @brief Measure the sideways angle of a direction, or zero when it points straight ahead.
@@ -531,7 +533,7 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
 {
     if (!this->model && !offset_node && !first_pair_target && !second_pair_target)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x5B, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x5B, 0, 0);
         return;
     }
 

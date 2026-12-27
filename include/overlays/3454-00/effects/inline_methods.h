@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_3454_00_EFFECTS_INLINE_METHODS_H
 
 #include "types.h"
-#include "overlays/3454-00/battle_pools.h"
+#include "overlays/3454-00/battle_particle_grid.h"
 
 struct Battle3CA1E0Object4;
 

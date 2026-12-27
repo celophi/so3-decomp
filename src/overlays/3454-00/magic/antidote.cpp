@@ -42,11 +42,11 @@ void BattleAntidoteEffect::update()
 
     position = ((BattleActor*)this->target)->position;
 
-    if (!battle_part_is_finished(&part_set))
+    if (!motion_player.is_finished())
     {
         BattleEffect::update();
 
-        if (!!battle_part_is_finished(&part_set))
+        if (!!motion_player.is_finished())
         {
             stop_effect_emitters(((u8*)&pool));
         }

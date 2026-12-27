@@ -4,7 +4,7 @@ class LibScene;
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -33,7 +33,7 @@ void BattleLaserEmissionEffect::fade_out_laser_emission()
     Battle2D8420Object2* node;
     float opacity;
     float new_opacity;
-    fade_out_effect((Battle3B24E0Object6*)this);
+    fade_out_effect((BattleEffect*)this);
 
     if (has_started_fading != 0)
     {
@@ -79,15 +79,14 @@ struct Battle2D8520Object2
 void BattleLaserEmissionEffect::on_model_created()
 {
     Battle2D8520Object2 name;
-    BattleLaserEmissionEffect* self = this;
-    void* model_scene = self->model;
-    self->beam_start_node = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, (const char*)D_3E0BB0);
-    self->beam_end_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model_scene, (char*)D_3E0C50);
+    void* model_scene = model;
+    beam_start_node = (void*)lib_find_renderable_entry((LibEntryManager*)model_scene, g_infrared_text);
+    beam_end_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model_scene, g_dummy_box_tip_point_text);
 
     for (s32 i = 0; i < 3; i++)
     {
-        sprintf((char*)&name, (const char*)D_3E0C68, i);
-        self->fade_nodes[i] = (void*)((LibScene*)model_scene)->lib_find_light_entry((const char*)&name);
+        sprintf((char*)&name, (const char*)g_light_format, i);
+        fade_nodes[i] = (void*)((LibScene*)model_scene)->lib_find_light_entry((const char*)&name);
     }
 }
 
@@ -136,7 +135,7 @@ void BattleLaserEmissionEffect::update()
     switch (this->state)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 23.0f))
+        if (!(motion_player.get_frame() < 23.0f))
         {
             this->state = 1;
             hit_interval = 12.0f;
@@ -170,7 +169,7 @@ void BattleLaserEmissionEffect::update()
         beam_end.w = 1.0f;
         test_effect_line_hit((BattleEffectOwner*)&pool, &beam_start, &beam_start, &beam_end, 3, 12.0f);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 35.0f))
+        if (!(motion_player.get_frame() < 35.0f))
         {
             this->state = 2;
             return;
@@ -178,7 +177,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 60.0f))
+        if (!(motion_player.get_frame() < 60.0f))
         {
             this->state = 3;
             timer = 12.0f;
@@ -191,7 +190,7 @@ void BattleLaserEmissionEffect::update()
         blast_center.y -= 80.0f;
         test_effect_hit((BattleEffectOwner*)&pool, &blast_center, 0xF, 8);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 84.0f))
+        if (!(motion_player.get_frame() < 84.0f))
         {
             this->state = 4;
             return;
@@ -199,7 +198,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 4:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             this->state = 5;
             return;
@@ -316,7 +315,7 @@ void BattleMariaActor::update_laser_emission_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -374,7 +373,7 @@ void BattleMariaActor::update_laser_emission_skill()
         ability_effect.object = (BattleEffect*)effect;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

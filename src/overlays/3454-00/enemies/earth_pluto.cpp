@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -21,7 +21,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
@@ -70,7 +70,7 @@ void BattleEarthPlutoActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 100.0f)
+        if (motion_player.get_frame() < 100.0f)
         {
             return;
         }
@@ -110,7 +110,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 175.0f))
+        if (!(motion_player.get_frame() < 175.0f))
         {
             action_step++;
             BattleBreathObject* breath2 = this->breath;
@@ -133,7 +133,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -177,7 +177,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
         ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
     }
 
-    ground_attack = (Battle35EDF0Object3*)((s32)attack);
+    ground_attack = (BattleGeneralAttack*)((s32)attack);
 }
 
 struct Battle35E930Object3
@@ -242,7 +242,7 @@ void BattleEarthPlutoActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 56.0f))
+        if (!(motion_player.get_frame() < 56.0f))
         {
             action_step++;
             create_earth_pluto_ground_attack();
@@ -250,7 +250,7 @@ void BattleEarthPlutoActor::update_skill_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 77.0f))
+        if (!(motion_player.get_frame() < 77.0f))
         {
             action_step++;
             ground_attack = 0;
@@ -314,7 +314,7 @@ void BattleEarthPlutoActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -359,14 +359,6 @@ void BattleEarthPlutoActor::update_approach()
     this->BattleEnemyActor::update_approach();
 }
 
-struct Battle35EDF0Object3
-{
-    u8 unk00[0x360];
-    float unk360;
-    u8 unk364[0x45];
-    s8 unk3a9;
-};
-
 /**
  * @brief Handle a state change: stop both breaths and let the ground attack fade.
  * @param new_state State it enters.
@@ -392,12 +384,12 @@ void BattleEarthPlutoActor::on_state_change(u8 new_state, u8 previous_state)
             this->hit_breath = 0;
         }
 
-        Battle35EDF0Object3* attack = ground_attack;
+        BattleGeneralAttack* attack = ground_attack;
 
         if (attack != 0)
         {
-            attack->unk3a9 = 1;
-            attack->unk360 = 0.25f;
+            attack->is_fading = 1;
+            attack->fade_rate = 0.25f;
             ground_attack = 0;
         }
     }

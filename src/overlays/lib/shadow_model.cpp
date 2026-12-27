@@ -36,6 +36,7 @@
 #include "overlays/lib/label_widgets_inlines.h"
 #include "overlays/lib/text_widget_inlines.h"
 #include "overlays/lib/look_at_transform_inlines.h"
+#include "overlays/lib/ground.h"
 
 struct LibVectorField850View
 {
@@ -365,8 +366,6 @@ const LibVector4* LibShadowModelCopy::get_bounding_sphere()
     return &bounding_sphere;
 }
 
-/** Ground the second kind of shadow model is cast on, or null for none. */
-extern LibShadowGround* g_floor_query;
 
 /**
  * @brief Set this shadow model up for one of the caster's lights: the shadow plane (case 1: a flat plane through the
@@ -399,7 +398,7 @@ void LibShadowModelCopy::build_light_shadow(s32 index, void* matrix, void* conte
     }
     case 2:
     {
-        if (g_floor_query == 0)
+        if (g_shadow_model_ground == 0)
         {
             break;
         }
@@ -422,7 +421,7 @@ void LibShadowModelCopy::build_light_shadow(s32 index, void* matrix, void* conte
         shadow_plane.x = 0.0f;
         shadow_plane.y = -1.0f;
         shadow_plane.z = 0.0f;
-        shadow_plane.w = g_floor_query->get_height(&origin, this);
+        shadow_plane.w = g_shadow_model_ground->ground_height_at(&origin, this);
         LibLight* light = lights->lights[index];
 
         if (light->kind & 3)
@@ -463,9 +462,9 @@ void LibShadowModelCopy::build_light_shadow(s32 index, void* matrix, void* conte
             third.z = first.z - direction.x * probe_spread;
         }
 
-        first.y = g_floor_query->get_height(&first, this) - plane_offset;
-        second.y = g_floor_query->get_height(&second, this) - plane_offset;
-        third.y = g_floor_query->get_height(&third, this) - plane_offset;
+        first.y = g_shadow_model_ground->ground_height_at(&first, this) - plane_offset;
+        second.y = g_shadow_model_ground->ground_height_at(&second, this) - plane_offset;
+        third.y = g_shadow_model_ground->ground_height_at(&third, this) - plane_offset;
         lib_plane_from_points(&shadow_plane.x, &first.x, &second.x, &third.x);
 
         if (shadow_plane.y < 0.0f)

@@ -3,11 +3,13 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_element.h"
+#include "overlays/lib/matrix.h"
+#include "overlays/lib/shape.h"
 
 struct Battle271330Object10;
 struct Battle2716B0Object;
@@ -305,7 +307,7 @@ void step_path(Battle2716B0Object2* self)
 
     if (self->unk00->func_slot08(&position) != 0)
     {
-        func_004713A0(&wall);
+        shape_hit_contact_points((LibVector4*)&wall);
 
         float depth = vector_distance(&position, &wall.unk00) - self->unk04;
 
@@ -423,7 +425,7 @@ void step_path(Battle2716B0Object2* self)
             FieldVec4A direction;
             FieldVec4A contact;
 
-            func_004E6BC0(&direction, self->unk08 + turn);
+            lib_compute_sine_cosine_pair(self->unk08 + turn, (LibVector4*)&direction);
 
             float length = self->unk14 * step;
 
@@ -469,7 +471,7 @@ void step_path(Battle2716B0Object2* self)
         FieldVec4A direction;
         FieldVec4A contact;
 
-        func_004E6BC0(&direction, self->unk08 + self->unk0c);
+        lib_compute_sine_cosine_pair(self->unk08 + self->unk0c, (LibVector4*)&direction);
 
         float length = self->unk14 * step;
 
@@ -567,7 +569,7 @@ void step_path(Battle2716B0Object2* self)
 
     FieldVec4A direction;
 
-    func_004E6BC0(&direction, self->unk08 + self->unk0c);
+    lib_compute_sine_cosine_pair(self->unk08 + self->unk0c, (LibVector4*)&direction);
 
     float rate = 1.0f / g_frame_seconds;
 
@@ -590,7 +592,7 @@ void step_path_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     step_path((Battle2716B0Object2*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 94, D_3E15F8, 0);
+    check_scratchpad_guard(guard, mark, 94, g_path_finder_cpp_name, 0);
 }
 
 struct Battle271FE0Object

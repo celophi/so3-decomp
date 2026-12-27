@@ -9,7 +9,7 @@ struct LibItemCodeWidget;
 struct LibDetailCodeWidget;
 
 /** Price and properties of an item factor, listed at g_factor_records by factor ID minus one. */
-typedef struct LibFactorRecord
+struct LibFactorRecord
 {
     u32 price : 20;
     u32 unk14 : 5;
@@ -18,7 +18,7 @@ typedef struct LibFactorRecord
     u32 always_shown : 1;
     u32 dropped : 1;
     u32 unk1d : 3;
-} LibFactorRecord;
+};
 
 /**
  * @brief Get the shop ID of a dynamic shop.

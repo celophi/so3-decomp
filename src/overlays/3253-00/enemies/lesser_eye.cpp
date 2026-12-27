@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -79,7 +79,7 @@ void BattleLesserEyeActor::update_skill_2()
 
         BattleGeneralAttack* shadow3 = this->shadow.get();
 
-        if (is_equal((s32)shadow3, 0) || !(battle_get_part_frame((BattlePartSet*)shadow3->part_set.parts) < (float)(u32)timing2->unk2))
+        if (is_equal((s32)shadow3, 0) || !(shadow3->motion_player.get_frame() < (float)(u32)timing2->unk2))
         {
             action_step++;
         }
@@ -92,7 +92,7 @@ void BattleLesserEyeActor::update_skill_2()
 
         BattleGeneralAttack* shadow4 = this->shadow.get();
 
-        if (is_equal((s32)shadow4, 0) || !(battle_get_part_frame((BattlePartSet*)shadow4->part_set.parts) < (float)(u32)timing->unk04))
+        if (is_equal((s32)shadow4, 0) || !(shadow4->motion_player.get_frame() < (float)(u32)timing->unk04))
         {
             action_step++;
         }
@@ -155,7 +155,7 @@ void BattleLesserEyeActor::update_skill_2()
 
     if (action_step != 100)
     {
-        if (action_counter2 == 0 && (battle_part_is_finished((BattlePartSet*)part_set.parts) & 0xFF) == 1)
+        if (action_counter2 == 0 && (motion_player.is_finished() & 0xFF) == 1)
         {
             set_motion(0, 0.0f, 1, 0);
             action_counter2++;
@@ -163,7 +163,7 @@ void BattleLesserEyeActor::update_skill_2()
 
         BattleGeneralAttack* shadow5 = this->shadow.get();
 
-        if (is_equal((s32)shadow5, 0) || (battle_part_is_finished((BattlePartSet*)shadow5->part_set.parts) & 0xFF) == 1)
+        if (is_equal((s32)shadow5, 0) || (shadow5->motion_player.is_finished() & 0xFF) == 1)
         {
             start_next_state();
         }
@@ -226,7 +226,7 @@ void BattleLesserEyeActor::update_skill_1()
 
         BattleGeneralAttack* shadow3 = this->shadow.get();
 
-        if (is_equal((s32)shadow3, 0) || !(battle_get_part_frame((BattlePartSet*)shadow3->part_set.parts) < (float)(u32)timing2->start_frame))
+        if (is_equal((s32)shadow3, 0) || !(shadow3->motion_player.get_frame() < (float)(u32)timing2->start_frame))
         {
             action_step++;
         }
@@ -237,7 +237,7 @@ void BattleLesserEyeActor::update_skill_1()
 
         BattleGeneralAttack* shadow4 = this->shadow.get();
 
-        if (is_equal((s32)shadow4, 0) || !(battle_get_part_frame((BattlePartSet*)shadow4->part_set.parts) < (float)(u32)((BattleActionTiming*)data)->end_frame))
+        if (is_equal((s32)shadow4, 0) || !(shadow4->motion_player.get_frame() < (float)(u32)((BattleActionTiming*)data)->end_frame))
         {
             action_step++;
         }
@@ -271,7 +271,7 @@ void BattleLesserEyeActor::update_skill_1()
 
     if (action_step != 100)
     {
-        if (action_counter2 == 0 && (battle_part_is_finished((BattlePartSet*)part_set.parts) & 0xFF) == 1)
+        if (action_counter2 == 0 && (motion_player.is_finished() & 0xFF) == 1)
         {
             set_motion(0, 0.0f, 1, 0);
             action_counter2++;
@@ -279,7 +279,7 @@ void BattleLesserEyeActor::update_skill_1()
 
         BattleGeneralAttack* shadow5 = this->shadow.get();
 
-        if (is_equal((s32)shadow5, 0) || (battle_part_is_finished((BattlePartSet*)shadow5->part_set.parts) & 0xFF) == 1)
+        if (is_equal((s32)shadow5, 0) || (shadow5->motion_player.is_finished() & 0xFF) == 1)
         {
             start_next_state();
         }
@@ -309,7 +309,7 @@ void BattleLesserEyeActor::shoot_lesser_eye_projectile(s32 emitter_index)
     if (!is_equal((s32)skill_effect.object, 0))
     {
         D_3DE158[0] = emitter_index + 0x30;
-        LibTransform* node = (LibTransform*)lib_find_named_entry(skill_effect.object->model, (const char*)D_3DE150);
+        LibTransform* node = (LibTransform*)lib_find_named_entry(skill_effect.object->model, g_emitter00_text_3);
 
         if (node->matrix_ready == 0)
         {
@@ -348,7 +348,7 @@ void BattleLesserEyeActor::update_special_attack_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 56.0f))
+        if (!(motion_player.get_frame() < 56.0f))
         {
             action_step++;
             shoot_lesser_eye_projectile(3);
@@ -356,7 +356,7 @@ void BattleLesserEyeActor::update_special_attack_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 60.0f))
+        if (!(motion_player.get_frame() < 60.0f))
         {
             action_step++;
             shoot_lesser_eye_projectile(4);
@@ -364,7 +364,7 @@ void BattleLesserEyeActor::update_special_attack_1()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 62.0f))
+        if (!(motion_player.get_frame() < 62.0f))
         {
             action_step++;
             shoot_lesser_eye_projectile(0);
@@ -373,7 +373,7 @@ void BattleLesserEyeActor::update_special_attack_1()
 
         break;
     case 4:
-        if (!(battle_get_part_frame(&part_set) < 64.0f))
+        if (!(motion_player.get_frame() < 64.0f))
         {
             action_step++;
             shoot_lesser_eye_projectile(5);
@@ -381,7 +381,7 @@ void BattleLesserEyeActor::update_special_attack_1()
 
         break;
     case 5:
-        if (!(battle_get_part_frame(&part_set) < 66.0f))
+        if (!(motion_player.get_frame() < 66.0f))
         {
             action_step++;
             shoot_lesser_eye_projectile(2);
@@ -425,7 +425,7 @@ void BattleLesserEyeActor::update_attack()
                 for (s32 i = 0; i < 6; i++)
                 {
                     D_3DE148[0] = i + 0x30;
-                    emitter_nodes[i] = (LibTransform*)lib_find_named_entry(skill_effect.object->model, (const char*)D_3DE140);
+                    emitter_nodes[i] = (LibTransform*)lib_find_named_entry(skill_effect.object->model, g_emitter00_text_2);
                 }
             }
 
@@ -434,7 +434,7 @@ void BattleLesserEyeActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 action_timer = 0.0f;
                 action_step++;
@@ -444,7 +444,7 @@ void BattleLesserEyeActor::update_attack()
         case 2:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
             }
@@ -725,8 +725,8 @@ void BattleLesserEyeActor::update_appearance()
             this->shadow.object->set_motion(0, 0.0f, 1, 0);
             this->shadow.object->ends_with_animation = 0;
             shadow_position = position;
-            shadow_nodes[0] = (void*)lib_find_named_entry(this->shadow.object->model, (const char*)D_3E70E8);
-            shadow_nodes[1] = (void*)lib_find_named_entry(this->shadow.object->model, (const char*)D_3E70F8);
+            shadow_nodes[0] = (void*)lib_find_named_entry(this->shadow.object->model, g_shadow_text_2);
+            shadow_nodes[1] = (void*)lib_find_named_entry(this->shadow.object->model, g_shadow_text_3);
         }
     }
 

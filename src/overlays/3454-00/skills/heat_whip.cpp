@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/heat_whip.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -20,12 +20,6 @@
 class Battle2C4690Object3;
 struct Battle2C4690Object5;
 
-struct Battle2C4560Object2
-{
-    s32 unk00;
-    u8 unk04[0x470];
-};
-
 /**
  * @brief Hit an actor and add it to the list of the actors that get pulled later.
  * @param origin Position the hit comes from.
@@ -36,20 +30,16 @@ void BattleHeatWhipEffect::hit_actor_with_heat_whip(void* origin, void* point, v
 {
     battle_apply_attack_hit(attacker, hit_actor, point, attack_kind, attack_index, origin, (s32)(power_rate * power), 0, 0);
     s32 hit_count = hit_actor_count;
-    s32 i = 0;
 
-    for (i = 0; i < hit_actor_count; i++)
+    for (s32 i = 0; i < hit_actor_count; i++)
     {
-        if ((&unk474)[i] == (s32)hit_actor)
+        if (hit_actors[i] == hit_actor)
         {
             return;
         }
     }
 
-    Battle2C4560Object2* free_entry = (Battle2C4560Object2*)(hit_count * 4);
-    free_entry = (Battle2C4560Object2*)((s32)free_entry + (s32)this);
-    free_entry++;
-    free_entry->unk00 = (s32)hit_actor;
+    hit_actors[hit_count] = (BattleActor*)hit_actor;
     hit_actor_count++;
 }
 
@@ -75,7 +65,7 @@ void BattleHeatWhipEffect::on_model_created()
 
     for (s32 i = 0; i < 5; i++)
     {
-        sprintf((char*)&name, (const char*)D_3E0920, i);
+        sprintf((char*)&name, (const char*)g_atr_dummy_format, i);
         self->unk460[i] = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)&name);
     }
 }
@@ -198,7 +188,7 @@ void BattleHeatWhipEffect::update()
     }
 
     ((BattleEffect*)self)->BattleEffect::update();
-    float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+    float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
 
     switch (self->unk36c)
     {
@@ -295,7 +285,7 @@ void BattleHeatWhipEffect::update()
         self->unk36c++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             ((BattleEffectOwner*)self->unk290)->release();
         }
@@ -307,7 +297,7 @@ void BattleHeatWhipEffect::update()
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class BattleHeatWhipEffect;
 
@@ -414,7 +404,7 @@ void BattleRogerActor::update_heat_whip_skill()
         ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

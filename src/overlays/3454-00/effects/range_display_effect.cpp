@@ -7,20 +7,19 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle39F2E0Object3;
+struct BattleWaveRing;
+
 struct Battle39F2E0Object5;
 struct Battle39F2E0Object6;
 struct Battle39F2E0Object7;
 struct Battle39F5E0Object11;
 class Battle39F5E0Object3;
-
-extern u8 D_16E890[];
 
 struct Battle39F2E0Object4
 {
@@ -49,7 +48,7 @@ struct Battle39F2E0Object5
     u8 unk00[0x20];
     FieldVec4A unk20;
     u8 unk30[0xA0C];
-    Battle39F2E0Object3* unka3c;
+    BattleWaveRing* unka3c;
     Battle39F2E0Object7* unka40;
     u8 unka44[0xC];
     s32 unka50;
@@ -62,14 +61,6 @@ struct Battle39F2E0Object7
     u8 unk14;
     s8 unk15;
     u8 unk16[0xA];
-};
-
-struct Battle39F2E0Object3
-{
-    u8 unk00[0x40];
-    float unk40;
-    u32 unk44;
-    u8 unk48[0x8];
 };
 
 /**
@@ -125,9 +116,9 @@ static inline void show_entry(Battle39F2E0Object5* object, s32 value)
 {
     object->unka40[value].unk14 = 1;
     s32 index = value * 2;
-    Battle39F2E0Object3* target = &object->unka3c[index];
-    target->unk40 = (float)(target->unk44 >> 24);
-    (target + 1)->unk40 = (float)((target + 1)->unk44 >> 24);
+    BattleWaveRing* target = &object->unka3c[index];
+    target->alpha = (float)(target->color >> 24);
+    (target + 1)->alpha = (float)((target + 1)->color >> 24);
 }
 
 /**
@@ -529,11 +520,6 @@ struct Battle39F5E0Object11
     s32 unk1c4;
 };
 
-struct Battle39F5E0Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the ground circle and the rising waves of the range display.
  * @param display Range display that keeps both models.
@@ -541,7 +527,7 @@ struct Battle39F5E0Object5
  */
 s32 create_range_display_models(void* display)
 {
-    Battle39F5E0Object5 file_list;
+    BattleIndexedData file_list;
     Battle39F5E0Object6 layout;
     FieldVec4A position;
     BattleRangeDisplay* self = (BattleRangeDisplay*)display;
@@ -612,8 +598,8 @@ s32 create_range_display_models(void* display)
         if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
         {
             s32 texture = g_battle->app->effect_textures->model->texture;
-            set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-            func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+            set_indexed_data(&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+            func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list, 3));
             s32 uv_end = layout.unk04->unk1c4;
             s32 uv_start = layout.unk04->unk1c0;
             waves->unk924 = texture;
@@ -658,20 +644,19 @@ BattleRangeDisplay::~BattleRangeDisplay()
 /** @brief Construct a range display with a radius of 500, 24 sides and 10 rings. */
 BattleRangeDisplay::BattleRangeDisplay()
 {
-    BattleRangeDisplay* self = (BattleRangeDisplay*)this;
-    clear_vector((LibVector4*)&self->unk30);
-    self->unk30.w = 1.0f;
-    self->unk40 = 0;
-    self->unk44 = 0;
-    self->unk48 = 12.0f;
-    self->radius = 500.0f;
-    self->unk50 = 0.4f;
-    self->color = 0x804060FF;
-    self->unk58 = 0.0f;
-    self->unk5c = 30.0f;
-    self->side_count = 0x18;
-    self->ring_count = 10;
-    self->unk62 = 0;
-    self->unk63 = 1;
-    self->unk64 = 0;
+    clear_vector((LibVector4*)&unk30);
+    unk30.w = 1.0f;
+    unk40 = 0;
+    unk44 = 0;
+    unk48 = 12.0f;
+    radius = 500.0f;
+    unk50 = 0.4f;
+    color = 0x804060FF;
+    unk58 = 0.0f;
+    unk5c = 30.0f;
+    side_count = 0x18;
+    ring_count = 10;
+    unk62 = 0;
+    unk63 = 1;
+    unk64 = 0;
 }

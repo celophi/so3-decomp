@@ -1,8 +1,6 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002D55D0.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/lib/vector.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/paired_actors.h"
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/named_actor.h"
@@ -45,8 +43,12 @@
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/vector_curve.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
 
-extern const char D_336360[];
+extern const char g_base_block_character_cpp_name[];
 
 /**
  * @brief Bind a named actor to a transform: keep the transform's matrix relative to the current object, copy its
@@ -72,7 +74,7 @@ s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTran
 
     if (transform == 0 || record == 0)
     {
-        func_002BB0E0(g_field_context_ref->context->debug_state, 60, name);
+        debug_record_missing_name(g_field_context_ref->context->debug_state, 60, name);
         return 0;
     }
 
@@ -223,7 +225,7 @@ void FieldNamedActorBase::play_hit_sound(const FieldVec4A* position, float stren
         return;
     }
 
-    FieldImpactSound* sound = new (97, D_336360) FieldImpactSound;
+    FieldImpactSound* sound = new (97, g_base_block_character_cpp_name) FieldImpactSound;
 
     if (sound == 0)
     {
@@ -265,7 +267,7 @@ void FieldNamedActorBase::play_hit_sound(const FieldVec4A* position, float stren
 
     if (settings & NAMED_ACTOR_TAKES_BOMB)
     {
-        FieldPlacedSound* echo = new (119, D_336360) FieldPlacedSound;
+        FieldPlacedSound* echo = new (119, g_base_block_character_cpp_name) FieldPlacedSound;
 
         if (echo != 0)
         {

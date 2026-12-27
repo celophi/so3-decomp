@@ -7,7 +7,7 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
@@ -80,12 +80,12 @@ class BattleEffect;
 
 class Battle3812C0Object2;
 
-extern const u8 D_3E8480[];
+extern const char g_sp_wave_filter01_text_2[];
 
 /** @brief Find the wave filter in the model of the effect. */
 void BattleSilenceEffect::on_model_created()
 {
-    wave_filter = (u32)lib_find_named_entry(model, (const char*)D_3E8480);
+    wave_filter = (u32)lib_find_named_entry(model, g_sp_wave_filter01_text_2);
 }
 
 class Battle3812C0Object2
@@ -183,7 +183,7 @@ void BattleSilenceEffect::update()
         this->position = fallback_position;
     }
 
-    if (battle_part_is_finished(&part_set))
+    if (motion_player.is_finished())
     {
         if ((bool)!((BattleEffectOwner*)(&pool))->has_live_particles())
         {
@@ -194,7 +194,7 @@ void BattleSilenceEffect::update()
     {
         BattleEffect::update();
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             stop_effect_emitters(&pool);
         }
@@ -230,7 +230,7 @@ void BattleMagicScript::create_silence_effects()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleActorBody* target_actor = (BattleActorBody*)targets[index];
-        BattleSilenceEffect* effect = new (128, D_3E8490) BattleSilenceEffect;
+        BattleSilenceEffect* effect = new (128, g_silence_cpp_name) BattleSilenceEffect;
 
         if (effect != 0)
         {
@@ -264,7 +264,7 @@ void BattleMagicScript::create_silence_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (152, D_3E8490) BattleDebugText, D_3E84A0);
+            battle_show_debug_text(new (152, g_silence_cpp_name) BattleDebugText, g_silence_object_text);
         }
 
         FieldVec4A hit_position = target_actor->position;
@@ -276,7 +276,7 @@ void BattleMagicScript::create_silence_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (164, D_3E8490) BattleDebugText, D_3E84C0);
+        battle_show_debug_text(new (164, g_silence_cpp_name) BattleDebugText, g_silence_sequencer_text);
     }
 }
 

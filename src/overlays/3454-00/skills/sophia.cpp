@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -36,19 +36,19 @@ void BattleSophiaActor::update_sophia_spell()
     case 0:
         ability_active = 1;
         set_motion(80, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 41.0f))
+        if (!(motion_player.get_frame() < 41.0f))
         {
-            battle_set_part_frame(&part_set, 72.0f);
+            motion_player.set_frame(72.0f);
             action_step++;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 82.0f))
+        if (!(motion_player.get_frame() < 82.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -57,10 +57,10 @@ void BattleSophiaActor::update_sophia_spell()
 
         break;
     case 3:
-        if (!(battle_get_part_frame(&part_set) < 102.0f))
+        if (!(motion_player.get_frame() < 102.0f))
         {
             action_step++;
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             Battle2E8E20Object* skill_data = (Battle2E8E20Object*)((s32)this + find_ability_slot(ability) * 8);
             s32 started_slot = g_battle->app->magic->start_on_target(ability, this, target, skill_data->unkda4, 0);
 
@@ -83,21 +83,21 @@ void BattleSophiaActor::update_sophia_spell()
             if (g_battle->app->magic->is_slot_finished(magic_slot) != 0)
             {
                 g_battle->app->magic->release_slot(magic_slot);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -159,9 +159,9 @@ void BattleSophiaActor::update_sophia_dash_attack()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 40.0f))
+            if (!(motion_player.get_frame() < 40.0f))
             {
-                create_dash_effect((Battle275090Object4*)this, 0);
+                create_dash_effect((BattlePlayerActor*)this, 0);
                 action_step++;
                 BattleEffect* effect = (BattleEffect*)dash_effect.object;
 
@@ -187,7 +187,7 @@ void BattleSophiaActor::update_sophia_dash_attack()
             action_step++;
             return;
         case 2:
-            if (!(battle_get_part_frame(&part_set) < 52.0f))
+            if (!(motion_player.get_frame() < 52.0f))
             {
                 release_dash_effect();
                 action_step++;
@@ -196,7 +196,7 @@ void BattleSophiaActor::update_sophia_dash_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 start_next_state();
             }
@@ -206,26 +206,21 @@ void BattleSophiaActor::update_sophia_dash_attack()
     }
 }
 
-struct Battle2E92E0Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run Sophia's attack 6, which creates one attack at her position.
  * TODO: My guess is that this is an attack at short range, because the attack starts at her own position.
  */
 void BattleSophiaActor::func_002E92E0()
 {
-    Battle2E92E0Object5 resource;
+    BattleIndexedData resource;
 
     switch (action_step)
     {
     case 0:
     {
         BattleAttackSettings settings;
-        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
-        settings.data = (BattleIndexedData*)&resource;
+        set_indexed_data(&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
+        settings.data = &resource;
         settings.model_entry = 28;
         settings.animation_entry = 30;
         settings.shape_entry = 29;
@@ -242,7 +237,7 @@ void BattleSophiaActor::func_002E92E0()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E06E0);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text);
             attack->add_window(4, 119.0f, 162.0f);
             attack_effect.pool = settings.pool;
             attack_effect.slot = settings.slot;
@@ -254,7 +249,7 @@ void BattleSophiaActor::func_002E92E0()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 162.0f))
+        if (!(motion_player.get_frame() < 162.0f))
         {
             attack_effect.object = 0;
             action_step++;
@@ -262,7 +257,7 @@ void BattleSophiaActor::func_002E92E0()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             start_next_state();
         }
@@ -271,17 +266,12 @@ void BattleSophiaActor::func_002E92E0()
     }
 }
 
-struct Battle2E94A0Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run one of Sophia's three shots: create the charge, which fires by itself, and wait for the end of the motion.
  */
 void BattleSophiaActor::update_sophia_shot_attack()
 {
-    Battle2E94A0Object5 resource;
+    BattleIndexedData resource;
     FieldVec4A position;
     FieldVec4A rotation;
     u8 step;
@@ -315,24 +305,24 @@ void BattleSophiaActor::update_sophia_shot_attack()
                 charge->set_actors(target, this);
                 action = this->action;
                 charge->set_attack(1, action);
-                set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
-                model_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x1F);
+                set_indexed_data(&resource, (BattleIndexedDataBlock*)((void*)g_battle->app->characters->files[battle_slot]));
+                model_data = battle_get_indexed_entry(&resource, 0x1F);
 
                 if (this->action == 2)
                 {
-                    animation_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x20);
+                    animation_data = battle_get_indexed_entry(&resource, 0x20);
                     shot_animation = 0x24;
                     shot_kind = 0;
                 }
                 else if (this->action == 8)
                 {
-                    animation_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x21);
+                    animation_data = battle_get_indexed_entry(&resource, 0x21);
                     shot_animation = 0x25;
                     shot_kind = 1;
                 }
                 else
                 {
-                    animation_data = battle_get_indexed_entry((BattleIndexedData*)&resource, 0x26);
+                    animation_data = battle_get_indexed_entry(&resource, 0x26);
                     shot_animation = 0x25;
                     shot_kind = 2;
                 }
@@ -394,7 +384,7 @@ void BattleSophiaActor::update_sophia_shot_attack()
             action_step = step + 1;
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 start_next_state();
             }
@@ -574,7 +564,7 @@ void BattleSophiaActor::update_sophia_laser_beams()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 97.0f))
+        if (!(motion_player.get_frame() < 97.0f))
         {
             action_step++;
             BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
@@ -591,11 +581,11 @@ void BattleSophiaActor::update_sophia_laser_beams()
 
         break;
     case 2:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 3.0f))
         {
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             action_step++;
             return;
         }
@@ -609,21 +599,21 @@ void BattleSophiaActor::update_sophia_laser_beams()
             if (g_battle->app->magic->is_slot_finished(magic_slot) != 0)
             {
                 g_battle->app->magic->release_slot(magic_slot);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -695,7 +685,7 @@ void BattleSophiaActor::update_sophia_lightning_blast()
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 121.0f))
+        if (!(motion_player.get_frame() < 121.0f))
         {
             turn_to_actor(target, 0.25f);
             action_step++;
@@ -703,7 +693,7 @@ void BattleSophiaActor::update_sophia_lightning_blast()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 136.0f))
+        if (!(motion_player.get_frame() < 136.0f))
         {
             action_step++;
             BattleSequencer* charge_sequencer = sequencer;
@@ -723,7 +713,7 @@ void BattleSophiaActor::update_sophia_lightning_blast()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -747,7 +737,7 @@ void BattleSophiaActor::update_sophia_gremlins()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 90.0f))
+        if (!(motion_player.get_frame() < 90.0f))
         {
             g_battle->app->magic->start_on_target(ability, this, target,
                                   (void*)*(s32*)((u8*)this + 8 * find_ability_slot(ability) + 0xDA4), 0);
@@ -756,7 +746,7 @@ void BattleSophiaActor::update_sophia_gremlins()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

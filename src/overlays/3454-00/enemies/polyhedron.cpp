@@ -51,11 +51,6 @@ struct Battle34BA30Object6
     void* unk2fa0;
 };
 
-struct Battle34BA30Object
-{
-    s32 unk00[1];
-};
-
 struct Battle34BA30Object2
 {
     u8 unk00[0x202];
@@ -68,18 +63,6 @@ struct Battle34BA30Object3
     u8 unk20[8];
     u8 unk28[2];
     u16 unk2a;
-};
-
-struct Battle34BA30Object4
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle34BA30Object5
-{
-    u8 unk00[0x2];
-    u16 unk02;
 };
 
 /**
@@ -97,8 +80,8 @@ void explode_polyhedron(Battle34BA30Object6* self)
     switch (self->unk570)
     {
     case 0:
-        Battle34BA30Object* motion = (Battle34BA30Object*)self->unk1f0;
-        motion = (Battle34BA30Object*)((s32)motion + self->unk213 * 4);
+        BattleMotionPlayer* motion = (BattleMotionPlayer*)self->unk1f0;
+        motion = (BattleMotionPlayer*)((s32)motion + self->unk213 * 4);
         ((Battle34BA30Object2*)*(s32*)((u8*)motion))->unk202 = 1;
         self->unk678 = 0.0f;
         self->unk570++;
@@ -106,17 +89,17 @@ void explode_polyhedron(Battle34BA30Object6* self)
     case 1:
         s32 is_due = 0;
         Battle34BA30Object3* action_data = self->unkbf8[self->unk561];
-        Battle34BA30Object4* first_timing = (Battle34BA30Object4*)action_data->unk20;
-        Battle34BA30Object5* second_timing = (Battle34BA30Object5*)action_data->unk28;
+        BattleActionTiming* first_timing = (BattleActionTiming*)action_data->unk20;
+        BattleActionTiming* second_timing = (BattleActionTiming*)action_data->unk28;
 
         if (self->unk2f90 >> 4 == 0)
         {
-            if (!(self->unk678 < second_timing->unk02 - first_timing->unk02))
+            if (!(self->unk678 < second_timing->start_frame - first_timing->start_frame))
             {
                 is_due = 1;
             }
         }
-        else if (!(self->unk678 < second_timing->unk02 - first_timing->unk02))
+        else if (!(self->unk678 < second_timing->start_frame - first_timing->start_frame))
         {
             is_due = 1;
         }
@@ -178,7 +161,7 @@ void BattlePolyhedronActor::func_0034BCD0()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 48.0f))
+        if (!(motion_player.get_frame() < 48.0f))
         {
             resident_sound_play_at(g_sound, 0x210, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -193,7 +176,7 @@ void BattlePolyhedronActor::func_0034BCD0()
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
 
-        if (!(battle_get_part_frame(&part_set) < 82.0f))
+        if (!(motion_player.get_frame() < 82.0f))
         {
             action_step++;
         }

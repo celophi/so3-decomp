@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -25,6 +25,7 @@
 #include "overlays/3253-00/enemies/lesser_eye.h"
 #include "overlays/3253-00/interface/damage_draw.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 /** @brief Run skill 3: show a wave of rings that close in on the enemy. */
 void BattleUnholyTerrorActor::update_skill_3()
@@ -44,7 +45,7 @@ void BattleUnholyTerrorActor::update_skill_3()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             particles.rings[0].color = 0xC0FFFFFF;
             clear_vector((LibVector4*)&size);
@@ -149,7 +150,7 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
+        if (!(self->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleDamageNumbers* damage_numbers = g_battle->app->damage_numbers;
 
@@ -326,7 +327,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
     }
 
     BattleActionTiming* timing = (BattleActionTiming*)((int)action_data[action] + 0x20);
-    float frame = battle_get_part_frame(&part_set);
+    float frame = motion_player.get_frame();
 
     switch (action_step)
     {
@@ -339,7 +340,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
 
         break;
     case 1:
-        color = scale;
+        color = this->color;
 
         if (!(frame < (float)(u32)timing->start_frame - (fade_out_start - fade_out_time)))
         {
@@ -403,7 +404,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
             {
                 turned_rotation = this->rotation;
                 lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&FieldVec4A(0.0f, 3.1415927f, 0.0f, 1.0f));
-                func_004E9500(&turned_rotation, &rotation);
+                lib_quaternion_multiply_assign(*(FieldVec4B*)(&turned_rotation), *(const FieldVec4B*)(&rotation));
                 lib_normalize_quaternion((FieldVec4B*)&turned_rotation);
                 this->rotation = turned_rotation;
             }
@@ -426,7 +427,7 @@ void BattleUnholyTerrorActor::teleport_unholy_terror(s32 turns_around)
 
         break;
     case 3:
-        color = scale;
+        color = this->color;
 
         if (!(frame < (float)(u32)timing->start_frame - (fade_in_start - fade_in_time)))
         {
@@ -548,7 +549,7 @@ void BattleUnholyTerrorActor::on_state_change(u8 new_state, u8 previous_state)
     if (old_state == 5 || old_state == 0xD)
     {
         set_model_render_mode(0);
-        FieldVec4A color = scale;
+        FieldVec4A color = this->color;
         color.w = 1.0f;
         battle_effect_body_set_color((Battle270810Object6*)this, &color);
     }

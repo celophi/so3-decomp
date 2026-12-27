@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/boss_dying_effect.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -19,8 +19,10 @@ class Battle26EDD0Object3;
 struct Battle26EDD0Object5;
 struct Battle26F0F0Object2;
 class Battle26F220Object2;
-struct Battle26F220Object4;
-struct Battle26FA20Object5;
+class BattleEnemyActor;
+
+class BattleSequencerManager;
+
 class Battle2A0720Object4;
 
 struct Battle26EDD0Object6
@@ -319,7 +321,7 @@ void gather_party_for_dying_boss(Battle26F0F0Object* self)
 struct Battle26F220Object3
 {
     u8 unk00[0x14];
-    Battle26F220Object4* unk14;
+    BattleEnemyActor* unk14;
     Battle26F220Object2* unk18;
     void* unk1c;
     void* unk20;
@@ -407,12 +409,6 @@ public:
     u8 unk4a5[0x7];
     s32 unk4ac;
     s32 unk4b0;
-};
-
-struct Battle26F220Object4
-{
-    u8 unk00[0x55B];
-    u8 unk55b;
 };
 
 /**
@@ -575,7 +571,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
     case 5:
         if (self->unk2c >= 0)
         {
-            s32 voice_id = self->unk14->unk55b;
+            s32 voice_id = self->unk14->voice_id;
 
             if (self->unk34 == 0x160F || voice_id == 0x66)
             {
@@ -683,32 +679,20 @@ void update_boss_dying_process(Battle26F220Object3* self)
     move_party_from_dying_boss((Battle26EDD0Object6*)self);
 }
 
-struct Battle26FA20Object
-{
-    u8 unk00[0x10];
-    s32 unk10;
-};
-
-struct Battle26FA20Object5
-{
-    u8 unk00[0xA4];
-    s32 unka4[1];
-};
-
 /**
  * @brief Mark the slot of an owner for release.
  * @param slots Slot list.
  * @param owner Owner of the slot, or 0.
  */
-static inline void release_slot(Battle26FA20Object5* slots, Battle26FA20Object* owner)
+static inline void release_slot(BattleSequencerManager* slots, BattleSequencer* owner)
 {
     if (owner != 0)
     {
-        s32 index = owner->unk10;
+        s32 index = owner->slot;
 
         if (index >= 0 && index < 0x24)
         {
-            slots->unka4[index] = 3;
+            slots->release_ticks[index] = 3;
         }
     }
 }
@@ -719,11 +703,11 @@ static inline void release_slot(Battle26FA20Object5* slots, Battle26FA20Object* 
 /** @brief Schedule the release of the effect's sequencer and free the lists of the boss model. */
 BattleBossDyingEffect::~BattleBossDyingEffect()
 {
-    Battle26FA20Object* sequencer = this->sequencer;
+    BattleSequencer* sequencer = this->sequencer;
 
     if (sequencer != 0)
     {
-        release_slot((Battle26FA20Object5*)g_battle->app->sequencers, sequencer);
+        release_slot((BattleSequencerManager*)g_battle->app->sequencers, sequencer);
     }
 
     if (&model_owner != 0)

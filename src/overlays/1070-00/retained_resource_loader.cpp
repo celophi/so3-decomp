@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -88,35 +85,27 @@
 #include "main/entry_table.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_settings.h"
-#include "overlays/1070-00/text_00294DA0.h"
-#include "overlays/1070-00/text_002B4F20.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/transitions.h"
-#include "overlays/lib/particle_history.h"
-#include "overlays/lib/row_fill.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/lib/lights.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/1067-00/button_wait.h"
 
-extern const char D_335640[];
-extern FieldContextRef* D_001B64B0;
-
-s32 func_002064D0(void* object);
-
-/** Partial receiver with the conditional word at offset 0x40. */
-struct FieldConditionalWord40
-{
-    u8 unk00[0x40];
-    u32 unk40;
-};
+extern const char g_battle_camp_init_cpp_name[];
 
 /** 0x5C-byte zeroed record stored in the resident entry table under key 0x9525090, which lib frees again. */
 struct FieldBlockEntry
@@ -124,14 +113,13 @@ struct FieldBlockEntry
     u8 unk00[0x5C];
 };
 
-
 /**
  * @brief Allocate a zeroed record and store it in the resident entry table.
  * @return The entry table's store result.
  */
 u32 create_field_block_entry()
 {
-    FieldBlockEntry* entry = ::new (17, D_335640) FieldBlockEntry;
+    FieldBlockEntry* entry = ::new (17, g_battle_camp_init_cpp_name) FieldBlockEntry;
     memset(entry, 0, sizeof(FieldBlockEntry));
     return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, 0x9525090);
 }
@@ -147,15 +135,19 @@ FieldInventionInfoLoader::~FieldInventionInfoLoader()
 }
 
 /**
- * @brief Store ten in the receiver word when its predicate returns one.
- * @param object Receiver checked by the predicate.
+ * @brief Release request buffers and delay the next read when cleanup found a buffer.
+ * @return The inherited request-release result.
  */
-void func_00294BA0(FieldConditionalWord40* object)
+s32 FieldContextResourceLoader::poll_request_release()
 {
-    if (func_002064D0(object) == 1)
+    s32 result = FieldSceneResourceLoader::poll_request_release();
+
+    if (result == 1)
     {
-        object->unk40 = 10;
+        start_delay = 10;
     }
+
+    return result;
 }
 
 /**
@@ -218,19 +210,19 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
     }
 }
 
-extern const char D_335660[];
-extern const char D_335680[];
-extern const char D_335690[];
-extern const char D_3356B0[];
-extern const char D_3356D0[];
-extern const char D_3356F0[];
+extern const char g_read_file_adr_format_5[];
+extern const char g_read_data_text_5[];
+extern const char g_read_data_destruction_text_17[];
+extern const char g_read_data_destruction_text_18[];
+extern const char g_read_data_destruction_text_19[];
+extern const char g_read_data_destruction_text_20[];
 
-#define FIELD_LOADER_READ_MESSAGE D_335660
-#define FIELD_LOADER_WATCH_NAME D_335680
-#define FIELD_LOADER_RECLAIMED_MESSAGE D_335690
-#define FIELD_LOADER_REMOVED_MESSAGE D_3356B0
-#define FIELD_LOADER_RELEASED_MESSAGE D_3356D0
-#define FIELD_LOADER_DELETED_MESSAGE D_3356F0
+#define FIELD_LOADER_READ_MESSAGE g_read_file_adr_format_5
+#define FIELD_LOADER_WATCH_NAME g_read_data_text_5
+#define FIELD_LOADER_RECLAIMED_MESSAGE g_read_data_destruction_text_17
+#define FIELD_LOADER_REMOVED_MESSAGE g_read_data_destruction_text_18
+#define FIELD_LOADER_RELEASED_MESSAGE g_read_data_destruction_text_19
+#define FIELD_LOADER_DELETED_MESSAGE g_read_data_destruction_text_20
 #define FIELD_LOADER FieldSceneResourceLoader
 #define FIELD_LOADER_REQUEST FieldSceneResourceRequest
 #define FIELD_LOADER_ALLOCATE allocate_scene_buffer

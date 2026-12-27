@@ -3,10 +3,11 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/render_channels.h"
 
 struct Battle268B60Object5
 {
@@ -170,7 +171,6 @@ struct Battle269CD0Object2;
 struct Battle269CD0Object3;
 struct Battle269CD0Owner;
 struct Battle269F70Object2;
-struct CachedDescriptorF2520;
 extern u8 D_15A810[];
 extern u8 D_15A888[];
 extern u8 D_15A898[];
@@ -178,8 +178,6 @@ extern u8 D_15A898[];
 s32 func_004A6D20(void* object0, void* object1, s32 value2, void* object3);
 
 s32 func_004A7100(void* object0, void* object1, u32 value2, s32 value3, s32 value4, u16 value5, void* object6);
-
-void func_004DB410(void* object0);
 
 /**
  * @brief Put the noise filter in the queue of drawing transfers.
@@ -815,12 +813,12 @@ void acquire_noise_textures(Battle269CD0Owner* self)
 
             if (address == 1)
             {
-                func_004DB410((Battle269CD0Object2*)g_texture_cache);
+                g_texture_cache->release_unstamped();
                 address = func_004A7100((Battle269CD0Object2*)g_texture_cache, block, image->unk04, image->unk08, 0, image->unk00, 0);
 
                 if (address == 1)
                 {
-                    func_115C20(246, D_3E14D0, 0x1C, 0, 0, 0, 0);
+                    debug_report_error(246, g_btl_eff_noise_filter_cpp_name, 0x1C, 0, 0, 0, 0);
                     address = 0;
                 }
             }
@@ -860,7 +858,7 @@ void acquire_noise_textures(Battle269CD0Owner* self)
         }
     }
 
-    func_004D5890((Battle269CD0Object2*)g_texture_cache);
+    g_texture_cache->clear_stamps();
 }
 
 struct Battle269F70Object5
@@ -982,11 +980,11 @@ s32 set_up_noise_filter(Battle269F70Object4* self, Battle269F70Object2* display,
     self->unk420[0].unk04 = -1;
     self->unk480[1] = 0;
     self->unk420[1].unk04 = -1;
-    void* archive = operator new(8, 103, D_3E14D0);
+    void* archive = operator new(8, 103, g_btl_eff_noise_filter_cpp_name);
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)file);
     }
 
     if (archive == 0)
@@ -1186,8 +1184,8 @@ void* construct_noise_filter(Battle26A5E0Object* self)
     self->unk6e = 0x4000;
     self->unk65 = 0;
     self->unk6c = 0x400;
-    self->unk114 = (s32) operator new[](0x1400, 64, D_3E14D0);
-    self->unk11c = (s32) operator new[](0x400, 65, D_3E14D0);
+    self->unk114 = (s32) operator new[](0x1400, 64, g_btl_eff_noise_filter_cpp_name);
+    self->unk11c = (s32) operator new[](0x400, 65, g_btl_eff_noise_filter_cpp_name);
     self->unk4b8 = resident_random_fraction();
     self->unk4bc = resident_random_fraction();
 

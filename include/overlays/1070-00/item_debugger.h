@@ -278,7 +278,7 @@ public:
     virtual void update();
 
     /** @brief Called when the main menu has closed; does nothing here. */
-    virtual void func_00305C30();
+    virtual void on_main_menu_closed();
 
     /** @brief Start showing the main menu. */
     void start()

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -63,7 +63,7 @@ void BattleNoblemanActor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleModelEffect* effect = money_effect.get();
 
@@ -91,7 +91,7 @@ void BattleNoblemanActor::update_skill_2()
             for (s32 i = 0; i < 5; i++)
             {
                 D_3DDA18[0] = i + 0x30;
-                Battle320030Object4* node = (Battle320030Object4*)func_00473040(money_effect.object->model, D_3DDA10);
+                Battle320030Object4* node = (Battle320030Object4*)money_effect.object->model->find_emitter((const char*)D_3DDA10);
 
                 if (node != 0)
                 {
@@ -261,7 +261,7 @@ void BattleNoblemanActor::update_skill_1()
         self->unk570++;
         break;
     case 1:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (motion_player.is_finished())
         {
             self->func_slot20(0xB9, 0.0f, 1, 0);
             self->unk2fb0 =
@@ -274,7 +274,7 @@ void BattleNoblemanActor::update_skill_1()
 
         break;
     case 2:
-        if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < self->unk2fbc)
+        if (motion_player.get_frame() < self->unk2fbc)
         {
             if (self->unk571 == 3)
             {
@@ -307,10 +307,10 @@ void BattleNoblemanActor::update_skill_1()
             }
         }
 
-        self->unk2fbc = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+        self->unk2fbc = motion_player.get_frame();
         break;
     case 3:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 90.0f))
+        if (!(motion_player.get_frame() <= 90.0f))
         {
             self->func_slot8C(1, 1, 0);
             self->unk570++;
@@ -318,7 +318,7 @@ void BattleNoblemanActor::update_skill_1()
 
         break;
     case 4:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)self, 0xF);
             self->unk6ac = 60.0f;

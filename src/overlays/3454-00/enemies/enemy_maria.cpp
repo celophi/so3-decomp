@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -34,7 +34,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle27F800Object4;
 struct Battle2D85C0Object;
@@ -45,14 +45,14 @@ struct Battle306ED0Object3;
 struct Battle3C7DA0Object;
 
 extern u8 D_3E3610[];
-extern u8 D_3E3A40[];
+extern const char g_bip01_l_hand_text_2[];
 
 /** @brief Find the joints and the two hands in the new model. */
 void BattleEnemyMariaActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    right_hand_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3A30);
-    left_hand_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3A40);
+    right_hand_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_r_hand_text_2);
+    left_hand_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_l_hand_text_2);
 }
 
 /**
@@ -170,13 +170,6 @@ public:
     s8 unk276;
 };
 
-struct Battle305C10Object7
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
 struct Battle305C10Object8
 {
     float unk00;
@@ -203,7 +196,7 @@ void BattleEnemyMariaActor::update_skill_4()
     FieldVec4A aim_direction;
     FieldVec4A zero;
     FieldVec4A direction;
-    Battle305C10Object7 quaternion;
+    LibVector4 quaternion;
     FieldVec4A angles;
     FieldVec4A position;
     Battle305C10Object8 flash_color;
@@ -212,8 +205,6 @@ void BattleEnemyMariaActor::update_skill_4()
     switch (step)
     {
     case 0:
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleGeneralAttack* skill_attack = this->skill_attack.object;
@@ -235,7 +226,7 @@ void BattleEnemyMariaActor::update_skill_4()
         this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x2B));
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 8.0f))
+        if (!(motion_player.get_frame() < 8.0f))
         {
             action_step++;
             is_aiming = 1;
@@ -253,7 +244,7 @@ void BattleEnemyMariaActor::update_skill_4()
         is_aiming = 1;
         aim_flags = 0x11;
 
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             LibTransform* joint = (LibTransform*)control_joint3;
@@ -308,8 +299,8 @@ void BattleEnemyMariaActor::update_skill_4()
                     {
                         direction = aim_direction;
                         lib_compute_sine_cosine_pair_degree9(yaw + 0.017453292f * random_spread(30.0f), (LibVector4*)&quaternion);
-                        direction.x = quaternion.unk08;
-                        direction.z = quaternion.unk0c;
+                        direction.x = quaternion.z;
+                        direction.z = quaternion.w;
                         direction.y = lib_sine_degree9(pitch + 0.017453292f * random_spread(6.0f));
                         lib_normalize_vector3((float*)&direction);
                     }
@@ -357,7 +348,7 @@ void BattleEnemyMariaActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -373,8 +364,6 @@ void BattleEnemyMariaActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleGeneralAttack* skill_attack = this->skill_attack.object;
@@ -450,7 +439,7 @@ void BattleEnemyMariaActor::update_skill_3()
         skill_effect.object = memory;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -482,8 +471,6 @@ void BattleEnemyMariaActor::update_skill_2()
     {
     case 0:
     {
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         BattleGeneralAttack* skill_attack = this->skill_attack.object;
@@ -522,7 +509,7 @@ void BattleEnemyMariaActor::update_skill_2()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3A50);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text_2);
             s32 window = attack->add_window(4, 14.0f, 22.0f);
             s32 window2 = attack->add_window(4, 50.0f, 59.0f);
             s32 window3 = attack->add_window(4, 83.0f, 96.0f);
@@ -544,7 +531,7 @@ void BattleEnemyMariaActor::update_skill_2()
     case 3:
         Battle306560Object4* row = &D_3E3640[step != 1];
 
-        if (!(battle_get_part_frame(&part_set) < row->unk00))
+        if (!(motion_player.get_frame() < row->unk00))
         {
             turn_to_actor(this->target, row->unk04);
             action_step++;
@@ -554,7 +541,7 @@ void BattleEnemyMariaActor::update_skill_2()
     case 2:
     case 4:
         s32 index2 = step == 2 ? 0 : 1;
-        float time = battle_get_part_frame(&part_set);
+        float time = motion_player.get_frame();
         Battle306560Object4* row2 = &D_3E3640[index2];
 
         if (!(time < row2->unk08))
@@ -572,7 +559,7 @@ void BattleEnemyMariaActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -712,8 +699,6 @@ void BattleEnemyMariaActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        BattleSequencer* sequencer = this->sequencer;
-
         release_sequencer(3);
 
         skill_attack = (Battle306920Object*)this->skill_attack.object;
@@ -811,7 +796,7 @@ void BattleEnemyMariaActor::update_skill_1()
         this->skill_attack.object = (BattleGeneralAttack*)effect;
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)((void*)((s32)this + 0x1F0)), &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -834,7 +819,7 @@ void BattleEnemyMariaActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
@@ -908,7 +893,7 @@ s32 update_enemy_maria_dodge(Battle306D60Object* self)
         resident_sound_play_at(g_sound, 0x14E, (LibTransform*)self->get_unk58(), 0, 0, 0x68, 0x5DC);
         self->unk570++;
     case 1:
-        get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+        ((BattleEffectBody*)self)->motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -1306,7 +1291,7 @@ void BattleEnemyMariaActor::update_enemy_maria_shot(s32 shot_index)
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < ((Battle307700Object*)D_3E3610)[0].unk00[shot_index].unk00 - 6.0f))
+        if (!(motion_player.get_frame() < ((Battle307700Object*)D_3E3610)[0].unk00[shot_index].unk00 - 6.0f))
         {
             turn_to_actor(target, 0.1f);
             is_aiming = 1;
@@ -1318,7 +1303,7 @@ void BattleEnemyMariaActor::update_enemy_maria_shot(s32 shot_index)
     case 1:
         is_aiming = 1;
         aim_flags = 0;
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         shot_index *= 8;
         float shot_frame = *(float*)((u8*)D_3E3610 + shot_index + 4);
 
@@ -1430,7 +1415,7 @@ void BattleEnemyMariaActor::update_enemy_maria_close_light_attack()
         return;
     }
 
-    ((BattleEnemyActor*)this)->BattleEnemyActor::update_attack();
+    BattleEnemyActor::update_attack();
 }
 
 /**

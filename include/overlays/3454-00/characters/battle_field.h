@@ -3,16 +3,19 @@
 
 #include "types.h"
 
-struct Battle265100Object3;
+class BattleStage;
+
 struct Battle2651E0Object3;
 struct Battle265590Object2;
 class BattleStage;
 struct Battle265780Object5;
 struct Battle2658E0Object;
-struct Battle2658E0Object5;
+class BattleStage;
+
 class BattleStage;
 struct Battle265BD0Object5;
-class Battle265BD0Object6;
+class LibRenderer;
+
 class BattleStage;
 class BattleStageHolder;
 class FieldVec4A;
@@ -21,13 +24,7 @@ class FieldVec4A;
  * @brief Fade out the background sounds of the stage and free their emitters.
  * @param self Stage.
  */
-void stop_stage_sounds(Battle265100Object3* self);
-
-/**
- * @brief Update the model of the battle field and fade its brightness.
- * @param self Battle field.
- */
-void update_battle_field(Battle2651E0Object3* self);
+void stop_stage_sounds(BattleStage* self);
 
 /**
  * @brief Find the footstep sound for the ground at a position.
@@ -48,7 +45,7 @@ void collect_moving_stage_parts(Battle265780Object5* self);
  * @param self Stage.
  * @param sound_data Number of sounds, then position, volume, sound and pitch of each.
  */
-void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_data);
+void start_stage_sounds(BattleStage* self, Battle2658E0Object* sound_data);
 
 /**
  * @brief Find the highest and the lowest point of the ground.
@@ -69,6 +66,6 @@ void measure_stage_heights(BattleStage* self);
  * @param display_manager Display manager.
  * @param renderer Renderer the parts are added to.
  */
-void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer);
+void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibRenderer* renderer);
 
 #endif

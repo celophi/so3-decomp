@@ -12,14 +12,14 @@
 #define SCE_PAD2_SPECIFIC_PORT 2
 
 /** Socket parameters for scePad2CreateSocket. */
-typedef struct scePad2SocketParam
+struct scePad2SocketParam
 {
     s32 option;
     s32 port;
     s32 slot;
     s32 number;
     u8 name[16];
-} scePad2SocketParam;
+};
 
 extern "C" {
 /** The time-slice scheduler. */

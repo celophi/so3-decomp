@@ -93,7 +93,7 @@ struct BattleBreathSettings
 };
 
 /** Particle of a breath, with vtable D_16CD28. */
-class BattleBreathCell : public BattleParticleCell, public FieldGridFrameMotion
+class BattleBreathCell : public BattleParticleCell, public LibSpriteMotion
 {
 public:
     enum
@@ -110,7 +110,7 @@ public:
     {
         age = 0;
         earlier_age = 0;
-        clear_vector((LibVector4*)&sprite);
+        clear_vector((LibVector4*)&drawn_shape);
         size_scale = 1.0f;
         motion_phase = 0;
         size_phase = 0;
@@ -146,23 +146,12 @@ public:
      */
     void set_angle(float angle)
     {
-        sprite.x = angle;
+        drawn_shape.sprite.rotation = angle;
     }
 
     FieldVec4A direction;
     FieldVec4A motion;
-    union
-    {
-        FieldVec4A sprite;
-
-        struct
-        {
-            float angle;
-            float width;
-            float height;
-            s32 image;
-        } parts;
-    };
+    LibParticleShape drawn_shape;
     float size_scale;
     float spin_speed;
     float hit_radius;
@@ -198,9 +187,9 @@ public:
 
     virtual ~BattleBreathGrid();
 
-    virtual void update(void* model);
+    virtual void begin_pass(LibTransform* model);
 
-    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_sprites(s32 capacity, void* output, bool keep_trail_shape);
 
     virtual s32 fill_batch(s32 capacity, void* output);
 

@@ -46,7 +46,7 @@ void award_trophy_at(BattleTrophies* self, s32 trophy, FieldVec4A* position, s32
             scaled_width = scaled_width * 3 / 4;
         }
 
-        BattleScreenCapture* capture = new (297, D_3E0E20) BattleScreenCapture((Battle3DB590Display*)g_battle->app->display, delay);
+        BattleScreenCapture* capture = new (297, g_battlecollectioncounter_cpp_name) BattleScreenCapture((LibDisplay*)g_battle->app->display, delay);
 
         if (capture != 0)
         {
@@ -55,7 +55,7 @@ void award_trophy_at(BattleTrophies* self, s32 trophy, FieldVec4A* position, s32
             capture->position.y -= 100.0f;
             capture->width = scaled_width * 0x10;
             capture->height = height * 0x10;
-            BattleTrophyRecorder* recorder = new (300, D_3E0E20) BattleTrophyRecorder(capture, &self->notices[self->awarded_count], trophy - 0x3BD9, delay);
+            BattleTrophyRecorder* recorder = new (300, g_battlecollectioncounter_cpp_name) BattleTrophyRecorder(capture, &self->notices[self->awarded_count], trophy - 0x3BD9, delay);
 
             if (recorder == 0)
             {
@@ -127,7 +127,7 @@ static inline void mark_message(LibTrophyFlags* flags, u32 message)
  */
 static inline BattleScreenCapture* create_window(s32 value6)
 {
-    return new (266, D_3E0E20) BattleScreenCapture((Battle3DB590Display*)g_battle->app->display, value6);
+    return new (266, g_battlecollectioncounter_cpp_name) BattleScreenCapture((LibDisplay*)g_battle->app->display, value6);
 }
 
 /**
@@ -217,7 +217,7 @@ void award_trophy_in_area(BattleTrophies* self, s32 trophy, s32 x, s32 y, s32 wi
     window->right = x + width;
     window->bottom = y + height;
 
-    BattleTrophyRecorder* task = new (269, D_3E0E20) BattleTrophyRecorder(window, &self->notices[self->awarded_count], trophy, delay);
+    BattleTrophyRecorder* task = new (269, g_battlecollectioncounter_cpp_name) BattleTrophyRecorder(window, &self->notices[self->awarded_count], trophy, delay);
 
     if (task == 0)
     {
@@ -677,8 +677,8 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
     trophies->unk0f = 0;
     trophies->unk10 = 0;
     trophies->unk00 = (s32)D_159A30;
-    trophies->unk20 = func_00147180((s32)operator new[](0x1E210, 42, D_3E0E20), 0, 0, 0xF10, 0x20);
-    Battle23DAE0Object* new_flags = new (43, D_3E0E20) Battle23DAE0ObjectMade;
+    trophies->unk20 = func_00147180((s32)operator new[](0x1E210, 42, g_battlecollectioncounter_cpp_name), 0, 0, 0xF10, 0x20);
+    Battle23DAE0Object* new_flags = new (43, g_battlecollectioncounter_cpp_name) Battle23DAE0ObjectMade;
 
     trophies->unkbc = new_flags;
     trophies->unkb8 = 0;
@@ -701,7 +701,7 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
 
         own_flags->unk00 = 300;
         own_flags->unk04 = 0x26;
-        own_flags->unk08 = (u8*)operator new[]((s32)own_flags->unk04, 52, D_3E12B8);
+        own_flags->unk08 = (u8*)operator new[]((s32)own_flags->unk04, 52, g_afx_h_name_2);
         own_flags->unk0c = 0;
         Battle23DAE0Object* cleared_flags = trophies->unkbc;
         s32 byte_count = cleared_flags->unk04;

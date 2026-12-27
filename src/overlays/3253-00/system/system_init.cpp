@@ -14,6 +14,7 @@
 #include "overlays/3253-00/system/disc_error.h"
 #include "main/heap.h"
 #include "overlays/lib/camera_packet.h"
+#include "overlays/lib/camera_context.h"
 
 /** Memory that a block keeps in front of its data for the heap's header and the alignment. */
 enum
@@ -30,16 +31,14 @@ enum
 
 extern u8 D_1B6054[8];
 extern s8 D_1B644C[8];
-extern u8 D_3D8440[];
+extern u8 g_system_message_resource[];
 extern s32 D_3D9D40[];
 extern u8 D_3D9D50[8][4];
-extern const char D_3DF990[];
-extern const char D_3DF9C0[];
-extern const char D_3DF9E0[];
-extern const char D_3DFA10[];
+extern const char g_fixed_heap_addr_x_format[];
+extern const char g_particle_pool_addr_x_format[];
+extern const char g_particle_pool_is_rental_text[];
+extern const char g_vram_rest_kbyte_format[];
 extern s32 D_1B65EC;
-
-s32 func_004F4050(ResidentDmaQueue* queue);
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -106,7 +105,7 @@ void BattleSystemSetup::create_packet_heap()
             {
                 allocations[i] = allocation;
                 headers[i] = allocation;
-                printf(D_3DF990, layout, i, headers[i]);
+                printf(g_fixed_heap_addr_x_format, layout, i, headers[i]);
             }
             else
             {
@@ -149,7 +148,7 @@ void BattleSystemSetup::create_packet_heap()
         {
             if (allocations[i] != 0)
             {
-                free_battle_block(allocations[i], 783, D_3DF978);
+                free_battle_block(allocations[i], 783, g_system_init_cpp_name);
                 allocations[i] = 0;
             }
         }
@@ -172,14 +171,14 @@ void BattleSystemSetup::create_packet_heap()
     {
         resident_heap_add_child_range(field_heap, get_header(allocation), size);
         g_field_allocation_heap = field_heap;
-        printf(D_3DF9C0, allocation);
+        printf(g_particle_pool_addr_x_format, allocation);
     }
     else
     {
         if (packet_heap != 0)
         {
             g_field_allocation_heap = packet_heap;
-            printf(D_3DF9E0);
+            printf(g_particle_pool_is_rental_text);
         }
         else
         {
@@ -466,7 +465,7 @@ bool BattleSystemSetup::compact_loaded_files()
 
                 memcpy((void*)block, source, size);
                 files->set_file_buffer(file, block, 1);
-                free_battle_block((s32)source, 519, D_3DF978);
+                free_battle_block((s32)source, 519, g_system_init_cpp_name);
                 is_first = false;
                 file_index = file - 1;
             }
@@ -504,7 +503,7 @@ void BattleSystemSetup::create_managers()
     probe_largest_free_block();
     probe_block(0x6000);
     g_battle->app->camera->set_up_camera_filter(g_renderer, g_display);
-    printf(D_3DFA10, (u32)(func_004F4050(D_001B660C) * 4) >> 10);
+    printf(g_vram_rest_kbyte_format, (u32)(lib_vram_free_words((LibVramAllocator*)D_001B660C) * 4) >> 10);
     status->image_address = 0xC00;
     status->palette_address = 0x3FF0;
     status->banner_image_address = 0x1000;
@@ -544,36 +543,36 @@ void BattleSystemSetup::create_managers()
     app->has_reshuffled_characters = 0;
     D_1B65EC = 1;
     probe_block(0x6000);
-    app->characters = new (296, D_3DF978) BattleCharacterManager;
-    app->actor_limiter = new (297, D_3DF978) BattleActorLimits;
-    app->stage_holder = new (298, D_3DF978) BattleStageHolder;
+    app->characters = new (296, g_system_init_cpp_name) BattleCharacterManager;
+    app->actor_limiter = new (297, g_system_init_cpp_name) BattleActorLimits;
+    app->stage_holder = new (298, g_system_init_cpp_name) BattleStageHolder;
     FlushCache(0);
     g_renderer->set_next_list(app->characters);
     app->characters->set_next_list(app->stage_holder);
     app->actor_limiter->characters = app->characters;
     g_update_list->append_node(app->actor_limiter, -1);
-    app->decompressor = new (310, D_3DF978) BattleDecompressor;
+    app->decompressor = new (310, g_system_init_cpp_name) BattleDecompressor;
     g_update_list->append_node(app->decompressor, -1);
     app->decompressor->object_kind |= 4;
-    app->file_reader = new (315, D_3DF978) BattleDataReadManager(app->decompressor);
+    app->file_reader = new (315, g_system_init_cpp_name) BattleDataReadManager(app->decompressor);
     g_update_list->append_node(app->file_reader, -1);
-    status->image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 319, D_3DF978);
-    status->face_image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 320, D_3DF978);
-    app->effects = new (323, D_3DF978) BattleEffectManager;
-    app->sequencers = new (326, D_3DF978) BattleSequencerManager;
+    status->image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 319, g_system_init_cpp_name);
+    status->face_image_table = (BattleImageTable*)operator new(sizeof(BattleImageTable), 320, g_system_init_cpp_name);
+    app->effects = new (323, g_system_init_cpp_name) BattleEffectManager;
+    app->sequencers = new (326, g_system_init_cpp_name) BattleSequencerManager;
     g_update_list->append_node(app->sequencers, -1);
-    app->magic = new (330, D_3DF978) BattleMagicManager(app->file_reader);
+    app->magic = new (330, g_system_init_cpp_name) BattleMagicManager(app->file_reader);
     g_update_list->append_node(app->magic, -1);
-    app->item_effects = new (334, D_3DF978) BattleItemEffectPlayer;
-    app->occlusion_fader = new (337, D_3DF978) BattleOcclusionFader;
+    app->item_effects = new (334, g_system_init_cpp_name) BattleItemEffectPlayer;
+    app->occlusion_fader = new (337, g_system_init_cpp_name) BattleOcclusionFader;
     g_update_list->append_node(app->occlusion_fader, -1);
     app->occlusion_fader->object_kind |= 4;
-    packet_heap = new (342, D_3DF978) ResidentHeap;
+    packet_heap = new (342, g_system_init_cpp_name) ResidentHeap;
     FlushCache(0);
 
     for (s32 layer = 0; layer < BattleApp::LAYER_COUNT; layer++)
     {
-        LibContainer* container = new (351, D_3DF978) LibContainer;
+        LibContainer* container = new (351, g_system_init_cpp_name) LibContainer;
         FlushCache(0);
         u32 draw_order = D_3D9D40[layer];
         lib_container_init(container, 320.0f, 224.0f, D_1B644C[layer], D_1B6054[layer], (float)draw_order, draw_order);
@@ -649,13 +648,13 @@ void BattleSystemSetup::update()
         if (move_files_to_packet_heap())
         {
             BattleApp* app = this->app;
-            app->debug_scene = (BattleDebugScene*)new (892, D_3DF978) LibPacketList(0xC000);
+            app->debug_scene = (BattleDebugScene*)new (892, g_system_init_cpp_name) LibPacketList(0xC000);
             g_renderer->append_node(app->debug_scene, -1);
             BattleStatus* status = g_battle->status;
-            status->system_messages = (s32)lib_load_resource_slot(g_field_runtime, D_3D8440);
-            app->disc_error = new (900, D_3DF978) BattleDiscError;
+            status->system_messages = (s32)lib_load_resource_slot(g_field_runtime, g_system_message_resource);
+            app->disc_error = new (900, g_system_init_cpp_name) BattleDiscError;
             g_update_list->append_node(app->disc_error, -1);
-            BattleSetup* setup = new (909, D_3DF978) BattleSetup(app);
+            BattleSetup* setup = new (909, g_system_init_cpp_name) BattleSetup(app);
             g_update_list->append_node(setup, -1);
             lib_object_detach_owner(this);
             destroy();

@@ -1,7 +1,7 @@
 #include "overlays/3253-00/enemies/incapacitator.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -50,7 +50,7 @@ void BattleIncapacitatorActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -102,7 +102,7 @@ void BattleIncapacitatorActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -149,7 +149,7 @@ void BattleIncapacitatorActor::update_attack()
             action_step++;
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }

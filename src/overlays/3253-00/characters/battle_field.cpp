@@ -10,16 +10,17 @@
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
-#include "overlays/3253-00/characters/animation_kernel.h"
-#include "overlays/3253-00/characters/animation_manager.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/effects/battle_field_modifier.h"
 #include "overlays/3253-00/effects/shape_lines.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/ground.h"
+#include "overlays/lib/animation.h"
+#include "overlays/lib/render_channels.h"
 
 /** @brief Take the stage out of the list and delete it. */
 void BattleStageHolder::destroy_stage()
@@ -52,12 +53,10 @@ struct BattleIndexedData;
 class LibTransform;
 
 struct BattleIndexedDataBlock;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle1F8D00Object2;
-struct Battle265100Object;
 struct Battle265100Object2;
-struct Battle265100Object3;
 struct Battle265590Object4;
 struct Battle265780Object10;
 struct Battle265780Object7;
@@ -65,54 +64,26 @@ struct Battle2658E0Object2;
 class Battle265A50Object3;
 struct Battle265BD0Object2;
 struct Battle265BD0Object8;
-class Battle265F20Object;
-class Battle265F20Object2;
 class Battle265F20Object3;
 class Battle270B40Object6;
-class Battle2B1410Object;
 struct Battle3B1BB0Object7;
 
 extern u8 D_15EED0[];
 extern u8 D_15EEE0[];
-extern u8 D_15EF90[];
-extern u8 D_15A640[];
-extern u8 D_15A64C[];
 extern u8 D_1B60D8[8];
 extern s16 D_1B60E0[4];
 extern s8 D_1B6228;
-extern u8 D_1B64A0[4];
+extern BattleGridCollider g_battle_grid_collider;
 extern float D_3DDBC0[];
-extern u8 D_3DDBD0[];
-extern u8 D_3E1458[];
-extern u8 D_3E1460[];
+extern const char g_gnd_top_text[];
+extern const char g_bend_text[];
+extern const char g_updn_text[];
 extern u8 func_4DAC70[];
 extern u8 func_4DAD90[];
 
 void* func_00201DF0(Battle1F8D00Object2* self);
 
 s32 func_004A0980(void* object0);
-
-s32 func_004DAAB0(void* object0, void* object1, s32 value2);
-
-struct Battle265100Object3
-{
-    u8 unk00[0x198];
-    Battle265100Object* unk198;
-    Battle265100Object2* unk19c;
-    s32 unk1a0;
-    u8 unk1a4[0xC];
-    s8 unk1b0;
-};
-
-struct Battle265100Object4
-{
-    u8 unk00[0x210];
-};
-
-struct Battle265100Object
-{
-    Battle265100Object4 unk00[1];
-};
 
 struct Battle265100Object2
 {
@@ -123,12 +94,12 @@ struct Battle265100Object2
  * @brief Fade out the background sounds of the stage and free their emitters.
  * @param self Stage.
  */
-void stop_stage_sounds(Battle265100Object3* self)
+void stop_stage_sounds(BattleStage* self)
 {
-    Battle265100Object* emitter = self->unk198;
-    Battle265100Object2* sound = self->unk19c;
+    LibTransform* emitter = self->sound_emitters;
+    Battle265100Object2* sound = ((Battle265100Object2*)self->sound_handles);
 
-    for (s32 i = 0; i < self->unk1a0; i++, emitter++, sound++)
+    for (s32 i = 0; i < self->sound_count; i++, emitter++, sound++)
     {
         if (sound->unk00[0] != -1)
         {
@@ -137,66 +108,16 @@ void stop_stage_sounds(Battle265100Object3* self)
         }
     }
 
-    func_00146E80((s32)self->unk198, func_4DAC70);
-    self->unk198 = 0;
-    operator delete[](self->unk19c);
-    self->unk19c = 0;
-    self->unk1b0 = 1;
+    func_00146E80((s32)self->sound_emitters, func_4DAC70);
+    self->sound_emitters = 0;
+    operator delete[](((Battle265100Object2*)self->sound_handles));
+    self->sound_handles = (s32*)(0);
+    self->sounds_stopped = 1;
 }
-
-struct Battle2651E0Object3
-{
-    u8 unk00[0x40];
-    FieldVec4A unk40;
-    s32 unk50;
-    u8 unk54[0x8];
-    LibTransform* unk5c;
-    u8 unk60[16];
-    u8 unk70[32];
-    u8 unk90[236];
-    BattlePartSet* unk17c;
-    u8 unk180[0xC];
-    BattleIndexedDataBlock* unk18c;
-    s16* unk190;
-    LibHeightGridTransform* unk194;
-    u8 unk198[0x14];
-    u32 unk1ac;
-    u8 unk1b0;
-    u8 unk1b1[0x1F];
-    u8 unk1d0;
-    u8 unk1d1;
-    u8 unk1d2[0x6];
-    BattleShapeLines* unk1d8;
-    LibPacketBuffer* unk1dc;
-};
 
 extern const s64 D_4FC550;
 extern s32 D_3DDBF0[];
 extern const char D_3DDC20[][4];
-extern FieldPacketDrawer* g_screen_text;
-
-/**
- * @brief Add a string to the text on the screen.
- * @param text Printer of the text.
- * @param string String to add.
- */
-void func_004D9590(FieldPacketDrawer* text, const char* string);
-
-/**
- * @brief Move the text on the screen.
- * @param text Printer of the text.
- * @param x X position in pixels.
- * @param y Y position in pixels.
- */
-void func_004D9980(FieldPacketDrawer* text, u16 x, u16 y);
-
-/**
- * @brief Measure a string.
- * @param text Printer of the text.
- * @param string String to measure.
- * @return Width in pixels.
- */
-s32 func_004D99F0(FieldPacketDrawer* text, const char* string);
 
 /**
  * @brief Read the height of the ground at a position.
@@ -205,10 +126,10 @@ s32 func_004D99F0(FieldPacketDrawer* text, const char* string);
  * @param height Receives the height, or 0 without a height grid.
  * @return Whether the position lies on the height grid.
  */
-static inline bool sample_ground(const Battle2651E0Object3* self, const FieldVec4A* position, float& height)
+static inline bool sample_ground(const BattleStage* self, const FieldVec4A* position, float& height)
 {
     height = 0.0f;
-    LibHeightGridTransform* grid = self->unk194;
+    LibHeightGridTransform* grid = self->height_grid;
 
     if (grid == 0)
     {
@@ -246,17 +167,17 @@ static inline void project_point(FieldVec4A* screen, const FieldVec4A* point)
  * @brief Draw the areas and the numbered points of the stage with their names, for debugging.
  * @param self Battle field.
  */
-void draw_stage_areas(Battle2651E0Object3* self)
+void draw_stage_areas(BattleStage* self)
 {
-    CachedDescriptorF2520 files;
+    BattleIndexedData files;
     GsGifTag tag;
     FieldVec4A corners[5];
-    LibPacketBuffer* packet = self->unk1dc;
+    LibPacketBuffer* packet = self->packet_buffer;
     resident_packet_rewind(packet);
     packet->unk15 = 1;
     resident_packet_set_alpha_2(packet, D_4FC550);
     init_flat_quad_tag(&tag);
-    s16* data = self->unk190;
+    s16* data = (s16*)self->floor_sounds;
     s32 area_count = data[0];
 
     // The first area is never drawn.
@@ -355,17 +276,17 @@ void draw_stage_areas(Battle2651E0Object3* self)
                     strcpy(name, D_3E1428);
                 }
 
-                sprintf(text, D_3E1430, name, i);
-                s32 width = func_004D99F0(g_screen_text, text);
-                func_004D9980(g_screen_text, (s32)(256.0f + corners[4].x - (float)(width / 2) - 2048.0f), (s32)(208.0f + corners[4].y - 2048.0f));
-                func_004D9590(g_screen_text, text);
+                sprintf(text, g_number_format_7, name, i);
+                s32 width = g_screen_text->measure(text);
+                g_screen_text->set_position((s32)(256.0f + corners[4].x - (float)(width / 2) - 2048.0f), (s32)(208.0f + corners[4].y - 2048.0f));
+                g_screen_text->print(text);
             }
 
             data += 5;
         }
     }
 
-    set_indexed_data(&files, self->unk18c);
+    set_indexed_data(&files, (BattleIndexedDataBlock*)self->file);
     s16* data2 = (s16*)battle_get_indexed_entry((BattleIndexedData*)&files, 4);
     s32 point_count = *data2++;
 
@@ -403,10 +324,10 @@ void draw_stage_areas(Battle2651E0Object3* self)
                 *cursor++ = PACK_VERTEX(screen.x, 8.0f + screen.y, depth);
                 *cursor++ = PACK_VERTEX(8.0f + screen.x, 8.0f + screen.y, depth);
                 resident_packet_align_cursor(packet, (u8*)cursor);
-                sprintf(text, D_3E1438, i, number);
-                s32 width = func_004D99F0(g_screen_text, text);
-                func_004D9980(g_screen_text, (s32)(256.0f + screen.x - (float)(width / 2) - 2048.0f), (s32)(208.0f + (screen.y - 16.0f) - 2048.0f));
-                func_004D9590(g_screen_text, text);
+                sprintf(text, g_seno_format, i, number);
+                s32 width = g_screen_text->measure(text);
+                g_screen_text->set_position((s32)(256.0f + screen.x - (float)(width / 2) - 2048.0f), (s32)(208.0f + (screen.y - 16.0f) - 2048.0f));
+                g_screen_text->print(text);
             }
         }
     }
@@ -414,33 +335,30 @@ void draw_stage_areas(Battle2651E0Object3* self)
     resident_packet_submit(packet, 0);
 }
 
-/**
- * @brief Update the model of the battle field and fade its brightness.
- * @param self Battle field.
- */
-void update_battle_field(Battle2651E0Object3* self)
+/** @brief Advance the motion of the stage and fade its brightness. */
+void BattleStage::update()
 {
-    if (self->unk1d0 != 0)
+    if (is_ready != 0)
     {
-        if (self->unk1d8 != 0 && ((BattleState*)g_battle)->status->phase >= 8)
+        if (shape_lines != 0 && g_battle->status->phase >= 8)
         {
-            if (self->unk1d8 != 0)
+            if (shape_lines != 0)
             {
-                lib_object_detach_owner(self->unk1d8);
-                self->unk1d8->release();
-                self->unk1d8 = 0;
+                lib_object_detach_owner(shape_lines);
+                shape_lines->release();
+                shape_lines = 0;
             }
 
-            delete self->unk1dc;
-            self->unk1dc = 0;
+            delete packet_buffer;
+            packet_buffer = 0;
         }
 
-        advance_motion(self->unk17c, 0, 0, 1.0f);
-        float step = ((BattleState*)g_battle)->frame_step;
+        motion_player->advance(0, 0, 1.0f);
+        float step = g_battle->frame_step;
 
-        if (self->unk1d1 != 0)
+        if (is_dimmed != 0)
         {
-            FieldVec4A color = self->unk40;
+            FieldVec4A color = this->color;
             bool is_changing = false;
             color.x -= 0.015f * step;
             color.y -= 0.015f * step;
@@ -475,16 +393,16 @@ void update_battle_field(Battle2651E0Object3* self)
 
             if (is_changing)
             {
-                battle_effect_body_set_color((Battle270810Object6*)self, &color);
-                u32 clear_color = self->unk1ac;
-                ((BattleState*)g_battle)->app->display->set_clear_color(((float)(u32)(clear_color & 0xFF) * color.x),
-                              ((float)(u32)((clear_color >> 8) & 0xFF) * color.y), ((float)(u32)((clear_color >> 0x10) & 0xFF) * color.z),
-                              (clear_color >> 0x18) & 0xFF);
+                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                u32 packed_color = clear_color;
+                g_battle->app->display->set_clear_color(((float)(u32)(packed_color & 0xFF) * color.x),
+                              ((float)(u32)((packed_color >> 8) & 0xFF) * color.y), ((float)(u32)((packed_color >> 0x10) & 0xFF) * color.z),
+                              (packed_color >> 0x18) & 0xFF);
             }
         }
         else
         {
-            FieldVec4A color = self->unk40;
+            FieldVec4A color = this->color;
             bool is_changing = false;
             color.x += 0.015f * step;
             color.y += 0.015f * step;
@@ -519,45 +437,45 @@ void update_battle_field(Battle2651E0Object3* self)
 
             if (is_changing)
             {
-                battle_effect_body_set_color((Battle270810Object6*)self, &color);
-                u32 clear_color = self->unk1ac;
-                ((BattleState*)g_battle)->app->display->set_clear_color(((float)(u32)(clear_color & 0xFF) * color.x),
-                              ((float)(u32)((clear_color >> 8) & 0xFF) * color.y), ((float)(u32)((clear_color >> 0x10) & 0xFF) * color.z),
-                              (clear_color >> 0x18) & 0xFF);
+                battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                u32 packed_color = clear_color;
+                g_battle->app->display->set_clear_color(((float)(u32)(packed_color & 0xFF) * color.x),
+                              ((float)(u32)((packed_color >> 8) & 0xFF) * color.y), ((float)(u32)((packed_color >> 0x10) & 0xFF) * color.z),
+                              (packed_color >> 0x18) & 0xFF);
             }
         }
 
-        if (self->unk1d8 != 0)
+        if (shape_lines != 0)
         {
             if (g_battle->app->shows_movement_shapes == 0)
             {
-                self->unk1d8->visible = false;
+                shape_lines->visible = false;
             }
             else
             {
-                self->unk1d8->visible = true;
+                shape_lines->visible = true;
             }
         }
 
         if (g_battle->app->shows_sound_info != 0)
         {
-            draw_stage_areas(self);
+            draw_stage_areas(this);
         }
 
-        if (self->unk1b0 == 0 && ((BattleState*)g_battle)->status->phase >= 8)
+        if (sounds_stopped == 0 && g_battle->status->phase >= 8)
         {
-            stop_stage_sounds((Battle265100Object3*)self);
+            stop_stage_sounds(this);
         }
 
-        if (self->unk50 != 0)
+        if (model != 0)
         {
-            LibTransform* root = self->unk5c;
+            LibTransform* root = sound_emitter;
 
             if (root != 0)
             {
-                root->set_orientation((const LibVector4*)((s32)self->unk90));
-                self->unk5c->set_scale_vector((const LibVector4*)((s32)self->unk70));
-                self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
+                root->set_orientation((const LibVector4*)&rotation);
+                sound_emitter->set_scale_vector((const LibVector4*)&model_scale);
+                sound_emitter->set_translation_vector((const LibVector4*)&position);
             }
         }
     }
@@ -700,7 +618,7 @@ void BattleStage::read_stage_limits()
 
     for (i = 0; i < 2; i++)
     {
-        s32 entry = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)(((s32)((Battle2656C0Object*)D_3DDBD0) + i * 0xC)));
+        s32 entry = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)(((s32)((Battle2656C0Object*)g_gnd_top_text) + i * 0xC)));
         Battle2656C0Object2* corner = (Battle2656C0Object2*)(entry + 0x20);
         Battle2656C0Object2* corner_copy = corner;
 
@@ -720,8 +638,8 @@ void BattleStage::read_stage_limits()
 
         if (entry == 0)
         {
-            func_115C20(455, D_3E1448, 0x186CB, 0, 0, 0, 0);
-            func_001158F0(g_display);
+            debug_report_error(455, g_field_cpp_name, 0x186CB, 0, 0, 0, 0);
+            debug_show_errors(g_display);
         }
     }
 
@@ -790,24 +708,24 @@ void collect_moving_stage_parts(Battle265780Object5* self)
         {
             if (kind == 1 || kind == 8)
             {
-                if (func_004DAAB0(&name, D_3E1458, 4) == 0)
+                if (lib_compare_bounded_strings((const char*)&name, g_bend_text, 4) == 0)
                 {
                     if (bend_count >= 16)
                     {
-                        func_115C20(397, D_3E1448, 0x186CC, 0, 0, 0, 0);
-                        func_001158F0(g_display);
+                        debug_report_error(397, g_field_cpp_name, 0x186CC, 0, 0, 0, 0);
+                        debug_show_errors(g_display);
                     }
 
                     bend_count++;
                     *bend_part = ((Battle265780Object7*)model->entries)->unk00[i].unk08;
                     bend_part++;
                 }
-                else if (func_004DAAB0(&name, D_3E1460, 4) == 0)
+                else if (lib_compare_bounded_strings((const char*)&name, g_updn_text, 4) == 0)
                 {
                     if (up_down_count >= 24)
                     {
-                        func_115C20(408, D_3E1448, 0x186CD, 0, 0, 0, 0);
-                        func_001158F0(g_display);
+                        debug_report_error(408, g_field_cpp_name, 0x186CD, 0, 0, 0, 0);
+                        debug_show_errors(g_display);
                     }
 
                     up_down_count++;
@@ -885,8 +803,8 @@ void start_stage_sounds(Battle2658E0Object5* self, Battle2658E0Object* sound_dat
     {
         self->unk1a0 = count;
         Battle2658E0Object2* emitters =
-            (Battle2658E0Object2*)func_00147180((s32) operator new[](count * 0x210 + 0x10, 337, D_3E1448), func_4DAD90, func_4DAC70, 0x210, count);
-        s32* sounds = new (338, D_3E1448) s32[count];
+            (Battle2658E0Object2*)func_00147180((s32) operator new[](count * 0x210 + 0x10, 337, g_field_cpp_name), func_4DAD90, func_4DAC70, 0x210, count);
+        s32* sounds = new (338, g_field_cpp_name) s32[count];
         self->unk198 = emitters;
         self->unk19c = sounds;
 
@@ -1040,14 +958,14 @@ void measure_stage_heights(BattleStage* self)
     vu0_wait_microprogram();
     vu0_read_vf6(&scales);
 
-    self->unk1c4 = origin.y + min_sample * scales.unk04;
-    self->unk1c8 = origin.y + max_sample * scales.unk04;
-    g_ground_top = self->unk1c4;
+    self->ground_top = origin.y + min_sample * scales.unk04;
+    self->ground_bottom = origin.y + max_sample * scales.unk04;
+    g_ground_top = self->ground_top;
 
     float high;
     float low;
-    low = self->unk1c8;
-    high = self->unk1c4;
+    low = self->ground_bottom;
+    high = self->ground_top;
     BattleState* battle = g_battle;
     battle->ground_y = high;
     battle->ground_max_y = low;
@@ -1065,7 +983,7 @@ struct Battle265BD0Object5
 
     u8 unk54[0x124];
     void* unk178;
-    BattlePartSet* unk17c;
+    BattleMotionPlayer* unk17c;
     Battle265BD0Object8* unk180;
     Battle265BD0Object2* unk184;
     FieldShapeResource* unk188;
@@ -1132,11 +1050,6 @@ struct Battle265BD0Object8
     u8 unk20c_old[0x4];
 };
 
-struct Battle265BD0Object7
-{
-    u8 unk00[0x8];
-};
-
 u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, Battle270B40Object6* object5, u8 value,
                        s32 value2, u8 value3);
 
@@ -1154,7 +1067,7 @@ static inline void set_motion_data(Battle265BD0Object8* self, s32 data, void* mo
     {
         if (self->unkf0 != 0)
         {
-            func_0048DD00(self->unkb0);
+            lib_animation_release_channels((LibAnimation*)self->unkb0);
             operator delete[](self->unkf0);
         }
 
@@ -1168,7 +1081,7 @@ static inline void set_motion_data(Battle265BD0Object8* self, s32 data, void* mo
         self->unk118 = 1;
         self->unke0 = (void*)data;
 
-        u8 is_bound = bind_motion_model((Battle2B0020Object2*)self, model);
+        u8 is_bound = ((BattleMotion*)self)->bind_model((LibEntryManager*)model);
 
         if (is_bound)
         {
@@ -1189,17 +1102,17 @@ static inline void set_motion_data(Battle265BD0Object8* self, s32 data, void* mo
  */
 void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer)
 {
-    Battle265BD0Object7 entries;
+    BattleIndexedData entries;
     self->unk18c = file;
-    set_indexed_data((CachedDescriptorF2520*)&entries, (BattleIndexedDataBlock*)file);
-    u32 clear_color = get_indexed_entry_header((BattleIndexedData*)&entries, 0);
+    set_indexed_data(&entries, (BattleIndexedDataBlock*)file);
+    u32 clear_color = get_indexed_entry_header(&entries, 0);
     g_battle->app->display->set_clear_color(clear_color & 0xFF, (clear_color >> 8) & 0xFF, (clear_color >> 0x10) & 0xFF, (clear_color >> 0x18) & 0xFF);
     self->unk1ac = clear_color;
-    load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 0), 1);
+    load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);
     create_battle_model((BattleStage*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
                         (Battle270B40Object6*)renderer, 0, 0, 0);
     g_battle->app->unk100 = renderer->unk04;
-    Battle265BD0Object2* pass = (Battle265BD0Object2*)operator new(0xB0, 192, D_3E1448);
+    Battle265BD0Object2* pass = (Battle265BD0Object2*)operator new(0xB0, 192, g_field_cpp_name);
 
     if (pass != 0)
     {
@@ -1222,38 +1135,38 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
 
     if (ground_count == 0 || ground_count > 1)
     {
-        func_115C20(212, D_3E1448, 0x186A0, ground_count, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(212, g_field_cpp_name, 0x186A0, ground_count, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     measure_stage_heights((BattleStage*)self);
-    self->unk188 = new (224, D_3E1448) FieldShapeResource;
+    self->unk188 = new (224, g_field_cpp_name) FieldShapeResource;
 
-    u8 is_bound = bind_shape_resource(self->unk188, (void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 1));
+    u8 is_bound = bind_shape_resource(self->unk188, (void*)battle_get_indexed_entry(&entries, 1));
 
     if (!is_bound)
     {
-        func_115C20(230, D_3E1448, 0x186A8, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(230, g_field_cpp_name, 0x186A8, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     if (*(u8*)self->unk188->data != 2)
     {
-        func_115C20(237, D_3E1448, 0x186AB, 0, 0, 0, 0);
-        func_001158F0(g_display);
+        debug_report_error(237, g_field_cpp_name, 0x186AB, 0, 0, 0, 0);
+        debug_show_errors(g_display);
     }
 
     bind_shape_transforms(self->unk188, (LibScene*)self->get_unk50());
-    self->unk1d8 = new (248, D_3E1448) BattleShapeLines(self->unk188);
+    self->unk1d8 = new (248, g_field_cpp_name) BattleShapeLines(self->unk188);
     battle_show_shape_lines(self->unk1d8);
     void* motion_model = self->get_unk50();
-    set_motion_data(self->unk180, battle_get_indexed_entry((BattleIndexedData*)&entries, 2), motion_model);
-    start_blended_motion(self->unk17c, self->unk180, 1, 0, 0.0f);
+    set_motion_data(self->unk180, battle_get_indexed_entry(&entries, 2), motion_model);
+    ((BattleStage*)self)->motion_player->start_motion(((BattleStage*)self)->motion, 1, 0, 0.0f);
     self->unk180->unk20a = 1;
-    start_stage_sounds((Battle2658E0Object5*)self, (Battle2658E0Object*)(void*)battle_get_indexed_entry((BattleIndexedData*)&entries, 4));
-    self->unk190 = battle_get_indexed_entry((BattleIndexedData*)&entries, 3);
+    start_stage_sounds((Battle2658E0Object5*)self, (Battle2658E0Object*)(void*)battle_get_indexed_entry(&entries, 4));
+    self->unk190 = battle_get_indexed_entry(&entries, 3);
     collect_moving_stage_parts((Battle265780Object5*)self);
-    void* modifier = operator new(0x40, 267, D_3E1448);
+    void* modifier = operator new(0x40, 267, g_field_cpp_name);
 
     if (modifier != 0)
     {
@@ -1263,249 +1176,96 @@ void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_
     self->unk178 = modifier;
     g_battle->app->effects->add_without_leak_check(self->unk178, 1, 2);
     ((BattleStage*)self)->read_stage_limits();
-    self->unk1d4 = battle_get_indexed_entry((BattleIndexedData*)&entries, 5);
+    self->unk1d4 = battle_get_indexed_entry(&entries, 5);
 }
-
-struct Battle265F20Object4
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    s32 unkd0;
-    s32 unkd4;
-    u8 unkd8[0xA4];
-    void* unk17c;
-    Battle265F20Object* unk180;
-    Battle265F20Object2* unk184;
-    Battle265F20Object3* unk188;
-    void* unk18c;
-};
-
-struct Battle265F20ObjectBase
-{
-    u8 unk00[0x210];
-};
-
-class Battle265F20Object : public Battle265F20ObjectBase
-{
-public:
-    virtual void func_slot08(s32 value0);
-};
-
-class Battle265F20Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-};
 
 struct Battle265F20Object3Base
 {
     u8 unk00[0xC];
 };
 
+/** Ground of a stage, with its virtual table pointer at 0x0C. */
 class Battle265F20Object3 : public Battle265F20Object3Base
 {
 public:
-    virtual void func_slot08(s32 value0);
+    virtual ~Battle265F20Object3();
 };
 
-/**
- * @brief Free the motion, the ground and the file of the stage, then destroy the object.
- * @param self Stage, or null.
- * @param should_free Positive to free the object as well.
- * @return The object.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_battle_field(Battle265F20Object4* self, s16 should_free)
+// TODO: only matches with this inline depth; I haven't worked out what the original did.
+#pragma push
+#pragma inline_depth(7)
+/** @brief Free the motion, the ground and the file of the stage, then destroy the object. */
+BattleStage::~BattleStage()
 {
-    if (self != 0)
+    operator delete(motion_player);
+    motion_player = 0;
+    delete motion;
+    motion = 0;
+
+    if (clear_pass != 0)
     {
-        self->unk00 = (s32)D_15EF90;
-        self->unkd0 = (s32)D_15A640;
-        self->unkd4 = (s32)D_15A64C;
-        operator delete(self->unk17c);
-        self->unk17c = 0;
-        Battle265F20Object* body_part = self->unk180;
-
-        if (body_part != 0)
-        {
-            body_part->func_slot08(1);
-        }
-
-        self->unk180 = 0;
-        Battle265F20Object2* pass = self->unk184;
-
-        if (pass != 0)
-        {
-            pass->func_slot10();
-            self->unk184 = 0;
-        }
-
-        Battle265F20Object3* ground = self->unk188;
-
-        if (ground != 0)
-        {
-            ground->func_slot08(1);
-        }
-
-        self->unk188 = 0;
-        operator delete(self->unk18c);
-        self->unk18c = 0;
-        FlushCache(0);
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15F5F0;
-            ((BattleModelObject*)self)->release_battle_model();
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15EEF0;
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_157610;
-                    lib_object_detach_owner(self);
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_157600;
-
-                        if (self != 0)
-                        {
-                            self->unk00 = (s32)D_1575F0;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (should_free > 0)
-        {
-            operator delete(self);
-        }
+        clear_pass->destroy();
+        clear_pass = 0;
     }
 
-    return self;
+    delete (Battle265F20Object3*)ground;
+    ground = 0;
+    operator delete(file);
+    file = 0;
+    FlushCache(0);
 }
+#pragma pop
 
-struct Battle266080Object2Base
+/** @brief Construct the battle field and make it the ground that everything stands on. */
+BattleStage::BattleStage()
 {
-    s32 unk00;
-    u8 unk04[0xCC];
-};
+    s32* bending_part = bending_parts;
 
-struct Battle266080Object2Based0
-{
-    s32 unkd0;
-};
-
-struct Battle266080Object2Based4
-{
-    s32 unkd4;
-    s32 unkd8[16];
-    s32 unk118[25];
-    BattlePartSet* unk17c;
-    s32 unk180;
-    s32 unk184;
-    s32 unk188;
-    u8 unk18c[0x8];
-    s32 unk194;
-    s32 unk198;
-    s32 unk19c;
-    s32 unk1a0;
-    u8 unk1a4[0xC];
-    s8 unk1b0;
-    u8 unk1b1[0x13];
-    s32 unk1c4;
-    s32 unk1c8;
-    s32 unk1cc;
-    s8 unk1d0;
-    s8 unk1d1;
-    u8 unk1d2[0x6];
-    s32 unk1d8;
-    LibPacketBuffer* unk1dc;
-};
-
-struct Battle266080Object2 : public Battle266080Object2Base, public Battle266080Object2Based0, public Battle266080Object2Based4
-{
-};
-
-/**
- * @brief Construct the battle field and make it the ground that everything stands on.
- * @param self Battle field to construct.
- * @return The battle field.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-s32 construct_battle_height_grid(Battle266080Object2* self)
-{
-    construct_battle_model_object(self);
-    self->unkd0 = (s32)D_15EEE0;
-    self->unkd4 = (s32)D_15EED0;
-    self->unk00 = (s32)D_15EF90;
-    self->unkd0 = (s32)D_15A640;
-    self->unkd4 = (s32)D_15A64C;
-
-    s32* bending_part = self->unkd8;
-
-    for (s32 i = 0; i < 0x10; i++)
+    for (s32 i = 0; i < 16; i++)
     {
         *bending_part++ = 0;
     }
 
-    s32* up_down_part = self->unk118;
+    s32* up_down_part = up_down_parts;
 
-    for (s32 j = 0; j < 0x18; j++)
+    for (s32 i = 0; i < 24; i++)
     {
         *up_down_part++ = 0;
     }
 
-    BattlePartSet* part_set;
+    // TODO: This should be a plain new, but only the separate allocation matches. My guess is that the class had another
+    // constructor.
+    BattleMotionPlayer* new_motion_set;
 
-    if ((part_set = (BattlePartSet*)operator new(0x24, 77, D_3E1448)) != 0)
+    if ((new_motion_set = (BattleMotionPlayer*)operator new(sizeof(BattleMotionPlayer), 77, g_field_cpp_name)) != 0)
     {
-        part_set->uses_scratchpad = 1;
-        part_set->index = 0;
-        part_set->parts[0] = 0;
-        part_set->parts[1] = 0;
-        release_motion_set(part_set);
+        new_motion_set->start();
     }
 
-    self->unk17c = part_set;
-    void* body_part = operator new(0x220, 78, D_3E1448);
-
-    if (body_part != 0)
-    {
-        body_part = (void*)(s32)construct_motion((BattleBodyPart*)body_part);
-    }
-
-    self->unk180 = (s32)body_part;
-    self->unk194 = 0;
+    motion_player = new_motion_set;
+    motion = new (78, g_field_cpp_name) BattleMotion;
+    height_grid = 0;
     D_1B6228 = 4;
     g_screen_step_enabled = 1;
     g_screen_step = 4;
-    D_1B65C4 = (s32)(Battle266080Object2Based0*)self;
-    g_particle_step_ground = (LibGridGround*)(s32)(Battle266080Object2Based0*)self;
-    D_1B64A4 = (Battle2B1410Object*)(Battle266080Object2Based0*)self;
-    (*(s32*)&g_ground_top) = 0;
-    g_grid_collider = (LibGridCollider*)(s32)D_1B64A0;
-    g_link_ground = (s32)(Battle266080Object2Based4*)self;
-    self->unk184 = 0;
-    self->unk198 = 0;
-    self->unk19c = 0;
-    self->unk1d0 = 0;
-    self->unk1d1 = 0;
-    self->unk1cc = 0;
-    self->unk188 = 0;
-    self->unk1b0 = 0;
-    self->unk1a0 = 0;
-    self->unk1c4 = 0;
-    self->unk1c8 = 0;
-    self->unk1d8 = 0;
-    self->unk1dc = new (120, D_3E1448) LibPacketBuffer(0x280);
+    g_shadow_model_ground = this;
+    g_particle_step_ground = this;
+    g_battle_ground = this;
+    g_ground_top = 0.0f;
+    g_grid_collider = &g_battle_grid_collider;
+    g_link_ground = this;
+    clear_pass = 0;
+    sound_emitters = 0;
+    sound_handles = 0;
+    is_ready = 0;
+    is_dimmed = 0;
+    dim_request_count = 0;
+    ground = 0;
+    sounds_stopped = 0;
+    sound_count = 0;
+    ground_top = 0.0f;
+    ground_bottom = 0.0f;
+    shape_lines = 0;
+    packet_buffer = new (120, g_field_cpp_name) LibPacketBuffer(0x280);
     FlushCache(0);
-    return (s32)self;
 }

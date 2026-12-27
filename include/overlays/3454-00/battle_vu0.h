@@ -272,38 +272,6 @@ static inline void vu0_cross_xyz_unit_w(void* out, const void* left, const void*
 }
 
 /**
- * @brief Multiply two quaternions.
- * @param out Aligned destination.
- * @param left Aligned first quaternion.
- * @param right Aligned second quaternion.
- * @see VOPMULA/VMADDAw in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); shoot_lesser_eye_projectile in 3454-00.
- */
-static inline void vu0_multiply_quaternion_unit_w(void* out, const void* left, const void* right)
-{
-    // TODO: Two statements for the same reason as in vu0_scale_xyz.
-    asm __volatile__(
-        "lqc2        $vf1, 0x0(%0)\n"
-        "lqc2        $vf2, 0x0(%1)\n"
-        "vmaxw.xyzw  $vf5, $vf0, $vf0w\n"
-        :
-        : "r"(left), "r"(right));
-    asm __volatile__(
-        "vopmula.xyz $ACC, $vf1, $vf2\n"
-        "vopmsub.xyz $vf3, $vf2, $vf1\n"
-        "vmul.xyzw   $vf4, $vf1, $vf2\n"
-        "vmulaw.xyz  $ACC, $vf2, $vf1w\n"
-        "vmaddaw.xyz $ACC, $vf1, $vf2w\n"
-        "vmaddw.xyz  $vf1, $vf3, $vf0w\n"
-        "vsubaz.w    $ACC, $vf4, $vf4z\n"
-        "vmsubay.w   $ACC, $vf5, $vf4y\n"
-        "vmsubx.w    $vf1, $vf5, $vf4x\n"
-        "sqc2        $vf1, 0x0(%0)\n"
-        :
-        : "r"(out)
-        : "memory");
-}
-
-/**
  * @brief Blend two vectors linearly.
  * @param out Aligned destination.
  * @param from Aligned vector at zero.
@@ -382,26 +350,6 @@ static inline float vector_length(const void* vector)
     FieldVec4A out;
     vu0_length_xyz(&out, vector);
     return out.x;
-}
-
-/**
- * @brief Move a scalar into vf6 (one qmtc2).
- * @param value Value for the x component.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); update_cockatrice_rockfall in 3454-00.
- */
-static inline void vu0_move_to_vf6(float value)
-{
-    asm __volatile__("qmtc2.ni %0, $vf6\n" : : "r"(value));
-}
-
-/**
- * @brief Move a scalar into vf12 (one qmtc2).
- * @param value Value for the x component.
- * @see QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleThunderModel::emit_strands in 3454-00.
- */
-static inline void vu0_move_to_vf12(float value)
-{
-    asm __volatile__("qmtc2.ni %0, $vf12\n" : : "r"(value));
 }
 
 /**

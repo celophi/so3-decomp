@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -20,19 +20,18 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/scene.h"
 
 struct Battle358D20Object;
-extern u8 D_3E7D00[];
-extern u8 D_3E7D08[];
-
-s32 func_004A1120(void* object0, const char* name);
+extern const char g_wind02_text[];
+extern const char g_wind_dummy_text[];
 
 /** @brief Look up the two animated nodes of the attack's model. */
 void BattleBigFootAttack::on_model_created()
 {
     void* model = this->model;
-    scrolling_part = (Battle358D20Object*)func_004A1120(model, (const char*)D_3E7D00);
-    spinning_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7D08);
+    scrolling_part = (Battle358D20Object*)lib_find_renderable_entry((LibEntryManager*)model, g_wind02_text);
+    spinning_node = (s32)lib_find_named_entry((LibEntryManager*)model, g_wind_dummy_text);
 }
 
 class BattleEffect;
@@ -41,12 +40,12 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle358E50Object5;
 
 extern float D_1B6108[2];
-extern const char D_3E7D30[];
+extern const char g_big_foot_breath_text[];
 extern u8 D_3E51C0[];
 extern u8 D_3E51D0[];
 extern u8 D_3E51E0[];
@@ -162,7 +161,7 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
     s32 serial;
     s32 animation_data;
     mask = shape_mask;
-    BattleBigFootAttack* new_attack = new (586, D_3E7D18) BattleBigFootAttack;
+    BattleBigFootAttack* new_attack = new (586, g_big_foot_cpp_name) BattleBigFootAttack;
     BattleBigFootAttack* attack = new_attack;
 
     s32 slot = -1;
@@ -255,16 +254,14 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
     return attack;
 }
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /** @brief Run skill 4: hold the motion for five passes with the spinning attack around it and two sounds. */
 void BattleBigFootActor::update_skill_4()
 {
     if (g_battle->status->phase >= 5)
     {
         attack.object = 0;
-        set_motion_hold((BattlePartSet*)part_set.parts, 0);
-        resume_motion((BattlePartSet*)part_set.parts);
+        motion_player.set_hold(0);
+        motion_player.resume();
         attack.object = 0;
         action_step = 100;
     }
@@ -277,9 +274,9 @@ void BattleBigFootActor::update_skill_4()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 47.0f))
+        if (!(motion_player.get_frame() < 47.0f))
         {
-            set_motion_hold((BattlePartSet*)part_set.parts, 1);
+            motion_player.set_hold(1);
             action_step++;
             action_counter2 = 0;
             sounds[0] = resident_sound_play_at(g_sound, 0x1BF, sound_emitter, 0, 0, 90, 0xBB8);
@@ -288,13 +285,13 @@ void BattleBigFootActor::update_skill_4()
 
         break;
     case 2:
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (motion_player.is_held() != 0)
         {
             action_counter2++;
 
             if (action_counter2 < 5)
             {
-                battle_set_part_frame((BattlePartSet*)part_set.parts, 47.0f);
+                motion_player.set_frame(47.0f);
             }
             else
             {
@@ -309,12 +306,12 @@ void BattleBigFootActor::update_skill_4()
                     }
                 }
 
-                set_motion_hold((BattlePartSet*)part_set.parts, 0);
+                motion_player.set_hold(0);
                 attack.object = 0;
                 action_step++;
             }
 
-            resume_motion((BattlePartSet*)part_set.parts);
+            motion_player.resume();
         }
 
         break;
@@ -342,7 +339,7 @@ void BattleBigFootActor::update_skill_5()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1A8, this->attack.object->sound_emitter, 0, 0, 0x7F, 0x9C4);
@@ -351,7 +348,7 @@ void BattleBigFootActor::update_skill_5()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             bool continues = 0;
 
@@ -405,7 +402,7 @@ void BattleBigFootActor::update_skill_3()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             action_step++;
             resident_sound_play_at(g_sound, 0x1A8, this->attack.object->sound_emitter, 0, 0, 0x7F, 0x9C4);
@@ -414,7 +411,7 @@ void BattleBigFootActor::update_skill_3()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             bool continues = 0;
 
@@ -481,7 +478,7 @@ void BattleBigFootActor::update_skill_2()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             BattleIndexedData* records = &effect_records;
             action_step++;
@@ -489,7 +486,7 @@ void BattleBigFootActor::update_skill_2()
 
             if (node == 0)
             {
-                func_115C20(352, D_3E7D18, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(352, g_big_foot_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             memcpy(&settings, (void*)battle_get_indexed_entry(records, 0x26), 0x160);
@@ -506,13 +503,13 @@ void BattleBigFootActor::update_skill_2()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (370, D_3E7D18) BattleDebugText, D_3E7D30);
+                battle_show_debug_text(new (370, g_big_foot_cpp_name) BattleDebugText, g_big_foot_breath_text);
             }
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 127.0f))
+        if (!(motion_player.get_frame() < 127.0f))
         {
             action_step++;
             BattleBreathObject* breath = this->breath;
@@ -530,16 +527,14 @@ void BattleBigFootActor::update_skill_2()
     enemy_update_action();
 }
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /** @brief Run skill 1: hold the motion and repeat the attack with a chance of 50 percent each time. */
 void BattleBigFootActor::update_skill_1()
 {
     if (g_battle->status->phase >= 5)
     {
         action_step = 100;
-        set_motion_hold(&part_set, 0);
-        resume_motion(&part_set);
+        motion_player.set_hold(0);
+        motion_player.resume();
         this->attack.object = 0;
     }
 
@@ -552,10 +547,10 @@ void BattleBigFootActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 57.0f))
+        if (!(motion_player.get_frame() < 57.0f))
         {
             action_step++;
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
 
             BattleGeneralAttack* target = this->attack.get();
 
@@ -567,23 +562,23 @@ void BattleBigFootActor::update_skill_1()
 
         break;
     case 2:
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             if ((battle_random() & 0xFF) <= 0x80)
             {
-                battle_set_part_frame(&part_set, 57.0f);
+                motion_player.set_frame(57.0f);
 
                 BattleGeneralAttack* target3 = this->attack.get();
 
                 if (is_other_object(target3, 0) != 0)
                 {
-                    battle_set_part_frame(&target3->part_set, 57.0f);
+                    target3->motion_player.set_frame(57.0f);
                     this->attack.object->set_windows_enabled(1);
                 }
             }
             else
             {
-                set_motion_hold(&part_set, 0);
+                motion_player.set_hold(0);
 
                 BattleGeneralAttack* attack = this->attack.get();
 
@@ -605,7 +600,7 @@ void BattleBigFootActor::update_skill_1()
                 action_step++;
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
         }
 
         break;
@@ -633,23 +628,23 @@ void BattleBigFootActor::update_special_attack()
         action_step++;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
         }
 
         break;
     case 2:
-        if (get_motion_marker(&part_set, (float*)&marker2))
+        if (motion_player.get_marker((float*)&marker2))
         {
             action_step++;
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             effect.object = 0;
         }
@@ -685,7 +680,7 @@ void BattleBigFootActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 60.0f))
+            if (!(motion_player.get_frame() < 60.0f))
             {
                 resident_sound_play_at(g_sound, 0x21D, (LibTransform*)right_hand_joint, 0, 0, 90, 0xBB8);
                 action_step++;
@@ -699,7 +694,7 @@ void BattleBigFootActor::update_attack()
         switch (action_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 60.0f))
+            if (!(motion_player.get_frame() < 60.0f))
             {
                 resident_sound_play_at(g_sound, 0x21D, (LibTransform*)left_hand_joint, 0, 0, 90, 0xBB8);
                 action_step++;
@@ -718,7 +713,7 @@ void BattleBigFootActor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 38.0f))
+            if (!(motion_player.get_frame() < 38.0f))
             {
                 resident_sound_play_at(g_sound, 0x1CF, sound_emitter, 0, 0, 0x7F, -0x1770);
                 action_step++;
@@ -726,7 +721,7 @@ void BattleBigFootActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+            if (motion_player.is_finished())
             {
                 effect.object = 0;
             }

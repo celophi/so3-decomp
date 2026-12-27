@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -24,7 +24,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle351350Object;
 extern FieldVec4A D_3E5380[];
@@ -207,12 +207,12 @@ static inline void turn_sg_to_target(BattleSgActor* self)
 
     if (muzzle == 0)
     {
-        func_115C20(525, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(525, g_sg_cpp_name, 0x18A89, 0, 0, 0, 0);
     }
 
     if (target_node == 0)
     {
-        func_115C20(526, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
+        debug_report_error(526, g_sg_cpp_name, 0x18A89, 0, 0, 0, 0);
     }
 
     get_direction_between_nodes(self, (LibTransform*)muzzle, (LibTransform*)target_node, &direction);
@@ -251,7 +251,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
 
     if (g_battle->status->phase <= 4)
     {
-        bullet = (Battle350EB0Object2*)new (394, D_3E7AC8) BattleGeneralFlightModel;
+        bullet = (Battle350EB0Object2*)new (394, g_sg_cpp_name) BattleGeneralFlightModel;
 
         if (bullet != 0)
         {
@@ -270,7 +270,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
 
             if (node == 0)
             {
-                func_115C20(408, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(408, g_sg_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node->matrix_ready == 0)
@@ -383,7 +383,7 @@ void shoot_sg_bullet(BattleSgActor* self, s32 kind)
 
         if (bullet == 0)
         {
-            battle_show_debug_text(new (492, D_3E7AC8) BattleDebugText, D_3E7AD0);
+            battle_show_debug_text(new (492, g_sg_cpp_name) BattleDebugText, g_sg_bullet_text);
         }
     }
 }
@@ -425,7 +425,7 @@ void BattleSgActor::update_sg_burst_attack()
         break;
     case 1:
         Battle351350Object* timing = (Battle351350Object*)action_data + 1;
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (!(frame < (float)(u32)timing->unk02 - 5.0f))
         {
@@ -440,7 +440,7 @@ void BattleSgActor::update_sg_burst_attack()
 
         break;
     default:
-        if (!battle_part_is_finished(&part_set) && get_motion_marker(&part_set, (float*)&marker) && is_section_loop_done == 0)
+        if (!motion_player.is_finished() && motion_player.get_marker((float*)&marker) && is_section_loop_done == 0)
         {
             action_step--;
         }
@@ -495,9 +495,9 @@ void BattleSgActor::update_attack()
         case 0:
         case 1:
         case 2:
-            u8* motion = (u8*)part_set.parts;
+            BattleMotionPlayer* motion = &motion_player;
             Battle351510Object2* timing = get_timing((s32)action_data[0], action_step);
-            float frame = battle_get_part_frame((BattlePartSet*)motion);
+            float frame = motion->get_frame();
 
             if (!(frame < (float)(u32)timing->unk02 - 5.0f))
             {
@@ -659,7 +659,7 @@ void BattleSgActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[6] + 0x20);
-        float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+        float frame = motion_player.get_frame();
 
         if (!(frame < (float)(u32)timing->start_frame - 5.0f))
         {
@@ -668,7 +668,7 @@ void BattleSgActor::update_skill_1()
             if (!(frame < (float)(u32)timing->start_frame))
             {
                 action_step++;
-                Battle3516D0Object2* flight = (Battle3516D0Object2*)new (204, D_3E7AC8) BattleGeneralFlight;
+                Battle3516D0Object2* flight = (Battle3516D0Object2*)new (204, g_sg_cpp_name) BattleGeneralFlight;
 
                 if (flight != 0)
                 {
@@ -687,7 +687,7 @@ void BattleSgActor::update_skill_1()
 
                     if (node == 0)
                     {
-                        func_115C20(217, D_3E7AC8, 0x18A89, 0, 0, 0, 0);
+                        debug_report_error(217, g_sg_cpp_name, 0x18A89, 0, 0, 0, 0);
                     }
 
                     if (node->matrix_ready == 0)
@@ -759,7 +759,7 @@ void BattleSgActor::update_skill_1()
 
                     if (flight == 0)
                     {
-                        battle_show_debug_text(new (269, D_3E7AC8) BattleDebugText, D_3E7AE0);
+                        battle_show_debug_text(new (269, g_sg_cpp_name) BattleDebugText, g_sg_special_attack1_text);
                     }
                 }
             }
@@ -802,7 +802,7 @@ void BattleSgActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = &this->action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             BattleGeneralAttack* attack2 = this->attack.get();
 
@@ -843,7 +843,7 @@ void BattleSgActor::on_state_change(u8 new_state, u8 previous_state)
 void BattleSgActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    muzzle_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7AF8);
+    muzzle_node = (s32)lib_find_named_entry((LibEntryManager*)model, g_bip01_r_hand_text_2);
 
     switch (record->character_id)
     {

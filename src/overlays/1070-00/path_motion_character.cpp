@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -88,16 +85,22 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
-#include "overlays/1070-00/text_002F5880.h"
 #include "overlays/1067-00/item_use.h"
 #include "overlays/lib/system_settings.h"
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3365C0[];
+extern const char g_move_character_controller_cpp_name[];
 
-extern const char D_3365E0[];
+extern const char g_controllerpool_h_name_4[];
 
 /** Keyed list node holding three vectors, with vtable D_15B8E0 in main data. */
 class FieldMotionKeyNode : public FieldListObject
@@ -160,7 +163,7 @@ void FieldActorMotionTrack::rebuild(const float* first, s32 reuse)
                 if (remaining > 0)
                 {
                     rebuilt = true;
-                    FieldMotionKeyNode* nodes = new (134, D_3365C0) FieldMotionKeyNode[remaining];
+                    FieldMotionKeyNode* nodes = new (134, g_move_character_controller_cpp_name) FieldMotionKeyNode[remaining];
 
                     if (!nodes)
                     {
@@ -456,13 +459,14 @@ bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
     return finished;
 }
 
-void func_002F5880(FieldResetState18* object)
+/** @brief Forget the keys and the cached segment: no keys, no search position and cycle zero. */
+void FieldPooledHermiteTrack::reset_cursor()
 {
-    object->unk20 = 0;
-    object->unk24 = -1;
-    object->unk18 = 0;
-    object->unk26 = -1;
-    object->unk28 = -1;
+    key_count = 0;
+    search_index = -1;
+    cycle_count = 0;
+    segment_lower = -1;
+    segment_upper = -1;
 }
 
 /**
@@ -506,7 +510,7 @@ template <class T> static inline T* take_free_track(LibTrackPool<T>* pool, const
         }
     }
 
-    func_115C20(109, file, 0x41, track_count, 0, 0, 0);
+    debug_report_error(109, file, 0x41, track_count, 0, 0, 0);
     return 0;
 }
 
@@ -522,5 +526,5 @@ FieldPooledHermiteTrack* field_take_hermite_track(LibTrackPool<FieldPooledHermit
         return 0;
     }
 
-    return take_free_track(pool, D_3365E0);
+    return take_free_track(pool, g_controllerpool_h_name_4);
 }

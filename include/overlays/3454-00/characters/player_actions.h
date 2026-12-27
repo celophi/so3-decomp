@@ -4,7 +4,8 @@
 #include "types.h"
 
 class Battle277C90Object4;
-struct Battle277C90Object5;
+class BattleActor;
+
 class Battle278710Object4;
 class Battle278C40Object2;
 class BattleActor;
@@ -17,7 +18,7 @@ class BattlePlayerActor;
  * @param action Skill; 0xC, 0xD and everything from 0x12 use the ability of the current slot.
  * @return Nonzero if the skill or the walk was started.
  */
-s32 func_00277C90(Battle277C90Object4* self, Battle277C90Object5* target, s32 action);
+s32 func_00277C90(Battle277C90Object4* self, BattleActor* target, s32 action);
 
 /**
  * @brief Watch for the button that cancels an attack into an ability, and start the ability.

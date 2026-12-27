@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -54,11 +54,11 @@ void BattlePeppitaActor::update_dream_combo_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (73, D_3E2918) BattleDebugText, D_3E2930);
+            battle_show_debug_text(new (73, g_dream_combo_cpp_name) BattleDebugText, g_dream_combo_sequencer_text);
         }
 
         turn_to_actor(target, (float)0.5f);
-        BattleDreamComboEffect* effect = new (79, D_3E2918) BattleDreamComboEffect;
+        BattleDreamComboEffect* effect = new (79, g_dream_combo_cpp_name) BattleDreamComboEffect;
 
         if (effect != 0)
         {
@@ -106,7 +106,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (118, D_3E2918) BattleDebugText, D_3E2950);
+            battle_show_debug_text(new (118, g_dream_combo_cpp_name) BattleDebugText, g_dream_combo_object_text);
         }
 
         ability_effect.object = (BattleGeneralAttack*)effect;
@@ -117,11 +117,11 @@ void BattlePeppitaActor::update_dream_combo_skill()
             action_counter3 = 1;
         }
 
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (action_counter2 < (u8)marker)
         {
-            skip_motion_movement(&part_set);
+            motion_player.skip_movement();
 
             if (action_counter3 != 0 && pay_skill_step_fury(0x1B, 0, 1) != 0)
             {
@@ -146,7 +146,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
                 action_step++;
             }
 
-            battle_set_part_frame(&part_set, D_3E1E70[next_strike]);
+            motion_player.set_frame(D_3E1E70[next_strike]);
             BattleDreamComboEffect* effect2 = (BattleDreamComboEffect*)ability_effect.object;
 
             if (effect2 != 0)
@@ -169,7 +169,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;
@@ -205,10 +205,10 @@ void BattlePeppitaActor::func_002C6FC0()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (67, D_3E2970) BattleDebugText, D_3E2990);
+            battle_show_debug_text(new (67, g_papapa_splash_cpp_name) BattleDebugText, g_papapa_splash_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (71, D_3E2970) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (71, g_papapa_splash_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -264,12 +264,12 @@ void BattlePeppitaActor::func_002C6FC0()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (128, D_3E2970) BattleDebugText, D_3E29B0);
+            battle_show_debug_text(new (128, g_papapa_splash_cpp_name) BattleDebugText, g_papapa_splash_effect_text);
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 105.0f))
+        if (!(motion_player.get_frame() < 105.0f))
         {
             BattleGeneralAttack* effect = (BattleGeneralAttack*)ability_effect.object;
 
@@ -292,7 +292,7 @@ void BattlePeppitaActor::func_002C6FC0()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 150.0f))
+        if (!(motion_player.get_frame() < 150.0f))
         {
             ability_effect.object = 0;
             action_step++;
@@ -301,7 +301,7 @@ void BattlePeppitaActor::func_002C6FC0()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

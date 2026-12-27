@@ -23,10 +23,6 @@ struct Battle272690Object9;
 struct Battle272AD0Object;
 struct Battle272EA0Object2;
 
-extern u8 D_15BDC0[];
-
-s32 func_004D7620(void* object0);
-
 struct Battle272360Object6
 {
     u8 unk00[0xFC];
@@ -525,24 +521,6 @@ s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape
     return manager->unk10c;
 }
 
-struct Battle272AD0Object3
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[33];
-    s32 unkfc;
-    u8 unk100[0x4];
-    Battle272AD0Object* unk104;
-    u8 unk108[0x8];
-    s32 unk110;
-    s32 unk114;
-    s32 unk118;
-    u8 unk11c[0xF];
-    u8 unk12b;
-    s8 unk12c;
-    u8 unk12d[0x3];
-    s32 unk130;
-};
-
 struct Battle272AD0Object
 {
     BattleActor* unk00;
@@ -552,19 +530,19 @@ struct Battle272AD0Object
  * @brief Search for the first actor that the line of the current request touches.
  * @param self Character manager with the request.
  */
-void search_actor_on_segment(Battle272AD0Object3* self)
+void search_actor_on_segment(BattleCharacterManager* self)
 {
-    void* source = (void*)self->unkfc;
-    void* start = (void*)self->unk114;
-    void* end = (void*)self->unk118;
-    Battle272AD0Object* result = self->unk104;
-    u8 uses_ground_shape = self->unk12b;
-    s32 side = self->unk110;
-    self->unk130 = 0;
+    void* source = (void*)((s32)self->search_source);
+    void* start = (void*)((s32)self->search_start);
+    void* end = (void*)((s32)self->search_end);
+    Battle272AD0Object* result = ((Battle272AD0Object*)self->search_results);
+    u8 uses_ground_shape = self->searches_ground_shapes;
+    s32 side = self->search_side;
+    self->found_count = 0;
 
     for (s32 i = 0; i < 0xB; i++)
     {
-        BattleActor* actor = self->unk78[i];
+        BattleActor* actor = self->actors[i];
 
         if (actor != 0 && (void*)actor != source && actor->collision_flags & 1)
         {
@@ -575,15 +553,15 @@ void search_actor_on_segment(Battle272AD0Object3* self)
                 if (actor_shape != 0 && collision_hits_segment(actor_shape, start, end))
                 {
                     result->unk00 = actor;
-                    self->unk12c = 1;
-                    self->unk130 = (s32)actor_shape;
+                    self->has_found_actor = 1;
+                    self->found_count = (s32)actor_shape;
                     return;
                 }
             }
         }
     }
 
-    self->unk12c = 0;
+    self->has_found_actor = 0;
 }
 
 /**
@@ -593,24 +571,9 @@ void search_actor_on_segment(Battle272AD0Object3* self)
 void search_actor_on_segment_on_scratchpad(void* self)
 {
     u32 stack = ee_use_scratchpad_stack();
-    search_actor_on_segment((Battle272AD0Object3*)self);
+    search_actor_on_segment((BattleCharacterManager*)self);
     ee_restore_stack(stack);
 }
-
-struct Battle272C90Object
-{
-    u8 unk00[0xFC];
-    void* unkfc;
-    u8 unk100[0x4];
-    void* unk104;
-    u8 unk108[0x8];
-    s32 unk110;
-    void* unk114;
-    void* unk118;
-    u8 unk11c[0xF];
-    s8 unk12b;
-    u8 unk12c;
-};
 
 /**
  * @brief Find an actor that a line touches.
@@ -624,15 +587,15 @@ struct Battle272C90Object
  * @param side Side to test.
  * @return Nonzero if one was found.
  */
-u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side)
+u8 find_actor_on_segment(BattleCharacterManager* manager, void* source, void* start, void* end, void* result, s8 uses_ground_shape, s32 uses_scratchpad, s32 side)
 {
     u8 flags;
-    manager->unkfc = source;
-    manager->unk114 = start;
-    manager->unk118 = end;
-    manager->unk104 = result;
-    manager->unk12b = uses_ground_shape;
-    manager->unk110 = side;
+    manager->search_source = (BattleActor*)(source);
+    manager->search_start = (const FieldVec4A*)(start);
+    manager->search_end = (const FieldVec4A*)(end);
+    manager->search_results = (BattleActor**)(result);
+    manager->searches_ground_shapes = uses_ground_shape;
+    manager->search_side = side;
 
     if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
     {
@@ -642,10 +605,10 @@ u8 find_actor_on_segment(Battle272C90Object* manager, void* source, void* start,
     }
     else
     {
-        search_actor_on_segment((Battle272AD0Object3*)manager);
+        search_actor_on_segment((BattleCharacterManager*)manager);
     }
 
-    return manager->unk12c;
+    return manager->has_found_actor;
 }
 
 struct Battle272D30Object

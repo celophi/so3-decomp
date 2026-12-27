@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -19,7 +19,7 @@
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 
-extern const char D_3E7B30[];
+extern const char g_iron_golem_cpp_name[];
 
 class BattleActor;
 class BattleGeneralAttack;
@@ -27,7 +27,7 @@ class LibTransform;
 
 class BattleEnemyActor;
 class BattleIronGolemActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern const float D_3DDFE0[];
 extern u8 D_3E5350[];
@@ -106,15 +106,15 @@ struct Battle3525E0Object4
  * @param dust_size Size of the dust.
  * @param unused Unused.
  */
-void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_size, float unused)
+void BattleIronGolemActor::start_iron_golem_impact(const char* node_name, float dust_size, float unused)
 {
     FieldVec4A impact;
 
-    Battle3525E0Object* node = (Battle3525E0Object*)lib_find_named_entry(model, (const char*)node_name);
+    Battle3525E0Object* node = (Battle3525E0Object*)lib_find_named_entry(model, node_name);
 
     if (node == 0)
     {
-        func_115C20(214, D_3E7B30, 0x18A9A, 0, 0, 0, 0);
+        debug_report_error(214, g_iron_golem_cpp_name, 0x18A9A, 0, 0, 0, 0);
     }
 
     if (node->unk61 == 0)
@@ -172,10 +172,10 @@ void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_s
  */
 void BattleIronGolemActor::update_iron_golem_smash()
 {
-    s32 unset_name;
+    const char* unset_name;
     float unset_size;
     float unset_frame;
-    void* node_name = (void*)unset_name;
+    const char* node_name = unset_name;
     float dust_size = unset_size;
     float impact_frame = unset_frame;
 
@@ -202,32 +202,32 @@ void BattleIronGolemActor::update_iron_golem_smash()
         case 0:
             dust_size = 85.0f;
             impact_frame = 35.0f;
-            node_name = D_3E7B40;
+            node_name = g_adummy02_text;
             break;
         case 6:
             dust_size = 85.0f;
             impact_frame = 75.0f;
-            node_name = D_3E7B50;
+            node_name = g_adummy04_text_2;
             break;
         case 0xF:
             dust_size = 120.0f;
             impact_frame = 42.0f;
-            node_name = D_3E7B60;
+            node_name = g_adummy05_text_2;
             break;
         case 0x13:
             dust_size = 60.0f;
-            node_name = D_3E7B50;
+            node_name = g_adummy04_text_2;
             impact_frame = 47.0f;
             break;
         }
 
-        if (!(battle_get_part_frame(&part_set) < impact_frame))
+        if (!(motion_player.get_frame() < impact_frame))
         {
             start_iron_golem_impact(node_name, dust_size, 0.0f);
 
             if (action == 0x13)
             {
-                start_iron_golem_impact(D_3E7B70, dust_size, 0.0f);
+                start_iron_golem_impact(g_adummy03_text, dust_size, 0.0f);
                 resident_sound_play_at(g_sound, 0x184, sound_emitter, 0, 0, 100, 0x800);
             }
 
@@ -270,7 +270,7 @@ void BattleIronGolemActor::update_skill_1()
     case 1:
     case 2:
     case 3:
-        if (!(battle_get_part_frame(&part_set) < D_3DDFE0[action_step - 1]))
+        if (!(motion_player.get_frame() < D_3DDFE0[action_step - 1]))
         {
             resident_sound_play_at(g_sound, 0x19E, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -278,7 +278,7 @@ void BattleIronGolemActor::update_skill_1()
 
         break;
     case 4:
-        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < 72.0f)
+        if (motion_player.get_frame() < 72.0f)
         {
             action_step = 2;
         }

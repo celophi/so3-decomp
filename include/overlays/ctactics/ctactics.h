@@ -28,7 +28,7 @@ class TacticsCoordinatePositionList;
 typedef struct FieldCountedList FieldCountedList;
 typedef struct FieldListNode FieldListNode;
 
-typedef struct TacticsPresetPosition
+struct TacticsPresetPosition
 {
     /** @brief Initialize both coordinate components to zero. */
     TacticsPresetPosition()
@@ -50,7 +50,7 @@ typedef struct TacticsPresetPosition
 
     float x;
     float y;
-} TacticsPresetPosition;
+};
 
 /** Tactics menu controller: loads the menu resource and builds the windows for the chosen mode. */
 class TacticsController : public FieldMenuController

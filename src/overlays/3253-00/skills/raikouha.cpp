@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -21,6 +21,8 @@
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Let the lightning look for its next target: a random other opponent within 750 units, or else the nearest one.
@@ -127,7 +129,7 @@ void BattleRaikouhaEffect::update()
                 lib_normalize_vector3((float*)&direction);
                 this->direction = direction;
                 clear_vector((LibVector4*)&angles);
-                func_004E9850(&angles, &direction, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
             }
         }
@@ -219,10 +221,10 @@ void BattleNelActor::update_raikouha_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (65, D_3E32E8) BattleDebugText, D_3E3300);
+            battle_show_debug_text(new (65, g_raikouha_cpp_name) BattleDebugText, g_raikouha_sequencer_text);
         }
 
-        BattleEffect* start_effect = new (68, D_3E32E8) BattleEffect;
+        BattleEffect* start_effect = new (68, g_raikouha_cpp_name) BattleEffect;
 
         if (start_effect != 0)
         {
@@ -271,7 +273,7 @@ void BattleNelActor::update_raikouha_skill()
 
         if (start_effect == 0)
         {
-            battle_show_debug_text(new (112, D_3E32E8) BattleDebugText, D_3E3320);
+            battle_show_debug_text(new (112, g_raikouha_cpp_name) BattleDebugText, g_raikouha_emitter_text);
         }
 
         s32 level = get_ability_level(0x42);
@@ -304,12 +306,12 @@ void BattleNelActor::update_raikouha_skill()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 48.0f))
+        if (!(motion_player.get_frame() < 48.0f))
         {
             action_step++;
             ability_effect.object = 0;
             unk2f40 = 0.0f;
-            BattleRaikouhaEffect* effect = new (151, D_3E32E8) BattleRaikouhaEffect;
+            BattleRaikouhaEffect* effect = new (151, g_raikouha_cpp_name) BattleRaikouhaEffect;
 
             if (effect != 0)
             {
@@ -317,11 +319,11 @@ void BattleNelActor::update_raikouha_skill()
                 s32 ability = this->ability;
                 effect->set_attack(2, ability);
                 effect->deletes_itself = 1;
-                LibTransform* node = (LibTransform*)lib_find_named_entry(model, D_3E3338);
+                LibTransform* node = (LibTransform*)lib_find_named_entry(model, g_weapon02_text);
 
                 if (node == 0)
                 {
-                    func_115C20(160, D_3E32E8, 0x18A9A, 0, 0, 0, 0);
+                    debug_report_error(160, g_raikouha_cpp_name, 0x18A9A, 0, 0, 0, 0);
                 }
 
                 if (!node->matrix_ready)
@@ -333,7 +335,7 @@ void BattleNelActor::update_raikouha_skill()
                 position_of_node.y = node->transform.m[1][3];
                 position_of_node.z = node->transform.m[2][3];
                 position_of_node.w = 1.0f;
-                func_004E7600(&rotation, &direction);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 position_of_node.x += 20.0f * direction.x;
                 position_of_node.z += 20.0f * direction.z;
                 effect->position = position_of_node;
@@ -386,13 +388,13 @@ void BattleNelActor::update_raikouha_skill()
 
             if (effect == 0)
             {
-                battle_show_debug_text(new (225, D_3E32E8) BattleDebugText, D_3E3350);
+                battle_show_debug_text(new (225, g_raikouha_cpp_name) BattleDebugText, g_raikouha_effect_text);
             }
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);

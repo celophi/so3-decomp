@@ -6,7 +6,7 @@ class BattleFaintLightModelEntry;
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_laser.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -36,13 +36,12 @@ struct Battle3C6D60Object19;
 class Battle3C6D60Object8;
 struct Battle3C6D60Object9;
 
-extern u8 D_1700C0[];
 extern u8 D_1700F0[];
 extern u8 D_170110[];
-extern u8 D_3E4C00[];
-extern u8 D_3E4C08[];
-extern u8 D_3E4C18[];
-extern u8 D_3E4C50[];
+extern const char g_box01_text_2[];
+extern const char g_dummy_front_text[];
+extern const char g_dummy_rear_text[];
+extern const char g_light00_text_2[];
 
 class Battle3C6240Object
 {
@@ -224,12 +223,6 @@ struct Battle3C6240Object4
     u8 unk101;
 };
 
-struct Battle3C6240Object6
-{
-    u8 unk00[0x4];
-    Battle3C6240Object2* unk04;
-};
-
 struct Battle3C6240Object2
 {
     u8 unk00[0x290];
@@ -242,11 +235,6 @@ struct Battle3C6240Object3
     s32 unk00[1];
 };
 
-struct Battle3C6240Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the ring model from the settings and make room for the sounds.
  * @param self Wave ring emitter.
@@ -254,8 +242,8 @@ struct Battle3C6240Object5
  */
 s32 start_wave_rings(Battle3C6240Object4* self)
 {
-    Battle3C6240Object5 resources;
-    Battle3C6240Object6 image_file;
+    BattleIndexedData resources;
+    LibChunkData image_file;
     Battle3C6240Object* model = (Battle3C6240Object*)operator new(0xA60, 0);
 
     if (model != 0)
@@ -276,9 +264,9 @@ s32 start_wave_rings(Battle3C6240Object4* self)
             model->unk828 = 0;
             model->unk82c = 0;
             model->unk924 = g_battle->app->effect_textures->model->texture;
-            set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
-            ((LibChunkData*)&image_file)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry((BattleIndexedData*)&resources, 3));
-            Battle3C6240Object2* image_entry = image_file.unk04;
+            set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            ((LibChunkData*)&image_file)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&resources, 3));
+            Battle3C6240Object2* image_entry = ((Battle3C6240Object2*)image_file.data);
             model->unk93c = image_entry->unk290;
             model->unk940 = image_entry->unk294;
             model->unk946 = 6;
@@ -346,12 +334,11 @@ BattleWaveRings::~BattleWaveRings()
 /** @brief Start a wave ring emitter with three rings and no model. */
 BattleWaveRings::BattleWaveRings()
 {
-    BattleWaveRings* self = (BattleWaveRings*)this;
-    self->unkf0 = 0;
-    self->unkf8 = 0.0f;
-    self->unkfc = 0;
-    self->unk100 = 0x10;
-    self->unk101 = 3;
+    unkf0 = 0;
+    unkf8 = 0.0f;
+    unkfc = 0;
+    unk100 = 0x10;
+    unk101 = 3;
 }
 
 /**
@@ -367,9 +354,9 @@ void BattleGeneralLaser::func_003C66D0()
 void BattleGeneralLaser::on_model_created()
 {
     void* nodes = model;
-    beam_node = (void*)lib_find_renderable_entry((LibEntryManager*)nodes, (const char*)D_3E4C00);
-    front_node = lib_find_named_entry((LibEntryManager*)nodes, (char*)D_3E4C08);
-    rear_node = lib_find_named_entry((LibEntryManager*)nodes, (char*)D_3E4C18);
+    beam_node = (void*)lib_find_renderable_entry((LibEntryManager*)nodes, g_box01_text_2);
+    front_node = lib_find_named_entry((LibEntryManager*)nodes, g_dummy_front_text);
+    rear_node = lib_find_named_entry((LibEntryManager*)nodes, g_dummy_rear_text);
 }
 
 class Battle3C6770Object
@@ -1276,7 +1263,7 @@ void BattleGeneralLaser::update()
         color.y = 1.0f;
         color.z = 1.0f;
         color.w = alpha;
-        battle_effect_body_set_color((Battle270810Object6*)self, &color);
+        battle_effect_body_set_color((BattleModelObject*)self, &color);
 
         if (self->unk240 != 0)
         {
@@ -1566,7 +1553,7 @@ s32 func_003C7BF0(Battle3C7BF0Object* self, void* model_data, s32 shape_data, s3
         self->unkd8 = 1;
     }
 
-    self->unk240 = (s32)((LibScene*)self->unk50)->lib_find_light_entry((const char*)D_3E4C50);
+    self->unk240 = (s32)((LibScene*)self->unk50)->lib_find_light_entry(g_light00_text_2);
     self->unk220 = self->unk60;
     self->unk1da = 1;
     return 1;

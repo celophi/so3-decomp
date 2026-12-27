@@ -5,7 +5,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -46,10 +46,10 @@ void BattleNelActor::update_shadow_wave_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (63, D_3E3240) BattleDebugText, D_3E3250);
+            battle_show_debug_text(new (63, g_kageharai_cpp_name) BattleDebugText, g_kageharai_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (66, D_3E3240) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (66, g_kageharai_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -95,13 +95,13 @@ void BattleNelActor::update_shadow_wave_skill()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (112, D_3E3240) BattleDebugText, D_3E3270);
+            battle_show_debug_text(new (112, g_kageharai_cpp_name) BattleDebugText, g_kageharai_object_text);
         }
 
         ability_effect.object = attack;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 77.0f))
+        if (!(motion_player.get_frame() < 77.0f))
         {
             ability_effect.object = 0;
             action_step++;
@@ -109,7 +109,7 @@ void BattleNelActor::update_shadow_wave_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

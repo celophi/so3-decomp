@@ -5,7 +5,7 @@
 #include "overlays/1067-00/menu_controller.h"
 
 /** Linked nodes used by the indexed list helpers. */
-typedef struct SkillListNode
+struct SkillListNode
 {
     void* value;
     struct SkillListNode* next;
@@ -13,23 +13,23 @@ typedef struct SkillListNode
     ~SkillListNode()
     {
     }
-} SkillListNode;
+};
 
 /** Float components stored by the paired-value lists. */
-typedef struct SkillPairValue
+struct SkillPairValue
 {
     float first;
     float second;
 
     SkillPairValue(float first, float second) : first(first), second(second) {}
-} SkillPairValue;
+};
 
 /** List storage begins with an anchor node. */
-typedef struct SkillList
+struct SkillList
 {
     SkillListNode* head;
     u32 count;
-} SkillList;
+};
 
 typedef struct SkillList183C48 SkillList183C48;
 typedef struct SkillList183C38 SkillList183C38;
@@ -617,14 +617,6 @@ void func_0035CA60(SkillList183C38* record);
  * @param value Value stored in the new node.
  */
 void func_003649E0(SkillList* list, void* value);
-
-/**
- * @brief Clear the list, release its storage, and optionally free the owner.
- * @param record List owner to release.
- * @param flag Free the owner when positive.
- * @return The original owner pointer.
- */
-SkillPairList184258* func_00364AF0(SkillPairList184258* record, s16 flag);
 
 /**
  * @brief Refresh the six equipped CP values and their visibility.

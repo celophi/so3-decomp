@@ -11,12 +11,12 @@ extern const ResidentSoundBankVariants* g_sound_bank_variants;
 extern ResidentObjectList* g_update_list;
 }
 
-typedef struct ResidentSoundBankSetState
+struct ResidentSoundBankSetState
 {
     u8 pad00[0x24];
     u8 unk24;
     bool unk25;
-} ResidentSoundBankSetState;
+};
 
 /**
  * @brief Cancel the bank file reads and forget each slot's variant unless loads are in progress.

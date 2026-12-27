@@ -31,14 +31,10 @@ public:
     /**
      * @brief Save animation entries and substitute channels from the shared pool.
      * @param animation Animation object.
-     * @param owner Owner argument; unused.
      * @param duration Duration argument; unused.
+     * @param owner Owner argument; unused.
      */
-#ifdef SO3_BATTLE_3253
     FieldMotionBlend(LibAnimation* animation, float duration, void* owner);
-#else
-    FieldMotionBlend(LibAnimation* animation, void* owner, float duration);
-#endif
 
     /** @brief Restore the saved entries, then destroy the object. */
     virtual ~FieldMotionBlend();

@@ -453,7 +453,7 @@ void scale_item_effect_to_actor(void* item_part, s32 links, void* target_actor)
                     func_0043AE80(emitter, &size, shape_value);
                     break;
                 default:
-                    func_115C20(189, D_3E81D0, 0x8000, 0, 0, 0, 0);
+                    debug_report_error(189, g_item_eff_base_cpp_name, 0x8000, 0, 0, 0, 0);
                     break;
                 }
             }
@@ -566,7 +566,7 @@ void set_up_item_light(Battle377630Object4* self, Battle377630Object5* links)
 
         if (emitter != 0)
         {
-            LibGridBase* image = emitter->source->reference;
+            LibGrid* image = emitter->source->reference;
             self->unk14 = 1.0f / (image->get_cell_count() * image->get_columns());
         }
     }

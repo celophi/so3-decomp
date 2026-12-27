@@ -1,19 +1,13 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002A4F10.h"
-#include "overlays/lib/particle_history.h"
 #include "vu0.h"
 #include "ee.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/model.h"
-#include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/vector.h"
@@ -29,6 +23,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/character_unload_request.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/script_sound_commands.h"
@@ -46,21 +41,43 @@
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/texture_scroll_channel.h"
+#include "overlays/lib/palette_blend_channel.h"
+#include "angle.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/map_effects.h"
+#include "overlays/1067-00/shadow_object.h"
+#include "overlays/1067-00/shape_channel.h"
+#include "overlays/lib/transitions.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/shape.h"
+#include "overlays/lib/shape_vu0.h"
+#include "overlays/lib/transform_inlines.h"
+#include "overlays/1067-00/field_random.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "sdk/main/libc_0013CA60.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/field_frame.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/grid_effect.h"
 
-extern const char D_335900[];
+extern const char g_character_data_manager_cpp_name[];
 
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002B2710(void* object)
+/** @brief Detach the loader and queue it for release. */
+void FieldArchiveLoader::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -81,7 +98,7 @@ FieldArchiveLoader::~FieldArchiveLoader()
 
     if (ref_count)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x6D, resource_key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6D, resource_key, 0);
     }
     else if (kind == 'CHAR' && !persistent)
     {
@@ -101,7 +118,7 @@ FieldArchiveLoader::~FieldArchiveLoader()
 
             if ((object->type_flags & FIELD_TYPE_CHARACTER) && resource_key == object->resource_key && object->scene)
             {
-                func_002BB300(g_field_context_ref->context->debug_state, 0x6D, resource_key, (void*)1);
+                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6D, resource_key, (void*)1);
                 break;
             }
         }
@@ -120,26 +137,32 @@ void FieldArchiveLoader::update()
     }
 }
 
-s32 func_002B2950(FieldArchiveListView* object, s32 first, s32 second)
+/**
+ * @brief Count the started 'CHAR', 'ATRC' and 'ANIM' loaders with matching keys.
+ * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+ * @param animation_key Low-halfword key of 'ANIM' resources.
+ * @return Number of started loaders.
+ */
+s32 FieldArchiveList::count_started(s32 character_key, s32 animation_key)
 {
-    FieldResourceListNode* node = &object->sentinel;
+    LibListSentinel* node = &sentinel;
     s32 count = 0;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->sentinel == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
 
         if (entry->started &&
-            (((entry->kind == 0x43484152 || entry->kind == 0x41545243) &&
-              first == (u16)entry->resource_key) ||
-             (entry->kind == 0x414E494D && second == (u16)entry->resource_key)))
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
             count++;
         }
@@ -148,52 +171,62 @@ s32 func_002B2950(FieldArchiveListView* object, s32 first, s32 second)
     return count;
 }
 
-void func_002B29F0(FieldArchiveListView* object, s32 first, s32 second)
+/**
+ * @brief Drop a reference from the decoded 'CHAR', 'ATRC' and 'ANIM' resources with matching keys.
+ * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+ * @param animation_key Low-halfword key of 'ANIM' resources.
+ */
+void FieldArchiveList::decrement_counters(s32 character_key, u32 animation_key)
 {
-    FieldResourceListNode* node = &object->sentinel;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->sentinel == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->started;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
 
-        if (enabled && (enabled ? entry->decoded : 1) &&
-            (((entry->kind == 0x43484152 || entry->kind == 0x41545243) &&
-              first == (u16)entry->resource_key) ||
-             (entry->kind == 0x414E494D && second == (u16)entry->resource_key)))
+        if (started && (started ? entry->decoded : 1) &&
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
             entry->ref_count--;
         }
     }
 }
 
-void func_002B2AB0(FieldArchiveListView* object, s32 first, s32 second)
+/**
+ * @brief Add a reference to the decoded 'CHAR', 'ATRC' and 'ANIM' resources with matching keys.
+ * @param character_key Low-halfword key of 'CHAR' and 'ATRC' resources.
+ * @param animation_key Low-halfword key of 'ANIM' resources.
+ */
+void FieldArchiveList::increment_counters(s32 character_key, s32 animation_key)
 {
-    FieldResourceListNode* node = &object->sentinel;
+    LibListSentinel* node = &sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&object->sentinel == node)
+        if (&sentinel == node)
         {
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
-        u8 enabled = entry->started;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
+        u8 started = entry->started;
 
-        if (enabled && (enabled ? entry->decoded : 1) &&
-            (((entry->kind == 0x43484152 || entry->kind == 0x41545243) &&
-              first == (u16)entry->resource_key) ||
-             (entry->kind == 0x414E494D && second == (u16)entry->resource_key)))
+        if (started && (started ? entry->decoded : 1) &&
+            (((entry->kind == 'CHAR' || entry->kind == 'ATRC') &&
+              character_key == (u16)entry->resource_key) ||
+             (entry->kind == 'ANIM' && animation_key == (u16)entry->resource_key)))
         {
             entry->ref_count++;
         }
@@ -279,7 +312,7 @@ static inline bool field_start_resource(FieldArchiveLoader* entry)
     if (!resident_start_stream_decode(g_resident_resource_decoder, &entry->stream,
                                       (ResidentResourceHeader*)entry->buffer, (u8*)RESIDENT_ALIGN_RESOURCE(entry->allocation), 0))
     {
-        func_115C20(301, D_335900, 0xA09D, entry->resource_key, 0, 0, 0);
+        debug_report_error(301, g_character_data_manager_cpp_name, 0xA09D, entry->resource_key, 0, 0, 0);
         return false;
     }
 
@@ -440,10 +473,10 @@ void FieldArchiveList::destroy_matching_listed(u32 kind, u32 resource_key, u32 k
     }
 }
 
-u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key)
+u32 FieldArchiveList::find_entry_size(u32 kind, u32 key)
 {
-    FieldResourceListNode* node = &object->sentinel;
-    FieldResourceListNode* sentinel = node;
+    LibListSentinel* node = &this->sentinel;
+    LibListSentinel* sentinel = node;
 
     for (;;)
     {
@@ -454,11 +487,11 @@ u32 func_002B3140(FieldArchiveListView* object, u32 kind, u32 key)
             break;
         }
 
-        FieldResourceListEntry* entry = (FieldResourceListEntry*)node;
+        FieldArchiveLoader* entry = reinterpret_cast<FieldArchiveLoader*>(node);
 
         if (kind == entry->kind && key == entry->resource_key)
         {
-            return entry->started ? entry->buffer : entry->allocation;
+            return (u32)entry->data();
         }
     }
 
@@ -590,17 +623,17 @@ void FieldArchiveList::update()
     list.update_nodes();
 }
 
-/**
- * @brief Initialize the receiver, then pass it to the shared owner.
- * @param object Receiver to initialize and process.
- */
-void func_002B3410(void* object)
+void FieldArchiveList::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
-s32 func_002B3440(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 12.
+ */
+s32 FieldArchiveList::get_default_list_kind()
 {
     return 12;
 }

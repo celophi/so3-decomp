@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_tail_line.h"
@@ -15,6 +15,8 @@
 #include "overlays/3253-00/effects/inline_methods.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/cannon_shield_object.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Move the time of a flying bolt far enough that it stops following its target.
@@ -31,11 +33,9 @@ class Battle38C870Object3;
 class BattleActor;
 
 class Battle38C870Object2;
-extern u8 D_3E8D38[];
-extern u8 D_3E8D48[];
-extern u8 D_3E8D58[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_sp_ptcl01_text[];
+extern const char g_sp_ptcl02_text[];
+extern const char g_sp_ptcl03_text[];
 
 class Battle38C870Object2
 {
@@ -231,7 +231,7 @@ void BattleFireBoltEffect::update()
             float scale = to_radians(0.1f * scale2 * g_frame_ticks);
             turn_direction_by_yaw_pitch(state3, &vector3, (FieldVec4A*)&vector2, scale, 1.5f * scale);
             clear_vector((LibVector4*)&vector4);
-            func_004E9850(&vector4, &vector2, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&vector4, (const LibVector4*)&vector2, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector4);
             self->direction = vector2;
         }
@@ -256,17 +256,17 @@ void BattleFireBoltEffect::update()
 
             if (self->attacker == 0)
             {
-                func_115C20(317, D_3E8D20, 0x18A97, 0, 0, 0, 0);
+                debug_report_error(317, g_fire_bolt_object_cpp_name, 0x18A97, 0, 0, 0, 0);
             }
 
             if (self->attack_kind == -1)
             {
-                func_115C20(318, D_3E8D20, 0x18A98, 0, 0, 0, 0);
+                debug_report_error(318, g_fire_bolt_object_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
             if (self->attack_index == -1)
             {
-                func_115C20(319, D_3E8D20, 0x18A98, 0, 0, 0, 0);
+                debug_report_error(319, g_fire_bolt_object_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
             battle_apply_attack_hit(self->attacker, state, &self->hit_position, self->attack_kind, self->attack_index, &vector5, 0x100, 0, 0);
@@ -307,28 +307,28 @@ void BattleFireBoltEffect::update()
         ((BattleModelObject*)self)->set_model_render_mode((u8)2);
         clear_vector((LibVector4*)&vector6);
         battle_effect_body_set_color((Battle270810Object6*)self, &vector6);
-        Battle38C870Object4* target7 = (Battle38C870Object4*)func_00473040(self->model, D_3E8D38);
+        Battle38C870Object4* target7 = (Battle38C870Object4*)self->model->find_emitter(g_sp_ptcl01_text);
 
         if (target7 != 0)
         {
             target7->unk3ec = 0;
         }
 
-        Battle38C870Object4* target8 = (Battle38C870Object4*)func_00473040(self->model, D_3E8D48);
+        Battle38C870Object4* target8 = (Battle38C870Object4*)self->model->find_emitter(g_sp_ptcl02_text);
 
         if (target8 != 0)
         {
             target8->unk3ec = 0;
         }
 
-        Battle38C870Object4* target9 = (Battle38C870Object4*)func_00473040(self->model, D_3E8D58);
+        Battle38C870Object4* target9 = (Battle38C870Object4*)self->model->find_emitter(g_sp_ptcl03_text);
 
         if (target9 != 0)
         {
             target9->unk3ec = 0;
         }
 
-        BattleBurstEffect* target14 = new (371, D_3E8D20) BattleBurstEffect;
+        BattleBurstEffect* target14 = new (371, g_fire_bolt_object_cpp_name) BattleBurstEffect;
 
         if (target14 != 0)
         {
@@ -346,7 +346,7 @@ void BattleFireBoltEffect::update()
                     target14->pool = 2;
                     target14->slot = result3;
                     target14->set_burst_particle_sizes(4.0f, 2.0f);
-                    BattleParticleBurst* target11 = new (387, D_3E8D20) BattleParticleBurst;
+                    BattleParticleBurst* target11 = new (387, g_fire_bolt_object_cpp_name) BattleParticleBurst;
 
                     if (target11 != 0)
                     {
@@ -375,7 +375,7 @@ void BattleFireBoltEffect::update()
 
         if (target14 == 0)
         {
-            battle_show_debug_text(new (405, D_3E8D20) BattleDebugText, D_3E8D70);
+            battle_show_debug_text(new (405, g_fire_bolt_object_cpp_name) BattleDebugText, g_fire_bolt_explode_text);
         }
 
         ((BattleFireBoltEffect*)self)->start_model_effect_sequencer((void*)self->explosion_sequence, 1);
@@ -417,7 +417,7 @@ void BattleFireBoltEffect::update()
         self->state = 4;
         break;
     case 4:
-        func_004E7600(&self->rotation, &vector8);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&vector8);
         vu0_load_vf1_advanced(&vector8, &self->position, 35.0f, g_frame_ticks, 0.05f);
         vu0_store_grid_frame_vector(&vector9);
         self->position = vector9;
@@ -489,7 +489,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
     FieldVec4A color;
     clear_vector((LibVector4*)&color);
     battle_effect_body_set_color((Battle270810Object6*)self, &color);
-    BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 110, D_3E8D20);
+    BattleDiscModel* glow = (BattleDiscModel*)operator new(0x960, 110, g_fire_bolt_object_cpp_name);
 
     if (glow != 0)
     {
@@ -529,10 +529,10 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
 
     if (glow == 0)
     {
-        battle_show_debug_text(new (131, D_3E8D20) BattleDebugText, D_3E8D90);
+        battle_show_debug_text(new (131, g_fire_bolt_object_cpp_name) BattleDebugText, g_fire_bolt_faint_light_text);
     }
 
-    LibLight* light = (LibLight*)new (134, D_3E8D20) LibLight;
+    LibLight* light = (LibLight*)new (134, g_fire_bolt_object_cpp_name) LibLight;
 
     if (light != 0)
     {
@@ -559,7 +559,7 @@ s32 load_fire_bolt(Battle38D1B0Object4* self, void* model_data, s32 shape_data, 
 
     if (light == 0)
     {
-        battle_show_debug_text(new (180, D_3E8D20) BattleDebugText, D_3E8DB0);
+        battle_show_debug_text(new (180, g_fire_bolt_object_cpp_name) BattleDebugText, g_fire_bolt_light_text);
     }
 
     return 1;

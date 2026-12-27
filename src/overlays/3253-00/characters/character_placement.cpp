@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -13,6 +13,7 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/character_movement.h"
+#include "overlays/lib/shape.h"
 
 class BattleActor;
 class LibTransform;
@@ -30,7 +31,7 @@ extern u16 D_3DD11C[];
 extern u32 D_3DD240[];
 extern s8 D_3DD250[];
 extern s8 D_3DD251[];
-extern u8 D_3E1BB0[];
+extern const char g_divide_text[];
 extern Battle26BD50Contact D_51DEB0;
 
 s32 func_0041E0D0(void* object0, s32 value1);
@@ -56,8 +57,6 @@ s32 func_0041FD10(void* object0, s32 value1, s32 value2, s32 value3, s32 value4)
 s32 func_0041FEB0(void* object0, s32 value1, s32 value2);
 
 void func_004904D0(s32 value0, s32 value1);
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle2A8B40Object
 {
@@ -220,7 +219,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
 
     for (s32 attempt = 0; attempt < 4; attempt++)
     {
-        func_004713A0(&nearest);
+        shape_hit_contact_points((LibVector4*)&nearest);
         Battle2A8B40Object* contact = (Battle2A8B40Object*)&D_51DEB0;
         Battle2A8B40Object2* surface = &contact->unk10->unk0c;
         bool grounded = false;
@@ -280,7 +279,7 @@ s32 push_out_of_contact(BattleActor* self, FieldVec4A* origin, Battle2A8B40Objec
 
             if (surface->kind & 1)
             {
-                BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+                BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
 
                 if (motion == 0 ? false : motion->sets_height)
                 {
@@ -750,7 +749,7 @@ void test_movement_on_scratchpad(s32 self)
     stack = ee_use_scratchpad_stack();
     test_movement_now((Battle2A9520Object5*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 1420, D_3E1BA0, 9);
+    check_scratchpad_guard(guard, mark, 1420, g_chr_element2_cpp_name, 9);
 }
 
 /**
@@ -908,7 +907,7 @@ void find_reachable_place_on_scratchpad(s32 self)
     stack = ee_use_scratchpad_stack();
     ((BattleActor*)self)->find_reachable_place_now();
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 1299, D_3E1BA0, 8);
+    check_scratchpad_guard(guard, mark, 1299, g_chr_element2_cpp_name, 8);
 }
 
 /**
@@ -1140,7 +1139,7 @@ void find_free_place_on_scratchpad(void* self)
     stack = ee_use_scratchpad_stack();
     find_free_place_now((Battle2A9F80Object3*)self);
     ee_restore_stack(stack);
-    check_scratchpad_guard(guard, mark, 1130, D_3E1BA0, 7);
+    check_scratchpad_guard(guard, mark, 1130, g_chr_element2_cpp_name, 7);
 }
 
 /**

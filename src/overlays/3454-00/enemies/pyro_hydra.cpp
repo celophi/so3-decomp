@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/pyro_hydra.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -73,7 +73,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle32A420Object6;
 class Battle32A960Object7;
@@ -502,7 +502,7 @@ void BattlePyroHydraActor::update_skill_3()
         case 0:
             Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], i + 1);
 
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+            if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
             {
                 self->unk570[i]++;
                 Battle32A960Object7* part = self->unk214[D_3E27B0[i]];
@@ -583,12 +583,6 @@ struct Battle32ACC0Object4
     float unk2fa0;
 };
 
-struct Battle32ACC0Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 struct Battle32ACC0Object5
 {
     u8 unk00[0xB8];
@@ -598,12 +592,6 @@ struct Battle32ACC0Object5
     s32 unk128;
     s32 unk12c;
     u8 unk130[0x30];
-};
-
-struct Battle32ACC0Object3
-{
-    u8 unk00[0x4];
-    u16 unk04;
 };
 
 /** @brief Run skill 2: breathe from the three heads at once. */
@@ -633,9 +621,9 @@ void BattlePyroHydraActor::update_skill_2()
     switch (self->unk570)
     {
     case 0:
-        Battle32ACC0Object2* timing = (Battle32ACC0Object2*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             void* records = self->unkcc0;
 
@@ -664,9 +652,9 @@ void BattlePyroHydraActor::update_skill_2()
 
         break;
     case 1:
-        Battle32ACC0Object3* timing2 = (Battle32ACC0Object3*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing2 = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             for (s32 j = 0; j < 3; j++)
             {
@@ -768,7 +756,7 @@ void BattlePyroHydraActor::update_skill_1()
         switch (self->unk570[i])
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)entry->unk02))
+            if (!(motion_player.get_frame() < (float)(u32)entry->unk02))
             {
                 s32 part = self->unk214[D_3E27B0[i]];
 
@@ -795,7 +783,7 @@ void BattlePyroHydraActor::update_skill_1()
 
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)entry->unk4))
+            if (!(motion_player.get_frame() < (float)(u32)entry->unk4))
             {
                 BattleBreathObject* breath = self->unk2f94[i];
 

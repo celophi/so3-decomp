@@ -25,7 +25,7 @@
 #include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/list_indicator_inlines.h"
 
-extern const char D_336680[];
+extern const char g_item_debugger_cpp_name[];
 extern const u16 g_category_shop_masks[];
 
 /** Place and text of a cell of FieldItemEditWindow; the item's name comes first. */
@@ -146,7 +146,7 @@ s32 FieldItemDebugger::get_default_list_kind()
 }
 
 /** @brief Called when the main menu has closed; does nothing here. */
-void FieldItemDebugger::func_00305C30()
+void FieldItemDebugger::on_main_menu_closed()
 {
 }
 
@@ -183,7 +183,7 @@ void FieldItemDebugger::update()
 
         if (mode == FIELD_ITEM_DEBUGGER_OFF)
         {
-            func_00305C30();
+            on_main_menu_closed();
         }
     }
     else
@@ -202,12 +202,12 @@ void FieldItemDebugger::update_shop()
     switch (step)
     {
     case 0:
-        message = new (533, D_336680) LibMessageWindow;
+        message = new (533, g_item_debugger_cpp_name) LibMessageWindow;
         message->setup(456.0f, 0.0f, 176.0f, 480.0f, text_source, 0x5F6, 0xC0000, true);
         message->set_codes_and_z(13, 0, 0.0f, 0, 0);
         set_char_delay(message, 0.0f);
         lib_queue_display_object(g_field_runtime, message);
-        shop_list = new (539, D_336680) FieldSelectWindow2;
+        shop_list = new (539, g_item_debugger_cpp_name) FieldSelectWindow2;
         shop_list->init_list(text_source, 0x5AE, 42, 10, 8.0f, 16.0f, 384.0f);
         shop_list->set_codes_and_z(19, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, shop_list);
@@ -249,9 +249,9 @@ void FieldItemDebugger::update_shop()
         break;
 
     case 3:
-        transaction = new (577, D_336680) ShopTransaction;
+        transaction = new (577, g_item_debugger_cpp_name) ShopTransaction;
         shop_init_transaction(transaction, shop, 0);
-        trade_menu = new (580, D_336680) FieldSelectWindow2;
+        trade_menu = new (580, g_item_debugger_cpp_name) FieldSelectWindow2;
         trade_menu->init_list(text_source, 0x5EC, 2, 0, 16.0f, 320.0f, 128.0f);
         trade_menu->set_codes_and_z(18, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, trade_menu);
@@ -292,7 +292,7 @@ void FieldItemDebugger::update_shop()
         break;
 
     case 6:
-        category_menu = new (618, D_336680) FieldSelectWindow2;
+        category_menu = new (618, g_item_debugger_cpp_name) FieldSelectWindow2;
         category_menu->init_list(text_source, 0x5EE, 8, 0, 176.0f, 224.0f, 232.0f);
         category_menu->set_codes_and_z(17, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, category_menu);
@@ -340,7 +340,7 @@ void FieldItemDebugger::update_shop()
         break;
 
     case 9:
-        buy_list = new (659, D_336680) FieldBuyItemWindow;
+        buy_list = new (659, g_item_debugger_cpp_name) FieldBuyItemWindow;
         buy_list->init_list(15, text_source, transaction, category, 8.0f, 32.0f, 448.0f);
         buy_list->set_codes_and_z(16, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, buy_list);
@@ -462,7 +462,7 @@ void FieldItemDebugger::update_items()
     switch (step)
     {
     case 0:
-        item_table = new (241, D_336680) FieldItemTableWindow;
+        item_table = new (241, g_item_debugger_cpp_name) FieldItemTableWindow;
         item_table->init(this);
         item_table->set_codes_and_z(19, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, item_table);
@@ -539,7 +539,7 @@ void FieldItemDebugger::update_items()
         break;
 
     case 3:
-        item_list = new (306, D_336680) FieldItemSelectWindow;
+        item_list = new (306, g_item_debugger_cpp_name) FieldItemSelectWindow;
         item_list->init_list(item_code);
         item_list->set_codes_and_z(18, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, item_list);
@@ -599,7 +599,7 @@ void FieldItemDebugger::update_items()
 
         create_count = 1;
         previous_slot = -1;
-        editor = new (363, D_336680) FieldItemEditWindow;
+        editor = new (363, g_item_debugger_cpp_name) FieldItemEditWindow;
         editor->init(this, edits_item);
         editor->set_codes_and_z(17, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, editor);
@@ -768,7 +768,7 @@ void FieldItemDebugger::update_items()
         break;
 
     case 9:
-        factor_list = new (483, D_336680) FieldFactorSelectWindow;
+        factor_list = new (483, g_item_debugger_cpp_name) FieldFactorSelectWindow;
         factor_list->init_list(text_source);
         factor_list->set_codes_and_z(16, 0, 0.0f, 0, 0);
         lib_queue_display_object(g_field_runtime, factor_list);
@@ -831,7 +831,7 @@ void FieldItemDebugger::update_menu()
     case 0:
         if (main_menu == 0)
         {
-            main_menu = new (131, D_336680) FieldSelectWindow2;
+            main_menu = new (131, g_item_debugger_cpp_name) FieldSelectWindow2;
             main_menu->init_list(text_source, 0x5D8, 5, 0, 120.0f, 128.0f, 400.0f);
             main_menu->set_codes_and_z(20, 0, 0.0f, 0, 0);
             lib_queue_display_object(g_field_runtime, main_menu);
@@ -1050,7 +1050,7 @@ bool FieldItemDebugger::invent_item(u16 item_code)
  * @param text_source Text bank.
  * @return Always 1.
  */
-s32 func_003081C0(FieldItemDebugger* debugger, s32 text_source)
+s32 item_debugger_set_text_source(FieldItemDebugger* debugger, s32 text_source)
 {
     debugger->text_source = text_source;
     FieldRuntime* runtime = g_field_runtime;

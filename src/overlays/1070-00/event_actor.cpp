@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001F2BB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/render_channels.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/camera_motion.h"
@@ -86,7 +84,6 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
-#include "overlays/1070-00/text_00202FB0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/field_transition.h"
@@ -135,12 +132,19 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/character_actor.h"
+#include "overlays/lib/indicators.h"
+#include "overlays/1067-00/script_windows.h"
+#include "overlays/lib/moving_widget_inlines.h"
+#include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/lib/marker_widget_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
+#include "overlays/lib/string_label_inlines.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern void* D_001B6620;
-
-void func_121E80(void* owner, void* object);
-
-extern const char D_334610[];
+extern const char g_treasure_box_cpp_name[];
 
 /** Bits of FieldTreasureChest::unk5ac; the top byte is the message's sound type. */
 enum
@@ -183,7 +187,7 @@ FieldNotifyingMessageWindow::~FieldNotifyingMessageWindow()
 }
 #pragma pop
 
-void func_002010C0(void* object)
+inline void LibMessageWindow::on_text_end()
 {
 }
 
@@ -549,11 +553,11 @@ void FieldTreasureChest::bind_shape_channel()
  */
 s32 FieldTreasureChest::allocate_shape_channel()
 {
-    shape_channel = new (300, D_334610) FieldBlobShapeChannel;
+    shape_channel = new (300, g_treasure_box_cpp_name) FieldBlobShapeChannel;
 
     if (!shape_channel)
     {
-        func_115C20(303, D_334610, 0xA0A6, 0, 0, 0, 0);
+        debug_report_error(303, g_treasure_box_cpp_name, 0xA0A6, 0, 0, 0, 0);
         return 0;
     }
 
@@ -676,11 +680,11 @@ void FieldTreasureChest::update()
             else
             {
                 state = CHEST_STATE_MESSAGE;
-                message_window = new (164, D_334610) FieldRisingMessageWindow;
+                message_window = new (164, g_treasure_box_cpp_name) FieldRisingMessageWindow;
 
                 if (!message_window)
                 {
-                    func_115C20(167, D_334610, 0xA113, 0, 0, 0, 0);
+                    debug_report_error(167, g_treasure_box_cpp_name, 0xA113, 0, 0, 0, 0);
                     return;
                 }
 
@@ -727,7 +731,7 @@ void FieldTreasureChest::update()
             if (data)
             {
                 notice_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
-                notice_window = new (209, D_334610) FieldNotifyingMessageWindow;
+                notice_window = new (209, g_treasure_box_cpp_name) FieldNotifyingMessageWindow;
                 init_window(notice_window, &finish, notice_slot, 0x23);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(notice_window), -1);
                 state = CHEST_STATE_MESSAGE;
@@ -746,11 +750,11 @@ void FieldTreasureChest::update()
         if (player_animates)
         {
             player->motion_list->set_parameters(player->motion_set | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-            FieldChestMotionCallback* callback = new (225, D_334610) FieldChestMotionCallback;
+            FieldChestMotionCallback* callback = new (225, g_treasure_box_cpp_name) FieldChestMotionCallback;
 
             if (!callback)
             {
-                func_115C20(228, D_334610, 0xA114, 0, 0, 0, 0);
+                debug_report_error(228, g_treasure_box_cpp_name, 0xA114, 0, 0, 0, 0);
                 return;
             }
 
@@ -929,19 +933,6 @@ void FieldTreasureChest::open_chest(u8 player_opens)
         }
     }
 }
-
-void func_121E80(void* owner, void* object);
-
-void func_002C84A0(void* object);
-
-/** Partial receiver with three independently observed scalar float fields. */
-typedef struct FieldFloatPredicate180
-{
-    u8 unk00[0x180];
-    float unk180;
-    float unk184;
-    float unk188;
-} FieldFloatPredicate180;
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -1125,10 +1116,11 @@ FieldTreasureChest::~FieldTreasureChest()
 }
 #pragma pop
 
-void func_00203690(void* object)
+/** @brief Detach the object and add it to the resident release queue. */
+void FieldLightingTask::release()
 {
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -1199,16 +1191,14 @@ void FieldNamedActor::resolve_collisions()
     }
 }
 
-/**
- * @brief Run the shared update when either receiver flag is set.
- * @param object Receiver with the two flags at offset 0x590.
- */
-void func_00203850(FieldBytePairOwner* object)
+/** @brief Run the base handler unless the actor is breaking or broken. */
+void FieldNamedActor::step_physics()
 {
-    u8 flags = object->unk590_0 | object->unk590_1;
+    u8 flags = breaking | broken;
 
-    if (flags == 0) {
-        func_002C84A0(object);
+    if (flags == 0)
+    {
+        FieldRigidBody::step_physics();
     }
 }
 
@@ -1226,32 +1216,52 @@ void FieldNamedActor::set_asleep(u8 value)
     asleep = value;
 }
 
-s32 func_00203900(void* object)
+/**
+ * @brief Default contact handler.
+ * @return Always zero.
+ */
+s32 FieldActor::run_contact_handler()
 {
-    return 0;
-}
-
-s32 func_00203910(void* arg1, void* arg2, void* arg3, void* arg4, void* arg5, void* arg6, s32* output)
-{
-    *output = 0;
     return 0;
 }
 
 /**
- * @brief Clear bit six of the receiver's flag word at offset 0x204.
- * @param object Receiver whose flag is cleared.
+ * @brief Default move query: report no free move and no actor touched.
+ * @param channel Unused.
+ * @param other Unused.
+ * @param position Unused.
+ * @param offset Unused.
+ * @param out Unused.
+ * @param target Receives null.
+ * @return Always zero.
  */
-void func_00203920(FieldWordFlags204* object)
+s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position,
+                                    const FieldVec4A* offset, FieldVec4A* out, FieldActor** target)
 {
-    object->unk204 &= ~0x40;
+    *target = 0;
+    return 0;
 }
 
-void func_00203940(void* object)
+/** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
+void FieldActor::end_event()
+{
+    actor_flags &= ~0x40u;
+}
+
+/**
+ * @brief Default scalar-setting handler.
+ * @param setting Setting to ignore.
+ * @param value Scalar to ignore.
+ */
+void FieldActor::set_motion_state(u8 setting, float value)
 {
 }
 
-bool func_00203950(const void* object)
+/**
+ * @brief Test whether the actor is moving.
+ * @return True when the displacement is nonzero.
+ */
+bool FieldActor::is_moving() const
 {
-    const FieldFloatPredicate180* state = (const FieldFloatPredicate180*)object;
-    return state->unk180 != 0.0f || state->unk184 != 0.0f || state->unk188 != 0.0f;
+    return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
 }

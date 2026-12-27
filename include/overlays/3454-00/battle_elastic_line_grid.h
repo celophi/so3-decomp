@@ -9,14 +9,6 @@
 #include "overlays/3454-00/battle_vu0.h"
 #include "overlays/3454-00/battle_vu0_steps.h"
 
-/** An end point of a line in the draw buffer. */
-struct BattleElasticLinePoint
-{
-    FieldVec4A position;
-    FieldVec4A color;
-    FieldVec4A size;
-};
-
 /** Settings of an elastic line emitter. The speeds are per second. */
 struct BattleElasticLineSettings
 {
@@ -158,7 +150,7 @@ public:
 };
 
 /** Elastic line with a frame animation, with vtable D_1703B0. */
-class BattleAnimatedElasticLineCell : public BattleElasticLineCell, public FieldGridFrameMotion
+class BattleAnimatedElasticLineCell : public BattleElasticLineCell, public LibSpriteMotion
 {
 public:
     enum
@@ -254,7 +246,7 @@ public:
      * @brief Begin with the first line again. The lines move while they are written.
      * @param model Not used.
      */
-    virtual void update(void* model)
+    virtual void begin_pass(LibTransform* model)
     {
         cursor = 0;
     }
@@ -266,7 +258,7 @@ public:
      * its cell is given back.
      *
      * @param capacity Most points to write.
-     * @param output Receives BattleElasticLinePoint records.
+     * @param output Receives LibParticleVertex records.
      * @return Number of points written.
      */
     virtual s32 fill_batch(s32 capacity, void* output);
@@ -306,9 +298,9 @@ public:
     virtual void resize(s32 rows, s32 columns)
     {
 #ifdef SO3_BATTLE_3253
-        resize_without_rows(rows, columns, D_3EA880, 328, 336, 339);
+        resize_without_trails(rows, columns, g_elasticlineobject_h_name, 328, 336, 339);
 #else
-        resize_without_rows(rows, columns);
+        resize_without_trails(rows, columns);
 #endif
     }
 
@@ -323,7 +315,7 @@ public:
 
 template <class Cell> s32 BattleElasticLineGridBase<Cell>::fill_batch(s32 capacity, void* output)
 {
-    BattleElasticLinePoint* point = (BattleElasticLinePoint*)output;
+    LibParticleVertex* point = (LibParticleVertex*)output;
     bool running = !has_missing_bits(g_battle->status->pause_flags, effect_pause_mask);
     s32 index = this->cursor;
     s32 columns = this->columns;
@@ -360,16 +352,16 @@ template <class Cell> s32 BattleElasticLineGridBase<Cell>::fill_batch(s32 capaci
             cell->set_end(end);
         }
 
-        point->position = end;
+        point->position.set(end);
         vu0_load_vf1(point);
         FieldVec4A end_color = copy_end_color();
         end_color.w = ee_max(ee_min(end_color.w + (speed * seconds + acceleration * square), 255.0f), 0.0f);
         point->color = end_color;
         vu0_extend_bounds_vf1();
-        FieldVec4A end_size;
-        clear_vector((LibVector4*)&end_size);
-        end_size.x = cell->end_width;
-        point->size = end_size;
+        LibParticleShape end_shape;
+        clear_vector((LibVector4*)&end_shape);
+        end_shape.size = cell->end_width;
+        point->shape.packed = end_shape.packed;
         point++;
         FieldVec4A start = cell->get_start();
 
@@ -383,16 +375,16 @@ template <class Cell> s32 BattleElasticLineGridBase<Cell>::fill_batch(s32 capaci
             cell->set_start(start);
         }
 
-        point->position = start;
+        point->position.set(start);
         vu0_load_vf1(point);
         FieldVec4A start_color = copy_start_color();
         start_color.w = ee_max(ee_min(start_color.w + (speed * seconds + acceleration * square), 255.0f), 0.0f);
         point->color = start_color;
         vu0_extend_bounds_vf1();
-        FieldVec4A start_size;
-        clear_vector((LibVector4*)&start_size);
-        start_size.x = cell->start_width;
-        point->size = start_size;
+        LibParticleShape start_shape;
+        clear_vector((LibVector4*)&start_shape);
+        start_shape.size = cell->start_width;
+        point->shape.packed = start_shape.packed;
         point++;
 
         if (state == BATTLE_LINE_GROWING)

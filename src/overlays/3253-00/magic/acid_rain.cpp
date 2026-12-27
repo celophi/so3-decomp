@@ -1,4 +1,4 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -36,7 +36,7 @@ BattleAcidRainEffect::~BattleAcidRainEffect()
 void BattleMagicScript::create_acid_rain()
 {
     BattleModelObject* target_actor = targets[0];
-    BattleAcidRainEffect* effect = new (132, D_3E93B0) BattleAcidRainEffect;
+    BattleAcidRainEffect* effect = new (132, g_acid_rain_cpp_name) BattleAcidRainEffect;
 
     if (effect != 0)
     {
@@ -71,14 +71,14 @@ void BattleMagicScript::create_acid_rain()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (157, D_3E93B0) BattleDebugText, D_3E93C0);
+        battle_show_debug_text(new (157, g_acid_rain_cpp_name) BattleDebugText, g_acid_rain_object_text);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 2));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (161, D_3E93B0) BattleDebugText, D_3E93E0);
+        battle_show_debug_text(new (161, g_acid_rain_cpp_name) BattleDebugText, g_acid_rain_sequencer_text);
     }
 
     BattleSequencer* sequencer = this->sequencer;

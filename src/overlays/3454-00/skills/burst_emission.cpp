@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/burst_emission.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -19,11 +19,6 @@
 struct BattleIndexedData;
 
 class BattleBurstEmissionEffect;
-struct Battle2D5500Object
-{
-    u8 unk00[0x1DD];
-    s8 unk1dd;
-};
 
 /**
  * @brief Update the burst: it hits as long as Maria keeps firing, then plays the end of its motion and is released after its last particle.
@@ -56,8 +51,8 @@ void BattleBurstEmissionEffect::update()
         if (g_battle->status->phase > 5 || is_canceled != 0)
         {
             state = 2;
-            set_motion_repeat(&part_set, 0);
-            battle_set_part_frame(&part_set, 50.0f);
+            motion_player.set_repeat(0);
+            motion_player.set_frame(50.0f);
             return;
         }
 
@@ -66,7 +61,7 @@ void BattleBurstEmissionEffect::update()
 
         if (is_looping == 0)
         {
-            get_motion_marker(&part_set, &marker);
+            motion_player.get_marker(&marker);
 
             if (!(marker < 2.0f))
             {
@@ -77,15 +72,15 @@ void BattleBurstEmissionEffect::update()
 
         break;
     case 2:
-        Battle2D5500Object* particles = hit_particles;
+        BattleRootParticle* particles = hit_particles;
 
         if (particles != 0)
         {
-            particles->unk1dd = 1;
+            particles->is_finished = 1;
             hit_particles = 0;
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             state = 3;
             return;
@@ -123,8 +118,6 @@ void BattleMariaActor::stop_burst_emission()
     {
         running_sequencer->signals[6] = 1;
     }
-
-    BattleSequencer* sequencer = this->sequencer;
 
     release_sequencer(3);
 
@@ -167,7 +160,7 @@ void BattleMariaActor::update_burst_emission_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -227,18 +220,18 @@ void BattleMariaActor::update_burst_emission_skill()
         ability_effect.object = effect;
         break;
     case 1:
-        get_motion_marker(&part_set, (float*)((void*)&marker));
+        motion_player.get_marker((float*)((void*)&marker));
 
         if (!(marker < 1.0f))
         {
             action_step++;
             skill_timer = 0.0f;
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
 
             if (current_effect != 0)
             {
                 current_effect->is_looping = 1;
-                set_motion_repeat(&current_effect->part_set, (u8)1);
+                current_effect->motion_player.set_repeat((u8)1);
             }
         }
 
@@ -263,12 +256,12 @@ void BattleMariaActor::update_burst_emission_skill()
             }
 
             action_step++;
-            set_motion_repeat(&part_set, (u8)0);
+            motion_player.set_repeat((u8)0);
 
             if (current_effect != 0)
             {
                 current_effect->is_looping = 0;
-                set_motion_repeat(&current_effect->part_set, (u8)0);
+                current_effect->motion_player.set_repeat((u8)0);
                 ability_effect.object = 0;
             }
 
@@ -283,7 +276,7 @@ void BattleMariaActor::update_burst_emission_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

@@ -1,10 +1,10 @@
 // Out-of-line copies of inline destructors whose kept copy is outside 1067-00.
-// FieldScaledScriptedParticles is a Lib-region class; its vtable's destructor slot points to
-// the Lib copy at 0x441600, so the Field copy is dropped without an address.
-__dt__28FieldScaledScriptedParticlesFv
 // LibWidgetAggregate is a Lib aggregate whose inline destructor is only inlined in 1067-00
 // (LibAggregateContainer copy at 0x2D72B0); the kept copy is Lib's at 0x412930.
 __dt__18LibWidgetAggregateFv
 // field_transition_unused_scale stands in for whatever used the double helpers
 // before FieldTextureTransition::update; nothing calls it, so the linker drops it.
 field_transition_unused_scale__Ff
+// field_effect_unused_trail_storage stands in for whatever made the trail elements and the
+// bit set whose copies the game keeps in grid_effect; nothing calls it, so the linker drops it.
+field_effect_unused_trail_storage__FiPP13LibGridBitset

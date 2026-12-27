@@ -20,7 +20,7 @@
 #include "overlays/1067-00/status_damage.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_336500[];
+extern const char g_alert_manager_cpp_name[];
 
 extern u8 D_30EC50[];
 
@@ -834,7 +834,7 @@ void FieldStatusPanel::create_widgets()
 
     if (!upload_batch)
     {
-        upload_batch = new (76, D_336500) FieldImageUploadBatch;
+        upload_batch = new (76, g_alert_manager_cpp_name) FieldImageUploadBatch;
 
         if (upload_batch)
         {
@@ -845,7 +845,7 @@ void FieldStatusPanel::create_widgets()
 
     if (!container)
     {
-        container = new (84, D_336500) LibContainer;
+        container = new (84, g_alert_manager_cpp_name) LibContainer;
 
         if (!container)
         {
@@ -861,7 +861,7 @@ void FieldStatusPanel::create_widgets()
     {
         if (!clips[i])
         {
-            clips[i] = new (92, D_336500) LibScissorWidget;
+            clips[i] = new (92, g_alert_manager_cpp_name) LibScissorWidget;
         }
     }
 
@@ -875,7 +875,7 @@ void FieldStatusPanel::create_widgets()
     {
         if (!texts[i])
         {
-            texts[i] = new (101, D_336500) LibTextWidget;
+            texts[i] = new (101, g_alert_manager_cpp_name) LibTextWidget;
             texts[i]->init_resource_rectangle(0.0f, 0.0f, 0.0f, 0.0f, system_slot, i + 0x1E, 1);
             texts[i]->set_scale(0.7f);
             texts[i]->set_scale_y(0.9f);
@@ -886,7 +886,7 @@ void FieldStatusPanel::create_widgets()
 
     if (!number)
     {
-        number = new (111, D_336500) LibNumberWidget;
+        number = new (111, g_alert_manager_cpp_name) LibNumberWidget;
         lib_numeric_widget_init_rectangle(number, 0, system_slot, 1, 0.0f, 0.0f, NOTICE_PANEL_WIDTH, 128.0f);
         number->set_scale(0.9f);
         number->set_scale_y(1.0f);
@@ -900,7 +900,7 @@ void FieldStatusPanel::create_widgets()
     {
         if (!widgets[i])
         {
-            widgets[i] = new (123, D_336500) LibImageWidget;
+            widgets[i] = new (123, g_alert_manager_cpp_name) LibImageWidget;
             lib_image_widget_init(widgets[i], -1, 0, 0, 0, 0, 0.0f, 0.0f);
             widgets[i]->enabled = 0;
             widgets[i]->depth_offset = 3;

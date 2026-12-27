@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
@@ -13,10 +13,12 @@
 #include "overlays/3253-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2B8B90Object2;
 class Battle2B8B90Object3;
@@ -469,11 +471,11 @@ void BattleFrozenDagger::update()
         if (self->unk49f == 0)
         {
             float frame;
-            get_motion_marker((BattlePartSet*)self->unk1f0, &frame);
+            ((BattleEffectBody*)self)->motion_player.get_marker(&frame);
 
             if (frame >= 1.0f)
             {
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
+                ((BattleEffectBody*)self)->motion_player.set_repeat(1);
                 self->unk36c = 1;
             }
         }
@@ -490,7 +492,7 @@ void BattleFrozenDagger::update()
             {
                 float angle = self->unk498;
                 float base;
-                float height = 10.0f * func_004E70B0(angle);
+                float height = 10.0f * lib_sine_degree9(angle);
                 FieldVec4A place = self->unk60;
                 angle += 0.10471976f;
                 base = self->unk494;
@@ -506,7 +508,7 @@ void BattleFrozenDagger::update()
 
                 if (self->unk368 >= self->unk48c - 10.0f)
                 {
-                    set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
+                    ((BattleEffectBody*)self)->motion_player.set_repeat(0);
                 }
             }
             else
@@ -517,7 +519,7 @@ void BattleFrozenDagger::update()
                 self->unk470.y -= 0.5f * height;
                 self->unk36c = 2;
                 self->unk368 = 0.0f;
-                BattleShockWaveModel* effect = new (309, D_3E2590) BattleShockWaveModel;
+                BattleShockWaveModel* effect = new (309, g_frozen_dagger_object_cpp_name) BattleShockWaveModel;
 
                 if (effect != 0)
                 {
@@ -566,7 +568,7 @@ void BattleFrozenDagger::update()
 
                 if (effect == 0)
                 {
-                    battle_show_debug_text(new (362, D_3E2590) BattleDebugText, D_3E25B0);
+                    battle_show_debug_text(new (362, g_frozen_dagger_object_cpp_name) BattleDebugText, g_frozen_dagger_start_wave_text);
                 }
             }
         }
@@ -581,11 +583,11 @@ void BattleFrozenDagger::update()
         if (self->unk36d == 0)
         {
             float frame;
-            get_motion_marker((BattlePartSet*)self->unk1f0, &frame);
+            ((BattleEffectBody*)self)->motion_player.get_marker(&frame);
 
             if (frame >= 3.0f)
             {
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
+                ((BattleEffectBody*)self)->motion_player.set_repeat(1);
                 self->unk36d = 1;
             }
         }
@@ -598,7 +600,7 @@ void BattleFrozenDagger::update()
             turn_direction_by_yaw_pitch(&place, &self->unk470, (FieldVec4A*)&direction, 0.05235988f * g_frame_ticks, 0.08726646f * g_frame_ticks);
             FieldVec4A angles;
             clear_vector((LibVector4*)&angles);
-            func_004E9850(&angles, &direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
             self->unk2b0 = direction;
             u32 steps = (u32)g_frame_ticks;
@@ -645,9 +647,9 @@ void BattleFrozenDagger::update()
         switch (find_effect_hit((Battle3B5210Object*)self->unk290, &test))
         {
         case 0:
-            check_attacker(attacker, 472, D_3E2590);
-            check_attack_number(attack_kind, 473, D_3E2590);
-            check_attack_number(attack_index, 474, D_3E2590);
+            check_attacker(attacker, 472, g_frozen_dagger_object_cpp_name);
+            check_attack_number(attack_kind, 473, g_frozen_dagger_object_cpp_name);
+            check_attack_number(attack_index, 474, g_frozen_dagger_object_cpp_name);
             g_battle->app->hit_marks->requests_light = 0;
             battle_apply_attack_hit(self->unk338, hit, &self->unk470, self->unk358, self->unk35c, &place, 0x100, 0, 0);
             place.y = 10000.0f;
@@ -707,7 +709,7 @@ s32 BattleFrozenDagger::load_frozen_dagger(void* model_data, s32 animation_data,
 
     FieldVec4A position = this->position;
     base_height = position.y;
-    float sine = func_004E70B0(float_angle);
+    float sine = lib_sine_degree9(float_angle);
     position.y += 10.0f * sine;
     this->position = position;
     ((BattleEffectOwner*)(&pool))->allocate_sound_slots(1);

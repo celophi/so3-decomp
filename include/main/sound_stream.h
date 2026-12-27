@@ -19,16 +19,16 @@ typedef struct ResidentSystem ResidentSystem;
 #endif
 
 /** Header shared by every chunk of a sound file; size is the offset of the next chunk, and the data follows. */
-typedef struct SoundChunk
+struct SoundChunk
 {
     u32 tag;
     u32 size;
     u32 key;
     s32 unk0C;
-} SoundChunk;
+};
 
 /** Header of a SEQ or SEQW sound file. */
-typedef struct SoundFileHeader
+struct SoundFileHeader
 {
     u32 tag;
     u32 size;
@@ -40,10 +40,10 @@ typedef struct SoundFileHeader
     u8 unk19[0xD];
     s16 bank_id;
     s8 priority;
-} SoundFileHeader;
+};
 
 /** WAV chunk of a sound file. */
-typedef struct SoundWaveChunk
+struct SoundWaveChunk
 {
     u32 tag;
     u32 size;
@@ -51,7 +51,7 @@ typedef struct SoundWaveChunk
     s32 unk0C;
     u32 unk10;
     s32 wave_size;
-} SoundWaveChunk;
+};
 
 #ifdef __cplusplus
 extern "C" {
@@ -429,7 +429,7 @@ class LibTransform;
 typedef LibTransform ResidentSoundEmitter;
 
 /** One of the sixty sound slots: a sound effect or voice the stream plays. */
-typedef struct ResidentRequestSlot
+struct ResidentRequestSlot
 {
     u8 active;
     u8 started;
@@ -474,7 +474,7 @@ typedef struct ResidentRequestSlot
 
     volatile u32 unk34;
     volatile u32 unk38;
-} ResidentRequestSlot;
+};
 
 #ifdef __cplusplus
 

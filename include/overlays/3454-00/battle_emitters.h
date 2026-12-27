@@ -6,14 +6,14 @@
 #include "main/sound.h"
 #include "overlays/3454-00/battle_object.h"
 
-class FieldGrid;
+class LibGrid;
 class LibImageModel;
 
 /** Members of BattleImageModelOwner in front of its vtable pointer. */
 struct BattleImageModelOwnerData
 {
     LibImageModel* model;
-    FieldGrid* grid;
+    LibGrid* grid;
     u8 has_animated_grid;
     u8 unk09[0x3];
 };

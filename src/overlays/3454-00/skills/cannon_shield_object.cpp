@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
@@ -86,27 +86,28 @@ void BattleCannonShieldMissile::update_homing(const FieldVec4A* position, const 
  */
 void BattleSouffleDanceEffect::fade_out_cannon_shield()
 {
-    fade_out_effect((Battle3B24E0Object6*)this);
+    fade_out_effect((BattleEffect*)this);
     state = 4;
 }
 
-struct Battle2C6CB0Object7;
+class BattleRootParticle;
+
 class BattleActor;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2C74B0Object;
 struct Battle2C74B0Object2;
 struct Battle2C7570Object6;
 struct Battle3C8A10Object6;
 struct Battle3CA3C0Object;
-extern u8 D_3E09E0[];
-extern u8 D_3E09E8[];
-extern u8 D_3E09F0[];
-extern u8 D_3E09F8[];
-extern u8 D_3E0A00[];
-extern u8 D_3E0A08[];
+extern const char g_ctrl03_text[];
+extern const char g_ctrl05_text[];
+extern const char g_ctrl04_text[];
+extern const char g_ctrl06_text[];
+extern const char g_ctrl07_text[];
+extern const char g_dummy_shield_text[];
 
 class Battle2C6CB0Object4
 {
@@ -169,12 +170,6 @@ public:
     float unkbc;
 };
 
-struct Battle2C6CB0Object7
-{
-    u8 unk00[0x22C];
-    s32 unk22c;
-};
-
 static inline void set_origin(BattleCannonShieldMissile* object, s32 kind, s32 index)
 {
     object->set_attack(kind, index);
@@ -186,7 +181,7 @@ static inline void set_origin(BattleCannonShieldMissile* object, s32 kind, s32 i
  * @param is_lobbed 1 for a lobbed missile.
  * @return The missile, or null if it could not be made.
  */
-void* BattleCannonShieldEffect::create_cannon_missile(void* node_name, u8 is_lobbed)
+void* BattleCannonShieldEffect::create_cannon_missile(const char* node_name, u8 is_lobbed)
 {
     FieldVec4A position;
     FieldVec4A direction;
@@ -202,7 +197,7 @@ void* BattleCannonShieldEffect::create_cannon_missile(void* node_name, u8 is_lob
     s32 shape_data;
     bool has_failed;
     s32 effect_slot;
-    Battle2C6CB0Object7* trail;
+    BattleRootParticle* trail;
 
     if (g_battle->status->phase >= 6)
     {
@@ -299,7 +294,7 @@ void* BattleCannonShieldEffect::create_cannon_missile(void* node_name, u8 is_lob
 
                 if (trail != 0)
                 {
-                    trail->unk22c++;
+                    trail->user_count++;
                 }
             }
         }
@@ -343,7 +338,7 @@ struct Battle2C74B0Object2
  */
 void cancel_cannon_shield(Battle2C74B0Object3* self)
 {
-    battle_set_part_frame((BattlePartSet*)self->unk1f0, 120.0f);
+    ((BattleEffectBody*)self)->motion_player.set_frame(120.0f);
     self->unk36c = 3;
     Battle2C74B0Object* trail = self->unk48c;
 
@@ -569,7 +564,7 @@ void BattleCannonShieldEffect::update()
     switch (self->unk36c)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 71.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 71.0f))
         {
             self->unk36c = 0;
             BattleBurstEffect* made_bursts = new (0) BattleBurstEffect;
@@ -631,15 +626,15 @@ void BattleCannonShieldEffect::update()
             }
 
             self->unk48c = trail;
-            self->unk494[0] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile((((u8*)D_3E08F0)), (u8)0);
+            self->unk494[0] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(((g_ctrl02_text)), (u8)0);
 
             if (self->unk36f > 0)
             {
-                self->unk494[1] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09E0, (u8)1);
+                self->unk494[1] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl03_text, (u8)1);
 
                 if (self->unk36f >= 2)
                 {
-                    self->unk494[2] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09E8, (u8)0);
+                    self->unk494[2] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl05_text, (u8)0);
                 }
             }
 
@@ -648,17 +643,17 @@ void BattleCannonShieldEffect::update()
 
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 94.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 94.0f))
         {
-            self->unk494[3] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09E0, (u8)0);
+            self->unk494[3] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl03_text, (u8)0);
 
             if (self->unk36f > 0)
             {
-                self->unk494[4] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09F0, (u8)1);
+                self->unk494[4] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl04_text, (u8)1);
 
                 if (self->unk36f >= 2)
                 {
-                    self->unk494[5] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09F8, (u8)0);
+                    self->unk494[5] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl06_text, (u8)0);
                 }
             }
 
@@ -667,17 +662,17 @@ void BattleCannonShieldEffect::update()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 112.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 112.0f))
         {
-            self->unk494[6] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09F0, (u8)0);
+            self->unk494[6] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl04_text, (u8)0);
 
             if (self->unk36f > 0)
             {
-                self->unk494[7] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E09E8, (u8)1);
+                self->unk494[7] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl05_text, (u8)1);
 
                 if (self->unk36f >= 2)
                 {
-                    self->unk494[8] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(D_3E0A00, (u8)0);
+                    self->unk494[8] = (Battle2C7570Object6*)((BattleCannonShieldEffect*)self)->create_cannon_missile(g_ctrl07_text, (u8)0);
                 }
             }
 
@@ -693,9 +688,9 @@ void BattleCannonShieldEffect::update()
 
         break;
     default:
-        if (self->unk36d == 0 && battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (self->unk36d == 0 && ((BattleEffectBody*)self)->motion_player.is_finished())
         {
-            Battle2C7570Object16* node = (Battle2C7570Object16*)lib_find_named_entry((const LibEntryManager*)self->unk50, (const char*)D_3E0A08);
+            Battle2C7570Object16* node = (Battle2C7570Object16*)lib_find_named_entry((const LibEntryManager*)self->unk50, g_dummy_shield_text);
             node->unk208 = self->unk58;
             self->unkeb = 0;
             stop_effect_emitters(self->unk290);
@@ -896,6 +891,7 @@ BattleCannonShieldEffect::~BattleCannonShieldEffect()
 {
 }
 
+#pragma push
 struct Battle2C7F70Object
 {
     s32 unk00;
@@ -909,7 +905,6 @@ struct Battle2C7F70Object
     s32 unk494[1];
 };
 
-#pragma push
 #pragma auto_inline on
 /** @brief Construct the cannon effect without missiles, trail or bursts. */
 BattleCannonShieldEffect::BattleCannonShieldEffect()
@@ -943,7 +938,7 @@ void BattleRogerActor::stop_cannon_shield()
 
             if (is_loaded != 0)
             {
-                battle_set_part_frame((BattlePartSet*)&effect->part_set, 120.0f);
+                effect->motion_player.set_frame(120.0f);
                 effect->state = 3;
                 BattleRootParticle* trail = (BattleRootParticle*)effect->trail_particles;
 

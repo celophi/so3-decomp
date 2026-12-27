@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_EFFECT_H
 
 #include "types.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_sequencer_manager.h"

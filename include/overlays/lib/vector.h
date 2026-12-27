@@ -11,6 +11,7 @@
 #include "main/main.h"
 #include "sdk/main/libgraph_0012EAC8.h"
 
+class FieldVec4B;
 struct LibVector4;
 
 /**
@@ -32,6 +33,12 @@ public:
     {
         *(unsigned __int128*)this = *(const unsigned __int128*)&other;
     }
+
+    /**
+     * @brief Copy all four components from a FieldVec4B.
+     * @param other Vector to copy.
+     */
+    inline FieldVec4A(const FieldVec4B& other);
 
     /**
      * @brief Set the four components.
@@ -82,6 +89,22 @@ public:
     {
         *(unsigned __int128*)this = *(const unsigned __int128*)&other;
         return *this;
+    }
+
+    /**
+     * @brief Copy all four components from a FieldVec4B.
+     * @param other Vector to copy.
+     * @return This vector.
+     */
+    inline FieldVec4A& operator=(const FieldVec4B& other);
+
+    /**
+     * @brief Copy all four components.
+     * @param other Vector to copy.
+     */
+    void set(const FieldVec4A* other)
+    {
+        *this = *other;
     }
 
     float x;
@@ -316,6 +339,17 @@ public:
     float z;
     float w;
 } __attribute__((aligned(16)));
+
+inline FieldVec4A::FieldVec4A(const FieldVec4B& other)
+{
+    *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+}
+
+inline FieldVec4A& FieldVec4A::operator=(const FieldVec4B& other)
+{
+    *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    return *this;
+}
 
 /** Aligned four-float vector the field camera keeps its target orientation in. */
 class FieldVec4C

@@ -7,38 +7,37 @@
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 
-struct Battle244BB0Object2;
-struct Battle244BB0Object4;
-struct Battle2458F0Object2;
+class BattleStageHolder;
+
+class BattleApp;
+
+class BattleStageHolder;
+
 struct Battle2458F0Object6;
-struct Battle2458F0Object7;
-struct Battle2458F0Object8;
-struct Battle245E50Object3;
-struct Battle245E50Object5;
-struct Battle245E50Object7;
-struct Battle245E50Object8;
-struct Battle2462E0Object4;
-struct Battle2462E0Object6;
-struct Battle2462E0Object7;
+class BattleApp;
+
+struct BattleStatus;
+
+class BattleStageHolder;
+
+class BattleCharacterManager;
+
+class BattleApp;
+
+struct BattleStatus;
+
+class BattleStageHolder;
+
+class BattleApp;
+
+struct BattleStatus;
 
 struct Battle244BB0Object
 {
     u8 unk00[0x18];
-    Battle244BB0Object4* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x3C];
     float unk58;
-};
-
-struct Battle244BB0Object4
-{
-    u8 unk00[0x6C];
-    Battle244BB0Object2* unk6c;
-};
-
-struct Battle244BB0Object2
-{
-    u8 unk00[0x78];
-    s32 unk78;
 };
 
 /**
@@ -451,30 +450,11 @@ void BattleCamera::update_enemy_shot_descent()
 struct Battle2458F0Object
 {
     u8 unk00[0x18];
-    Battle2458F0Object7* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x3C];
     float unk58;
     u8 unk5c[0xC];
-    Battle2458F0Object8* unk68;
-};
-
-struct Battle2458F0Object7
-{
-    u8 unk00[0x6C];
-    Battle2458F0Object2* unk6c;
-    Battle2458F0Object6* unk70;
-};
-
-struct Battle2458F0Object2
-{
-    u8 unk00[0x78];
-    s32 unk78;
-};
-
-struct Battle2458F0Object8
-{
-    u8 unk00[0x1];
-    u8 unk01;
+    BattleStatus* unk68;
 };
 
 struct Battle2458F0Object6
@@ -576,7 +556,7 @@ void BattleCamera::update_enemy_shot_face_player()
         break;
     }
     case 2:
-        if (((Battle2458F0Object*)g_battle)->unk68->unk01 >= 2)
+        if (((Battle2458F0Object*)g_battle)->unk68->phase >= 2)
         {
             mode_substep++;
         }
@@ -584,7 +564,7 @@ void BattleCamera::update_enemy_shot_face_player()
         break;
     case 3:
     {
-        Battle2458F0Object6* party = ((Battle2458F0Object*)g_battle)->unk18->unk70;
+        Battle2458F0Object6* party = ((Battle2458F0Object6*)((Battle2458F0Object*)g_battle)->unk18->characters);
         void* player;
 
         for (s32 i = 0; i < 0xB; i++)
@@ -653,36 +633,11 @@ void BattleCamera::update_enemy_shot_face_player()
 struct Battle245E50Object
 {
     u8 unk00[0x18];
-    Battle245E50Object7* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x3C];
     float unk58;
     u8 unk5c[0xC];
-    Battle245E50Object8* unk68;
-};
-
-struct Battle245E50Object7
-{
-    u8 unk00[0x6C];
-    Battle245E50Object3* unk6c;
-    Battle245E50Object5* unk70;
-};
-
-struct Battle245E50Object5
-{
-    u8 unk00[0x78];
-    BattleActor* unk78[1];
-};
-
-struct Battle245E50Object8
-{
-    u8 unk00[0x8];
-    u8 unk08;
-};
-
-struct Battle245E50Object3
-{
-    u8 unk00[0x78];
-    s32 unk78;
+    BattleStatus* unk68;
 };
 
 /**
@@ -740,12 +695,12 @@ void BattleCamera::update_enemy_shot_pair()
 
         display_scale = 0.1f;
         start_enemy_shot();
-        Battle245E50Object5* party = ((Battle245E50Object*)g_battle)->unk18->unk70;
+        BattleCharacterManager* party = ((Battle245E50Object*)g_battle)->unk18->characters;
         BattleActor* partner;
 
         for (s32 i = 0; i < 0xB; i++)
         {
-            partner = party->unk78[i];
+            partner = party->actors[i];
 
             if (partner != 0 && (battle_get_side(partner, 0) & 0xFF) == 1 && (void*)(BattleActor*)introduced_enemy != (void*)partner)
             {
@@ -834,29 +789,11 @@ void BattleCamera::update_enemy_shot_pair()
 struct Battle2462E0Object
 {
     u8 unk00[0x18];
-    Battle2462E0Object6* unk18;
+    BattleApp* unk18;
     u8 unk1c[0x3C];
     float unk58;
     u8 unk5c[0xC];
-    Battle2462E0Object7* unk68;
-};
-
-struct Battle2462E0Object7
-{
-    u8 unk00[0x8];
-    u8 unk08;
-};
-
-struct Battle2462E0Object6
-{
-    u8 unk00[0x6C];
-    Battle2462E0Object4* unk6c;
-};
-
-struct Battle2462E0Object4
-{
-    u8 unk00[0x78];
-    s32 unk78;
+    BattleStatus* unk68;
 };
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -937,11 +874,11 @@ void BattleCamera::update_enemy_shot_rise()
             head.w = 1.0f;
             feet = head;
             feet.y = ((BattleActor*)introduced_enemy)->position.y;
-            Battle2462E0Object4* stage = ((Battle2462E0Object*)g_battle)->unk18->unk6c;
+            BattleStageHolder* stage = ((Battle2462E0Object*)g_battle)->unk18->stage_holder;
 
             if (stage != 0 && ((BattleActor*)introduced_enemy)->default_flight_height < 0.1f)
             {
-                void* ground = (void*)stage->unk78;
+                void* ground = (void*)((s32)stage->stage);
 
                 if (ground != 0)
                 {

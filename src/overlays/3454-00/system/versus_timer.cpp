@@ -6,26 +6,16 @@
 
 struct Battle1FBBC0Object2;
 
-extern u8 D_3DF638[];
+extern u8 g_number_format[];
 extern u8 D_3DF640[];
-extern u8 D_3DF648[];
+extern u8 g_number_format_2[];
 
 s32 strcpy_guess(void* value0, void* value1);
-
-struct Battle1FAC70Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
 
 struct Battle1FAC70Owner
 {
     u8 unk00[0x90];
-    Battle1FAC70Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -47,17 +37,6 @@ struct Battle1FAC70Owner
 };
 
 /**
- * @brief Put an alpha value into a colour.
- * @param alpha Alpha.
- * @param color Colour without alpha.
- * @return The colour.
- */
-static inline u32 make_color_1FAC70(float alpha, u32 color)
-{
-    return ((u32)alpha << 24) | color;
-}
-
-/**
  * @brief Draw the time that is left in a versus battle. The digits blink and a sound ticks in the last seconds; a
  * battle without a limit shows an image instead.
  * @param self Versus timer.
@@ -65,9 +44,9 @@ static inline u32 make_color_1FAC70(float alpha, u32 color)
 void draw_versus_timer(Battle1FAC70Owner* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1FAC70Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     u16 page = g_battle->status->image_address;
@@ -186,7 +165,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
                     value = hundredths;
                 }
 
-                sprintf(text, (const char*)D_3DF638, value);
+                sprintf(text, (const char*)g_number_format, value);
             }
             else if (!(time < 59940.0f) || time <= -1.0f)
             {
@@ -194,7 +173,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
             }
             else
             {
-                sprintf(text, (const char*)D_3DF648, (s32)(time / 60.0f));
+                sprintf(text, (const char*)g_number_format_2, (s32)(time / 60.0f));
             }
 
             s32 count = strlen(text);
@@ -400,12 +379,11 @@ s32 BattleVersusTimer::set_up_versus_timer()
 /** @brief Start hidden. */
 BattleVersusTimer::BattleVersusTimer() : BattleScreenCallbackPass(1)
 {
-    BattleVersusTimer* self = this;
     type_id = 0x4017;
-    self->step = 0;
-    self->unke1 = 0;
-    self->unke2 = 0;
-    self->unke3 = 0;
-    self->opacity = 0.0f;
-    self->has_ticked = 0;
+    step = 0;
+    unke1 = 0;
+    unke2 = 0;
+    unke3 = 0;
+    opacity = 0.0f;
+    has_ticked = 0;
 }

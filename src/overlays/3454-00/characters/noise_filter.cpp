@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
@@ -168,9 +168,9 @@ struct Battle269A30Owner;
 struct Battle269A30Packet;
 struct Battle269CD0Object2;
 struct Battle269CD0Object3;
-struct Battle269CD0Owner;
+class BattleNoiseFilter;
+
 struct Battle269F70Object2;
-struct CachedDescriptorF2520;
 extern u8 D_15F1D0[];
 extern u8 D_15F244[];
 extern u8 D_15F254[];
@@ -624,7 +624,7 @@ static inline void upload(Battle269A30Packet* packet, Battle269A30Texture*& targ
 // TODO: the two register pointers are never set before upload fills them; I haven't found the original form.
 void write_noise_texture_uploads(Battle269A30Owner* self, Battle269A30Packet* packet)
 {
-    acquire_noise_textures((Battle269CD0Owner*)self);
+    acquire_noise_textures((BattleNoiseFilter*)self);
     packet->unk00 = 0x10000001;
     clear_vector((LibVector4*)&packet->unk10);
     packet->unk10_words[3] = 0x06008000;
@@ -753,15 +753,6 @@ struct Battle269CD0Entry
     s32 unk2c;
 };
 
-struct Battle269CD0Owner
-{
-    u8 unk00[0x420];
-    Battle269CD0Entry unk420[2];
-    u8 unk480[2];
-    u8 unk482[0x6];
-    u64 unk488[2];
-};
-
 /**
  * @brief Put a texture address into a layout register.
  * @param value Register value.
@@ -777,9 +768,9 @@ static inline u64 set_address(u64 value, u32 address)
  * @brief Reserve video memory for the two noise textures and set their texture registers.
  * @param self Noise filter.
  */
-void acquire_noise_textures(Battle269CD0Owner* self)
+void acquire_noise_textures(BattleNoiseFilter* self)
 {
-    Battle269CD0Entry* entry = self->unk420;
+    Battle269CD0Entry* entry = (Battle269CD0Entry*)&self->unk3f8[40];
 
     ((Battle269CD0Object2*)g_texture_cache)->unk28f0 = 1;
 
@@ -969,7 +960,7 @@ s32 set_up_noise_filter(Battle269F70Object4* self, Battle269F70Object2* display,
 
     if (archive != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)archive, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)archive, (BattleIndexedDataBlock*)file);
     }
 
     if (archive == 0)

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -17,21 +17,20 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/enemies/enemy_inlines.h"
 #include "overlays/3253-00/enemies/enemy_vu0.h"
+#include "overlays/lib/vector.h"
 
-extern const char D_3E7E40[];
-extern const char D_3E7E60[];
+extern const char g_earth_pluto_breath_text[];
+extern const char g_earth_pluto_earth_grave_text[];
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
-
-float func_004E7600(void* object0, void* object1);
 
 struct Battle35E4E0Object4
 {
@@ -77,7 +76,7 @@ void BattleEarthPlutoActor::update_skill_2()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 100.0f))
+        if (!(motion_player.get_frame() < 100.0f))
         {
             BattleIndexedData* records = &effect_records;
             action_step++;
@@ -85,7 +84,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
             if (node == 0)
             {
-                func_115C20(403, D_3E7E28, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(403, g_earth_pluto_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             for (s32 i = 0; i < 2; i++)
@@ -107,7 +106,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
                 if ((&this->breath)[i] == 0)
                 {
-                    battle_show_debug_text(new (424, D_3E7E28) BattleDebugText, D_3E7E40);
+                    battle_show_debug_text(new (424, g_earth_pluto_cpp_name) BattleDebugText, g_earth_pluto_breath_text);
                 }
             }
 
@@ -119,7 +118,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 175.0f))
+        if (!(motion_player.get_frame() < 175.0f))
         {
             action_step++;
             BattleBreathObject* breath2 = this->breath;
@@ -141,7 +140,7 @@ void BattleEarthPlutoActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -158,14 +157,14 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
     FieldVec4A direction;
     FieldVec4A position;
     BattleIndexedData* records = &effect_records;
-    void* memory = new (288, D_3E7E28) BattleGeneralAttack;
+    void* memory = new (288, g_earth_pluto_cpp_name) BattleGeneralAttack;
 
     BattleGeneralAttack* attack = (BattleGeneralAttack*)memory;
 
     if (attack != 0)
     {
         attack->rotation = rotation;
-        func_004E7600(&rotation, &direction);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
         attack->direction = direction;
         attack->takes_rotation_direction = 0;
         position = this->position;
@@ -211,7 +210,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (353, D_3E7E28) BattleDebugText, D_3E7E60);
+        battle_show_debug_text(new (353, g_earth_pluto_cpp_name) BattleDebugText, g_earth_pluto_earth_grave_text);
     }
 
     if (attack != 0)
@@ -281,7 +280,7 @@ void BattleEarthPlutoActor::update_skill_1()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 56.0f))
+        if (!(motion_player.get_frame() < 56.0f))
         {
             action_step++;
             create_earth_pluto_ground_attack();
@@ -289,7 +288,7 @@ void BattleEarthPlutoActor::update_skill_1()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < 77.0f))
+        if (!(motion_player.get_frame() < 77.0f))
         {
             action_step++;
             ground_attack = 0;
@@ -297,7 +296,7 @@ void BattleEarthPlutoActor::update_skill_1()
             resident_sound_play_at(g_sound, 0x204, (LibTransform*)node, 0, 0, 0x7F, 0x5DC);
             impact = position;
             impact.y = 0.0f;
-            func_004E7600(&rotation, &direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
             vu0_move_along_xyzw(&impact, &impact, &direction, 250.0f);
             FieldVec4A size;
             clear_vector((LibVector4*)&size);
@@ -332,7 +331,7 @@ void BattleEarthPlutoActor::update_skill_1()
             particles.end_limit = 0;
             (s32) battle_create_multi_wave(&particles, 1, 0);
             void* field_model = (void*)g_battle->app->stage_holder->stage->field_modifier;
-            Battle35E930Object3* modifier = new (245, D_3E7E28) Battle35E930Object3Made;
+            Battle35E930Object3* modifier = new (245, g_earth_pluto_cpp_name) Battle35E930Object3Made;
 
             if (modifier != 0)
             {
@@ -351,13 +350,13 @@ void BattleEarthPlutoActor::update_skill_1()
 
             if (modifier == 0)
             {
-                battle_show_debug_text(new (263, D_3E7E28) BattleDebugText, D_3E7E80);
+                battle_show_debug_text(new (263, g_earth_pluto_cpp_name) BattleDebugText, g_earth_grave_pluto_field_modify_data_text);
             }
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }

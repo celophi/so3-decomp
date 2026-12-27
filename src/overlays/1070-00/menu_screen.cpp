@@ -21,8 +21,7 @@
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-extern const char D_334548[];
-extern const char D_335960[];
+extern const char g_changedbenv_cpp_name[];
 
 FieldDisplayModeRequest::~FieldDisplayModeRequest()
 {
@@ -124,11 +123,11 @@ void FieldMenuDisplay::clear_vram()
     GsLoadImage image;
 
     sceGsSyncPath(0, 0);
-    u8* pixels = new (208, D_335960) u8[0x40080];
+    u8* pixels = new (208, g_changedbenv_cpp_name) u8[0x40080];
 
     if (!pixels)
     {
-        func_115C20(210, D_335960, 0xEA93, 0, 0, 0, 0);
+        debug_report_error(210, g_changedbenv_cpp_name, 0xEA93, 0, 0, 0, 0);
         return;
     }
 
@@ -170,11 +169,11 @@ u8 FieldMenuDisplay::enter_menu_display()
     ResidentContext* context = g_field_context_ref->context;
     delete context->display;
     context->display = 0;
-    this->display = new (81, D_335960) LibDisplay;
+    this->display = new (81, g_changedbenv_cpp_name) LibDisplay;
 
     if (!this->display)
     {
-        func_115C20(83, D_335960, 0xEA93, 0, 0, 0, 0);
+        debug_report_error(83, g_changedbenv_cpp_name, 0xEA93, 0, 0, 0, 0);
         return 0;
     }
 
@@ -223,7 +222,7 @@ u8 FieldMenuDisplay::enter_menu_display()
         g_field_runtime = 0;
     }
 
-    g_field_runtime = new (141, D_335960) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
+    g_field_runtime = new (141, g_changedbenv_cpp_name) FieldRuntime(640.0f, 480.0f, 0, 0, 1.8f);
     g_field_runtime->rate = g_frame_ticks;
 
     if (!g_field_context_ref->context->script)
@@ -264,13 +263,6 @@ u8 FieldMenuDisplay::enter_menu_display()
     return 1;
 }
 
-/** @brief Start without a font, with a 0x2000-quadword text packet. */
-inline FieldPacketDrawer::FieldPacketDrawer() : shared_font(0), font_image(0), packet(new (38, D_334548) FieldGsPacket(0x2000))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
-
 /** @brief Delete the screen text printer and clear the pointer when there is one. */
 static inline void release_screen_text()
 {
@@ -302,14 +294,12 @@ s32 rebuild_screen_text(void* object, u16 mode)
 
             if (g_screen_text == 0)
             {
-                g_screen_text = new (57, D_335960) FieldPacketDrawer;
+                g_screen_text = new (57, g_changedbenv_cpp_name) LibScreenText;
             }
 
-            FieldPacketDrawer* text = g_screen_text;
-            text->shared_font = 1;
-            text->font_image = static_cast<u8*>(font);
+            g_screen_text->set_font(font);
             g_screen_text->depth = g_screen_overlay_depth;
-            g_screen_text->unk18 = 1;
+            g_screen_text->set_unk18(1);
             g_screen_text->load_font();
         }
 

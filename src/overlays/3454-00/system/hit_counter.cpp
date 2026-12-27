@@ -3,24 +3,14 @@
 #include "overlays/3454-00/outside_functions.h"
 
 struct Battle1FBD50Owner;
-struct Battle1FD660Object2;
+class BattleHitCounter;
 
 extern u32 D_3DC160[3][4];
-
-struct Battle1FBD50Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
 
 struct Battle1FBD50Owner
 {
     u8 unk00[0x90];
-    Battle1FBD50Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -86,9 +76,9 @@ struct Battle1FBD50Span
 void draw_hit_counter(Battle1FBD50Owner* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1FBD50Buffer* buffer = self->unk90[self->unkbf];
-    buffer->unk08 = buffer->unk00 + 0x40;
-    buffer->unk0c = buffer->unk08;
+    ResidentPacket* buffer = self->unk90[self->unkbf];
+    buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
+    buffer->unk0c = (u8*)(((s32)buffer->unk08));
     buffer->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     s32 origin_x = self->unk98;
@@ -296,21 +286,12 @@ struct ConstantByteSetterOwnertext_001FD660
     u8 unk12e;
 };
 
-struct Battle1FD660Object2
-{
-    u8 unk00[0x108];
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110[6];
-    s32 unk128;
-};
-
 /**
  * @brief Limit a number to 1 to 9999, split it into digits and measure them.
  * @param self Hit counter.
  * @param value Number to show.
  */
-void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
+void set_hit_counter_digits(BattleHitCounter* self, s32 value)
 {
     char text[16];
     s32 number = value;
@@ -342,250 +323,215 @@ void set_hit_counter_digits(Battle1FD660Object2* self, s32 value)
     }
 
     self->unk108 = width;
-    self->unk128 = number;
+    self->pad128 = number;
 }
-
-class Battle1FD960Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0xB4];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf[0x21];
-    u8 unke0;
-    u8 unke1[0xB];
-    float unkec;
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    u8 unk108[0x18];
-    s32 unk120;
-    s32 unk124;
-    u8 unk128[0x28];
-    u8 unk150;
-    u8 unk151;
-    u8 unk152;
-    s8 unk153;
-    u8 unk154;
-};
 
 /**
  * @brief Slide the counter in from two hits on, animate each new hit, and slide it out when no hit follows in time.
  */
 void BattleHitCounter::update()
 {
-    Battle1FD960Object2* self = (Battle1FD960Object2*)this;
     float frames = g_battle->frame_ticks;
     s32 step = (u32)frames & 0xFF;
 
     if (!(g_battle->status->pause_flags & 0x29))
     {
-        switch (self->unke0)
+        switch (this->step)
         {
         case 0:
-            if (self->unk120 >= 2)
+            if (hit_count >= 2)
             {
-                self->unkbe = 1;
-                self->unkb8 = 1.0f;
-                self->unkec = 170.0f;
-                self->unkf0 = 40.0f;
-                self->unke0++;
+                is_packet_ready = 1;
+                opacity = 1.0f;
+                slide_x = 170.0f;
+                padf0 = 40.0f;
+                this->step++;
             }
 
             break;
         case 1:
             for (s32 i = 0; i < (u8)step; i++)
             {
-                self->unkf0 -= 4.37f;
+                padf0 -= 4.37f;
 
-                if (self->unkf0 < 2.0f)
+                if (padf0 < 2.0f)
                 {
-                    self->unkf0 = 2.0f;
+                    padf0 = 2.0f;
                 }
 
-                self->unkec -= self->unkf0;
+                slide_x -= padf0;
             }
 
-            if (self->unkec < 0.0f)
+            if (slide_x < 0.0f)
             {
-                self->unkec = 0.0f;
-                self->unke0++;
+                slide_x = 0.0f;
+                this->step++;
             }
 
             break;
         case 2:
-            if (self->unk150 != 0 || self->unk120 <= 0)
+            if ((u8)is_closing != 0 || hit_count <= 0)
             {
-                self->unkf0 = -12.0f;
-                self->unke0++;
+                padf0 = -12.0f;
+                this->step++;
             }
 
             break;
         case 3:
             for (s32 i = 0; i < (u8)step; i++)
             {
-                self->unkf0 += 3.0f;
+                padf0 += 3.0f;
 
-                if (self->unkf0 > 1.0f)
+                if (padf0 > 1.0f)
                 {
-                    self->unkf0 *= 1.15f;
+                    padf0 *= 1.15f;
                 }
 
-                self->unkec += self->unkf0;
+                slide_x += padf0;
             }
 
-            if (self->unk120 >= 2 && self->unk120 != self->unk124)
+            if (hit_count >= 2 && hit_count != previous_hit_count)
             {
-                self->unke0 = 1;
+                this->step = 1;
             }
-            else if (self->unkec > 170.0f)
+            else if (slide_x > 170.0f)
             {
-                self->unkec = 170.0f;
-                self->unkbe = 0;
-                self->unkb8 = 0.0f;
+                slide_x = 170.0f;
+                is_packet_ready = 0;
+                opacity = 0.0f;
 
-                if (self->unk150 != 0)
+                if ((u8)is_closing != 0)
                 {
-                    self->unke0++;
+                    this->step++;
                 }
                 else
                 {
-                    self->unke0 = 0;
+                    this->step = 0;
                 }
             }
 
             break;
         default:
-            self->unkbe = 0;
-            lib_object_detach_owner(self);
-            self->func_slot10();
+            is_packet_ready = 0;
+            lib_object_detach_owner(this);
+            destroy();
             return;
         }
 
-        if (self->unk120 != self->unk124)
+        if (hit_count != previous_hit_count)
         {
-            if (self->unk154 != 0)
+            if ((u8)keeps_longer != 0)
             {
-                self->unkfc = 140.0f;
+                time_left = 140.0f;
             }
             else
             {
-                self->unkfc = 75.0f;
+                time_left = 75.0f;
             }
 
-            if (self->unk120 >= 2)
+            if (hit_count >= 2)
             {
-                set_hit_counter_digits((Battle1FD660Object2*)self, self->unk120);
-                self->unkf4 = 4.2f;
-                self->unkf8 = 1.025f;
-                self->unk100 = 0.2f;
-                self->unk151 = 0;
+                set_hit_counter_digits((BattleHitCounter*)this, hit_count);
+                digit_scale = 4.2f;
+                padf8 = 1.025f;
+                pad100 = 0.2f;
+                has_flashed = 0;
 
-                if (self->unk120 / 10 != self->unk124 / 10)
+                if (hit_count / 10 != previous_hit_count / 10)
                 {
-                    self->unk104 = 0.12f;
-                    self->unk152 = 1;
+                    unk104 = 0.12f;
+                    unk152 = 1;
                 }
                 else
                 {
-                    self->unk104 = 0.0f;
-                    self->unk152 = 0;
+                    unk104 = 0.0f;
+                    unk152 = 0;
                 }
 
-                if (self->unk120 / 100 != self->unk124 / 100)
+                if (hit_count / 100 != previous_hit_count / 100)
                 {
-                    self->unk153 = 1;
+                    unk153 = 1;
                 }
                 else
                 {
-                    self->unk153 = 0;
+                    unk153 = 0;
                 }
             }
         }
 
-        self->unk154 = 0;
+        keeps_longer = 0;
 
-        if (self->unkf4 > 1.0f)
+        if (digit_scale > 1.0f)
         {
             for (s32 i = 0; i < (u8)step; i++)
             {
-                self->unkf8 -= 0.15f;
+                padf8 -= 0.15f;
 
-                if (self->unkf8 < 0.08f)
+                if (padf8 < 0.08f)
                 {
-                    self->unkf8 = 0.08f;
+                    padf8 = 0.08f;
                 }
 
-                self->unkf4 -= self->unkf8;
+                digit_scale -= padf8;
             }
 
-            if (self->unkf4 < 1.0f)
+            if (digit_scale < 1.0f)
             {
-                self->unkf4 = 1.0f;
+                digit_scale = 1.0f;
             }
         }
 
-        self->unk100 += 0.12f * frames;
+        pad100 += 0.12f * frames;
 
-        if (self->unk100 > 1.0f)
+        if (pad100 > 1.0f)
         {
-            self->unk100 = 1.0f;
+            pad100 = 1.0f;
         }
 
-        if (self->unkf4 < 1.05f)
+        if (digit_scale < 1.05f)
         {
-            if (self->unk104 == 0.0f && self->unk151 == 0)
+            if (unk104 == 0.0f && has_flashed == 0)
             {
-                self->unk104 = 1.0f;
-                self->unk151 = 1;
+                unk104 = 1.0f;
+                has_flashed = 1;
             }
 
-            if (self->unk152 != 0)
+            if (unk152 != 0)
             {
-                self->unk104 -= 0.07f * frames;
+                unk104 -= 0.07f * frames;
             }
             else
             {
-                self->unk104 -= 0.08f * frames;
+                unk104 -= 0.08f * frames;
             }
 
-            if (self->unk104 < 0.0f)
+            if (unk104 < 0.0f)
             {
-                self->unk104 = 0.0f;
+                unk104 = 0.0f;
             }
         }
 
-        if (self->unkfc > 0.0f && !(g_battle->status->pause_flags & 2))
+        if (time_left > 0.0f && !(g_battle->status->pause_flags & 2))
         {
-            self->unkfc -= frames;
+            time_left -= frames;
 
-            if (self->unkfc <= 0.0f)
+            if (time_left <= 0.0f)
             {
-                self->unk120 = 0;
+                hit_count = 0;
             }
         }
 
-        self->unk124 = self->unk120;
+        previous_hit_count = hit_count;
     }
 
-    if (self->unkb8 > 0.0f)
+    if (opacity > 0.0f)
     {
-        draw_hit_counter((Battle1FBD50Owner*)self);
-        self->unkbe = 1;
+        draw_hit_counter((Battle1FBD50Owner*)this);
+        is_packet_ready = 1;
     }
     else
     {
-        self->unkbe = 0;
+        is_packet_ready = 0;
     }
 }
 
@@ -617,23 +563,22 @@ void BattleHitCounter::add_hits(s32 count)
 /** @brief Create the packets and place the counter outside of the screen. */
 BattleHitCounter::BattleHitCounter() : BattleScreenCallbackPass(1)
 {
-    BattleHitCounter* self = this;
     type_id = 0x400B;
-    self->step = 0;
-    self->unke1 = 0;
-    self->unke2 = 0;
-    self->unke3 = 0;
+    step = 0;
+    unke1 = 0;
+    unke2 = 0;
+    unke3 = 0;
 
-    create_packets(self->packets, 0xCC);
-    init_shaded_quad_tag((GsGifTag*)self->shaded_quad_tag);
-    init_sprite_tag((GsGifTag*)self->sprite_tag);
-    self->x = 264.0f;
-    self->y = 29.0f;
-    self->slide_x = 170.0f;
-    self->digit_scale = 2.0f;
-    self->time_left = 0;
-    self->hit_count = 0;
-    self->previous_hit_count = self->hit_count;
-    self->is_closing = 0;
-    self->keeps_longer = 0;
+    create_packets(packets, 0xCC);
+    init_shaded_quad_tag((GsGifTag*)shaded_quad_tag);
+    init_sprite_tag((GsGifTag*)sprite_tag);
+    x = 264.0f;
+    y = 29.0f;
+    slide_x = 170.0f;
+    digit_scale = 2.0f;
+    time_left = 0;
+    hit_count = 0;
+    previous_hit_count = hit_count;
+    is_closing = 0;
+    keeps_longer = 0;
 }

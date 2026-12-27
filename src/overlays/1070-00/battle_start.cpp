@@ -29,10 +29,10 @@
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_334F20[];
-extern const char D_334F38[];
-extern const char D_334F50[];
-extern const char D_334F70[];
+extern const char g_battle_switcher_cpp_name[];
+extern const char g_bfrd_format[];
+extern const char g_read_battle_data_format[];
+extern const char g_battle_cross_fade_h_name[];
 
 #define FIELD_BATTLE_HEAP_SIZE 0x100000
 
@@ -112,7 +112,7 @@ static inline void set_transition_mode(LibScreenWarp* transition, u8 mode)
 
     if (transition->style == 1 && !transition->held)
     {
-        LibExpandingRings* rings = new (175, D_334F70) LibExpandingRings;
+        LibExpandingRings* rings = new (175, g_battle_cross_fade_h_name) LibExpandingRings;
 
         if (rings)
         {
@@ -134,21 +134,6 @@ static inline void set_transition_step(LibScreenWarp* transition, float step)
     {
         static_cast<LibExpandingRings*>(transition->held)->frame_step = step;
     }
-}
-
-/**
- * @brief Read the sound system's byte at offset 0x452.
- * @param sound Sound system.
- * @return The byte, or zero when music is disabled.
- */
-static inline s32 music_waiting(ResidentSound* sound)
-{
-    if (sound->music_disabled)
-    {
-        return 0;
-    }
-
-    return sound->unk452;
 }
 
 /**
@@ -281,7 +266,7 @@ void FieldBattleStart::update()
 
             if (!block && step >= 4)
             {
-                func_115C20(171, D_334F20, 0xA0AE, 0, 0, 0, 0);
+                debug_report_error(171, g_battle_switcher_cpp_name, 0xA0AE, 0, 0, 0, 0);
             }
         }
 
@@ -291,8 +276,8 @@ void FieldBattleStart::update()
             ResidentHeap* heap = g_field_context_ref->context->battle_heap;
             heap->set_range(reinterpret_cast<void*>(align16(static_cast<u8*>(block) + 0x20) - 0x20), FIELD_BATTLE_HEAP_SIZE);
             resident_exchange_allocation_heap(heap);
-            transition = new (185, D_334F20) LibScreenWarp;
-            transition->unk9c = new (186, D_334F20) u8[transition->unk100 * transition->unkfc + 0x80];
+            transition = new (185, g_battle_switcher_cpp_name) LibScreenWarp;
+            transition->unk9c = new (186, g_battle_switcher_cpp_name) u8[transition->unk100 * transition->unkfc + 0x80];
 
             if (preloader && (preloader->current_request >= 4 || preloader->request_state == FIELD_REQUEST_COMPLETE))
             {
@@ -379,7 +364,7 @@ void FieldBattleStart::update()
 
         if (!change)
         {
-            func_115C20(253, D_334F20, 0xA0EF, 0, 0, 0, 0);
+            debug_report_error(253, g_battle_switcher_cpp_name, 0xA0EF, 0, 0, 0, 0);
             return;
         }
 
@@ -423,7 +408,7 @@ void FieldBattleStart::update()
         {
             manager->release_all_requests();
             g_field_context_ref->context->occluders->release_occluders();
-            g_field_context_ref->context->event_shapes->func_00236760();
+            g_field_context_ref->context->event_shapes->release_outlines();
             saved->take_object_lists();
         }
 
@@ -486,7 +471,7 @@ void FieldBattleStart::update()
 
                 if (request->buffer_base)
                 {
-                    printf(D_334F38, i, request->buffer_base);
+                    printf(g_bfrd_format, i, request->buffer_base);
                 }
             }
 
@@ -495,7 +480,7 @@ void FieldBattleStart::update()
                 preloader->requests[i].release_when_done = false;
             }
 
-            printf(D_334F50, preloader->selected_level(), preloader->selected_id(), preloader->selected_formation());
+            printf(g_read_battle_data_format, preloader->selected_level(), preloader->selected_id(), preloader->selected_formation());
         }
 
         s32 index = g_field_context_ref->context->loader->map_index;
@@ -560,7 +545,7 @@ void FieldBattleStart::update()
         }
 
         g_field_context_ref->context->battle_preloader = 0;
-        g_update_list->append_node(new (427, D_334F20) FieldShutdownSequence, -1);
+        g_update_list->append_node(new (427, g_battle_switcher_cpp_name) FieldShutdownSequence, -1);
         lib_object_detach_owner(this);
         release();
         FlushCache(0);
@@ -688,7 +673,7 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
 
     if (!saved)
     {
-        func_115C20(84, D_334F20, 0xA052, 0, 0, 0, 0);
+        debug_report_error(84, g_battle_switcher_cpp_name, 0xA052, 0, 0, 0, 0);
         return;
     }
 

@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/characters/character_damage.h"
 #include "overlays/3454-00/characters/character_element.h"

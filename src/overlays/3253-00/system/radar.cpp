@@ -5,6 +5,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/lib/camera_context.h"
 
 class BattleActor;
 
@@ -212,12 +213,12 @@ void draw_radar(Battle206230Object11* self, s32 index)
             if (selected == -1)
             {
                 color = 0xA0A0A0;
-                level = 128.0f + 56.0f * func_004E70B0(self->unkf0);
+                level = 128.0f + 56.0f * lib_sine_degree9(self->unkf0);
             }
             else
             {
                 color = 0x888888;
-                level = 100.0f + 56.0f * func_004E70B0(self->unkf0);
+                level = 100.0f + 56.0f * lib_sine_degree9(self->unkf0);
             }
 
             color |= ((u32)level * alpha >> 7) << 24;
@@ -247,7 +248,7 @@ void draw_radar(Battle206230Object11* self, s32 index)
         if (marked)
         {
             u32 color = 0x60BAC4;
-            float level = 128.0f + 56.0f * func_004E70B0(self->unkf0);
+            float level = 128.0f + 56.0f * lib_sine_degree9(self->unkf0);
             color |= ((u32)level * alpha >> 7) << 24;
             draw_outline(buffer, x, y, width, height, scale_x, scale_y, color);
         }

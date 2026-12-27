@@ -19,7 +19,7 @@ void BattleMagicScript::create_angel_feather_effects()
     {
         BattleModelObject* target_actor = targets[index];
         FieldVec4A position = *(FieldVec4A*)&target_actor->sound_emitter->translation;
-        BattleAngelFeatherEffect* effect = new (137, D_3E9310) BattleAngelFeatherEffect;
+        BattleAngelFeatherEffect* effect = new (137, g_angel_feather_cpp_name) BattleAngelFeatherEffect;
 
         if (effect != 0)
         {
@@ -55,7 +55,7 @@ void BattleMagicScript::create_angel_feather_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (164, D_3E9310) BattleDebugText, D_3E9330);
+            battle_show_debug_text(new (164, g_angel_feather_cpp_name) BattleDebugText, g_angel_feather_object_text);
         }
 
         battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 0x17, 0, 0x100, 0, 0);
@@ -65,7 +65,7 @@ void BattleMagicScript::create_angel_feather_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (171, D_3E9310) BattleDebugText, D_3E9350);
+        battle_show_debug_text(new (171, g_angel_feather_cpp_name) BattleDebugText, g_angel_feather_sequencer_text);
     }
 }
 

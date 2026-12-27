@@ -7,7 +7,8 @@
 
 class BattleThunderFlareEffect;
 class BattleThunderFlareEffect;
-class Battle37E5E0Object3;
+class LibLight;
+
 class BattleSparkEmitter;
 class BattleThunderEmitter;
 
@@ -54,12 +55,13 @@ public:
 
     FieldVec4A base_position;
     void* glow;
-    Battle37E5E0Object3* light;
+    LibLight* light;
     BattleThunderEmitter* inner_thunder;
     BattleThunderEmitter* bolts;
     BattleSparkEmitter* sparks;
     s32 thunder_texture;
-    u8 unk488[0xC];
+    u8 unk488[0x4];
+    u8 thunder_image[0x8];
     u8 has_final_hit;
     u8 restarts_sparks;
     u8 unk496[0xA];

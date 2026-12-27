@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -94,7 +94,7 @@ void BattleBogleActor::update_attack()
             case 0:
                 BattleActionTiming* timing = &action_data[action]->timings[1];
 
-                if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+                if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
                 {
                     FieldVec4A joint_position = position;
 
@@ -114,7 +114,7 @@ void BattleBogleActor::update_attack()
                             joint_position.y = weapon_joint->unkac;
                             joint_position.z = weapon_joint->unkbc;
                             joint_position.w = 1.0f;
-                            joint_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&joint_position), 0) - 10.0f;
+                            joint_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&joint_position), 0) - 10.0f;
                         }
 
                         attack_files = D_3E1F00;
@@ -135,7 +135,7 @@ void BattleBogleActor::update_attack()
                     if (is_other_object(attack, 0) != 0 && can_fight != 0 && kind == 2)
                     {
                         attack->shape_follows_node = 1;
-                        attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E3860);
+                        attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text_3);
                     }
 
                     action_step++;
@@ -143,7 +143,7 @@ void BattleBogleActor::update_attack()
 
                 break;
             default:
-                if (battle_part_is_finished(&part_set))
+                if (motion_player.is_finished())
                 {
                     this->attack.object = 0;
                 }
@@ -228,7 +228,7 @@ void BattleBogleActor::update()
 
         if (status->pause_flags == 0 && status->phase <= 8)
         {
-            if (is_idle_variation != 0 && battle_part_is_finished(&part_set))
+            if (is_idle_variation != 0 && motion_player.is_finished())
             {
                 set_motion(0, 0.0f, 1, 0);
             }

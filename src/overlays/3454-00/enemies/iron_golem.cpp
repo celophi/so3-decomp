@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -26,54 +26,13 @@ class LibTransform;
 class BattleEnemyActor;
 class BattleIronGolemActor;
 
-struct Battle352390Object4;
+class BattleActor;
 
 extern const float D_3DD9A0[];
 extern const float D_3DD9B0[];
 extern const float D_3DD9C0[];
 extern u8 D_3E1860[];
 extern u8 D_3E1870[];
-
-struct Battle352390Object4
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-
-    FieldVec4A get_unk60() const
-    {
-    return unk60;
-    }
-
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x174];
-    float unk698;
-
-    float get_unk698() const
-    {
-    return unk698;
-    }
-
-    const float& height() const
-    {
-    return unk698;
-    }
-
-    float part(float rate) const
-    {
-    return rate * unk698;
-    }
-
-    float part2(float rate) const
-    {
-    return unk698 * rate;
-    }
-
-    float part3() const
-    {
-    return 0.35f * unk698;
-    }
-};
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -83,22 +42,11 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
  * @param out Receives the position.
  * @return Position.
  */
-static inline FieldVec4A get_position(const Battle352390Object4* object, FieldVec4A& out)
+static inline FieldVec4A get_position(const BattleActor* object, FieldVec4A& out)
 {
-    out = object->unk60;
+    out = (*(const FieldVec4A*)&object->position);
 
     return out;
-}
-
-/**
- * @brief Return a part of a height.
- * @param height Whole height.
- * @param rate Part to take.
- * @return Product of the two.
- */
-static inline float part_of(const float& height, float rate)
-{
-    return height * rate;
 }
 
 /**
@@ -109,7 +57,7 @@ void hit_actors_near_iron_golem_impact(void* golem)
 {
     BattleCharacterManager* characters;
     s32 i;
-    Battle352390Object4* actor;
+    BattleActor* actor;
     s32 side;
     BattleIronGolemActor* self;
     s32 target_side;
@@ -126,22 +74,22 @@ void hit_actors_near_iron_golem_impact(void* golem)
 
     while (i < 0xB)
     {
-        actor = (Battle352390Object4*)characters->actors[i];
+        actor = (BattleActor*)characters->actors[i];
 
         if (actor != 0 && (side = target_side & 0xFF) == (battle_get_side((BattleActor*)actor, 0) & 0xFF) && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor) && is_actor_in_range((FieldVec4A*)&impact, (BattleActor*)((s32)actor), 500.0f))
         {
-            __int128 packed_position = *(const __int128*)&actor->unk60;
+            __int128 packed_position = *(const __int128*)&actor->position;
             *(__int128*)&contact = packed_position;
             *(__int128*)&unused_copy = packed_position;
-            contact.y -= 0.35f * (float)actor->unk698;
+            contact.y -= 0.35f * (float)actor->height;
             float dx = impact.x - contact.x;
             float dz = impact.z - contact.z;
 
             float inverse_length = ee_rsqrt(1.0f, dx * dx + dz * dz);
             dx *= inverse_length;
             dz *= inverse_length;
-            float width = actor->unk520;
+            float width = actor->radius;
             float widen = 1.15f;
             float radius = widen * width;
             contact.x += dx * radius;
@@ -233,11 +181,11 @@ struct Battle3525E0Object4
  * @param dust_size Size of the dust.
  * @param unused Unused.
  */
-void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_size, float unused)
+void BattleIronGolemActor::start_iron_golem_impact(const char* node_name, float dust_size, float unused)
 {
     FieldVec4A impact;
 
-    Battle3525E0Object* node = (Battle3525E0Object*)lib_find_named_entry(model, (const char*)node_name);
+    Battle3525E0Object* node = (Battle3525E0Object*)lib_find_named_entry(model, node_name);
 
     if (node->unk61 == 0)
     {
@@ -295,10 +243,10 @@ void BattleIronGolemActor::start_iron_golem_impact(void* node_name, float dust_s
  */
 void BattleIronGolemActor::update_iron_golem_smash()
 {
-    s32 unset_name;
+    const char* unset_name;
     float unset_size;
     float unset_frame;
-    void* node_name = (void*)unset_name;
+    const char* node_name = unset_name;
     float dust_size = unset_size;
     float impact_frame = unset_frame;
 
@@ -321,7 +269,7 @@ void BattleIronGolemActor::update_iron_golem_smash()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3938);
+                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy06_text_2);
             }
         }
 
@@ -333,32 +281,32 @@ void BattleIronGolemActor::update_iron_golem_smash()
         case 0:
             dust_size = 85.0f;
             impact_frame = 35.0f;
-            node_name = D_3E3AE8;
+            node_name = g_adummy02_text;
             break;
         case 6:
             dust_size = 85.0f;
             impact_frame = 75.0f;
-            node_name = D_3E3A50;
+            node_name = g_adummy04_text_2;
             break;
         case 0xF:
             dust_size = 120.0f;
             impact_frame = 42.0f;
-            node_name = D_3E39C0;
+            node_name = g_adummy05_text_2;
             break;
         case 0x13:
             dust_size = 60.0f;
-            node_name = D_3E3A50;
+            node_name = g_adummy04_text_2;
             impact_frame = 47.0f;
             break;
         }
 
-        if (!(battle_get_part_frame(&part_set) < impact_frame))
+        if (!(motion_player.get_frame() < impact_frame))
         {
             start_iron_golem_impact(node_name, dust_size, 0.0f);
 
             if (action == 0x13)
             {
-                start_iron_golem_impact(D_3E3E90, dust_size, 0.0f);
+                start_iron_golem_impact(g_adummy03_text_2, dust_size, 0.0f);
                 resident_sound_play_at(g_sound, 0x1BE, sound_emitter, 0, 0, 100, 0x800);
             }
             else
@@ -406,7 +354,7 @@ void BattleIronGolemActor::update_skill_1()
     case 4:
     case 1:
 
-        if (!(battle_get_part_frame(&part_set) < D_3DD9A0[(action_step - 1) / 3]))
+        if (!(motion_player.get_frame() < D_3DD9A0[(action_step - 1) / 3]))
         {
             turn_to_actor(this->target, 0.1f);
             action_step++;
@@ -422,7 +370,7 @@ void BattleIronGolemActor::update_skill_1()
         {
             attack2->rotation = rotation;
 
-            if (!(battle_get_part_frame(&part_set) < D_3DD9B0[(action_step - 2) / 3]))
+            if (!(motion_player.get_frame() < D_3DD9B0[(action_step - 2) / 3]))
             {
                 action_step++;
             }
@@ -435,7 +383,7 @@ void BattleIronGolemActor::update_skill_1()
     case 6:
     case 3:
 
-        if (!(battle_get_part_frame(&part_set) < D_3DD9C0[(action_step - 3) / 3]))
+        if (!(motion_player.get_frame() < D_3DD9C0[(action_step - 3) / 3]))
         {
             resident_sound_play_at(g_sound, 0x1D8, sound_emitter, 0, 0, 0x7F, 0);
             action_step++;
@@ -443,7 +391,7 @@ void BattleIronGolemActor::update_skill_1()
 
         break;
     case 10:
-        if (battle_get_part_frame(&part_set) < 72.0f)
+        if (motion_player.get_frame() < 72.0f)
         {
             action_step = 4;
         }

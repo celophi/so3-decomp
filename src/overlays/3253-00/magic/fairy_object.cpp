@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
@@ -12,6 +12,8 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/inline_methods.h"
 #include "overlays/3253-00/magic/fairy_light.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 struct Battle38DFF0Object
 {
@@ -61,8 +63,6 @@ void fade_out_fairy_light(Battle38DFF0Object* self)
 class Battle38E0A0Object12;
 class Battle38E0A0Object3;
 struct BattleResetFields69020;
-
-float func_004E7600(void* object0, void* object1);
 
 class Battle38E0A0Object3
 {
@@ -132,7 +132,7 @@ static inline FieldVec4A update_middle(BattleFairyLightEffect* self, float t)
  */
 void BattleFairyLightEffect::create_fairy_light_particles()
 {
-    BattleModelEffect* effect = new (591, D_3E8E70) BattleModelEffect;
+    BattleModelEffect* effect = new (591, g_fairy_object_cpp_name) BattleModelEffect;
 
     if (effect != 0)
     {
@@ -155,7 +155,7 @@ void BattleFairyLightEffect::create_fairy_light_particles()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (604, D_3E8E70) BattleDebugText, D_3E8E80);
+        battle_show_debug_text(new (604, g_fairy_object_cpp_name) BattleDebugText, g_fairy_light_particle_text);
     }
 }
 
@@ -191,7 +191,7 @@ void BattleFairyLightEffect::update()
 
     if (self->is_fading_in != 0)
     {
-        FieldVec4A tint = self->scale;
+        FieldVec4A tint = self->color;
         float opacity = tint.x;
         opacity += 0.05f;
         opacity = ee_min_tied(opacity, 1.0f);
@@ -267,7 +267,7 @@ void BattleFairyLightEffect::update()
         self->position = place;
         update_middle(self, 0.5f + 0.5f * step);
         FieldVec4A ahead = ((LibVectorCurveTrack*)(Battle38E0A0Object12*)self->curve)->sample_once(0.01f + step);
-        func_004E9850(&place, &ahead, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&place, (const LibVector4*)&ahead, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&place);
 
         if (!(time < 40.0f))
@@ -320,7 +320,7 @@ void BattleFairyLightEffect::update()
         point.y -= (0.5f + 0.0055555557f * time) * ((BattleActorBody*)self->target)->get_height();
         point.z += reach * turn.w;
         self->next_position = point;
-        func_004E9850(&place, &point, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&place, (const LibVector4*)&point, 0.0f);
 
         if (!(time < 120.0f))
         {
@@ -345,7 +345,7 @@ void BattleFairyLightEffect::update()
         time = 0.0f;
         vu0_subtract_xyz(&self->next_position, &self->position, &((BattleActorBody*)self->target)->position);
         FieldVec4A direction;
-        func_004E7600(&self->rotation, &direction);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
         vu0_load_direction_scale_height(&direction, 2000.0f, 400.0f + 600.0f * battle_random_fraction());
         vu0_store_moved_back_xz_lowered_vf5(&self->goal);
 
@@ -359,12 +359,12 @@ void BattleFairyLightEffect::update()
         FieldVec4A position = self->position;
         FieldVec4A goal = self->goal;
         FieldVec4A direction;
-        func_004E7600(&self->rotation, &direction);
+        ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
         float turn = 0.08726646f * g_frame_ticks;
         turn_direction_by_yaw_pitch(&position, &goal, (FieldVec4A*)&direction, turn, turn);
         FieldVec4A rotation;
         clear_vector((LibVector4*)&rotation);
-        func_004E9850(&rotation, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&rotation);
         vu0_move_along_xyz(&position, &position, &direction, g_frame_ticks * (0.10471976f * (2.0f * time + (50.0f + ((BattleActorBody*)self->target)->get_radius()))));
         self->position = position;
@@ -457,7 +457,7 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
     clear_vector((LibVector4*)&black);
     battle_effect_body_set_color((Battle270810Object6*)self, &black);
     self->unk4b0 = 1;
-    BattleDiscModel* faint_light = (BattleDiscModel*)operator new(0x960, 127, D_3E8E70);
+    BattleDiscModel* faint_light = (BattleDiscModel*)operator new(0x960, 127, g_fairy_object_cpp_name);
 
     if (faint_light != 0)
     {
@@ -496,10 +496,10 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
 
     if (faint_light == 0)
     {
-        battle_show_debug_text(new (150, D_3E8E70) BattleDebugText, D_3E8EA0);
+        battle_show_debug_text(new (150, g_fairy_object_cpp_name) BattleDebugText, g_fairy_light_faint_light_text);
     }
 
-    LibLight* light = (LibLight*)new (153, D_3E8E70) LibLight;
+    LibLight* light = (LibLight*)new (153, g_fairy_object_cpp_name) LibLight;
 
     if (light != 0)
     {
@@ -526,7 +526,7 @@ s32 load_fairy_light(Battle38EBB0Object5* self, void* model_data, s32 animation_
 
     if (light == 0)
     {
-        battle_show_debug_text(new (198, D_3E8E70) BattleDebugText, D_3E8EC0);
+        battle_show_debug_text(new (198, g_fairy_object_cpp_name) BattleDebugText, g_fairy_light_light_text);
     }
 
     return 1;

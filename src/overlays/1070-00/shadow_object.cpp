@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -79,6 +78,7 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/field_frame.h"
+#include "overlays/lib/ground.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/lib/light.h"
@@ -134,8 +134,24 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/keyed_animation.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_334400[];
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
+{
+}
+
+/**
+ * @brief Set an actor's scale.
+ * @param actor Actor to change.
+ * @param scale New scale.
+ */
+static inline void set_scale(FieldNamedActor* actor, const FieldVec4A& scale)
+{
+    reinterpret_cast<FieldVec4B&>(actor->color) = scale;
+}
+
+extern const char g_reflect_character_cpp_name[];
 
 /** type_id values of the reflection's model copies. */
 enum
@@ -168,8 +184,6 @@ public:
     void* reflection;
     u8 unk824[0xC];
 };
-
-void func_4E8EE0(void* object, ...);
 
 /**
  * Reflection's copy of a shadow model, drawn only while the reflection is shown, with vtables D_150FE0 and D_151094 in
@@ -220,55 +234,32 @@ FieldReflectionShadowModel::~FieldReflectionShadowModel()
 }
 #pragma pop
 
-s32 func_001E77E0(void* object)
+/**
+ * @brief Report no box-culling centre.
+ * @param output Unused.
+ * @return Zero.
+ */
+s32 LibShadowModelCopy::get_box_cull_center(void* output)
 {
     return 0;
 }
 
-s32 func_001E77F0(void* object)
+/**
+ * @brief Return the before packet's size.
+ * @return Eleven.
+ */
+s32 LibShadowModelCopy::get_before_packet_size()
 {
     return 11;
 }
 
-s32 func_001E7800(void* object)
+/**
+ * @brief Return the after packet's size.
+ * @return One.
+ */
+s32 LibShadowModelCopy::get_after_packet_size()
 {
     return 1;
-}
-
-s32 func_001E7810(void* object)
-{
-    return 0;
-}
-
-s32 func_001E7820(void* object)
-{
-    return 0;
-}
-
-s32 func_001E7830(const FieldWordState704* object)
-{
-    return object->unk704 != 0;
-}
-
-void* func_001E7840(void* object)
-{
-    return (u8*)object + 0x79C;
-}
-
-u8 func_001E7850(const FieldByteState794* object)
-{
-    return object->unk794;
-}
-
-s32 func_001E7860(void* object)
-{
-    return 0;
-}
-
-void func_001E7870(FieldByteFlagState210* object, u32 value)
-{
-    object->unk210 = value;
-    object->unk59d_3 = 1;
 }
 
 /**
@@ -281,131 +272,178 @@ void LibBlendTransform::copy_blend_state(const LibBlendTransform* source)
     LibTransform::copy_offset_transform_state(source);
 }
 
-void* func_001E78E0(void* object)
+/**
+ * @brief Read a transform's matrix as it stands, without updating it.
+ * @param transform Transform to read.
+ * @return The transform's matrix.
+ */
+const LibMatrix44Value* transform_get_transform_matrix(const LibTransform* transform)
 {
-    return (u8*)object + 0x90;
+    return &transform->transform;
 }
-
-void* func_001E78F0(void* object)
-{
-    return (u8*)object + 0x1D0;
-}
-
-void* func_001E7900(void* object)
-{
-    return (u8*)object + 0x1E0;
-}
-
-void* func_001E7910(void* object)
-{
-    return (u8*)object + 0x1F0;
-}
-
-void func_001E7920(FieldCopy7920* object, const unsigned __int128* source)
-{
-    object->unk50 = 1;
-    object->unk20 = *source;
-}
-
-void func_001E7940(FieldFloatUpdate7940* object, float first, float second, float third)
-{
-    object->unk50 = 1;
-    object->unk20 = first;
-    object->unk24 = second;
-    object->unk28 = third;
-    object->unk2c = 1.0f;
-}
-
-void func_001E7960(FieldFloatUpdate7960* object, float first, float second, float third, float fourth)
-{
-    object->unk50 = 1;
-    object->unk30 = first;
-    object->unk34 = second;
-    object->unk38 = third;
-    object->unk3c = fourth;
-}
-
-void func_001E7980(FieldCopy7980* object, const unsigned __int128* source)
-{
-    object->unk50 = 1;
-    object->unk30 = *source;
-}
-
-void func_001E79A0(FieldCopy79A0* object, const unsigned __int128* source)
-{
-    object->unk50 = 1;
-    object->unk30 = *source;
-}
-
-void func_001E79C0(FieldCopy79A0* object)
-{
-    object->unk50 = 1;
-    func_4E8EE0(&object->unk30);
-}
-
-void func_001E79F0(FieldCopy79A0* object)
-{
-    object->unk50 = 1;
-    func_4E8EE0(&object->unk30);
-}
-
-/** Receiver fields initialized by func_001E7A20. */
-struct FieldVectorInit7A20
-{
-    u8 unk00[0x30];
-    u8 value[0x10];
-    u8 unk40[0x10];
-    u8 state;
-};
-
-struct FieldVectorValue7A20
-{
-    float x;
-    float y;
-    float z;
-    float w;
-};
 
 /**
- * @brief Set the vector state and initialize its value.
- * @param object Receiver containing the vector and state fields.
- * @param x First vector component.
- * @param y Second vector component.
- * @param z Third vector component.
+ * @brief Read a transform's additional local translation; the field transforms' vtables share this copy.
+ * @param transform Transform to read.
+ * @return Stored translation.
  */
-void func_001E7A20(FieldVectorInit7A20* object, float x, float y,
-                               float z)
+const LibVector4* transform_offset_translation(const LibTransform* transform)
 {
-    object->state = 1;
-    FieldVectorValue7A20 value;
-    value.x = x;
-    value.w = 1.0f;
-    value.y = y;
-    value.z = z;
-    func_4E8EE0(&object->value, &value);
+    return &transform->offset_translation;
 }
 
-void func_001E7A60(FieldCopy7A60* object, const unsigned __int128* source)
+/**
+ * @brief Read a transform's additional local rotation; the field transforms' vtables share this copy.
+ * @param transform Transform to read.
+ * @return Stored quaternion in x, y, z, w order.
+ */
+const LibVector4* transform_offset_rotation(const LibTransform* transform)
 {
-    object->unk50 = 1;
-    object->unk40 = *source;
+    return &transform->offset_rotation;
 }
 
-void func_001E7A80(FieldCopy7A80* object, const unsigned __int128* source)
+/**
+ * @brief Read a transform's additional local scale; the field transforms' vtables share this copy.
+ * @param transform Transform to read.
+ * @return Stored scale vector.
+ */
+const LibVector4* transform_offset_scale(const LibTransform* transform)
 {
-    object->unk50 = 1;
-    object->unk40 = *source;
+    return &transform->offset_scale;
 }
 
-void func_001E7AA0(FieldFloatUpdate7AA0* object, float first, float second, float third)
+/**
+ * @brief Copy the position and mark the transform dirty.
+ * @param value New position.
+ */
+void FieldOrientedTransform::copy_translation(const FieldQword* value)
 {
-    object->unk50 = 1;
-    object->unk40 = first;
-    object->unk44 = second;
-    object->unk48 = third;
+    transform_dirty = 1;
+    translation.packed = *value;
 }
 
-extern LibShadowGround* g_floor_query;
+/**
+ * @brief Set the position with a w of one and mark the transform dirty.
+ * @param x Position x.
+ * @param y Position y.
+ * @param z Position z.
+ */
+void FieldOrientedTransform::set_translation(float x, float y, float z)
+{
+    transform_dirty = 1;
+    translation.floats[0] = x;
+    translation.floats[1] = y;
+    translation.floats[2] = z;
+    translation.floats[3] = 1.0f;
+}
+
+/**
+ * @brief Set all four rotation components and mark the transform dirty.
+ * @param x Rotation x.
+ * @param y Rotation y.
+ * @param z Rotation z.
+ * @param w Rotation w.
+ */
+void FieldOrientedTransform::set_orientation_components(float x, float y, float z, float w)
+{
+    transform_dirty = 1;
+    orientation.floats[0] = x;
+    orientation.floats[1] = y;
+    orientation.floats[2] = z;
+    orientation.floats[3] = w;
+}
+
+/**
+ * @brief Copy the rotation and mark the transform dirty.
+ * @param value New rotation.
+ */
+void FieldOrientedTransform::set_orientation(const FieldQword* value)
+{
+    transform_dirty = 1;
+    orientation.packed = *value;
+}
+
+/**
+ * @brief Copy the rotation and mark the transform dirty.
+ * @param value New rotation.
+ */
+void FieldOrientedTransform::copy_orientation(const FieldQword* value)
+{
+    transform_dirty = 1;
+    orientation.packed = *value;
+}
+
+/**
+ * @brief Convert Euler angles into the rotation and mark the transform dirty.
+ * @param angles Angles about x, y and z.
+ */
+void FieldOrientedTransform::convert_rotation(const float* angles)
+{
+    transform_dirty = 1;
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), angles);
+}
+
+/**
+ * @brief Convert Euler angles into the rotation and mark the transform dirty.
+ * @param angles Angles about x, y and z.
+ */
+void FieldOrientedTransform::set_rotation_vector(const float* angles)
+{
+    transform_dirty = 1;
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), angles);
+}
+
+/**
+ * @brief Convert three Euler angles into the rotation and mark the transform dirty.
+ * @param x Angle about x.
+ * @param y Angle about y.
+ * @param z Angle about z.
+ */
+void FieldOrientedTransform::set_rotation(float x, float y, float z)
+{
+    float value[4];
+    transform_dirty = 1;
+    value[0] = x;
+    value[1] = y;
+    value[2] = z;
+    value[3] = 1.0f;
+    lib_quaternion_from_euler(reinterpret_cast<FieldVec4B*>(orientation.floats), value);
+}
+
+/**
+ * @brief Copy the scale and mark the transform dirty.
+ * @param value New scale.
+ */
+void FieldOrientedTransform::set_scale_vector(const FieldQword* value)
+{
+    transform_dirty = 1;
+    scale.packed = *value;
+}
+
+/**
+ * @brief Copy the scale and mark the transform dirty.
+ * @param value New scale.
+ */
+void FieldOrientedTransform::copy_scale(const FieldQword* value)
+{
+    transform_dirty = 1;
+    scale.packed = *value;
+}
+
+/**
+ * @brief Set the scale's x, y and z and mark the transform dirty.
+ * @param x Scale along x.
+ * @param y Scale along y.
+ * @param z Scale along z.
+ */
+void FieldOrientedTransform::set_scale(float x, float y, float z)
+{
+    transform_dirty = 1;
+    scale.floats[0] = x;
+    scale.floats[1] = y;
+    scale.floats[2] = z;
+}
+
 
 /**
  * @brief Return the shadow ground's height under a point, less an offset.
@@ -416,7 +454,7 @@ extern LibShadowGround* g_floor_query;
  */
 static inline float ground_height(FieldVec4B* point, LibModel* model, float offset)
 {
-    return g_floor_query->get_height(point, model) - offset;
+    return g_shadow_model_ground->ground_height_at(point, model) - offset;
 }
 
 // TODO: The rate local and the helper order the fade product's operands and FPRs; check for a nicer shape.
@@ -462,9 +500,9 @@ void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, voi
     }
     case 2:
     {
-        if (g_floor_query == 0)
+        if (g_shadow_model_ground == 0)
         {
-            func_115C20(546, D_334400, 0x33, 0, 0, 0, 0);
+            debug_report_error(546, g_reflect_character_cpp_name, 0x33, 0, 0, 0, 0);
             break;
         }
 
@@ -489,7 +527,7 @@ void FieldReflectionShadowModel::build_light_shadow(s32 index, void* matrix, voi
         plane.x = 0.0f;
         plane.y = -1.0f;
         plane.z = 0.0f;
-        plane.w = g_floor_query->get_height(&origin, this);
+        plane.w = g_shadow_model_ground->ground_height_at(&origin, this);
         LibLight* light = lights->lights[index];
 
         if (light->kind & 3)
@@ -969,11 +1007,11 @@ s32 FieldReflectionObject::add_entry_tree(LibEntryManager* manager, void* handle
     }
 
     items[count].handle = handle;
-    items[count].target = new (206, D_334400) FieldExtraMatrixTransform;
+    items[count].target = new (206, g_reflect_character_cpp_name) FieldExtraMatrixTransform;
 
     if (!items[count].target)
     {
-        func_115C20(209, D_334400, 0xA0EE, 0, 0, 0, 0);
+        debug_report_error(209, g_reflect_character_cpp_name, 0xA0EE, 0, 0, 0, 0);
         return count;
     }
 
@@ -1035,12 +1073,12 @@ void FieldReflectionObject::build_items(FieldObject* source)
     }
 
     void* heap = resident_exchange_allocation_heap(0);
-    items = new (26, D_334400) FieldReflectionPart[count];
+    items = new (26, g_reflect_character_cpp_name) FieldReflectionPart[count];
     resident_exchange_allocation_heap(heap);
 
     if (!items)
     {
-        func_115C20(29, D_334400, 0xA0EB, 0, 0, 0, 0);
+        debug_report_error(29, g_reflect_character_cpp_name, 0xA0EB, 0, 0, 0, 0);
         return;
     }
 
@@ -1078,7 +1116,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
                 {
                 case 0x110:
                 {
-                    FieldReflectionShadowModel* copy = new (58, D_334400) FieldReflectionShadowModel;
+                    FieldReflectionShadowModel* copy = new (58, g_reflect_character_cpp_name) FieldReflectionShadowModel;
 
                     if (!copy)
                     {
@@ -1097,11 +1135,11 @@ void FieldReflectionObject::build_items(FieldObject* source)
                     continue;
                 default:
                 {
-                    FieldReflectionModel* copy = new (89, D_334400) FieldReflectionModel;
+                    FieldReflectionModel* copy = new (89, g_reflect_character_cpp_name) FieldReflectionModel;
 
                     if (!copy)
                     {
-                        func_115C20(92, D_334400, 0xA0ED, 0, 0, 0, 0);
+                        debug_report_error(92, g_reflect_character_cpp_name, 0xA0ED, 0, 0, 0, 0);
                         return;
                     }
 
@@ -1237,26 +1275,6 @@ void FieldReflectionModel::build_packet(const void* matrix, void* context)
     {
         LibModel::build_packet(matrix, context);
     }
-}
-
-s32 func_001E96B0(void* object)
-{
-    return 0;
-}
-
-s32 func_001E96C0(void* object)
-{
-    return 0;
-}
-
-void* func_001E96D0(void* object, void* value)
-{
-    return value;
-}
-
-void* func_001E96E0(void* object, void* value)
-{
-    return value;
 }
 
 /** @brief Destroy the model. */

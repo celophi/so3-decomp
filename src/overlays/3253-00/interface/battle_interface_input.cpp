@@ -1,7 +1,7 @@
 #include "overlays/3253-00/interface/battle_interface_input.h"
 #include "overlays/1067-00/field_runtime.h"
 
-extern const char D_3E0B70[];
+extern const char g_interface_cpp_name[];
 
 /**
  * @brief Find the name of a character: first among the ten party records, then among the ten records of the field
@@ -41,8 +41,8 @@ char* BattleCharacterNames::get_character_name(s32 character_id)
         }
     }
 
-    func_115C20(256, D_3E0B70, 100013, character_id, 0, 0, 0);
-    func_001158F0(g_display);
+    debug_report_error(256, g_interface_cpp_name, 100013, character_id, 0, 0, 0);
+    debug_show_errors(g_display);
     return 0;
 }
 

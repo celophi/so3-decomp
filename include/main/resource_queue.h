@@ -19,7 +19,7 @@ typedef struct ResidentResourceQueueListener ResidentResourceQueueListener;
 #endif
 
 /** One entry of the resource queue's request table; entry 0 is the head of the queued list. */
-typedef struct ResidentResourceRequest
+struct ResidentResourceRequest
 {
     u32 tag;
     void* buffer;
@@ -35,7 +35,7 @@ typedef struct ResidentResourceRequest
     u8 state;
     u8 request_kind;
     u8 unk2b;
-} ResidentResourceRequest;
+};
 
 #ifdef __cplusplus
 /**

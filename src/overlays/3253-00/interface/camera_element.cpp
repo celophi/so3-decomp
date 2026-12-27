@@ -5,6 +5,7 @@
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/lib/blur.h"
 #include "overlays/lib/camera.h"
+#include "overlays/lib/quaternion.h"
 
 extern u8 D_1B6070[8];
 extern u8 D_1B6078[4];
@@ -25,13 +26,9 @@ extern float D_3DCFD8[];
 extern FieldVec4B D_3EC560;
 extern FieldVec4B D_3EC570;
 
-float func_004E7600(void* object0, void* object1);
-
 void func_004E93A0(void* object0, const void* object1);
 
 void func_004EA0E0(void* object0, const void* object1, const void* object2);
-
-void func_004EA9A0(void* object0);
 
 s32 func_004F28E0(void* object0, void* object1);
 
@@ -50,7 +47,7 @@ void BattleCamera::apply_camera_state()
         camera->width_scale = distance_scale;
         camera->copy_translation((const LibVector4*)&position);
         FieldVec4A orientation = position;
-        func_004E9850(&orientation, &target, roll);
+        lib_direction_angles_xz((LibVector4*)&orientation, (const LibVector4*)&target, roll);
         camera->convert_rotation((const LibVector4*)&orientation);
     }
 
@@ -167,7 +164,7 @@ static inline void set_viewport(LibCamera* target, float x, float y, float near_
  */
 BattleCameraElement::BattleCameraElement(void* display)
 {
-    LibCamera* new_camera = (LibCamera*)operator new(0x880, 39, D_3E0F00);
+    LibCamera* new_camera = (LibCamera*)operator new(0x880, 39, g_camera_element_cpp_name);
 
     if (new_camera != 0)
     {

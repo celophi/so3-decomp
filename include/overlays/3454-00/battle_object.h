@@ -67,9 +67,9 @@ public:
     BattleObject* holder;
     s32 scene_data;
     u8 unk1c[0x4];
-    FieldVec4A unk20;
+    FieldVec4A view_color_factor;
     FieldVec4A color_factor;
-    FieldVec4A scale;
+    FieldVec4A color;
 };
 
 /** Battle object drawn by one model, with vtable D_15F5F0 in main data. */

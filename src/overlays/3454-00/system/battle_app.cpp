@@ -19,14 +19,13 @@
 #include "overlays/3454-00/battle_setup.h"
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_script.h"
+#include "overlays/lib/ground.h"
 
 extern BootTrackPool<BootPooledFloatCurveTrack>* g_float_curve_track_pool;
 extern BootTrackPool<BootPooledFloatQuaternionTrack>* g_float_quaternion_track_pool;
 extern BootTrackPool<BootPooledFloatTrack>* g_float_track_pool;
-extern s32 g_particle_grid_ground;
 extern BootTrackPool<BootPooledQuaternionCurveTrack>* g_quaternion_curve_track_pool;
 extern BootTrackPool<BootPooledQuaternionTrack>* g_quaternion_track_pool;
-extern s32 g_shadow_caster_ground;
 extern BootTrackPool<BootPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
 extern BootTrackPool<BootPooledVectorCurveTrack>* g_vector_curve_track_pool;
 extern BootTrackPool<BootPooledVectorTrack>* g_vector_track_pool;
@@ -643,7 +642,7 @@ void BattleApp::end()
     }
 
     g_link_ground = 0;
-    D_1B65AC = 0;
+    g_shadow_model_ground = 0;
     g_shadow_caster_ground = 0;
     g_particle_step_ground = 0;
     g_particle_grid_ground = 0;

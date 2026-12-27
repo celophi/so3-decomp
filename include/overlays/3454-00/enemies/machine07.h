@@ -5,6 +5,16 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
+/** Missiles that one launcher still has to launch. */
+struct BattleMachine07Salvo
+{
+    u8 missiles_left;
+    u8 joint;
+    u8 row;
+    float delay;
+    float interval;
+};
+
 class Battle349F70Object3;
 struct Battle349F70Object4;
 struct Battle34A3D0Object10;
@@ -41,18 +51,8 @@ public:
     float animation_progress;
     float texture_frame;
     s32 sounds[3];
-    u8 unk3004;
-    u8 unk3005;
-    u8 unk3006;
-    u8 unk3007[0x1];
-    float unk3008;
-    float unk300c;
-    u8 unk3010;
-    u8 unk3011[0xB];
-    u8 unk301c;
-    u8 unk301d[0xB];
-    u8 unk3028;
-    u8 unk3029[0x37];
+    BattleMachine07Salvo salvos[4];
+    float hit_timers[11];
 };
 
 /**

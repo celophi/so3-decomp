@@ -1,9 +1,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/magic/item_effect_list.h"
-
-class LibScreenText;
 
 /** Text of one digit. */
 struct BattleItemTestDigit
@@ -15,18 +13,11 @@ extern s32 D_1B64A8;
 extern s32 D_1B64AC;
 extern BattleItemTestDigit D_1B6138;
 extern s8 D_1B613C[3];
-extern LibScreenText* D_1B6644;
-extern const char D_3E8200[];
-
-void func_004D91E0(LibScreenText* text, u32 color, s32 width, s32 height);
-
-void func_004D9590(LibScreenText* text, const char* string);
-
-void func_004D9980(LibScreenText* text, u16 x, u16 y);
+extern const char g_number_format_8[];
 
 struct BattleIndexedDataBlock;
 
-struct CachedDescriptorF2520;
+struct BattleIndexedData;
 
 /**
  * @brief Try out the item effects with the second pad. While a button is held, the digits of a message number can be changed; otherwise
@@ -62,18 +53,18 @@ void BattleItemEffectPlayer::func_0036AEB0()
     {
         char number[0x100];
         BattleItemTestDigit digit = D_1B6138;
-        sprintf(number, D_3E8200, D_1B64A8);
-        func_004D9980(D_1B6644, 150, 50);
+        sprintf(number, g_number_format_8, D_1B64A8);
+        g_screen_text->set_position(150, 50);
         *(s8*)&digit = number[0];
-        func_004D91E0(D_1B6644, D_1B64AC == 2 ? 0x802C2C80 : 0x802C7080, 0x22, 0x1C);
-        func_004D9590(D_1B6644, (const char*)&digit);
+        g_screen_text->set_style(D_1B64AC == 2 ? 0x802C2C80 : 0x802C7080, 0x22, 0x1C);
+        g_screen_text->print((const char*)&digit);
         *(s8*)&digit = number[1];
-        func_004D91E0(D_1B6644, D_1B64AC == 1 ? 0x802C2C80 : 0x802C7080, 0x22, 0x1C);
-        func_004D9590(D_1B6644, (const char*)&digit);
+        g_screen_text->set_style(D_1B64AC == 1 ? 0x802C2C80 : 0x802C7080, 0x22, 0x1C);
+        g_screen_text->print((const char*)&digit);
         *(s8*)&digit = number[2];
-        func_004D91E0(D_1B6644, D_1B64AC == 0 ? 0x802C2C80 : 0x802C7080, 0x22, 0x1C);
-        func_004D9590(D_1B6644, (const char*)&digit);
-        func_004D91E0(D_1B6644, 0x80808080, 0x10, 0x10);
+        g_screen_text->set_style(D_1B64AC == 0 ? 0x802C2C80 : 0x802C7080, 0x22, 0x1C);
+        g_screen_text->print((const char*)&digit);
+        g_screen_text->set_style(0x80808080, 0x10, 0x10);
 
         if (g_battle->pads->pads[1].pressed & g_battle->pads->pads[1].button_mask & 0x10)
         {
@@ -120,11 +111,11 @@ void BattleItemEffectPlayer::func_0036AEB0()
  */
 void BattleItemEffectPlayer::set_item_effect_data(void* file)
 {
-    void* index = operator new(8, 492, D_3E81F0);
+    void* index = operator new(8, 492, g_item_effects_cpp_name);
 
     if (index != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)index, (BattleIndexedDataBlock*)file);
+        set_indexed_data((BattleIndexedData*)index, (BattleIndexedDataBlock*)file);
     }
 
     data = (BattleIndexedData*)((s32)index);

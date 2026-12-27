@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -94,7 +94,7 @@ void hit_actors_near_axe_beak_impact(Battle35F5E0Object4* self)
             }
 
             if (is_new && !((BattleActor*)actor)->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, 350.0f))
+                battle_point_near_actor((FieldVec4A*)&center, (BattleActor*)actor, 350.0f))
             {
                 actor_center = actor->unk60;
                 actor_center.y -= 0.5f * actor->get_unk698();
@@ -198,7 +198,7 @@ void BattleAxeBeakActor::start_axe_beak_impact()
     amplitude.unk08 = 0.0f;
     amplitude.unk0c = 1.0f;
     start_battle_camera_shake_at(g_battle->app->camera, &amplitude, sound_emitter, 30.0f, 0.0f);
-    Battle35F7E0Object2* node = (Battle35F7E0Object2*)lib_find_named_entry(model, (const char*)D_3E3F00);
+    Battle35F7E0Object2* node = (Battle35F7E0Object2*)lib_find_named_entry(model, g_look_text);
 
     if (node->unk61 == 0)
     {
@@ -253,7 +253,7 @@ void BattleAxeBeakActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -267,7 +267,7 @@ void BattleAxeBeakActor::update_skill_1()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 

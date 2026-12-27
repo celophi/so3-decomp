@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/gravity_bullet.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -14,14 +14,11 @@
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 class Battle2B2050Object;
 class BattleGeneralAttack;
 struct BattleIndexedData;
-
-extern u8 D_15C450[];
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Destroy the object. */
 BattleGravityBulletEffect::~BattleGravityBulletEffect()
@@ -51,7 +48,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
         has_placed_object = 1;
         unkcc0 = 0;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
 
         release_sequencer(3);
@@ -61,10 +58,10 @@ void BattleMariaActor::update_gravity_bullet_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (62, D_3E3C40) BattleDebugText, D_3E3C60);
+            battle_show_debug_text(new (62, g_gravity_villet_cpp_name) BattleDebugText, g_gravity_villet_sequencer_text);
         }
 
-        BattleGravityBulletEffect* effect = new (67, D_3E3C40) BattleGravityBulletEffect;
+        BattleGravityBulletEffect* effect = new (67, g_gravity_villet_cpp_name) BattleGravityBulletEffect;
 
         if (effect != 0)
         {
@@ -72,11 +69,11 @@ void BattleMariaActor::update_gravity_bullet_skill()
             effect->set_attack(2, ability);
             effect->has_filters = 1;
             FieldVec4A direction;
-            func_004E7600((void*)((s32)sound_emitter + 0x30), &direction);
+            ((FieldVec4B*)((void*)((s32)sound_emitter + 0x30)))->lib_quaternion_inverse_z_direction(&direction);
             effect->direction = direction;
             effect->takes_rotation_direction = 0;
             Battle2B2050Object* gun_node = (Battle2B2050Object*)control_joint3;
-            check_node(gun_node, 85, D_3E3C40);
+            check_node(gun_node, 85, g_gravity_villet_cpp_name);
 
             if (gun_node->unk61 == 0)
             {
@@ -133,14 +130,14 @@ void BattleMariaActor::update_gravity_bullet_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (132, D_3E3C40) BattleDebugText, D_3E3C80);
+            battle_show_debug_text(new (132, g_gravity_villet_cpp_name) BattleDebugText, g_gravity_villet_object_text);
         }
 
         gravity_bullet_effect.object = effect;
         break;
     }
     case 1:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -160,7 +157,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
 

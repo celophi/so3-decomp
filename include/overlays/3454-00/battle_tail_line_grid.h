@@ -8,7 +8,7 @@
 #include "overlays/3454-00/battle_tail_line.h"
 
 /** Tail line, with vtable D_16CB48. It owns its source. */
-class BattleTailLineCell : public BattleParticleCell, public FieldGridFrameMotion
+class BattleTailLineCell : public BattleParticleCell, public LibSpriteMotion
 {
 public:
     enum
@@ -23,7 +23,7 @@ public:
     /** @brief Start fully visible, with the age and the turn cleared. */
     void reset()
     {
-        clear_vector((LibVector4*)&frame);
+        clear_vector((LibVector4*)&playback);
         age = 0;
         earlier_age = 0;
         is_fading = 0;
@@ -66,15 +66,15 @@ public:
     {
     }
 
-    virtual void update(void* model);
+    virtual void begin_pass(LibTransform* model);
 
     /**
      * @brief Do nothing. The points already have their widths.
      * @param capacity Not used.
      * @param output Not used.
-     * @param preserve_row_vector Not used.
+     * @param keep_trail_shape Not used.
      */
-    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector)
+    virtual void advance_sprites(s32 capacity, void* output, bool keep_trail_shape)
     {
     }
 

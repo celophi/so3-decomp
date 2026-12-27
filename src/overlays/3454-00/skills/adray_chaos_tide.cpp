@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -77,8 +77,8 @@ void BattleChaosTideEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    wave = (Battle2DEF80Object*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1058);
-    second_wave = (Battle2DEF80Object*)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E1068);
+    wave = (Battle2DEF80Object*)lib_find_renderable_entry((LibEntryManager*)model, g_efob_wave00_text);
+    second_wave = (Battle2DEF80Object*)lib_find_renderable_entry((LibEntryManager*)model, g_efob_wave01_text);
 }
 
 /**
@@ -92,8 +92,8 @@ void BattleAdrayActor::end_adray_chaos_tide_rush(float speed)
     velocity.x *= speed;
     velocity.z *= speed;
     knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&velocity, 0, 1);
-    set_motion_hold(&part_set, 0);
-    resume_motion(&part_set);
+    motion_player.set_hold(0);
+    motion_player.resume();
     BattleEffect* effect = chaos_tide_effect.object;
 
     if (effect != 0)
@@ -105,8 +105,8 @@ void BattleAdrayActor::end_adray_chaos_tide_rush(float speed)
             effect->follows_owner_position = 0;
             effect->follows_owner_rotation = 0;
             effect->follows_owner_direction = 0;
-            set_motion_hold(&effect->part_set, 0);
-            resume_motion(&effect->part_set);
+            effect->motion_player.set_hold(0);
+            effect->motion_player.resume();
         }
 
         chaos_tide_effect.clear();
@@ -162,7 +162,7 @@ u8 BattleAdrayActor::hit_actors_with_adray_chaos_tide(FieldVec4A* point)
 
             if (actor != 0 && (side & 0xFF) == (battle_get_side((BattleActor*)actor, this) & 0xFF) && !((BattleActor*)actor)->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
+                battle_point_near_actor((FieldVec4A*)point, (BattleActor*)actor, 120.0f) != 0)
             {
                 position = actor->unk60;
                 vu0_subtract_xyz(&direction, &position, point);
@@ -215,7 +215,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
         ((BattleAdrayActor*)self)->reset_adray_skill_effects();
         self->ability_active = 1;
         self->set_motion(((BattlePlayerActor*)self)->find_ability_slot((s32)self->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_hold((BattlePartSet*)&self->part_set, 1);
+        self->motion_player.set_hold(1);
         self->action_step++;
         self->release_sequencer(3);
 
@@ -282,7 +282,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
                     effect->slot = slot;
                     effect->end_mode = 3;
                     effect->end_limit = 0.0f;
-                    set_motion_hold((BattlePartSet*)&effect->part_set, 1);
+                    effect->motion_player.set_hold(1);
                     self->chaos_tide_effect.pool = 2;
                     has_failed = 0;
                     self->chaos_tide_effect.slot = slot;
@@ -303,7 +303,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
         break;
     }
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 20.0f))
+        if (!(self->motion_player.get_frame() < 20.0f))
         {
             self->last_position = self->position;
             ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&self->rush_direction);
@@ -377,7 +377,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             self->skill_effect.object = 0;

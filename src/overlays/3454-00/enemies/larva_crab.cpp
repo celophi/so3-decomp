@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/larva_crab.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -24,7 +24,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle320AB0Object3;
 struct Battle320DA0Object8;
@@ -34,9 +34,9 @@ extern u8 D_3E2DC8[];
 extern u8 D_3E2DE0[];
 extern u8 D_3E2E00[];
 extern u8 D_3E2E10[];
-extern u8 D_3E3CB0[];
-extern u8 D_3E3CC0[];
-extern u8 D_3E3CD0[];
+extern const char g_bill_ctrl_r_text[];
+extern const char g_bill_ctrl_l_text[];
+extern const char g_sfxring00_text[];
 
 class Battle320AB0Object
 {
@@ -292,10 +292,10 @@ void BattleLarvaCrabActor::update_skill_2()
 
         if (is_other_object(effect, 0) != 0)
         {
-            right_billboard_node = (s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E3CB0);
-            left_billboard_node = (s32)lib_find_named_entry((LibEntryManager*)skill_effect.object->model, (char*)D_3E3CC0);
-            *(s32*)((u8*)this + 0x2FA0) = (s32)lib_find_renderable_entry(skill_effect.object->model, (const char*)D_3E3CD0);
-            ring_node2 = (s32)lib_find_renderable_entry(skill_effect.object->model, (const char*)D_3E3CD0);
+            billboard_nodes[0] = (LibTransform*)lib_find_named_entry((LibEntryManager*)effect->model, g_bill_ctrl_r_text);
+            billboard_nodes[1] = (LibTransform*)lib_find_named_entry((LibEntryManager*)skill_effect.object->model, g_bill_ctrl_l_text);
+            ring_nodes[0] = (s32)lib_find_renderable_entry(skill_effect.object->model, g_sfxring00_text);
+            ring_nodes[1] = (s32)lib_find_renderable_entry(skill_effect.object->model, g_sfxring00_text);
             this->ring_phase = 0.0f;
             ((BattleActor*)skill_effect.object)->loop_motion_section(2, 1, 2, 0);
             volley_count = 3;
@@ -316,7 +316,7 @@ void BattleLarvaCrabActor::update_skill_2()
         {
             BattleActionTiming* target6 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&effect2->part_set) < (float)(u32)target6->end_frame))
+            if (!(effect2->motion_player.get_frame() < (float)(u32)target6->end_frame))
             {
                 LibTransform* control_joint4 = this->control_joint4;
 
@@ -339,7 +339,7 @@ void BattleLarvaCrabActor::update_skill_2()
                     homing.y = 0.0026179939f;
                     homing.z = 0.17453292f;
                     homing.w = 1.0f;
-                    target->set_homing(2, &homing, 60.0f);
+                    target->set_homing(BattleFlightState::HOMING_DIRECT, &homing, 60.0f);
                     resident_sound_play_at(g_sound, 0x210, target->sound_emitter, 0, 0, 0x7F, -0x3E8);
                 }
 
@@ -347,7 +347,7 @@ void BattleLarvaCrabActor::update_skill_2()
             }
         }
 
-        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
+        if ((motion_player.is_finished() & 0xFF) == 1)
         {
             u8 action_counter2 = this->action_counter2;
             this->action_counter2 = action_counter2 + 1;
@@ -373,7 +373,7 @@ void BattleLarvaCrabActor::update_skill_2()
         {
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&effect3->part_set) < (float)(u32)timing->start_frame))
+            if (!(effect3->motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 LibTransform* joint = control_joint3;
 
@@ -396,7 +396,7 @@ void BattleLarvaCrabActor::update_skill_2()
                     homing2.y = 0.0026179939f;
                     homing2.z = 0.17453292f;
                     homing2.w = 1.0f;
-                    flight->set_homing(2, &homing2, 60.0f);
+                    flight->set_homing(BattleFlightState::HOMING_DIRECT, &homing2, 60.0f);
                     resident_sound_play_at(g_sound, 0x210, flight->sound_emitter, 0, 0, 0x7F, -0x3E8);
                 }
 
@@ -404,7 +404,7 @@ void BattleLarvaCrabActor::update_skill_2()
             }
         }
 
-        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
+        if ((motion_player.is_finished() & 0xFF) == 1)
         {
             set_motion(0xBF, 0.0f, 0, 0);
             action_step = 1;
@@ -413,14 +413,14 @@ void BattleLarvaCrabActor::update_skill_2()
 
         break;
     case 3:
-        if ((battle_part_is_finished(&part_set) & 0xFF) == 1)
+        if ((motion_player.is_finished() & 0xFF) == 1)
         {
             start_next_state();
             skill_effect.object = 0;
-            right_billboard_node = 0;
-            left_billboard_node = 0;
-            *(s32*)((u8*)this + 0x2FA0) = 0;
-            ring_node2 = 0;
+            billboard_nodes[0] = 0;
+            billboard_nodes[1] = 0;
+            ring_nodes[0] = 0;
+            ring_nodes[1] = 0;
             action_step++;
         }
 
@@ -442,7 +442,7 @@ void BattleLarvaCrabActor::update_skill_2()
 
         for (s32 i = 0; i < 2; i++)
         {
-            Battle320DA0Object8* ring_node = (Battle320DA0Object8*)*(s32*)((u8*)this + i * 4 + 0x2FA0);
+            Battle320DA0Object8* ring_node = (Battle320DA0Object8*)ring_nodes[i];
 
             if (ring_node != 0)
             {
@@ -548,18 +548,6 @@ public:
     s32 unk2fb4;
 };
 
-struct Battle321480Object2
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle321480Object3
-{
-    u8 unk00[0x4];
-    u16 unk04;
-};
-
 /** @brief Run skill 1: shoot one shot and hop back. */
 void BattleLarvaCrabActor::update_skill_1()
 {
@@ -576,9 +564,9 @@ void BattleLarvaCrabActor::update_skill_1()
     switch (self->unk570)
     {
     case 0:
-        Battle321480Object2* timing = (Battle321480Object2*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             self->unk2fb4 = 0;
             self->unk2f98 = 0;
@@ -592,9 +580,9 @@ void BattleLarvaCrabActor::update_skill_1()
 
         break;
     case 1:
-        Battle321480Object3* timing2 = (Battle321480Object3*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing2 = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             Battle321480Object4* part = self->unk270;
 
@@ -609,7 +597,7 @@ void BattleLarvaCrabActor::update_skill_1()
             joint_position.z = part->unkbc;
             joint_position.w = 1.0f;
             joint_position.y =
-                ee_min(joint_position.y, ((BattleStage*)battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&joint_position), 0) - 150.0f);
+                ee_min(joint_position.y, ((BattleStage*)battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&joint_position), 0) - 150.0f);
             ((BattleLarvaCrabActor*)self)->shoot_larva_crab_shot((Battle320AB0Object4*)D_3E2DB0, &joint_position,
                                   (FieldVec4A*)self->get_unk90(), (Battle320AB0Object7*)D_3E2E00, 0, 1000.0f);
             resident_sound_play_at(g_sound, 0x20D, (LibTransform*)self->unk58, 0, 0, 0x7F, -0x1388);
@@ -634,7 +622,7 @@ void BattleLarvaCrabActor::update_skill_1()
     switch (self->unk571)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+        ((BattleEffectBody*)self)->motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -672,7 +660,7 @@ void BattleLarvaCrabActor::update_larva_crab_special_attack_1(s32 unused)
     switch (action_counter2)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -808,10 +796,10 @@ void BattleLarvaCrabActor::on_state_change(u8 new_state, u8 previous_state)
         target->is_fading = 1;
         target->fade_rate = 0.035714287f;
         skill_effect.object = 0;
-        right_billboard_node = 0;
-        left_billboard_node = 0;
-        ring_node = 0;
-        ring_node2 = 0;
+        billboard_nodes[0] = 0;
+        billboard_nodes[1] = 0;
+        ring_nodes[0] = 0;
+        ring_nodes[1] = 0;
     }
 
     ((BattleEnemyActor*)this)->reset_enemy_plan_on_state_change(new_state, previous_state);

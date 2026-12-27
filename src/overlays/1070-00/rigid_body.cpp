@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1070-00/text_002B4F20.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/boot/title_menu.h"
 #include "overlays/1067-00/ray_sphere_vu0.h"
 #include "overlays/1067-00/segment_closest_vu0.h"
@@ -81,9 +79,6 @@
 #include "overlays/1067-00/buffer_slots.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
-#include "overlays/1070-00/text_002C55D0.h"
-#include "overlays/1070-00/text_002D55D0.h"
-#include "overlays/1070-00/text_00244310.h"
 #include "overlays/lib/vector.h"
 #include "overlays/1067-00/shutdown_sequence.h"
 #include "overlays/1067-00/field_context.h"
@@ -128,8 +123,13 @@
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/shadow_caster.h"
 #include "overlays/lib/field_runtime.h"
+#include "types.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
 
-extern const char D_335FD0[];
+extern const char g_physic_simulation_character_cpp_name[];
 
 /**
  * @brief Read the state word kept in the w slot of the contact table's header vector.
@@ -159,30 +159,41 @@ static inline void box_corner_move(FieldVec4A* vector, const LibVector4* offset)
     vector->w = vector->w;
 }
 
-/** Partial receiver whose state flag is bit zero of the byte at offset 0x4B5. */
-struct FieldFlagByte4B5
-{
-    u8 unk00[0x4B5];
-    u8 unk4b5_0 : 1;
-    u8 unk4b5_1_7 : 7;
-};
-
-void func_002BEF10(void* object)
+/**
+ * @brief Do nothing; a plain rigid body has no reaction to a contact.
+ * @param position Point on the other surface.
+ * @param vector Impulse applied to the body.
+ */
+void FieldRigidBody::on_impact(const FieldVec4A* position, const FieldVec4A* vector)
 {
 }
 
-void func_002BEF20(void* object)
+/**
+ * @brief Do nothing; a plain rigid body makes no splash.
+ * @param position Point on the water surface.
+ * @param vector The part's movement over this frame.
+ * @param id Sound key.
+ */
+void FieldRigidBody::on_splash(const FieldVec4A* position, const FieldVec4A* vector, u32 id)
 {
 }
 
-void func_002BEF30(void* object)
+/**
+ * @brief Do nothing; a plain rigid body has no reaction to entering the water.
+ * @param position Submerged point.
+ * @param level Height of the water surface.
+ */
+void FieldRigidBody::on_water_entry(const FieldVec4A* position, float level)
 {
 }
 
-void func_002BEF40(void* receiver, u32 enabled)
+/**
+ * @brief Set or clear the asleep flag; callers pass zero to wake the body.
+ * @param value New flag value.
+ */
+void FieldRigidBody::set_asleep(u8 value)
 {
-    FieldFlagByte4B5* object = (FieldFlagByte4B5*)receiver;
-    object->unk4b5_0 = enabled;
+    asleep = value;
 }
 
 /**
@@ -511,7 +522,7 @@ static inline bool field_create_contacts(FieldRigidBody* body)
 {
     if (!body->contacts)
     {
-        body->contacts = new (82, D_335FD0) FieldContactTable;
+        body->contacts = new (82, g_physic_simulation_character_cpp_name) FieldContactTable;
 
         if (!body->contacts)
         {
@@ -642,7 +653,7 @@ void FieldRigidBody::reset_to_initial_pose(s32 flag)
  * @param hits Receives the two intersection points.
  * @return One when the ray meets the sphere, otherwise zero.
  */
-s32 func_002BFBE0(void* object, const FieldVec4A* center, const FieldVec4A* direction, const FieldVec4A* origin,
+s32 intersect_ray_sphere(void* object, const FieldVec4A* center, const FieldVec4A* direction, const FieldVec4A* origin,
                              float radius, FieldVec4A* hits)
 {
     FieldVec4A terms;
@@ -885,17 +896,18 @@ s32 FieldRigidBody::record_sphere_contact(FieldContact* contact, const FieldVec4
 }
 
 /**
- * @brief Project a vector onto a plane and scale it to length -amount * scale against the vector; a vector along
- * the normal leaves the normalized (x, y, z, 1) scaled by the same factor instead.
+ * @brief Work out the friction against sliding along a plane: project a velocity change onto the plane and give it
+ * length -friction_factor * force_magnitude against the slide; a change along the normal leaves the normalized
+ * (x, y, z, 1) scaled by the same factor instead.
  * @param object Unused.
- * @param vector Vector to project.
+ * @param vector Velocity change to project.
  * @param normal Plane normal.
- * @param scale Scale factor.
- * @param output Receives the scaled projection.
- * @param amount Length before scaling.
+ * @param force_magnitude Size of the force pressing on the plane.
+ * @param output Receives the friction.
+ * @param friction_factor Friction coefficient.
  */
-void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* normal, float scale,
-                              FieldVec4A* output, float amount)
+void plane_friction(void* object, const FieldVec4A* vector, const FieldVec4A* normal, float force_magnitude,
+                              FieldVec4A* output, float friction_factor)
 {
     FieldVec4A length_squared;
     float length;
@@ -907,7 +919,7 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
     if (length > 0.0f)
     {
         factor = ee_sqrt(length);
-        factor = -amount * scale / factor;
+        factor = -friction_factor * force_magnitude / factor;
         output->x *= factor;
         output->y *= factor;
         output->z *= factor;
@@ -916,7 +928,7 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
     {
         output->w = 1.0f;
         lib_normalize4(&output->x);
-        float unit_factor = -amount * scale;
+        float unit_factor = -friction_factor * force_magnitude;
         output->x *= unit_factor;
         output->y *= unit_factor;
         output->z *= unit_factor;
@@ -924,7 +936,6 @@ void func_002C0500(void* object, const FieldVec4A* vector, const FieldVec4A* nor
 }
 
 void plane_friction(void* object, const FieldVec4A* vector, const FieldVec4A* normal, float force_magnitude, FieldVec4A* output, float friction_factor);
-
 
 /**
  * @brief Apply a force to the body at an offset from its centre, against a surface normal: four Runge-Kutta steps
@@ -1171,7 +1182,6 @@ static inline void scale_xyz(FieldVec4A* out, const FieldVec4A* vector, float sc
     out->y = vector->y * scale;
     out->z = vector->z * scale;
 }
-
 
 /**
  * @brief Resolve a contact between a body and a target: push both apart along the normal, then record the contact
@@ -3190,7 +3200,7 @@ s32 FieldRigidBody::collide_with_shape_tree(FieldShapeDescriptor* first, FieldSh
 
                     if (sphere == 0)
                     {
-                        func_115C20(1498, D_335FD0, 0xA0E6, 0, 0, 0, 0);
+                        debug_report_error(1498, g_physic_simulation_character_cpp_name, 0xA0E6, 0, 0, 0, 0);
                         return 0;
                     }
 
@@ -3409,11 +3419,11 @@ u8 collide_body_with_shape_tree(FieldRigidBody* body, FieldShapeDescriptor* firs
                         switch (first_record->info.shape_type)
                         {
                         case LIB_SHAPE_KIND_BOX:
-                            other_shape = new (1260, D_335FD0) FieldBoundingBox;
+                            other_shape = new (1260, g_physic_simulation_character_cpp_name) FieldBoundingBox;
 
                             if (other_shape == 0)
                             {
-                                func_115C20(1263, D_335FD0, 0xA0E4, 0, 0, 0, 0);
+                                debug_report_error(1263, g_physic_simulation_character_cpp_name, 0xA0E4, 0, 0, 0, 0);
                                 return 0;
                             }
 
@@ -3421,11 +3431,11 @@ u8 collide_body_with_shape_tree(FieldRigidBody* body, FieldShapeDescriptor* firs
                             other_shape->apply_transform(matrix);
                             break;
                         case LIB_SHAPE_KIND_SPHERE:
-                            other_shape = new (1272, D_335FD0) FieldBoundingSphere;
+                            other_shape = new (1272, g_physic_simulation_character_cpp_name) FieldBoundingSphere;
 
                             if (other_shape == 0)
                             {
-                                func_115C20(1275, D_335FD0, 0xA0E5, 0, 0, 0, 0);
+                                debug_report_error(1275, g_physic_simulation_character_cpp_name, 0xA0E5, 0, 0, 0, 0);
                                 return 0;
                             }
 
@@ -3625,11 +3635,11 @@ void FieldRigidBody::collide_with_player()
 
     push.w = 1.0f;
     knock_back(player, &push, 60.0f);
-    FieldReturnTransition* loader = new (1086, D_335FD0) FieldReturnTransition;
+    FieldReturnTransition* loader = new (1086, g_physic_simulation_character_cpp_name) FieldReturnTransition;
 
     if (loader == 0)
     {
-        func_115C20(1089, D_335FD0, 0xA0E3, 0, 0, 0, 0);
+        debug_report_error(1089, g_physic_simulation_character_cpp_name, 0xA0E3, 0, 0, 0, 0);
         return;
     }
 
@@ -4752,7 +4762,7 @@ void FieldRigidBody::create_shapes(FieldShapeDescriptor* owner, float* total_mas
 
                 if (box == 0)
                 {
-                    func_115C20(240, D_335FD0, 0xA0E1, 0, 0, 0, 0);
+                    debug_report_error(240, g_physic_simulation_character_cpp_name, 0xA0E1, 0, 0, 0, 0);
                     return;
                 }
 
@@ -4769,7 +4779,7 @@ void FieldRigidBody::create_shapes(FieldShapeDescriptor* owner, float* total_mas
 
                 if (sphere == 0)
                 {
-                    func_115C20(254, D_335FD0, 0xA0E2, 0, 0, 0, 0);
+                    debug_report_error(254, g_physic_simulation_character_cpp_name, 0xA0E2, 0, 0, 0, 0);
                     return;
                 }
 
@@ -4854,7 +4864,7 @@ void FieldRigidBody::bind_source(void* transform_owner, void* root, void* data, 
 
     if (this->mass == 0.0f && !(type_flags & FIELD_TYPE_TREASURE_CHEST))
     {
-        func_002BB0E0(g_field_context_ref->context->debug_state, 0x58,
+        debug_record_missing_name(g_field_context_ref->context->debug_state, 0x58,
                       shape_entry_name(shape_root, reinterpret_cast<FieldShapeHeader*>(static_cast<FieldActor*>(
                           g_field_context_ref->context->loader->current_object)->shape_channel->data)->entries));
     }

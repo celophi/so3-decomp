@@ -758,7 +758,7 @@ BattleNoticePanel::BattleNoticePanel() : BattleScreenCallbackPass(1)
 
     init_shaded_quad_tag((GsGifTag*)self->shaded_quad_tag);
     init_sprite_tag((GsGifTag*)self->sprite_tag);
-    LibTextWidget* text = (LibTextWidget*)new (84, D_3E0788) LibTextWidget;
+    LibTextWidget* text = (LibTextWidget*)new (84, g_spectacles_cpp_name) LibTextWidget;
 
     if (text != 0)
     {

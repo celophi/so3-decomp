@@ -3,7 +3,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/lib/panel.h"
 
-extern const char D_336640[];
+extern const char g_select_window2_cpp_name[];
 
 /** @brief Destroy the list. */
 FieldSelectWindow2::~FieldSelectWindow2()
@@ -17,7 +17,7 @@ FieldSelectWindow2::~FieldSelectWindow2()
  */
 void* FieldSelectWindow2::create_row(s32 index)
 {
-    FieldSelectRow2* row = new (99, D_336640) FieldSelectRow2;
+    FieldSelectRow2* row = new (99, g_select_window2_cpp_name) FieldSelectRow2;
 
     if (row == 0)
     {

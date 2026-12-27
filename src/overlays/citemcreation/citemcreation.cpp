@@ -153,7 +153,7 @@ void func_4138E0(LibWidgetAggregate* object, s32 first, s32 second, s32 count);
 void func_420D20(LibMarker* object, u32 color);
 
 /** Packed sixteen-byte allocation record checked before displaying its value. */
-typedef struct ItemCreationAllocationRecord
+struct ItemCreationAllocationRecord
 {
     union
     {
@@ -175,7 +175,7 @@ typedef struct ItemCreationAllocationRecord
     u8 unk0d_high : 2;
     u8 new_item : 1;
     u16 checksum;
-} ItemCreationAllocationRecord;
+};
 
 enum
 {
@@ -186,12 +186,12 @@ enum
 };
 
 /** One development line with three inventor IDs and its creation skill. */
-typedef struct ItemCreationLineRecord
+struct ItemCreationLineRecord
 {
     u8 inventors[3];
     u8 skill_id;
     u8 unk04[0xC];
-} ItemCreationLineRecord;
+};
 
 /** Saved workshop with three development lines, facilities and a line count. */
 struct ItemCreationWorkshopRecord
@@ -202,26 +202,26 @@ struct ItemCreationWorkshopRecord
     u8 line_count;
 };
 
-typedef struct ItemCreationRuntimeData
+struct ItemCreationRuntimeData
 {
     ItemCreationAllocationRecord records[3000];
     u8 unkbb80[0x2EE0];
     ItemCreationCategoryRecord item_types[750];
     LibInventorRecord inventors[LIB_INVENTOR_COUNT];
     ItemCreationWorkshopRecord workshops[12];
-} ItemCreationRuntimeData;
+};
 
 /** Partial holder of the current Field callback receiver. */
-typedef struct ItemCreationWindowCallbacks
+struct ItemCreationWindowCallbacks
 {
     u8 unk00[0x14];
     FieldMenuController* unk14;
     u8 unk18[2];
     u16 unk1a;
-} ItemCreationWindowCallbacks;
+};
 
 struct ItemCreationControlState;
-typedef struct ItemCreationRuntime643C
+struct ItemCreationRuntime643C
 {
     LibSystemSettings* unk00;
     u8 unk04[8];
@@ -229,7 +229,7 @@ typedef struct ItemCreationRuntime643C
     ItemCreationWindowCallbacks* unk10;
     u8 unk14[0xC];
     FieldBufferSlots* unk20;
-} ItemCreationRuntime643C;
+};
 
 /**
  * @brief Set horizontal glyph spacing and mark the widget for redraw.
@@ -6887,7 +6887,7 @@ struct ItemCreationStringRecord
 // These external interfaces are scoped here because their owning code is in other overlays.
     extern ResidentSound* g_sound;
     extern ItemCreationCategoryDefinition* g_item_catalog;
-    extern const char D_0036F738[];
+    extern const char g_star_ocean_text[];
 
     /**
      * @brief Select the mode display state.
@@ -7343,7 +7343,7 @@ s32 InventorInformationWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, portrait_display);
     portrait_display->enabled = 0;
     name_text_display = new (0) LibStringLabel;
-    name_text_display->init_text_rectangle(96.0f, 42.0f, 0.0f, 0.0f, D_0036F738, 1);
+    name_text_display->init_text_rectangle(96.0f, 42.0f, 0.0f, 0.0f, g_star_ocean_text, 1);
     lib_container_attach_widget(window_container, name_text_display);
     name_text_display->enabled = 0;
     name_message_display = new (0) LibTextWidget;

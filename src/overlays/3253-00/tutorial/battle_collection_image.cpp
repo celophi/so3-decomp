@@ -1,13 +1,10 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/image_capture.h"
+#include "overlays/lib/model_base.h"
+#include "overlays/lib/render_channels.h"
 
 extern s32 D_3DEC00[];
-
-void func_003F6750(void* object0, void* object1, s16 value2, s16 value3, s16 value4, s16 value5, s16 value6, s16 value7, s16 value8);
-
-void func_004D5870(const void* object0);
-
-u32 func_004DB680(void* object0, void* object1, u32 value2, s32 value3, s32 value4, s32 value5, u16 value6, s32 value7);
 
 s32 func_004DBC70(void* object0);
 
@@ -137,7 +134,7 @@ void BattleScreenCapture::build_packet(const void* matrix, void* context)
     if (follows_position != 0)
     {
         FieldVec4A screen;
-        func_004D5870(matrix);
+        lib_load_camera_screen_matrix((const LibCamera*)matrix);
         vu0_wait_microprogram();
         vu0_start_microprogram_vf5(&position);
         vu0_wait_microprogram();
@@ -187,24 +184,24 @@ void BattleScreenCapture::build_packet(const void* matrix, void* context)
     g_texture_cache->stamp = 1;
     cursor++;
     LibImageInfo request;
-    Battle3DB590Area* area = &display->area;
+    Battle3DB590Area* area = (Battle3DB590Area*)&display->display_area;
     request.data_size = 0x3000;
     request.width = 0x40;
     request.height = 0x60;
     request.psm = 2;
     request.width_log2 = 6;
     request.height_log2 = 7;
-    address = func_004DB680(g_texture_cache, &request, 0x42634069, 1, 0, 0, 1, 0);
+    address = g_texture_cache->find_texture(&request, 0x42634069, 1, 0, 0, 1, 0);
 
     if (address == 0)
     {
-        func_004D5890(g_texture_cache);
+        g_texture_cache->clear_stamps();
         packet_built = 0;
         return;
     }
 
-    func_003F6750(capture, pixels, address >> 6, 1, 2, 0, 0, 0x40, 0x60);
-    func_004D5890(g_texture_cache);
+    lib_image_capture_store(capture, pixels, address >> 6, 1, 2, 0, 0, 0x40, 0x60);
+    g_texture_cache->clear_stamps();
     s32 left = (0x800 - area->width / 2) * 16;
     s32 top = (0x800 - area->height / 2) * 16;
     *cursor++ = GIF_TAG_NREG(1) | 0xC;
@@ -301,32 +298,32 @@ BattleScreenCapture::~BattleScreenCapture()
  * @param display Display to copy from.
  * @param delay Frames to wait before the copy.
  */
-BattleScreenCapture::BattleScreenCapture(Battle3DB590Display* display, s32 delay)
+BattleScreenCapture::BattleScreenCapture(LibDisplay* display, s32 delay)
 {
     build_pass = 1;
     type_id = 0xF000;
     draw_flags = 0x400;
     this->display = display;
-    packet = new (364, D_3EAAD0) LibPacketBuffer(0x80);
+    packet = new (364, g_battlecollectionimage_cpp_name) LibPacketBuffer(0x80);
     FlushCache(0);
 
     if (packet == 0)
     {
-        func_115C20(367, D_3EAAD0, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(367, g_battlecollectionimage_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     unka8 = 0;
     this->delay = delay;
-    pixels = new (372, D_3EAAD0) u8[0x3000];
+    pixels = new (372, g_battlecollectionimage_cpp_name) u8[0x3000];
 
     if (pixels == 0)
     {
-        func_115C20(373, D_3EAAD0, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(373, g_battlecollectionimage_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
-    capture = new (375, D_3EAAD0) LibImageCapture;
+    capture = new (375, g_battlecollectionimage_cpp_name) LibImageCapture;
     capture->build_pass = 1;
     capture->default_draw_bucket = 10;
     ((LibUpdateList*)g_renderer)->append_node(this, -1);

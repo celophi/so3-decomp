@@ -4,7 +4,8 @@
 #include "types.h"
 
 struct Battle20B1D0Object3;
-struct Battle20B6C0Object2;
+class BattleBonusGauge;
+
 struct Battle20BC20Owner;
 struct Battle20C950Object;
 class BattleBonusGauge;
@@ -16,7 +17,7 @@ class BattleBonusGauge;
  */
 void draw_gauge_particles(Battle20B1D0Object3* self, s32 buffer);
 
-void start_gauge_particles(Battle20B6C0Object2* self, s32 count);
+void start_gauge_particles(BattleBonusGauge* self, s32 count);
 
 /**
  * @brief Draw the bar of the bonus gauge. A full bar changes its color and shows an extra image.

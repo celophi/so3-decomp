@@ -277,7 +277,7 @@ segments:
         name: movie_player
         linker_section: .rodata.00335530
         rodata_anchors:
-          - {function: func_002899D0__Fiii, offset: 0x0, size: 0x18}
+          - {function: get_movie_heap_size__Fiii, offset: 0x0, size: 0x18}
         linker_section_order: .rodata
       - [0x152A48, rodatabin, rodata_335548]
       - start: 0x152AB0
@@ -293,7 +293,7 @@ segments:
         name: scene_particles
         linker_section: .rodata.00335750
         rodata_anchors:
-          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 3}
+          - {function: create_particle_grid__10FieldSceneFPv, offset: 0x0, size: 0x18, table: 3}
         linker_section_order: .rodata
       - [0x152C68, rodatabin, rodata_335768]
       - start: 0x152C70
@@ -301,7 +301,7 @@ segments:
         name: scene_particles
         linker_section: .rodata.00335770
         rodata_anchors:
-          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 2}
+          - {function: create_particle_grid__10FieldSceneFPv, offset: 0x0, size: 0x18, table: 2}
         linker_section_order: .rodata
       - [0x152C88, rodatabin, rodata_335788]
       - start: 0x152C90
@@ -309,7 +309,7 @@ segments:
         name: scene_particles
         linker_section: .rodata.00335790
         rodata_anchors:
-          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 1}
+          - {function: create_particle_grid__10FieldSceneFPv, offset: 0x0, size: 0x18, table: 1}
         linker_section_order: .rodata
       - [0x152CA8, rodatabin, rodata_3357A8]
       - start: 0x152CB0
@@ -317,7 +317,7 @@ segments:
         name: scene_particles
         linker_section: .rodata.003357B0
         rodata_anchors:
-          - {function: func_00296870__FPvP23FieldParticleDesc296870, offset: 0x0, size: 0x18, table: 0}
+          - {function: create_particle_grid__10FieldSceneFPv, offset: 0x0, size: 0x18, table: 0}
         linker_section_order: .rodata
       - [0x152CC8, rodatabin, rodata_3357C8]
       - start: 0x152D00
@@ -325,7 +325,7 @@ segments:
         name: scene_particles
         linker_section: .rodata.00335800
         rodata_anchors:
-          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, offset: 0x0, size: 0x28, table: 1}
+          - {function: fill_batch__45LibScriptedParticles<21LibScriptedSpriteCell>FiPv, offset: 0x0, size: 0x28, table: 1}
         linker_section_order: .rodata
       - [0x152D28, rodatabin, rodata_335828]
       - start: 0x152D30
@@ -333,7 +333,7 @@ segments:
         name: scene_particles
         linker_section: .rodata.00335830
         rodata_anchors:
-          - {function: step_scripted_particles__FP20LibScriptedParticlesiP23LibGridParticleOutput20, offset: 0x0, size: 0xA8, table: 0}
+          - {function: fill_batch__45LibScriptedParticles<21LibScriptedSpriteCell>FiPv, offset: 0x0, size: 0xA8, table: 0}
         linker_section_order: .rodata
       - [0x152DD8, rodatabin, rodata_3358D8]
       - start: 0x1534F0

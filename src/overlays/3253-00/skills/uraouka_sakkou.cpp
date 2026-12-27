@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -20,6 +20,8 @@
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.
@@ -31,7 +33,7 @@ void BattleGeneralAttack::place_uraouka_sakkou(s32 index)
     FieldVec4A new_position;
     BattleActor* caster = (BattleActor*)attacker;
     rotation = caster->rotation;
-    func_004E7600(&rotation, &direction);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
     this->direction = direction;
     vu0_move_against_xyz(&new_position, &caster->position, &direction, D_3E1E10[index]);
     new_position.y = get_ground_height(&new_position);
@@ -52,9 +54,9 @@ void BattleUraoukaSakkouEffect::update()
         switch (third_step)
         {
         case 0:
-            if (get_motion_marker(&part_set, (float*)&marker))
+            if (motion_player.get_marker((float*)&marker))
             {
-                set_motion_repeat(&part_set, 1);
+                motion_player.set_repeat(1);
                 third_step = 1;
                 return;
             }
@@ -68,7 +70,7 @@ void BattleUraoukaSakkouEffect::update()
             rotation = caster_rotation;
             break;
         case 2:
-            if (!(battle_get_part_frame(&part_set) <= windows[2].end_frame))
+            if (!(motion_player.get_frame() <= windows[2].end_frame))
             {
                 hit_interval = 6.0f;
                 third_step = 3;
@@ -77,7 +79,7 @@ void BattleUraoukaSakkouEffect::update()
 
             break;
         case 3:
-            if (!(battle_get_part_frame(&part_set) <= windows[3].end_frame))
+            if (!(motion_player.get_frame() <= windows[3].end_frame))
             {
                 hit_interval = 20.0f;
                 third_step = 4;
@@ -86,7 +88,7 @@ void BattleUraoukaSakkouEffect::update()
 
             break;
         case 4:
-            if (!(battle_get_part_frame(&part_set) <= windows[6].end_frame))
+            if (!(motion_player.get_frame() <= windows[6].end_frame))
             {
                 hit_interval = 8.0f;
                 third_step = 5;
@@ -218,10 +220,10 @@ void BattleNelActor::update_uraouka_sakkou_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (122, D_3E35C0) BattleDebugText, D_3E35E0);
+            battle_show_debug_text(new (122, g_uraouka_sakkou_cpp_name) BattleDebugText, g_uraouka_sakkou_sequencer_text);
         }
 
-        BattleUraoukaSakkouEffect* effect = new (125, D_3E35C0) BattleUraoukaSakkouEffect;
+        BattleUraoukaSakkouEffect* effect = new (125, g_uraouka_sakkou_cpp_name) BattleUraoukaSakkouEffect;
 
         if (effect != 0)
         {
@@ -251,7 +253,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
                         has_failed = 0;
                         effect->slot = effect_slot;
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (const char*)D_3E3600);
+                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy06_text);
                         effect->add_window(4, 67.0f, 77.0f);
                         effect->add_window(4, 88.0f, 97.0f);
                         s32 third_window = effect->add_window(4, 112.0f, 125.0f);
@@ -291,18 +293,18 @@ void BattleNelActor::update_uraouka_sakkou_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (202, D_3E35C0) BattleDebugText, D_3E3610);
+            battle_show_debug_text(new (202, g_uraouka_sakkou_cpp_name) BattleDebugText, g_uraouka_sakkou_object_text);
         }
 
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
             unk2f40 = 30.0f;
             unk2f44 = 0.08726646f;
             action_step++;
-            func_004E7600(&rotation, &run_direction);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&run_direction);
             vu0_scale_xyz(&movement, &run_direction, 30.0f);
             knock_back_actor((BattleActor*)this, (FieldVec4A*)&movement, 0, 1);
             previous_run_position = position;
@@ -318,10 +320,10 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         turn_rate += 0.004363323f * g_frame_ticks;
         turn_rate = ee_min(turn_rate, 0.43633232f);
         unk2f44 = turn_rate;
-        func_004E7600(&rotation, &direction);
+        ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
         turn_direction_by_yaw_pitch(&position, &target->position, (FieldVec4A*)&direction, turn_rate, 0.0f);
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
         vu0_scale_xyz(&run_movement, &direction, speed);
         knock_back_actor((BattleActor*)this, (FieldVec4A*)&run_movement, 0, 1);
@@ -391,16 +393,16 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         {
             clear_vector((LibVector4*)&no_movement);
             knock_back_actor((BattleActor*)this, (FieldVec4A*)&no_movement, 0, 1);
-            skip_motion_movement(&part_set);
-            set_motion_repeat(&part_set, (u8)0);
+            motion_player.skip_movement();
+            motion_player.set_repeat((u8)0);
 
             if (has_found_actor)
             {
-                battle_set_part_frame(&part_set, (float)61.0f);
+                motion_player.set_frame((float)61.0f);
 
                 if (run_effect != 0)
                 {
-                    start_uraouka_sakkou_strikes((Battle2D0C20Object*)run_effect);
+                    run_effect->start_strikes();
                 }
             }
             else
@@ -437,7 +439,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
         Battle2D0EB0Object6* strike_entry = &D_3E1DD0[strike];
         float limit = strike_entry->unk00;
 
-        if (!(battle_get_part_frame(&part_set) < limit))
+        if (!(motion_player.get_frame() < limit))
         {
             turn_to_actor(strike_target, strike_entry->unk08);
             unk2f48 = strike_entry->unk04;
@@ -448,7 +450,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

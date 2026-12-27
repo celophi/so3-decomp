@@ -4,7 +4,6 @@
 #include "overlays/3454-00/effects/effect_global.h"
 
 struct Battle3B02D0Object;
-struct Battle3B1410Object2;
 struct Battle3B15E0Object;
 struct Battle3B15E0Object13;
 class Battle3B15E0Object18;
@@ -23,9 +22,8 @@ struct Battle3B1BB0Object8;
 struct Battle3B1FF0Object;
 class Battle3B1FF0Object3;
 struct Battle3B1FF0Object8;
-struct Battle3B2210Object;
-extern u8 D_16F4D0[];
-extern u8 D_16F4F0[];
+class BattleFieldModifierShape;
+
 extern s32 D_1B6000;
 
 struct Battle3AFBD0Object
@@ -101,17 +99,15 @@ void FieldEffect::release()
 /** @brief Raise a disc of the ground at a steady rate until its time is over. */
 void BattleRisingGround::func_slot10()
 {
-    BattleRisingGround* self = this;
-
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk55))
+    if (!has_missing_bits(g_battle->status->pause_flags, unk55))
     {
-        self->subtract_from_field_heights(self->unk60.x);
-        float time = self->unk50 + g_frame_ticks;
-        self->unk50 = time;
+        subtract_from_field_heights(unk60.x);
+        float time = unk50 + g_frame_ticks;
+        unk50 = time;
 
-        if (!(time < self->unk2c))
+        if (!(time < unk2c))
         {
-            self->unk56 = 1;
+            unk56 = 1;
         }
     }
 }
@@ -119,17 +115,15 @@ void BattleRisingGround::func_slot10()
 /** @brief Lower a disc of the ground at a steady rate until its time is over. */
 void BattleSinkingGround::func_slot10()
 {
-    BattleSinkingGround* self = this;
-
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk55))
+    if (!has_missing_bits(g_battle->status->pause_flags, unk55))
     {
-        self->add_to_field_heights(self->unk60.x);
-        float time = self->unk50 + g_frame_ticks;
-        self->unk50 = time;
+        add_to_field_heights(unk60.x);
+        float time = unk50 + g_frame_ticks;
+        unk50 = time;
 
-        if (!(time < self->unk2c))
+        if (!(time < unk2c))
         {
-            self->unk56 = 1;
+            unk56 = 1;
         }
     }
 }
@@ -589,17 +583,16 @@ static inline void read_rect(const s32* rect, float& x, float& z, float& width, 
  */
 void BattleFieldModifier::func_slot0C(void* mesh)
 {
-    BattleFieldModifier* self = this;
-    self->unk0c = (s32*)mesh;
-    FieldVec4A center = self->unk10;
+    unk0c = (s32*)mesh;
+    FieldVec4A center = unk10;
     center.y = 0.0f;
-    float radius = self->unk20;
+    float radius = unk20;
     float inverse = inverse_or_large(radius);
     s32 pieces = ((Battle3B06B0Mesh*)mesh)->unk1c;
-    u8 mode = self->unk54;
-    self->unk44 = (void**)((float**)operator new[](pieces * 4, 0));
+    u8 mode = unk54;
+    unk44 = (void**)((float**)operator new[](pieces * 4, 0));
 
-    if ((float**)self->unk44 != 0)
+    if ((float**)unk44 != 0)
     {
         for (s32 i = 0; i < pieces; i++)
         {
@@ -607,7 +600,7 @@ void BattleFieldModifier::func_slot0C(void* mesh)
             Battle3B06B0Point* points = piece->unk34;
             s32 count = piece->unk3c;
             float* weights = (float*)operator new[](count * 4, 0);
-            ((float**)self->unk44)[i] = weights;
+            ((float**)unk44)[i] = weights;
 
             if (weights != 0)
             {
@@ -643,7 +636,7 @@ void BattleFieldModifier::func_slot0C(void* mesh)
                 }
                 case 1:
                 {
-                    float inner = self->unk24;
+                    float inner = unk24;
                     float inner_inverse = inverse_or_large(inner);
                     float outer_inverse = inverse_or_large(radius - inner);
 
@@ -679,7 +672,7 @@ void BattleFieldModifier::func_slot0C(void* mesh)
                 }
                 case 2:
                 {
-                    float inner = self->unk24;
+                    float inner = unk24;
                     inverse = inverse_or_large(radius - inner);
 
                     for (s32 j = 0; j < count; j++)
@@ -740,8 +733,8 @@ void BattleFieldModifier::func_slot0C(void* mesh)
 
                 if (!lit)
                 {
-                    operator delete[](((float**)self->unk44)[i]);
-                    ((float**)self->unk44)[i] = 0;
+                    operator delete[](((float**)unk44)[i]);
+                    ((float**)unk44)[i] = 0;
                     FlushCache(0);
                 }
             }
@@ -816,17 +809,17 @@ void BattleFieldModifier::func_slot0C(void* mesh)
 
     if (column >= columns || row >= rows)
     {
-        self->unk40 = 0;
+        unk40 = 0;
         return;
     }
 
-    self->unk30 = column;
-    self->unk34 = row;
-    self->unk38 = width;
-    self->unk3c = depth;
+    unk30 = column;
+    unk34 = row;
+    unk38 = width;
+    unk3c = depth;
     const s16* heights = ground->grid->heights;
     float* cells = (float*)operator new[](width * depth * 4, 0);
-    self->unk40 = cells;
+    unk40 = cells;
     FieldVec4A point;
     clear_vector((LibVector4*)&point);
     float offset_x = center.x - local.x;
@@ -868,7 +861,7 @@ void BattleFieldModifier::func_slot0C(void* mesh)
     }
     case 1:
     {
-        float inner = self->unk24;
+        float inner = unk24;
         float inner_inverse = inverse_or_large(inner);
         float outer_inverse = inverse_or_large(radius - inner);
 
@@ -906,7 +899,7 @@ void BattleFieldModifier::func_slot0C(void* mesh)
     }
     case 2:
     {
-        float inner = self->unk24;
+        float inner = unk24;
         inverse = inverse_or_large(radius - inner);
 
         for (s32 k = row; k < last_row; k++)
@@ -976,8 +969,6 @@ void BattleFieldModifier::func_slot0C(void* mesh)
 
 // TODO: the listed objects made in this file only match with an inline depth of 6; I haven't worked out what the original did.
 #pragma inline_depth(6)
-
-struct Battle3B1410Object2;
 
 /** @brief Destroy a modifier of the battle field and free its weights. */
 BattleFieldModifier::~BattleFieldModifier()
@@ -1435,18 +1426,6 @@ void allocate_height_offsets(Battle3B19C0Object* self)
     }
 }
 
-struct Battle3B1AA0Object2
-{
-    s32 unk00;
-    u8 unk04[0x10];
-    Battle3B1AA0Object* unk14;
-    s32 unk18;
-    u8 unk1c[0x4];
-    void* unk20;
-    void* unk24;
-    void* unk28;
-};
-
 class Battle3B1AA0Object
 {
 public:
@@ -1459,10 +1438,9 @@ public:
 /** @brief Destroy the list of field modifiers with everything it holds. */
 BattleFieldModifiers::~BattleFieldModifiers()
 {
-    Battle3B1AA0Object2* self = (Battle3B1AA0Object2*)this;
     Battle3B1AA0Object* next;
 
-    Battle3B1AA0Object* modifier = self->unk14;
+    Battle3B1AA0Object* modifier = unk14;
 
     if (modifier != 0)
     {
@@ -1479,14 +1457,14 @@ BattleFieldModifiers::~BattleFieldModifiers()
         } while (next != 0);
     }
 
-    delete[] (BattleFieldModifierShape*)self->unk18;
-    self->unk18 = 0;
-    operator delete[](self->unk20);
-    self->unk20 = 0;
-    operator delete[](self->unk28);
-    self->unk28 = 0;
-    operator delete[](self->unk24);
-    self->unk24 = 0;
+    delete[] (BattleFieldModifierShape*)((s32)unk18);
+    unk18 = (Battle3B1BB0Object2*)(0);
+    operator delete[](unk20);
+    unk20 = (Battle3B1BB0Object4*)(0);
+    operator delete[](unk28);
+    unk28 = (Battle3B15E0Object5*)(0);
+    operator delete[](unk24);
+    unk24 = (Battle3B15E0Object6*)(0);
     FlushCache(0);
 }
 
@@ -1540,7 +1518,6 @@ struct Battle3B1BB0Object13
  */
 BattleFieldModifiers::BattleFieldModifiers()
 {
-    BattleFieldModifiers* self = (BattleFieldModifiers*)this;
     FieldVec4A origin;
     Battle3B1BB0Object8* field;
     s32 part_count;
@@ -1560,26 +1537,26 @@ BattleFieldModifiers::BattleFieldModifiers()
     s32 cell_count;
     s32 change_size;
     s32 height_size;
-    self->unk14 = 0;
-    self->unk20 = 0;
-    self->unk3c = 1;
+    unk14 = 0;
+    unk20 = 0;
+    unk3c = 1;
     field = (Battle3B1BB0Object8*)g_battle->app->stage_holder->stage;
     part_count = field->unk1a4;
-    self->unk1c = part_count;
-    self->unk18 = (Battle3B1BB0Object2*)new (0) BattleFieldModifierShape[part_count];
+    unk1c = part_count;
+    unk18 = (Battle3B1BB0Object2*)new (0) BattleFieldModifierShape[part_count];
     models = (Battle3B1BB0Object3*)field->unkd8;
 
-    part = self->unk18;
+    part = unk18;
 
     for (part_index = 0; part_index < part_count; part_index++, part++)
     {
         ((LibModelEntry*)part)->attach((LibModel*)models->unk00[part_index], g_update_list);
-        part->unk30 = self;
+        part->unk30 = this;
     }
 
     object_count = field->unk1a8;
     height_above_ground = (Battle3B1BB0Object4*)operator new[](object_count * 4, 0);
-    self->unk20 = height_above_ground;
+    unk20 = height_above_ground;
 
     if (!is_equal(D_1B6000, 0))
     {
@@ -1628,15 +1605,15 @@ BattleFieldModifiers::BattleFieldModifiers()
 
     ground = field->unk194;
     grid = ground->grid;
-    self->unk2c = grid->rows;
-    self->unk30 = grid->stride;
+    unk2c = grid->rows;
+    unk30 = grid->stride;
     cell_count = grid->stride * grid->rows;
     change_size = cell_count * 4;
-    self->unk28 = (Battle3B15E0Object5*)operator new[](change_size, 0);
-    memset((void*)(s32)self->unk28, 0, change_size);
+    unk28 = (Battle3B15E0Object5*)operator new[](change_size, 0);
+    memset((void*)(s32)unk28, 0, change_size);
     height_size = cell_count * 2;
-    self->unk24 = (Battle3B15E0Object6*)operator new[](height_size, 0);
-    memcpy((void*)(s32)self->unk24, (void*)ground->grid->heights, height_size);
+    unk24 = (Battle3B15E0Object6*)operator new[](height_size, 0);
+    memcpy((void*)(s32)unk24, (void*)ground->grid->heights, height_size);
 }
 
 struct Battle3B1FF0Object7
@@ -1809,34 +1786,24 @@ void offset_field_vertices(Battle3B1FF0Object6* self, Battle3B1FF0Object7* outpu
     }
 }
 
-struct Battle3B2210Object
-{
-    s32 unk00;
-    u8 unk04[0x30];
-    void* unk34;
-    void* unk38;
-};
-
 /** @brief Destroy the entry of a ground part and free its vertex tables. */
 BattleFieldModifierShape::~BattleFieldModifierShape()
 {
-    Battle3B2210Object* self = (Battle3B2210Object*)this;
-    operator delete[](self->unk34);
-    self->unk34 = 0;
-    operator delete[](self->unk38);
-    self->unk38 = 0;
+    operator delete[](unk34);
+    unk34 = 0;
+    operator delete[](unk38);
+    unk38 = (float*)(0);
     FlushCache(0);
 }
 
 /** @brief Construct the entry of a ground part with no vertices counted. */
 BattleFieldModifierShape::BattleFieldModifierShape()
 {
-    BattleFieldModifierShape* self = (BattleFieldModifierShape*)this;
-    self->unk19 = 1;
-    self->kind = 0x88;
-    self->unk34 = 0;
-    self->unk38 = 0;
-    self->unk3c = 0;
-    self->unk40 = 0;
-    self->unk44 = 1;
+    unk19 = 1;
+    kind = 0x88;
+    unk34 = 0;
+    unk38 = 0;
+    unk3c = 0;
+    unk40 = 0;
+    unk44 = 1;
 }

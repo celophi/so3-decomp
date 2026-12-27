@@ -7,7 +7,8 @@ class LibTransform;
 
 struct Battle2D1AA0Object;
 struct Battle2D1AA0Object2;
-class Battle2D1AA0Object3;
+class BattleRootParticleObject;
+
 struct Battle2D1AA0Object8
 {
     u8 unk00[0x40];
@@ -29,7 +30,7 @@ struct Battle2D1AA0Object8
     u8 unk2a8[0xC];
     u8 unk2b4;
     u8 unk2b5[0x1B];
-    Battle2D1AA0Object3* unk2d0;
+    BattleRootParticleObject* unk2d0;
     LibTransform* unk2d4;
     s32 unk2d8;
     u8 unk2dc;
@@ -44,61 +45,6 @@ struct Battle2D1AA0Object2
 {
     u8 unk00[0x27C];
     float unk27c;
-};
-
-class Battle2D1AA0Object3
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C(void* value0, s32 value1);
-
-    u8 unk04[0x1D9];
-    s8 unk1dd;
-    u8 unk1de[0x46];
-    LibParticleEmitter* unk224;
-    u8 unk228[0x4];
-    s32 unk22c;
 };
 
 /**
@@ -159,11 +105,11 @@ void BattleTougaKunai::update()
 
         if (self->unk1dd != 0 && self->unk2dc == 0)
         {
-            Battle2D1AA0Object3* particles = self->unk2d0;
+            BattleRootParticleObject* particles = self->unk2d0;
 
             if (particles != 0)
             {
-                LibParticleEmitter* particle_emitter = particles->unk224;
+                LibParticleEmitter* particle_emitter = particles->emitter;
 
                 if (stops_particles && particle_emitter != 0)
                 {
@@ -177,12 +123,12 @@ void BattleTougaKunai::update()
                     }
                 }
 
-                particles->func_slot5C(&last_position, 4);
-                particles->unk22c--;
+                particles->queue_particle_request(&last_position, 4);
+                particles->user_count--;
 
-                if (particles->unk22c <= 0)
+                if (particles->user_count <= 0)
                 {
-                    particles->unk1dd = 1;
+                    particles->is_finished = 1;
                 }
 
                 self->unk2d0 = 0;
@@ -197,7 +143,7 @@ void BattleTougaKunai::update()
 
                 new_color = self->unk40;
                 new_color.w = 0.0f;
-                battle_effect_body_set_color((Battle270810Object6*)self, &new_color);
+                battle_effect_body_set_color((BattleModelObject*)self, &new_color);
             }
 
             self->unk2dc = 1;

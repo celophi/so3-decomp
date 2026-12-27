@@ -11,9 +11,9 @@
 
 class LibDisplay;
 
-extern const char D_3E4BC0[];
+extern const char g_base_polygon_object_h_name[];
 
-void func_001158F0(LibDisplay* display);
+void debug_show_errors(LibDisplay* display);
 
 /**
  * @brief Get the joint that breaths and shots leave from.

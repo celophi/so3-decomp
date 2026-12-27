@@ -1,4 +1,4 @@
-@20@__dt__16FieldClass172140Fv = 0x00296430;
+@20@__dt__15FieldEasedValueFv = 0x00296430;
 @20@on_notify__16FieldBattleStartFPv = 0x00258940;
 @20@__dt__15FieldEffectListFv = 0x00238380;
 @4@on_notify__13FieldSaveDataFPv = 0x00310160;
@@ -28,7 +28,7 @@
 @4@setup__13FieldMainMenuFv = 0x001FAAB0;
 @4@release__13FieldMainMenuFv = 0x001FAAC0;
 @4@__dt__13FieldMainMenuFv = 0x001FAAD0;
-@20@ground_height_at__11FieldLoaderFPC10FieldVec4BP22LibSecondPassTransform = 0x002570E0;
+@20@ground_height_at__11FieldLoaderFPC10FieldVec4BP8LibModel = 0x002570E0;
 @24@on_notify__11FieldLoaderFPv = 0x002570F0;
 @20@__dt__18FieldLoaderManagerFv = 0x00206A80;
 @68@__dt__20FieldSelectionWidgetFv = 0x001EDBC0;
@@ -76,12 +76,6 @@
 @144@on_packet_complete__17FieldStatusGaugesFUi = 0x002B6CE0;
 __dt__16FieldCommandNodeFv = 0x001E4790;
 __dt__16FieldCommandNodeFv = 0x001FB3E0;
-__dt__15FieldGridObjectFv = 0x001E4390;
-__dt__15FieldGridObjectFv = 0x00216BD0;
-__dt__16FieldGridElementFv = 0x002169B0;
-__dt__16FieldGridElementFv = 0x00216D00;
-__dt__38FieldAnimatedCaptureSmokeParticleBatchFv = 0x002DB7F0;
-__dt__38FieldAnimatedCaptureSmokeParticleBatchFv = 0x002E2F20;
 @32@func_slot74__12LibContainerFv = 0x002F0320;
 @32@render__12LibContainerFv = 0x002F0330;
 @176@on_packet_complete__12LibContainerFUi = 0x002F0340;
@@ -173,8 +167,6 @@ __dt__15FieldControllerFv = 0x0024E510;
 @32@build_packet__27FieldNotifyingMessageWindowFPCvPv = 0x002039E0;
 @32@__dt__27FieldNotifyingMessageWindowFv = 0x002039F0;
 @20@on_notify__14FieldItemPanelFPv = 0x002EBA20;
-__dt__20FieldSparkEffectBaseFv = 0x002675C0;
-__dt__20FieldSparkEffectBaseFv = 0x0026F7A0;
 @32@update__17FieldDebugSettingFv = 0x00215ED0;
 @32@get_default_list_kind__17FieldDebugSettingFv = 0x00215EE0;
 @32@destroy__17FieldDebugSettingFv = 0x00215EF0;

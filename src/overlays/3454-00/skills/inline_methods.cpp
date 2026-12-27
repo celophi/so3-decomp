@@ -1,4 +1,4 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -33,13 +33,91 @@
 #include "overlays/3454-00/skills/turrell_mine.h"
 #include "overlays/3454-00/skills/turrell_mine_object.h"
 
-struct Battle2F13A0Object;
 class BattleEffect;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 struct ConstantByteSetterOwnertext_002EF9F0;
 
 struct Battle3C9360Object6;
+
+class Battle2F54B0Object
+{
+public:
+    virtual void func_slot08();
+
+    virtual void func_slot0C();
+
+    virtual void func_slot10();
+
+    virtual void func_slot14();
+
+    virtual void func_slot18();
+
+    virtual void func_slot1C();
+
+    virtual void func_slot20();
+
+    virtual void func_slot24();
+
+    virtual void func_slot28();
+
+    virtual void func_slot2C();
+
+    virtual void func_slot30();
+
+    virtual void func_slot34();
+
+    virtual void func_slot38();
+
+    virtual void func_slot3C();
+
+    virtual void func_slot40();
+
+    virtual void func_slot44();
+
+    virtual void func_slot48();
+
+    virtual void func_slot4C();
+
+    virtual void func_slot50();
+
+    virtual void func_slot54();
+
+    virtual void func_slot58();
+
+    virtual void func_slot5C();
+
+    virtual void func_slot60();
+
+    virtual void func_slot64();
+
+    virtual void func_slot68();
+
+    virtual void func_slot6C();
+
+    virtual void func_slot70();
+
+    virtual void func_slot74();
+
+    virtual void func_slot78();
+
+    virtual void func_slot7C();
+
+    virtual void func_slot80();
+
+    virtual void func_slot84();
+
+    virtual void func_slot88(s32 value0);
+
+    u8 unk04[0x1EC];
+    u8 unk1f0[168];
+    s32 unk298;
+    s32 unk29c;
+    u8 unk2a0[0x1C0];
+    FieldVec4A unk460;
+    u8 unk470[0x88];
+    s8 unk4f8;
+};
 
 /** @brief Destroy the object. */
 BattleParticleBurst::~BattleParticleBurst()
@@ -140,160 +218,17 @@ void finish_flight_outside_field(void* self)
     ((BattleGeneralFlight*)self)->count_flight_miss();
 }
 
-class Battle2F44E0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88(s32 value0);
-
-    u8 unk04[0x520];
-    s8 unk524;
-};
-
 /**
  * @brief End the flight where the missile touched the ground, and remember that it did.
  * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  */
-void finish_cannon_shield_missile_on_ground(Battle2F44E0Object* self, s32 origin, s32 point)
+void finish_cannon_shield_missile_on_ground(BattleAdrayShot* self, s32 origin, s32 point)
 {
-    self->func_slot88(point);
+    ((Battle2F54B0Object*)self)->func_slot88(point);
     self->unk524 = 1;
 }
-
-class Battle2F4520Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88(s32 value0);
-};
 
 /**
  * @brief End the flight where it touched an object.
@@ -301,9 +236,9 @@ public:
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  */
-void finish_flight_on_object(Battle2F4520Object* self, s32 origin, s32 point)
+void finish_flight_on_object(BattleAdrayShot* self, s32 origin, s32 point)
 {
-    self->func_slot88(point);
+    ((Battle2F54B0Object*)self)->func_slot88(point);
 }
 
 /** @brief Destroy the object. */
@@ -438,9 +373,9 @@ BattleKokuyousenEffect::~BattleKokuyousenEffect()
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  */
-void finish_flight_on_ground(Battle2F4520Object* self, s32 origin, s32 point)
+void finish_flight_on_ground(BattleAdrayShot* self, s32 origin, s32 point)
 {
-    self->func_slot88(point);
+    ((Battle2F54B0Object*)self)->func_slot88(point);
 }
 
 /** @brief Destroy the actor. */
@@ -566,109 +501,30 @@ void finish_adray_shot_at(void* self, void* position)
     ((BattleGeneralFlight*)self)->count_flight_miss();
 }
 
-class Battle2F54B0Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    virtual void func_slot64();
-
-    virtual void func_slot68();
-
-    virtual void func_slot6C();
-
-    virtual void func_slot70();
-
-    virtual void func_slot74();
-
-    virtual void func_slot78();
-
-    virtual void func_slot7C();
-
-    virtual void func_slot80();
-
-    virtual void func_slot84();
-
-    virtual void func_slot88(s32 value0);
-
-    u8 unk04[0x1EC];
-    u8 unk1f0[168];
-    s32 unk298;
-    s32 unk29c;
-    u8 unk2a0[0x1C0];
-    FieldVec4A unk460;
-    u8 unk470[0x88];
-    s8 unk4f8;
-};
-
 /**
  * @brief Stop the shot where it touched the ground and play the last part of its motion.
  * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  */
-void burst_adray_shot_on_ground(Battle2F54B0Object* self, s32 origin, s32 point)
+void burst_adray_shot_on_ground(BattleAdrayShot* self, s32 origin, s32 point)
 {
-    self->unk4f8 = 0;
+    self->can_hit = 0;
 
-    if (battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 95.0f)
+    if (self->motion_player.get_frame() <= 95.0f)
     {
-        set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-        battle_set_part_frame((BattlePartSet*)self->unk1f0, 95.0f);
-        self->unk298 = 1;
-        self->unk29c = 0;
+        self->motion_player.set_repeat(0);
+        self->motion_player.set_frame(95.0f);
+        self->end_mode = 1;
+        self->end_limit = 0;
         FieldVec4A velocity;
         clear_vector((LibVector4*)&velocity);
-        self->unk460 = velocity;
+        self->speed = velocity;
     }
 
-    self->unk298 = 1;
-    self->unk29c = 0;
-    self->func_slot88(point);
+    self->end_mode = 1;
+    self->end_limit = 0;
+    ((Battle2F54B0Object*)self)->func_slot88(point);
 }
 
 /**
@@ -677,24 +533,24 @@ void burst_adray_shot_on_ground(Battle2F54B0Object* self, s32 origin, s32 point)
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
  */
-void burst_adray_shot_on_object(Battle2F54B0Object* self, s32 origin, s32 point)
+void burst_adray_shot_on_object(BattleAdrayShot* self, s32 origin, s32 point)
 {
-    self->unk4f8 = 0;
+    self->can_hit = 0;
 
-    if (battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 95.0f)
+    if (self->motion_player.get_frame() <= 95.0f)
     {
-        set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-        battle_set_part_frame((BattlePartSet*)self->unk1f0, 95.0f);
-        self->unk298 = 1;
-        self->unk29c = 0;
+        self->motion_player.set_repeat(0);
+        self->motion_player.set_frame(95.0f);
+        self->end_mode = 1;
+        self->end_limit = 0;
         FieldVec4A velocity;
         clear_vector((LibVector4*)&velocity);
-        self->unk460 = velocity;
+        self->speed = velocity;
     }
 
-    self->unk298 = 1;
-    self->unk29c = 0;
-    self->func_slot88(point);
+    self->end_mode = 1;
+    self->end_limit = 0;
+    ((Battle2F54B0Object*)self)->func_slot88(point);
 }
 
 /**
@@ -704,24 +560,24 @@ void burst_adray_shot_on_object(Battle2F54B0Object* self, s32 origin, s32 point)
  * @param point Position of the contact.
  * @param hit_actor Actor that was hit.
  */
-void burst_adray_shot_on_actor(Battle2F13A0Object* self, s32 origin, void* point, void* hit_actor)
+void burst_adray_shot_on_actor(BattleAdrayShot* self, s32 origin, void* point, void* hit_actor)
 {
-    self->unk4f8 = 0;
+    self->can_hit = 0;
 
-    if (battle_get_part_frame((BattlePartSet*)self->unk1f0) <= 95.0f)
+    if (self->motion_player.get_frame() <= 95.0f)
     {
-        set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
-        battle_set_part_frame((BattlePartSet*)self->unk1f0, 95.0f);
-        self->unk298 = 1;
-        self->unk29c = 0;
+        self->motion_player.set_repeat(0);
+        self->motion_player.set_frame(95.0f);
+        self->end_mode = 1;
+        self->end_limit = 0;
         FieldVec4A velocity;
         clear_vector((LibVector4*)&velocity);
-        self->unk460 = velocity;
+        self->speed = velocity;
     }
 
-    self->unk298 = 1;
-    self->unk29c = 0;
-    hit_actor_with_flight((Battle3C8990Object*)self, origin, (Battle3C8990Object2*)point, hit_actor);
+    self->end_mode = 1;
+    self->end_limit = 0;
+    hit_actor_with_flight((BattleGeneralFlight*)self, origin, (Battle3C8990Object2*)point, hit_actor);
 }
 
 /** @brief Destroy the object. */

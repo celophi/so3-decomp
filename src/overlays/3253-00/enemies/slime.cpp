@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/slime.h"
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_object.h"
@@ -17,13 +17,13 @@
 
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern FieldVec4A D_3E5590[];
 extern u8 D_3E55A0[];
 extern float D_3E55E0[];
 extern u8 D_3E55F0[];
-extern u8 D_3E7A50[];
+extern const char g_dummy22_text[];
 
 class Battle34E280Object2
 {
@@ -190,7 +190,7 @@ void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action)
 
     if (g_battle->status->phase <= 4)
     {
-        ball = (Battle34E280Object2*)new (255, D_3E7A40) BattleGeneralFlightModel;
+        ball = (Battle34E280Object2*)new (255, g_slime_cpp_name) BattleGeneralFlightModel;
 
         if (ball != 0)
         {
@@ -205,11 +205,11 @@ void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action)
             ball->unkd8 = 1;
             ball->unkdc = 300.0f;
             set_hit_flash((Battle3B4160Object*)&ball->unkd0, 0, 0);
-            LibTransform* node = (LibTransform*)lib_find_named_entry(self->model, (const char*)D_3E7A50);
+            LibTransform* node = (LibTransform*)lib_find_named_entry(self->model, g_dummy22_text);
 
             if (node == 0)
             {
-                func_115C20(269, D_3E7A40, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(269, g_slime_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             if (node->matrix_ready == 0)
@@ -277,7 +277,7 @@ void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action)
 
             if (ball == 0)
             {
-                battle_show_debug_text(new (323, D_3E7A40) BattleDebugText, D_3E7A58);
+                battle_show_debug_text(new (323, g_slime_cpp_name) BattleDebugText, g_slime_cell_text);
             }
         }
     }
@@ -296,7 +296,7 @@ void BattleSlimeActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[18]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             float angle = 0.0f;
             s32 i = 0;
@@ -332,7 +332,7 @@ void BattleSlimeActor::update_attack()
         {
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
-            float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+            float frame = motion_player.get_frame();
 
             if (!(frame < (float)(u32)timing->start_frame))
             {

@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -135,10 +134,11 @@
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_334430[];
-extern const char D_334448[];
-extern const char D_334458[];
+extern const char g_camera_process_cpp_name[];
+extern const char g_camera01_text[];
+extern const char g_default_camera_text_2[];
 
 extern LibCamera* g_scene_camera;
 
@@ -215,7 +215,6 @@ static inline void set_screen_bounds(LibCamera* camera, float near_depth, float 
     camera->screen_max.z = far_depth;
     camera->screen_max.w = 1.0f;
 }
-
 
 /**
  * @brief Report this object's default list kind.
@@ -301,7 +300,6 @@ void set_depth_range(FieldCamera* owner, const char* name, float near_depth, flo
     }
 }
 
-
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
 #pragma optimization_level 4
@@ -369,7 +367,7 @@ void FieldCamera::setup_depth_of_field(u32 count, float acceleration)
 {
     if (!depth_of_field)
     {
-        depth_of_field = new (308, D_334430) LibVramCaptureList(g_display, g_display_manager);
+        depth_of_field = new (308, g_camera_process_cpp_name) LibVramCaptureList(g_display, g_display_manager);
 
         if (depth_of_field)
         {
@@ -502,7 +500,7 @@ void FieldCamera::switch_to_queued_camera()
         if (scene->scene)
         {
             LibCamera* named = static_cast<LibCamera*>(
-                lib_find_named_entry(static_cast<const LibEntryManager*>(scene->scene), D_334448));
+                lib_find_named_entry(static_cast<const LibEntryManager*>(scene->scene), g_camera01_text));
 
             if (named && named->look_at_target)
             {
@@ -706,7 +704,7 @@ void FieldCamera::reset_to_default(s32 flag)
     focus.select_target(0, 0);
     motion.track->clear();
     focus.track->clear();
-    memcpy(camera_name, D_334458, 0x10);
+    memcpy(camera_name, g_default_camera_text_2, 0x10);
     camera_name[0x10] = 0;
     rebind_motions(this);
     mode = 0;
@@ -760,11 +758,11 @@ void install_default_camera(FieldCamera* owner)
 
     if (!owner->camera)
     {
-        owner->camera = new (52, D_334430) LibCamera(g_display);
+        owner->camera = new (52, g_camera_process_cpp_name) LibCamera(g_display);
 
         if (!owner->camera)
         {
-            func_115C20(55, D_334430, 0xA035, 0, 0, 0, 0);
+            debug_report_error(55, g_camera_process_cpp_name, 0xA035, 0, 0, 0, 0);
             return;
         }
     }
@@ -775,11 +773,11 @@ void install_default_camera(FieldCamera* owner)
 
     if (!owner->transform)
     {
-        owner->transform = new (63, D_334430) LibTransform;
+        owner->transform = new (63, g_camera_process_cpp_name) LibTransform;
 
         if (!owner->transform)
         {
-            func_115C20(66, D_334430, 0xA036, 0, 0, 0, 0);
+            debug_report_error(66, g_camera_process_cpp_name, 0xA036, 0, 0, 0, 0);
             return;
         }
     }
@@ -810,7 +808,7 @@ void install_default_camera(FieldCamera* owner)
 FieldCamera::FieldCamera()
 {
     memset(camera_name, 0, sizeof(camera_name));
-    memcpy(camera_name, D_334458, 0x10);
+    memcpy(camera_name, g_default_camera_text_2, 0x10);
     memset(depth_camera_name, 0, sizeof(depth_camera_name));
     next_camera = 0;
     active_camera = 0;

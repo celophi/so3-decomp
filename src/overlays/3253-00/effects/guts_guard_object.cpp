@@ -2,12 +2,13 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/shape_lines.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/scene.h"
 
 class Battle3A6600Object2;
 struct Battle3A6600Object3;
@@ -24,8 +25,8 @@ extern u8 D_3E9D30[];
 extern u8 D_3E9D38[];
 extern u8 D_3E9D40[];
 extern u8 D_3E9D50[];
-extern u8 D_3EA088[];
-extern u8 D_3EA090[];
+extern const char g_root_text_2[];
+extern const char g_gg01_text[];
 
 struct Battle3A6600Object6
 {
@@ -111,11 +112,6 @@ struct Battle3A6600Object3
     float unk394;
 };
 
-struct Battle3A6600Object5
-{
-    u8 unk00[0x8];
-};
-
 struct Battle3A6600ObjectLayout
 {
     s32 unk00;
@@ -165,7 +161,7 @@ struct Battle3A6600ObjectLayoutMade : Battle3A6600ObjectLayoutInit
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_breaking)
 {
-    Battle3A6600Object5 file_list;
+    BattleIndexedData file_list;
     FieldVec4A scale;
 
     if (g_battle->status->phase <= 5)
@@ -187,14 +183,14 @@ void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_b
 
         if (!!is_breaking && self->unk5f0 == 0)
         {
-            Battle3A6600Object2* fragments = (Battle3A6600Object2*)new (620, D_3EA030) Battle3A6600ObjectLayoutMade;
+            Battle3A6600Object2* fragments = (Battle3A6600Object2*)new (620, g_guts_guard_object_cpp_name) Battle3A6600ObjectLayoutMade;
 
             if (fragments != 0)
             {
-                set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+                set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
                 bool has_failed = 1;
 
-                if (fragments->func_slot50(battle_get_indexed_entry((BattleIndexedData*)&file_list, 0x34), 0, 0) & 0xFF)
+                if (fragments->func_slot50(battle_get_indexed_entry(&file_list, 0x34), 0, 0) & 0xFF)
                 {
                     s32 slot = g_battle->app->effects->add(fragments, 1, 2);
 
@@ -230,7 +226,7 @@ void light_guts_guard_cell(Battle3A6600Object4* self, u8 row, u8 column, u8 is_b
 
             if (fragments == 0)
             {
-                battle_show_debug_text(new (650, D_3EA030) BattleDebugText, D_3EA050);
+                battle_show_debug_text(new (650, g_guts_guard_object_cpp_name) BattleDebugText, g_guts_guard_break_particle_text);
             }
         }
     }
@@ -613,8 +609,6 @@ struct Battle3A70E0Object10
     u8 unk561;
 };
 
-s32 func_004A1120(void* object0, const char* name);
-
 void* func_00277A90(void* self);
 
 /**
@@ -636,9 +630,9 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     float ambient_green = g_light_list->ambient.y;
     float ambient_blue = g_light_list->ambient.z;
 
-    s32 is_created = func_004A17F0(self->unk540, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 0) & 0xFF;
-    func_0049FF00(self->unk540, 1);
-    func_0049FD50(self->unk540, 1);
+    s32 is_created = lib_scene_build_objects((LibScene*)self->unk540, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 0) & 0xFF;
+    ((LibScene*)self->unk540)->skip_static_model_updates(1);
+    lib_scene_enable_box_cull((LibEntryManager*)self->unk540, 1);
 
     if (is_created == 0)
     {
@@ -665,12 +659,12 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     lights->ambient.x = ambient_red;
     lights->ambient.y = ambient_green;
     lights->ambient.z = ambient_blue;
-    self->unk5c = (LibTransform*)func_004A0D10(self->unk540, D_3EA088);
+    self->unk5c = (LibTransform*)lib_find_transform_entry((LibEntryManager*)self->unk540, g_root_text_2);
     self->unk5c->set_orientation((const LibVector4*)((s32)self->unk90));
     self->unk5c->set_scale_vector((const LibVector4*)((s32)&self->unk70));
     self->unk5c->set_translation_vector((const LibVector4*)((s32)self->unk60));
 
-    Battle3A70E0Object11* debug_object = (Battle3A70E0Object11*)operator new(0xA0, 241, D_3EA030);
+    Battle3A70E0Object11* debug_object = (Battle3A70E0Object11*)operator new(0xA0, 241, g_guts_guard_object_cpp_name);
 
     if (debug_object != 0)
     {
@@ -678,19 +672,19 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
     }
 
     self->unk58 = debug_object;
-    self->unk58->unk94 = func_004A1120(self->unk540, 0);
+    self->unk58->unk94 = (s32)lib_find_renderable_entry((LibEntryManager*)self->unk540, 0);
     g_update_list->append_node(self->unk58, -1);
 
     if (shape_data != 0)
     {
         bind_shape_resource((FieldShapeResource*)self->unk110, (void*)((shape_data + 0x7F) & ~0x7F));
         bind_shape_transforms((FieldShapeResource*)self->unk110, (LibScene*)self->unk540);
-        self->unk204 = new (254, D_3EA030) BattleShapeLines((FieldShapeResource*)self->unk110);
+        self->unk204 = new (254, g_guts_guard_object_cpp_name) BattleShapeLines((FieldShapeResource*)self->unk110);
         battle_show_shape_lines(self->unk204);
     }
 
     lib_scene_set_fog((LibEntryManager*)self->unk540, self->unk1e3 != 0, 0);
-    Battle3A70E0Object4* entry = (Battle3A70E0Object4*)func_004A1120(self->unk540, 0);
+    Battle3A70E0Object4* entry = (Battle3A70E0Object4*)lib_find_renderable_entry((LibEntryManager*)self->unk540, 0);
 
     while (entry != 0)
     {
@@ -699,8 +693,8 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
         entry = (Battle3A70E0Object4*)lib_find_next_renderable_entry((const LibEntryManager*)self->unk540, entry);
     }
 
-    self->unk220 = (Battle3A70E0Object5*)func_004A1120(self->unk540, (const char*)D_3EA090);
-    self->unk224 = (s32)operator new[](0x1FD0, 281, D_3EA030);
+    self->unk220 = (Battle3A70E0Object5*)lib_find_renderable_entry((LibEntryManager*)self->unk540, g_gg01_text);
+    self->unk224 = (s32)operator new[](0x1FD0, 281, g_guts_guard_object_cpp_name);
     s32 palettes = (self->unk224 + 0x7F) & ~0x7F;
     memcpy((void*)palettes, (void*)(model_data + 0x14100), 0x1F50);
     s32 first_image_id = self->unk174->unk561 * 3 + 100;

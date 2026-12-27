@@ -673,7 +673,7 @@ void reset_trail_state(BattleResetFields69020* self)
     self->value50 = -1;
 }
 
-extern const char D_3E12A0[];
+extern const char g_controllerpool_h_name[];
 
 // TODO: this one only matches with these settings; I haven't worked out what the original did.
 #pragma push
@@ -692,6 +692,6 @@ LibPooledVectorCurveTrack* vector_curve_track_pool_allocate(LibTrackPool<LibPool
         return 0;
     }
 
-    return pool->allocate(D_3E12A0);
+    return pool->allocate(g_controllerpool_h_name);
 }
 #pragma pop

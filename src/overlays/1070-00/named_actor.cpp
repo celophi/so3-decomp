@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/character_resources.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/named_actor.h"
@@ -97,15 +95,18 @@
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/1067-00/rigid_body.h"
+#include "main/decode.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_3348D0[];
-extern const char D_3348D8[];
-extern const char D_3348E0[];
-extern const char D_3348F0[];
-
-extern void* D_001B64E4;
-
-void func_00265A70(void* owner, void* value, s32 enabled);
+extern const char g_sblock_name_prefix[];
+extern const char g_shadow_name_prefix[];
+extern const char g_pbdel_name_prefix[];
+extern const char g_block_character_cpp_name[];
 
 enum
 {
@@ -144,8 +145,8 @@ void FieldLightingTask::apply_lighting(void* target)
 
     lib_copy_entry_name(scene, index, name);
 
-    if (model->type_id == SCENE_MODEL_TYPE && strncmp(name, D_3348D0, 6) != 0 && strncmp(name, D_3348D8, 6) != 0 &&
-        strncmp(name, D_3348E0, 5) != 0)
+    if (model->type_id == SCENE_MODEL_TYPE && strncmp(name, g_sblock_name_prefix, 6) != 0 && strncmp(name, g_shadow_name_prefix, 6) != 0 &&
+        strncmp(name, g_pbdel_name_prefix, 5) != 0)
     {
         if (enable)
         {
@@ -228,7 +229,7 @@ void FieldNamedActor::set_model_draw_flag(void* target)
 
     lib_copy_entry_name(scene, index, name);
 
-    if ((object->type_id == SCENE_MODEL_TYPE || ((u32)object->type_id >> 8) == 1) && strncmp(name, D_3348E0, 5) == 0)
+    if ((object->type_id == SCENE_MODEL_TYPE || ((u32)object->type_id >> 8) == 1) && strncmp(name, g_pbdel_name_prefix, 5) == 0)
     {
         if (awake_draw_flag)
         {
@@ -566,11 +567,16 @@ void FieldNamedActor::run_wake_script()
     }
 }
 
-void func_0020D3E0(void* unused, void* value)
+/**
+ * @brief Start grey particle cells where the actor entered the water, when the particle effect exists.
+ * @param position Point the actor entered the water.
+ * @param level Strength of the cells.
+ */
+void FieldNamedActor::on_water_entry(const FieldVec4A* position, float level)
 {
-    if (D_001B64E4 != 0)
+    if (g_falling_dust_effect != 0)
     {
-        func_00265A70(D_001B64E4, value, 1);
+        static_cast<FieldParticleEffect*>(g_falling_dust_effect)->claim_grey_cells(reinterpret_cast<const LibVector4*>(position), 1, level);
     }
 }
 
@@ -592,7 +598,7 @@ void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* im
         return;
     }
 
-    FieldPlacedSound* sound = new (552, D_3348F0) FieldPlacedSound;
+    FieldPlacedSound* sound = new (552, g_block_character_cpp_name) FieldPlacedSound;
 
     if (sound != 0)
     {
@@ -692,7 +698,7 @@ void FieldNamedActor::start_break_fade(float duration)
         apply_blend_mode((void*)1);
         start_color_fade(duration, FieldVec4A(4.0f, 4.0f, 4.0f, 4.0f), -1);
 
-        FieldPlacedSound* sound = new (484, D_3348F0) FieldPlacedSound;
+        FieldPlacedSound* sound = new (484, g_block_character_cpp_name) FieldPlacedSound;
 
         if (sound != 0)
         {
@@ -754,31 +760,53 @@ void break_named_actor(FieldRigidBody* object, u32 flags)
     }
 }
 
-void func_0020DC30(void* object, FieldBytePair* pair, s8 first, s8 second)
+/**
+ * @brief Restore the shape masks the actor saved from its root shape, when it has one.
+ * @param target Root shape.
+ * @param first First mask.
+ * @param second Second mask.
+ */
+static inline void set_shape_masks(FieldShapeDescriptor* target, s8 first, s8 second)
 {
-    if (pair != 0)
+    if (target != 0)
     {
-        pair->unk08 = first;
-        pair->unk09 = second;
+        target->shape_masks[0] = first;
+        target->shape_masks[1] = second;
     }
 }
 
-void func_0020DC50(FieldBytePairOwner* object)
+/**
+ * @brief Restore the shape masks the actor saved from its root shape, when it has one.
+ * @param owner Actor; unused.
+ * @param target Root shape.
+ * @param first First mask.
+ * @param second Second mask.
+ */
+void restore_shape_masks(void* owner, FieldShapeDescriptor* target, s8 first, s8 second)
 {
-    object->unk590_0 = 1;
-    object->unk590_1 = 1;
-    object->unk58d = 4;
-    object->unk570 = 40.0f;
-    FieldBytePair* pair = object->unk448;
+    set_shape_masks(target, first, second);
+}
+
+/**
+ * @brief Start breaking the actor: flash it, record the break after 20 frames and lift it away after 40.
+ */
+void FieldNamedActor::start_breaking()
+{
+    breaking = 1;
+    broken = 1;
+    break_stage = NAMED_ACTOR_BREAKING;
+    break_timer = 40.0f;
+
+    FieldShapeDescriptor* pair = shape_root;
 
     if (pair != 0)
     {
-        pair->unk08 = 0;
-        pair->unk09 = 0;
+        pair->shape_masks[0] = 0;
+        pair->shape_masks[1] = 0;
     }
 
-    func_0020D240(object);
-    func_0020D810(object, 70.0f);
+    turn_lighting_on();
+    start_break_fade(70.0f);
 }
 
 /** @brief When active, run the base motion update, or while breaking, cancel the displacement. */
@@ -801,13 +829,12 @@ void FieldNamedActor::step_motion()
 }
 
 /**
- * @brief Test two nonzero words and the cleared bit-five flag at offset 0x8C.
- * @param object Receiver to inspect.
- * @return One when both words are nonzero and the flag is clear, otherwise zero.
+ * @brief Report whether the body has a transform and shapes and isn't hidden.
+ * @return True when active.
  */
-s32 func_0020DDA0(const FieldWordFlags8C* object)
+bool FieldRigidBody::is_active()
 {
-    if (object->unk80 == 0 || object->unk448 == 0 || object->unk8c_5 != 0)
+    if (!transform || !shape_root || is_hidden)
     {
         return 0;
     }
@@ -1068,7 +1095,7 @@ void FieldNamedActor::apply_model_colors(void* target)
         model->set_blend_mode(blend_mode);
         lib_copy_entry_name(scene, lib_find_entry_index(scene, model), name);
 
-        if (strncmp(name, D_3348D0, 6) == 0 || strncmp(name, D_3348D8, 6) == 0 || strncmp(name, D_3348E0, 5) == 0)
+        if (strncmp(name, g_sblock_name_prefix, 6) == 0 || strncmp(name, g_shadow_name_prefix, 6) == 0 || strncmp(name, g_pbdel_name_prefix, 5) == 0)
         {
             const FieldVec4A& inverse = FieldVec4A(1.0f / color.x, 1.0f / color.y, 1.0f / color.z, 1.0f / color.w);
 
@@ -1125,21 +1152,6 @@ void FieldNamedActor::reset_keeping_break(u8 keep_broken)
 
     reset_to_initial_pose(1);
     settings = flags;
-}
-
-/**
- * @brief Restore the shape masks the actor saved from its root shape, when it has one.
- * @param target Root shape.
- * @param first First mask.
- * @param second Second mask.
- */
-static inline void set_shape_masks(FieldShapeDescriptor* target, s8 first, s8 second)
-{
-    if (target != 0)
-    {
-        target->shape_masks[0] = first;
-        target->shape_masks[1] = second;
-    }
 }
 
 /**
@@ -1274,7 +1286,7 @@ s32 FieldNamedActor::reload()
 
     if (entry == 0 || record == 0)
     {
-        func_002BB300(g_field_context_ref->context->debug_state, 0x3C, 0, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3C, 0, 0);
         return 1;
     }
 
@@ -1336,7 +1348,7 @@ s32 FieldNamedActor::bind_scene_entry(const char* name, float body_friction, u32
 
     if (entry == 0 || record == 0)
     {
-        func_002BB0E0(g_field_context_ref->context->debug_state, 0x3C, name);
+        debug_record_missing_name(g_field_context_ref->context->debug_state, 0x3C, name);
         return 0;
     }
 

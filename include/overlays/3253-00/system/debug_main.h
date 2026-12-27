@@ -6,11 +6,11 @@
 #include "overlays/3253-00/system/debug_menu.h"
 #include "overlays/lib/clip_region.h"
 
-extern const char D_3DF840[];
+extern const char g_debug_main_cpp_name[];
 
 inline BattleDebugKeys::BattleDebugKeys()
 {
-    menu = new (46, D_3DF840) BattleDebugMenu;
+    menu = new (46, g_debug_main_cpp_name) BattleDebugMenu;
     g_update_list->append_node(menu, -1);
     is_always_enabled = 0;
     is_timing = 0;

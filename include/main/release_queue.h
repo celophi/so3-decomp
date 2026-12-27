@@ -11,15 +11,15 @@
  * last released slot. Equal indices mean full; an empty ring has write_index
  * one slot ahead of read_index, wrapping at 0x400.
  */
-typedef struct ResidentReleaseRing
+struct ResidentReleaseRing
 {
     s32 write_index;
     s32 read_index;
     void* entries[0x400];
-} ResidentReleaseRing;
+};
 
 /** Resident rings for deferred allocation release and object destruction. */
-typedef struct ResidentReleaseQueues
+struct ResidentReleaseQueues
 {
     ResidentReleaseRing allocations;
     ResidentReleaseRing objects;
@@ -32,7 +32,7 @@ typedef struct ResidentReleaseQueues
     /** @brief Drain both release rings. */
     ~ResidentReleaseQueues();
 #endif
-} ResidentReleaseQueues;
+};
 
 #ifdef __cplusplus
 extern "C" {

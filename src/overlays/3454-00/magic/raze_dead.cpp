@@ -40,7 +40,7 @@ void BattleRazeDeadEffect::update()
 
         break;
     case 1:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             stop_effect_emitters(&pool);
             state++;

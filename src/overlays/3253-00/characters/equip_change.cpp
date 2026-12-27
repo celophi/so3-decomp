@@ -3,11 +3,9 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
-#include "overlays/3253-00/characters/animation_manager.h"
-#include "overlays/3253-00/characters/animation_kernel.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_collision.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -151,7 +149,7 @@ void BattleWeaponChanger::update()
     if (self->unk28 != 0)
     {
         actor = self->unk1c;
-        release_motion_set((BattlePartSet*)actor->unk1f0);
+        ((BattleMotionPlayer*)actor->unk1f0)->release();
         ((BattleActor*)actor)->free_tint_palettes();
         resident_decode_resource_block(g_resident_resource_decoder, self->unk20, (void*)self->unk24, 0);
         Battle263530Object* joint = (Battle263530Object*)actor->unk214;
@@ -182,7 +180,7 @@ void BattleWeaponChanger::update()
 
         for (i = 0; i < motion_count; i++)
         {
-            bind_motion_model((Battle2B0020Object2*)&motions->unk00[i], actor->unk50);
+            ((BattleMotion*)&motions->unk00[i])->bind_model((LibEntryManager*)actor->unk50);
             Battle263530Object4* channel_nodes = (Battle263530Object4*)((s32)&motions->unk00[i] + 0x10);
             s32 node_index = 0;
             Battle263530Object5* joint_numbers = ((Battle263530Object5*)D_3DD140);
@@ -205,7 +203,7 @@ void BattleWeaponChanger::update()
 
         actor->unkd4 = -1;
         actor->func_slot20(0, 0.0f, 1, 0);
-        advance_motion((BattlePartSet*)actor->unk1f0, 0, 0, 0.0f);
+        ((BattleEffectBody*)actor)->motion_player.advance(0, 0, 0.0f);
         find_face_parts((BattlePlayerActor*)actor);
         ((BattleEffectBody*)actor)->func_00278300(0, 1);
         lib_scene_set_part_markers(actor->unk50);
@@ -402,6 +400,8 @@ public:
     virtual void func_slot08(s32 value0);
 };
 
+void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
+
 class Battle2639A0Object5
 {
 public:
@@ -414,8 +414,6 @@ public:
     u8 unk04[0x24];
     s8 unk28;
 };
-
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
 /**
  * @brief Return the ticks of the current frame.
@@ -788,17 +786,6 @@ struct Battle263ED0Definition
 };
 
 /**
- * @brief Test whether an item number is valid.
- * @param number Item number, starting at 1.
- * @return True if it is valid.
- */
-static inline bool is_item_number(s16 number)
-{
-    u8 valid = number > 0 && number <= 3000;
-    return valid;
-}
-
-/**
  * @brief Compute the checksum of an item record.
  * @param record Record to read.
  * @return Checksum.
@@ -876,7 +863,7 @@ static inline void* member_data(Battle263ED0Team* const& team, Battle263ED0Objec
 static inline void start(Battle263ED0Object10* target, Battle263ED0Object15* object, s32 resource)
 {
     target->unk1c = object;
-    set_indexed_data((CachedDescriptorF2520*)&target->unk14, (BattleIndexedDataBlock*)member_data((Battle263ED0Team*)g_battle->app->characters, object));
+    set_indexed_data((BattleIndexedData*)&target->unk14, (BattleIndexedDataBlock*)member_data((Battle263ED0Team*)g_battle->app->characters, object));
     target->unk24 = battle_get_indexed_entry((BattleIndexedData*)&target->unk14, 1);
     target->unk20 = resource;
     target->unk28 = 0;
@@ -948,7 +935,7 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
         return 0;
     }
 
-    self->unk1c = (Battle263ED0Object10*)new (113, D_3E1400) BattleWeaponChanger;
+    self->unk1c = (Battle263ED0Object10*)new (113, g_equip_change_cpp_name) BattleWeaponChanger;
 
     if (self->unk1c == 0)
     {

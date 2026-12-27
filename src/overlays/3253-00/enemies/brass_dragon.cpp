@@ -3,7 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -21,6 +21,7 @@
 #include "overlays/3253-00/enemies/earth_dragon.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Start a skill. Variant 4 has no skills.
@@ -39,12 +40,10 @@ class BattleActor;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E51A0[];
-extern const char D_3E7DB0[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_brass_dragon_breath_text[];
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -171,7 +170,7 @@ void* BattleBrassDragonActor::create_brass_dragon_effect(Battle35B6D0Object3* re
     void* records_table;
     s32 animation_data;
     BattleEffectManager* effects;
-    effect = new (438, D_3E7D70) BattleEffect;
+    effect = new (438, g_brass_dragon_cpp_name) BattleEffect;
 
     slot = -1;
     serial = -1;
@@ -280,7 +279,7 @@ void BattleBrassDragonActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }
@@ -472,16 +471,16 @@ void BattleBrassDragonActor::update_skill_1()
     case 0:
         timing = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->start_frame))
+        if (!(self->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             self->action_step++;
             memset(self->unk2fac, 0, 0x2C);
-            func_004E7600(&self->rotation, &direction);
+            ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
             vu0_move_along_xyz(&front, &self->position, &direction, 150.0f);
             front.y -= 200.0f;
             ((BattleBrassDragonActor*)self)->create_brass_dragon_effect((Battle35B6D0Object3*)D_3E51A0, (FieldVec4A*)&front, 0, (s32)self->model,
                                        (Battle35B6D0Object6*)&self->aura.slot, 0.0f);
-            Battle35BA00Object6* new_glow = (Battle35BA00Object6*)operator new(0x970, 342, D_3E7D70);
+            Battle35BA00Object6* new_glow = (Battle35BA00Object6*)operator new(0x970, 342, g_brass_dragon_cpp_name);
 
             if (new_glow != 0)
             {
@@ -528,7 +527,7 @@ void BattleBrassDragonActor::update_skill_1()
 
             if (glow == 0)
             {
-                battle_show_debug_text(new (369, D_3E7D70) BattleDebugText, D_3E7D80);
+                battle_show_debug_text(new (369, g_brass_dragon_cpp_name) BattleDebugText, g_brass_dragon_greater_howling_sphere_text);
             }
         }
 
@@ -539,7 +538,7 @@ void BattleBrassDragonActor::update_skill_1()
         ((BattleBrassDragonActor*)self)->hit_actors_near_brass_dragon((FieldVec4A*)&center, 350.0f);
         timing2 = (BattleActionTiming*)((int)self->action_data[self->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing2->end_frame))
+        if (!(self->motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             self->action_step++;
 
@@ -653,7 +652,7 @@ void BattleBrassDragonActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 BattleIndexedData* records = &effect_records;
                 action_step++;
@@ -661,7 +660,7 @@ void BattleBrassDragonActor::update_attack()
 
                 if (node == 0)
                 {
-                    func_115C20(203, D_3E7D70, 0x18A89, 0, 0, 0, 0);
+                    debug_report_error(203, g_brass_dragon_cpp_name, 0x18A89, 0, 0, 0, 0);
                 }
 
                 for (s32 i = 0; i < 2; i++)
@@ -684,7 +683,7 @@ void BattleBrassDragonActor::update_attack()
 
                     if ((&this->breath)[i] == 0)
                     {
-                        battle_show_debug_text(new (224, D_3E7D70) BattleDebugText, D_3E7DB0);
+                        battle_show_debug_text(new (224, g_brass_dragon_cpp_name) BattleDebugText, g_brass_dragon_breath_text);
                     }
                 }
 
@@ -698,7 +697,7 @@ void BattleBrassDragonActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
                 BattleBreathObject* breath2 = this->breath;
@@ -720,7 +719,7 @@ void BattleBrassDragonActor::update_attack()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 battle_actor_set_state((Battle2A0720Object4*)this, 0);
             }

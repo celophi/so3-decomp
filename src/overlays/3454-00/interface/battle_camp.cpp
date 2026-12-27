@@ -11,8 +11,10 @@
 #include "overlays/3454-00/battle_widgets.h"
 #include "overlays/3454-00/battle_items.h"
 
-struct Battle263ED0Object14;
-class Battle263ED0Object15;
+class BattleEquipmentChange;
+
+class BattlePlayerActor;
+
 struct BattleMenuWindows;
 
 /** Text numbers of a range of item factors. */
@@ -267,7 +269,7 @@ void update_equipment_page(BattleMenuWindows* self)
                     {
                         BattlePlayerActor* member = (BattlePlayerActor*)g_battle->app->characters->actors[g_battle->status->controlled_member];
 
-                        if (start_equipment_change((Battle263ED0Object14*)equipment_change, (Battle263ED0Object15*)member) != 0)
+                        if (start_equipment_change((BattleEquipmentChange*)equipment_change, (BattlePlayerActor*)member) != 0)
                         {
                             g_update_list->append_node(equipment_change, -1);
                         }

@@ -4,7 +4,8 @@
 #include "types.h"
 
 class Battle2ABE30Object5;
-class Battle2AC310Object6;
+class BattleActor;
+
 class BattleActor;
 class BattlePlayerActor;
 
@@ -26,6 +27,6 @@ void wear_equipment(Battle2ABE30Object5* self, s32 accessories);
  * @param weapon Nonzero for the weapon, 0 for the accessories.
  * @return True if an item broke.
  */
-bool try_break_factor_item(Battle2AC310Object6* self, s32 factor, u8 always, s32 weapon);
+bool try_break_factor_item(BattleActor* self, s32 factor, u8 always, s32 weapon);
 
 #endif

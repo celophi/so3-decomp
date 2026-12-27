@@ -6,7 +6,8 @@
 
 class BattleActor;
 
-struct Battle3A9940Object;
+class BattleMultiWaveModel;
+
 class Battle3AA370Object;
 class Battle3AA370Object2;
 
@@ -27,7 +28,7 @@ public:
     u8 unk28[0x8];
     FieldVec4A position;
     FieldVec4A direction;
-    Battle3A9940Object* unk50;
+    BattleMultiWaveModel* unk50;
     Battle3AA370Object* unk54;
     Battle3AA370Object2* unk58;
     float unk5c;

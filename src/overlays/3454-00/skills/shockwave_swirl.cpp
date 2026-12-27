@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
@@ -14,7 +14,7 @@
 class BattleGeneralAttack;
 struct BattleIndexedData;
 
-extern u8 D_3E0E00[];
+extern const char g_kikou_text[];
 
 /**
  * @brief Run Albel's Shockwave Swirl: one attack around him with two hit windows.
@@ -67,7 +67,7 @@ void BattleAlbelActor::update_albel_shockwave_swirl()
         break;
     }
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

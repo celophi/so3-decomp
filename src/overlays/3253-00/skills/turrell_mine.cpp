@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/turrell_mine.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -15,7 +15,7 @@
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
-extern u8 D_3E2C88[];
+extern u8 g_atr_dummy_format[];
 
 /** @brief Keep the effect at its target and finish it at the frame 150. */
 void BattleTurrellMineSetup::update()
@@ -34,7 +34,7 @@ void BattleTurrellMineSetup::update()
     this->rotation = rotation;
     BattleEffect::update();
 
-    if (!(battle_get_part_frame(&part_set) < 150.0f))
+    if (!(motion_player.get_frame() < 150.0f))
     {
         is_finished = 1;
     }
@@ -61,7 +61,7 @@ void BattleRogerActor::stop_turrell_mine()
 
             if (is_loaded)
             {
-                battle_set_part_frame(&effect->part_set, 150.0f);
+                effect->motion_player.set_frame(150.0f);
             }
 
             ability_effect.object = 0;
@@ -98,7 +98,7 @@ void BattleRogerActor::drop_turrell_mines()
         {
             u8 mine_index = dropped_mine_count;
             timer -= mine_interval;
-            BattleTurrellMine* mine = new (202, D_3E2BE0) BattleTurrellMine;
+            BattleTurrellMine* mine = new (202, g_turrell_mine_cpp_name) BattleTurrellMine;
 
             if (mine != 0)
             {
@@ -146,7 +146,7 @@ void BattleRogerActor::drop_turrell_mines()
 
             if (mine == 0)
             {
-                battle_show_debug_text(new (242, D_3E2BE0) BattleDebugText, D_3E2BF0);
+                battle_show_debug_text(new (242, g_turrell_mine_cpp_name) BattleDebugText, g_turrell_mine_mine_text);
             }
 
             dropped_mine_count++;
@@ -209,14 +209,14 @@ void BattleRogerActor::update_turrell_mine_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (68, D_3E2BE0) BattleDebugText, D_3E2C10);
+            battle_show_debug_text(new (68, g_turrell_mine_cpp_name) BattleDebugText, g_turrell_mine_sequencer_text);
         }
 
         mine_step = 0;
         dropped_mine_count = 0;
         mine_timer = 0;
         mine_target = target;
-        BattleTurrellMineSetup* effect = new (75, D_3E2BE0) BattleTurrellMineSetup;
+        BattleTurrellMineSetup* effect = new (75, g_turrell_mine_cpp_name) BattleTurrellMineSetup;
 
         if (effect != 0)
         {
@@ -257,7 +257,7 @@ void BattleRogerActor::update_turrell_mine_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (106, D_3E2BE0) BattleDebugText, D_3E2C30);
+            battle_show_debug_text(new (106, g_turrell_mine_cpp_name) BattleDebugText, g_turrell_mine_set_up_text);
         }
 
         ability_effect.object = (BattleGeneralAttack*)effect;
@@ -324,7 +324,7 @@ void BattleRogerActor::update_turrell_mine_skill()
         action_step = step + 1;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             mine_step = 1;
             ability_effect.object = 0;

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -42,11 +42,11 @@ void BattleAdrayActor::update_adray_spell()
     case 0:
         ability_active = 1;
         set_motion(80, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 59.0f))
+        if (!(motion_player.get_frame() < 59.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -54,10 +54,10 @@ void BattleAdrayActor::update_adray_spell()
 
         break;
     case 2:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
-            set_motion_repeat(&part_set, 1);
+            motion_player.set_repeat(1);
             BattleIndexedData* skill_data = &ability_data[find_ability_slot(ability)];
             s32 started_slot = g_battle->app->magic->start_on_target(ability, this, target, skill_data->block, 0);
 
@@ -80,21 +80,21 @@ void BattleAdrayActor::update_adray_spell()
             if (g_battle->app->magic->is_slot_finished(magic_slot) != 0)
             {
                 g_battle->app->magic->release_slot(magic_slot);
-                set_motion_repeat(&part_set, 0);
+                motion_player.set_repeat(0);
                 action_step++;
                 return;
             }
         }
         else
         {
-            set_motion_repeat(&part_set, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
@@ -104,18 +104,13 @@ void BattleAdrayActor::update_adray_spell()
     }
 }
 
-struct Battle2F1B10Object3
-{
-    u8 unk00[0xC];
-};
-
 /**
  * @brief Run Adray's attack 13, which hits the ground in front of him.
  */
 void BattleAdrayActor::update_adray_dash_attack()
 {
     s32 marker;
-    Battle2F1B10Object3 resource;
+    BattleIndexedData resource;
 
     if (can_cancel != 0)
     {
@@ -128,12 +123,12 @@ void BattleAdrayActor::update_adray_dash_attack()
     switch (action_step)
     {
     case 0:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             BattleAttackSettings settings;
-            set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
-            settings.data = (BattleIndexedData*)&resource;
+            set_indexed_data(&resource, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+            settings.data = &resource;
             settings.model_entry = 38;
             settings.animation_entry = 40;
             settings.shape_entry = 39;
@@ -167,47 +162,11 @@ void BattleAdrayActor::update_adray_dash_attack()
     }
 }
 
-struct Battle2F1CE0Object6
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[872];
-    u8 unk558;
-    u8 unk559[0x8];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x617];
-    s32 unkb88;
-    u8 unkb8c[0x2364];
-    BattleAdrayCharge* unk2ef0;
-    s16 unk2ef4;
-    s16 unk2ef6;
-    s32 unk2ef8;
-    BattleAdrayShot* unk2efc;
-    s16 unk2f00;
-    s16 unk2f02;
-    s32 unk2f04;
-};
-
-struct Battle2F1CE0Object8
-{
-    u8 unk00[0x8];
-};
-
-struct Battle2F1CE0Object9
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run Adray's charged shot: create the charge and the shot that starts from it.
  * @param self Actor to work on.
  */
-void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
+void update_adray_charged_shot_attack(BattleAdrayActor* self)
 {
     BattleAdrayCharge* charge;
     BattleAdrayShot* shot;
@@ -224,12 +183,12 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
     BattleAdrayShot* new_shot;
     s32 shape_data;
 
-    Battle2F1CE0Object8 resource;
-    Battle2F1CE0Object9 shot_resource;
+    BattleIndexedData resource;
+    BattleIndexedData shot_resource;
     FieldVec4A velocity;
     FieldVec4A ball_position;
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
         new_charge = new (0) BattleAdrayCharge;
@@ -238,14 +197,14 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
         if (charge != 0)
         {
             charge->set_actors(self, self);
-            position = self->unk60;
+            position = self->position;
             charge->position = position;
-            charge->rotation = self->unk90;
-            set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->unk558]);
+            charge->rotation = self->rotation;
+            set_indexed_data(&resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->battle_slot]);
             has_failed = 1;
 
-            if (charge->load((void*)battle_get_indexed_entry((BattleIndexedData*)&resource, (s32)0x21),
-                                    battle_get_indexed_entry((BattleIndexedData*)&resource, (s32)0x22), 0, 0) &
+            if (charge->load((void*)battle_get_indexed_entry(&resource, (s32)0x21),
+                                    battle_get_indexed_entry(&resource, (s32)0x22), 0, 0) &
                 0xFF)
             {
                 effects = g_battle->app->effects;
@@ -259,9 +218,9 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                     charge->end_limit = 0;
                     charge->pool = 2;
                     charge->slot = charge_slot;
-                    self->unk2ef6 = 2;
-                    self->unk2ef4 = charge_slot;
-                    self->unk2ef8 = effects->get_serial((s32)2, charge_slot);
+                    self->charge_effect.pool = 2;
+                    self->charge_effect.slot = charge_slot;
+                    self->charge_effect.serial = effects->get_serial((s32)2, charge_slot);
                 }
             }
 
@@ -273,7 +232,7 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
             }
         }
 
-        self->unk2ef0 = charge;
+        self->charge_effect.object = charge;
 
         if (charge != 0)
         {
@@ -282,8 +241,8 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
 
             if (shot != 0)
             {
-                shot->set_actors((void*)self->unkb88, self);
-                s32 action = self->unk561;
+                shot->set_actors((void*)((s32)self->target), self);
+                s32 action = self->action;
                 shot->set_attack(1, action);
                 shot->set_homing(0, 0, 0.0f);
                 clear_vector((LibVector4*)&velocity);
@@ -303,16 +262,16 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                 ball_position.z = ball_node->transform.m[2][3];
                 ball_position.w = 1.0f;
                 shot->position = ball_position;
-                shot->rotation = self->unk90;
-                set_indexed_data((CachedDescriptorF2520*)&shot_resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->unk558]);
-                shape_start = battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x24);
-                shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x25) - shape_start);
+                shot->rotation = self->rotation;
+                set_indexed_data(&shot_resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->battle_slot]);
+                shape_start = battle_get_indexed_entry(&shot_resource, (s32)0x24);
+                shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry(&shot_resource, (s32)0x25) - shape_start);
                 is_shot_unused = 1;
 
                 if (shape_data != 0)
                 {
-                    if (shot->load((void*)battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x23),
-                                          battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x25), shape_data, 1) &
+                    if (shot->load((void*)battle_get_indexed_entry(&shot_resource, (s32)0x23),
+                                          battle_get_indexed_entry(&shot_resource, (s32)0x25), shape_data, 1) &
                         0xFF)
                     {
                         shot_effects = g_battle->app->effects;
@@ -320,9 +279,9 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
 
                         if (shot_slot >= 0)
                         {
-                            s32 id = self->unk2ef8;
-                            s32 slot = self->unk2ef4;
-                            s32 kind = self->unk2ef6;
+                            s32 id = self->charge_effect.serial;
+                            s32 slot = self->charge_effect.slot;
+                            s32 kind = self->charge_effect.pool;
                             shot->charge = charge;
                             shot->charge_pool = kind;
                             shot->charge_slot = slot;
@@ -334,10 +293,10 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                             set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)0x26, (Battle3B4160Object2*)0);
                             shot->can_hit = 0;
                             shot->ends_at_hit = 0;
-                            self->unk2f02 = 2;
+                            self->shot.pool = 2;
                             is_shot_unused = 0;
-                            self->unk2f00 = shot_slot;
-                            self->unk2f04 = shot_effects->get_serial((s32)2, shot_slot);
+                            self->shot.slot = shot_slot;
+                            self->shot.serial = shot_effects->get_serial((s32)2, shot_slot);
                         }
                     }
                 }
@@ -350,104 +309,70 @@ void update_adray_charged_shot_attack(Battle2F1CE0Object6* self)
                 }
             }
 
-            self->unk2efc = shot;
+            self->shot.object = (BattleAdrayShot*)shot;
         }
 
-        self->unk570++;
+        self->action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < 77.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < 77.0f))
         {
-            self->unk2efc = 0;
-            self->unk570++;
+            self->shot.object = 0;
+            self->action_step++;
         }
 
         break;
     }
 }
 
-struct Battle2F21C0Object6
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x4];
-    u8 unk60[48];
-    u8 unk90[352];
-    u8 unk1f0[116];
-    LibTransform* unk264;
-    u8 unk268[0x2F0];
-    u8 unk558;
-    u8 unk559[0x8];
-    u8 unk561;
-    u8 unk562[0xE];
-    u8 unk570;
-    u8 unk571[0x617];
-    BattleActor* unkb88;
-    u8 unkb8c[0x2364];
-    Battle2CC6B0Object2* unk2ef0;
-    s16 unk2ef4;
-    s16 unk2ef6;
-    s32 unk2ef8;
-};
-
-struct Battle2F21C0Object7
-{
-    u8 unk00[0xC];
-};
-
-struct Battle2F21C0Object8
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Run Adray's shot: an effect while he prepares, then a shot that flies straight at the target.
  * @param self Actor to work on.
  */
-void update_adray_shot_attack(Battle2F21C0Object6* self)
+void update_adray_shot_attack(BattleAdrayActor* self)
 {
     s32 marker;
-    Battle2F21C0Object7 resource;
-    Battle2F21C0Object8 shot_resource;
+    BattleIndexedData resource;
+    BattleIndexedData shot_resource;
 
-    switch (self->unk570)
+    switch (self->action_step)
     {
     case 0:
     {
-        set_indexed_data((CachedDescriptorF2520*)&resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->unk558]);
+        set_indexed_data(&resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->battle_slot]);
         BattleEffectSettings settings;
-        settings.data = (BattleIndexedData*)&resource;
+        settings.data = &resource;
         settings.model_entry = 28;
         settings.animation_entry = 29;
-        settings.position = (FieldVec4A*)self->unk60;
-        settings.rotation = (FieldVec4A*)self->unk90;
+        settings.position = &self->position;
+        settings.rotation = &self->rotation;
         settings.attacker = (BattleActor*)self;
         settings.target = (BattleActor*)self;
-        Battle2CC6B0Object2* effect = (Battle2CC6B0Object2*)create_effect_from_settings(&settings);
+        BattleEffect* effect = (BattleEffect*)create_effect_from_settings(&settings);
 
         if (effect != 0)
         {
-            effect->unk3a5 = 0;
-            effect->unk3a6 = 1;
-            effect->unk3a7 = 0;
-            self->unk2ef6 = settings.pool;
-            self->unk2ef4 = settings.slot;
-            self->unk2ef8 = settings.serial;
+            effect->follows_owner_position = 0;
+            effect->follows_owner_rotation = 1;
+            effect->follows_owner_direction = 0;
+            self->charge_effect.pool = settings.pool;
+            self->charge_effect.slot = settings.slot;
+            self->charge_effect.serial = settings.serial;
         }
 
-        self->unk2ef0 = effect;
-        self->unk570++;
+        self->charge_effect.object = effect;
+        self->action_step++;
         break;
     }
     case 1:
-        if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker))
+        if (((BattleEffectBody*)self)->motion_player.get_marker((float*)&marker))
         {
             BattleGeneralFlight* shot = (BattleGeneralFlight*)new (0) BattleGeneralFlight;
 
             if (shot != 0)
             {
-                shot->set_actors((void*)self->unkb88, self);
-                s32 action = self->unk561;
+                shot->set_actors((void*)self->target, self);
+                s32 action = self->action;
                 shot->set_attack(1, action);
                 shot->set_homing(0, 0, 0.0f);
                 FieldVec4A velocity;
@@ -459,7 +384,7 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 shot->end_mode = 1;
                 shot->end_limit = 850.0f;
                 shot->deletes_itself = 1;
-                LibTransform* hand_node = self->unk264;
+                LibTransform* hand_node = ((LibTransform*)self->control_joint2);
 
                 if (hand_node->matrix_ready == 0)
                 {
@@ -472,13 +397,13 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 position.z = hand_node->transform.m[2][3];
                 position.w = 1.0f;
                 FieldVec4A direction;
-                ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction(&direction);
+                ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&direction);
                 position.x += 30.0f * direction.x;
                 position.z += 30.0f * direction.z;
                 shot->position = position;
                 FieldVec4A target_position;
-                target_position = self->unkb88->position;
-                target_position.y -= 0.5f * self->unkb88->height;
+                target_position = self->target->position;
+                target_position.y -= 0.5f * self->target->height;
                 turn_direction_by_yaw_pitch(&position, &target_position, (FieldVec4A*)&direction, (float)0.0f, (float)0.20943952f);
                 shot->direction = direction;
                 shot->takes_rotation_direction = 0;
@@ -486,15 +411,15 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 clear_vector((LibVector4*)&angles);
                 lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&shot->rotation, (const float*)&angles);
-                set_indexed_data((CachedDescriptorF2520*)&shot_resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->unk558]);
-                s32 shape_start = battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x1F);
-                s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x20) - shape_start);
+                set_indexed_data(&shot_resource, (BattleIndexedDataBlock*)(void*)g_battle->app->characters->files[self->battle_slot]);
+                s32 shape_start = battle_get_indexed_entry(&shot_resource, (s32)0x1F);
+                s32 shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry(&shot_resource, (s32)0x20) - shape_start);
                 bool has_failed = 1;
 
                 if (shape_data != 0)
                 {
-                    if (shot->load((void*)battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)30),
-                                          battle_get_indexed_entry((BattleIndexedData*)&shot_resource, (s32)0x20), shape_data, 1) &
+                    if (shot->load((void*)battle_get_indexed_entry(&shot_resource, (s32)30),
+                                          battle_get_indexed_entry(&shot_resource, (s32)0x20), shape_data, 1) &
                         0xFF)
                     {
                         s32 slot = g_battle->app->effects->add(shot, 1, 2);
@@ -506,7 +431,7 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                             shot->slot = slot;
                             set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)20, (Battle3B4160Object2*)0);
                             has_failed = 0;
-                            resident_sound_play_at(g_sound, 530, self->unk58, 0, 0, 0x7F, 0x1F40);
+                            resident_sound_play_at(g_sound, 530, self->sound_emitter, 0, 0, 0x7F, 0x1F40);
                         }
                     }
                 }
@@ -518,8 +443,8 @@ void update_adray_shot_attack(Battle2F21C0Object6* self)
                 }
             }
 
-            self->unk2ef0 = 0;
-            self->unk570++;
+            self->charge_effect.object = 0;
+            self->action_step++;
         }
 
         break;
@@ -546,10 +471,10 @@ void BattleAdrayActor::update_attack()
         update_adray_dash_attack();
         break;
     case 2:
-        update_adray_shot_attack((Battle2F21C0Object6*)this);
+        update_adray_shot_attack((BattleAdrayActor*)this);
         break;
     case 8:
-        update_adray_charged_shot_attack((Battle2F1CE0Object6*)this);
+        update_adray_charged_shot_attack((BattleAdrayActor*)this);
         break;
     }
 
@@ -701,7 +626,7 @@ void BattleAdrayActor::change_adray_state(u8 new_state, s32 old_state)
     {
         charge_effect.release(0.06666667f);
 
-        Battle2F13A0Object* shot = this->shot.object;
+        BattleAdrayShot* shot = this->shot.object;
 
         if (shot != 0)
         {
@@ -709,18 +634,7 @@ void BattleAdrayActor::change_adray_state(u8 new_state, s32 old_state)
 
             if (is_loaded)
             {
-                shot->unk4f8 = 0;
-
-                if (battle_get_part_frame((BattlePartSet*)shot->unk1f0) <= 95.0f)
-                {
-                    set_motion_repeat((BattlePartSet*)shot->unk1f0, 0);
-                    battle_set_part_frame((BattlePartSet*)shot->unk1f0, 95.0f);
-                    shot->unk298 = 1;
-                    shot->unk29c = 0;
-                    FieldVec4A velocity;
-                    clear_vector((LibVector4*)&velocity);
-                    shot->unk460 = velocity;
-                }
+                shot->play_ending();
             }
 
             this->shot.clear();

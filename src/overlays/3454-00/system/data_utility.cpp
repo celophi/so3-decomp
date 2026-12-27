@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/ally_plan.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -29,19 +29,6 @@ struct Battle26FE50Object2;
 struct Battle29FB00Object;
 extern s16 D_1B6088[4];
 
-struct Battle1E7F00Object16
-{
-    s32 unk00;
-    s32 unk04;
-};
-
-struct Battle1E7F00Object7
-{
-    u8 unk00[0x6];
-    u16 unk06;
-    Battle1E7F00Object16 unk08[1];
-};
-
 struct Battle1E7F00Object12
 {
     u8 unk00[0x1C];
@@ -63,7 +50,7 @@ struct Battle1E7F00Object12
     u8 unkd4[0x8];
     s32 unkdc;
     u8 unke0[0x2C];
-    Battle1E7F00Object7* unk10c[30];
+    BattleIndexedDataBlock* unk10c[30];
     s32 unk184[30];
     u8 unk1fc[0x204];
     FieldVec4A unk400[3];
@@ -75,19 +62,19 @@ struct Battle1E7F00Object15
 {
     u8 unk00[0x78];
     Battle1E7F00Object6* unk78[11];
-    Battle1E7F00Object7* unka4[11];
+    BattleIndexedDataBlock* unka4[11];
     s32 unkd0[1];
 };
 
 struct Battle1E7F00Reader
 {
-    Battle1E7F00Object7* data;
+    BattleIndexedDataBlock* data;
     s32 count;
 
-    void set(Battle1E7F00Object7* value)
+    void set(BattleIndexedDataBlock* value)
     {
     data = value;
-    count = value->unk06;
+    count = value->entry_count;
     }
 };
 
@@ -235,7 +222,7 @@ public:
     u8 unkcc8[0x8C];
     s32 unkd54;
     u8 unkd58[0x4];
-    Battle1E7F00Object7* unkd5c[6];
+    BattleIndexedDataBlock* unkd5c[6];
     s32 unkd74[6];
     s32 unkd8c[6];
     Battle1E7F00Reader unkda4[6];
@@ -249,8 +236,6 @@ public:
 
 u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
 
-float battle_set_part_frame(void* object0, float value1);
-
 /**
  * @brief Find an entry in a table of offsets.
  * @param data Table, or null.
@@ -261,7 +246,7 @@ float battle_set_part_frame(void* object0, float value1);
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-static inline void* find_entry(Battle1E7F00Object7* data, s32 count, s32 index)
+static inline void* find_entry(BattleIndexedDataBlock* data, s32 count, s32 index)
 {
     if (data == 0)
     {
@@ -274,9 +259,9 @@ static inline void* find_entry(Battle1E7F00Object7* data, s32 count, s32 index)
     }
 
     // TODO: the two casts keep the pointer apart from the index; I haven't worked out what the original did.
-    Battle1E7F00Object7* table = (Battle1E7F00Object7*)(s32)data;
-    table = (Battle1E7F00Object7*)(u32)table;
-    s32 offset = table->unk08[index].unk00;
+    BattleIndexedDataBlock* table = (BattleIndexedDataBlock*)(s32)data;
+    table = (BattleIndexedDataBlock*)(u32)table;
+    s32 offset = table->entries[index].offset;
 
     if (offset == 0)
     {
@@ -293,7 +278,7 @@ static inline void* find_entry(Battle1E7F00Object7* data, s32 count, s32 index)
  * @param index Entry.
  * @return The type, or -1.
  */
-static inline s32 entry_type(Battle1E7F00Object7* data, s32 count, s32 index)
+static inline s32 entry_type(BattleIndexedDataBlock* data, s32 count, s32 index)
 {
     if (data == 0)
     {
@@ -305,7 +290,7 @@ static inline s32 entry_type(Battle1E7F00Object7* data, s32 count, s32 index)
         return -1;
     }
 
-    return ((Battle1E7F00Object16*)data)[index + 1].unk04;
+    return ((BattleIndexedDataEntry*)data)[index + 1].unk04;
 }
 
 /**
@@ -363,7 +348,7 @@ static inline s32 status_skill_level(LibCharacterEquipment* equipment, s32 index
  * @param animation Animation data.
  * @param handle Handle of the loaded data.
  */
-static inline void set_animation(Battle1E7F00Object6* character, s32 index, Battle1E7F00Object7* animation, s32 handle)
+static inline void set_animation(Battle1E7F00Object6* character, s32 index, BattleIndexedDataBlock* animation, s32 handle)
 {
     character = (Battle1E7F00Object6*)(u32)character;
     character->unkda4[index].set(animation);
@@ -383,11 +368,11 @@ static inline void set_animation(Battle1E7F00Object6* character, s32 index, Batt
  * @param member_index Party member whose sounds are registered; -1 for an enemy.
  * @param copies_motions Whether the motions get a block of their own.
  */
-void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 handle, s16 is_enemy, s32 index, s32 resource_id, s32 member_index,
+void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 handle, s16 is_enemy, s32 index, s32 resource_id, s32 member_index,
                   s32 copies_motions)
 {
     s32 j;
-    s32 entry_count = file->unk06;
+    s32 entry_count = file->entry_count;
     Battle1E7F00Object15* characters = (Battle1E7F00Object15*)self->unkd0->characters;
     Battle1E7F00Object6* actor = characters->unk78[is_enemy == 0 ? index : index + self->unk54];
     read_actor_settings(self, (Battle1E5B90Object*)actor, (const u8*)find_entry(file, entry_count, 0), is_enemy);
@@ -462,7 +447,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
     }
 
     set_up_body_shapes((Battle26FE50Object2*)actor, (void*)motions, motion_allocation);
-    Battle1E7F00Object7* skill_files[6];
+    BattleIndexedDataBlock* skill_files[6];
     s32 skill_file_handles[6];
 
     for (s32 i = 5; i >= 0; i--)
@@ -479,7 +464,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
             if (id > 0)
             {
-                Battle1E7F00Object7* skill_file = self->unk10c[i + (self->unk1c * 7 + 4)];
+                BattleIndexedDataBlock* skill_file = self->unk10c[i + (self->unk1c * 7 + 4)];
 
                 if (skill_file != 0)
                 {
@@ -520,7 +505,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
 
         if (type == 0x8100 && is_enemy != 0 && battle_get_side((BattleActor*)actor, 0) == 1)
         {
-            read_behavior_settings(self, (u8*)find_entry(file, entry_count, i), (Battle1E1630Object4*)actor);
+            read_behavior_settings(self, (u8*)find_entry(file, entry_count, i), (BattleGiantBatActor*)actor);
         }
     }
 
@@ -530,8 +515,8 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         {
             if (skill_files[i] != 0)
             {
-                Battle1E7F00Object7* skill_data = skill_files[i];
-                s32 count = skill_data->unk06;
+                BattleIndexedDataBlock* skill_data = skill_files[i];
+                s32 count = skill_data->entry_count;
 
                 for (s32 j = 0; j < count; j++)
                 {
@@ -567,8 +552,8 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
                 set_animation(actor, i, skill_files[i], skill_file_handles[i]);
                 s32 count;
                 s32 j;
-                Battle1E7F00Object7* skill_data = skill_files[i];
-                count = skill_data->unk06;
+                BattleIndexedDataBlock* skill_data = skill_files[i];
+                count = skill_data->entry_count;
 
                 for (j = 0; j < count; j++)
                 {
@@ -620,7 +605,7 @@ void set_up_actor(Battle1E7F00Object12* self, Battle1E7F00Object7* file, s32 han
         actor->func_slot20(0, 0.0f, 1, 0);
     }
 
-    battle_set_part_frame(actor->unk1f0, (float)(battle_random() % 90));
+    ((BattleEffectBody*)actor)->motion_player.set_frame((float)(battle_random() % 90));
     find_face_parts((BattlePlayerActor*)actor);
     create_actor_aura((BattlePlayerActor*)actor);
     ((BattleEffectBody*)actor)->set_visible(0);

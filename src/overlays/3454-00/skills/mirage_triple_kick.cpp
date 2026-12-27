@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -41,7 +41,7 @@ void BattleMirageActor::update_mirage_triple_kick()
     {
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         release_sequencer(3);
 
@@ -66,7 +66,7 @@ void BattleMirageActor::update_mirage_triple_kick()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E0FF8);
+            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy040_text);
             s32 first_window = attack->add_window(4, 14.0f, 22.0f);
             s32 second_window = attack->add_window(4, 48.0f, 56.0f);
             s32 last_window = attack->add_window(4, 83.0f, 96.0f);
@@ -88,7 +88,7 @@ void BattleMirageActor::update_mirage_triple_kick()
     case 3:
         Battle2B7510Object* turn = (Battle2B7510Object*)((s32)((Battle2EF230Object2*)D_3E0160) + (step != 1) * 0xC);
 
-        if (!(battle_get_part_frame(&part_set) < turn->unk00))
+        if (!(motion_player.get_frame() < turn->unk00))
         {
             turn_to_actor(target, turn->unk04);
             action_step++;
@@ -100,7 +100,7 @@ void BattleMirageActor::update_mirage_triple_kick()
         s32 move_offset = step != 2;
         move_offset *= 0xC;
 
-        if (!(battle_get_part_frame(&part_set) < *(float*)((u8*)D_3E0160 + move_offset + 8)))
+        if (!(motion_player.get_frame() < *(float*)((u8*)D_3E0160 + move_offset + 8)))
         {
             BattleGeneralAttack* running_attack = skill_effect.object;
 
@@ -115,7 +115,7 @@ void BattleMirageActor::update_mirage_triple_kick()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

@@ -2,6 +2,7 @@
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/lib/camera_context.h"
 
 struct Battle20CBC0Object4;
 
@@ -71,7 +72,7 @@ void BattleBonusGauge::draw_gauge_break_message(s32 buffer)
         packet->unk10 = 0x256;
         u32 color = ((u32)(128.0f * level) << 24) | 0x144C80;
         u32* out = &packet->unk18;
-        float factor = 0.84f + 0.28f * func_004E70B0(break_message_phase);
+        float factor = 0.84f + 0.28f * lib_sine_degree9(break_message_phase);
         u32 shade = color;
         scale_rgb_in_place(shade, factor);
         out[0] = shade;
@@ -195,7 +196,7 @@ void BattleBonusGauge::draw_bonus_rate(s32 buffer)
 
     if (count <= 0)
     {
-        float glow = 0.8f + 0.2f * func_004E70B0(empty_rate_phase);
+        float glow = 0.8f + 0.2f * lib_sine_degree9(empty_rate_phase);
         color = (u32)(72.0f * glow) << 16 | ((u32)(128.0f * glow) | (u32)(64.0f * glow) << 8) | 0x80000000;
     }
     else if (!(rate_time < 0.8f * rate_interval) || count <= 20)
@@ -372,12 +373,6 @@ struct Battle20B1D0Object
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-static inline void rotate_point(const FieldVec4A& rotation, float center_x, float center_y, float x, float y, float& px, float& py)
-{
-    px = center_x + (rotation.z * x - rotation.w * y);
-    py = center_y + (rotation.w * x + rotation.z * y);
-}
-
 /**
  * @brief Move and fade the particles that fall from the bar, and draw them as triangles and points.
  * @param self Bonus gauge.
@@ -689,7 +684,7 @@ void draw_bonus_bar(Battle20BC20Owner* self, s32 buffer)
 
     if (!self->unk2598.bit2 && amount > 0x12C0)
     {
-        glow = alpha * (1.0f - 0.6f * func_004E70B0(self->unk2548));
+        glow = alpha * (1.0f - 0.6f * lib_sine_degree9(self->unk2548));
     }
     else
     {

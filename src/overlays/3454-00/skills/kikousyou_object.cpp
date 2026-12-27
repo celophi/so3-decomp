@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
@@ -36,22 +36,34 @@ public:
     virtual float func_slot0C();
 };
 
-struct Battle2E3160Object4
+/**
+ * @brief Hide the palm of the shot, stop its emitters and keep its light for the fade.
+ * @param self Effect to work on.
+ */
+static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
 {
-    u8 unk00[0x6A];
-    s16 unk6a;
-};
+    LibModel* palm = (LibModel*)lib_find_renderable_entry(self->model, g_kikou_text);
 
-struct Battle2E3160Object6
-{
-    u8 unk00[0x6A];
-    s16 unk6a;
-};
+    if (palm != 0)
+    {
+        palm->draw_flags = 1;
+    }
+
+    stop_effect_emitters(&self->pool);
+    self->light = (LibLight*)self->model->lib_find_light_entry(g_light00_text);
+    LibLight* light = self->light;
+
+    if (light != 0)
+    {
+        self->light_strength = light->color.w;
+    }
+
+    self->advances_motion = 0;
+}
 
 /** @brief Update the shot: move it, test it for hits, then show a burst of sparks and let it fade. */
 void BattleKikousyouEffect::update()
 {
-    BattleKikousyouEffect* self = (BattleKikousyouEffect*)this;
     void* hit_actor;
     BattleSparkSettings params;
     FieldVec4A slow_position;
@@ -59,18 +71,18 @@ void BattleKikousyouEffect::update()
     FieldVec4A position;
     Battle2B8E30Object8 hit_test;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        ((BattleEffect*)self)->BattleEffect::update();
+        BattleEffect::update();
 
-        if (self->is_finished != 0 || g_battle->status->phase >= 7)
+        if (is_finished != 0 || g_battle->status->phase >= 7)
         {
-            ((Battle2E3160Object2*)&self->pool)->func_slot0C();
+            ((Battle2E3160Object2*)&pool)->func_slot0C();
         }
         else
         {
-            u8 state = self->state;
-            float time = self->timer;
+            u8 state = this->state;
+            float time = timer;
 
             switch (state)
             {
@@ -82,7 +94,7 @@ void BattleKikousyouEffect::update()
                 {
                     burst->set_default_settings(&params);
                     BattleState* battle = g_battle;
-                    params.position = self->position;
+                    params.position = this->position;
                     params.emission_flags = 3;
                     params.emission_rate = 20.0f;
                     params.offscreen_emission_rate = 10.0f;
@@ -109,7 +121,7 @@ void BattleKikousyouEffect::update()
                     if (burst->create_model(&params) != 0)
                     {
                         ((BattleSparkModel*)burst->model)->update_emission();
-                        self->burst = (Battle2E37F0Object*)burst;
+                        this->burst = burst;
                     }
                     else
                     {
@@ -119,62 +131,62 @@ void BattleKikousyouEffect::update()
                     }
                 }
 
-                if (self->state == 2)
+                if (this->state == 2)
                 {
-                    self->state = 4;
+                    this->state = 4;
                 }
                 else
                 {
-                    self->state = 5;
+                    this->state = 5;
                 }
             case 4:
-                const void* point = &self->position;
-                const void* direction = (u8*)&self->direction;
+                const void* point = &this->position;
+                const void* direction = (u8*)&this->direction;
                 vu0_move_along_xyz_scale_first(&slow_position, point, direction, 4.4117646f * g_frame_ticks);
-                self->position = slow_position;
+                this->position = slow_position;
             case 5:
                 float fade = 1.0f - 0.05f * time;
 
-                if ((Battle2B5C60Object*)self->light != 0)
+                if (this->light != 0)
                 {
                     fade = ee_min(fade, 1.0f);
-                    ((Battle2B5C60Object*)self->light)->unk22c = self->light_strength * fade;
+                    this->light->color.w = light_strength * fade;
                 }
 
-                const FieldVec4A* color = &self->scale;
+                const FieldVec4A* color = &this->color;
                 faded_color = *color;
                 float alpha = 0.75f * fade;
                 alpha = ee_min(faded_color.w, alpha);
                 faded_color.w = alpha;
-                battle_effect_body_set_color((Battle270810Object6*)self, &faded_color);
+                battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
 
                 if (!(time < 20.0f))
                 {
-                    self->light = 0;
-                    BattleSparkEmitter* running_burst = (BattleSparkEmitter*)self->burst;
+                    this->light = 0;
+                    BattleSparkEmitter* running_burst = (BattleSparkEmitter*)this->burst;
 
                     if (running_burst == 0 || running_burst->has_live_cells() == 0)
                     {
-                        BattleSparkEmitter* finished_burst = (BattleSparkEmitter*)self->burst;
+                        BattleSparkEmitter* finished_burst = (BattleSparkEmitter*)this->burst;
 
                         delete finished_burst;
 
-                        self->burst = 0;
-                        ((Battle2E3160Object2*)&self->pool)->func_slot0C();
+                        this->burst = 0;
+                        ((Battle2E3160Object2*)&pool)->func_slot0C();
                     }
                 }
 
                 break;
             case 1:
-                if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+                if (motion_player.is_finished())
                 {
-                    ((Battle2E3160Object2*)&self->pool)->func_slot0C();
+                    ((Battle2E3160Object2*)&pool)->func_slot0C();
                 }
             case 0:
-                const void* point2 = &self->position;
-                const void* direction2 = (u8*)&self->direction;
+                const void* point2 = &this->position;
+                const void* direction2 = (u8*)&this->direction;
                 vu0_move_along_xyz_scale_first(&position, point2, direction2, 14.705882f * g_frame_ticks);
-                self->position = position;
+                this->position = position;
 
                 if (time < 34.0f)
                 {
@@ -183,77 +195,45 @@ void BattleKikousyouEffect::update()
                     hit_test.unk0f = one;
                     hit_test.unk11 = 4;
                     hit_test.unk00 = (s32)&position;
-                    hit_test.unk04 = (s32)self->hit_point;
+                    hit_test.unk04 = (s32)hit_point;
                     hit_test.unk08 = (s32)&hit_actor;
                     hit_test.unk0d = 0;
                     hit_test.unk0e = 0;
-                    s32 hit_kind = find_effect_hit((BattleEffectOwner*)&self->pool, &hit_test);
+                    s32 hit_kind = find_effect_hit((BattleEffectOwner*)&pool, &hit_test);
 
                     if (hit_kind == 0)
                     {
-                        battle_apply_attack_hit(self->attacker, hit_actor, self->hit_point, self->attack_kind, self->attack_index, &position,
-                                                (s32)(self->power_rate * self->power), 0, 0);
-                        Battle2E3160Object4* palm_model = (Battle2E3160Object4*)lib_find_renderable_entry(self->model, (const char*)D_3E0E00);
-
-                        if (palm_model != 0)
-                        {
-                            palm_model->unk6a = 1;
-                        }
-
-                        stop_effect_emitters(&self->pool);
-                        self->light = (void*)((Battle2B5C60Object*)self->model->lib_find_light_entry((const char*)D_3E06D8));
-                        Battle2B5C60Object* light = (Battle2B5C60Object*)self->light;
-
-                        if (light != 0)
-                        {
-                            self->light_strength = light->unk22c;
-                        }
-
-                        self->advances_motion = 0;
+                        battle_apply_attack_hit(attacker, hit_actor, hit_point, attack_kind, attack_index, &position,
+                                                (s32)(power_rate * power), 0, 0);
+                        stop_kikousyou_shot(this);
                         time = 0.0f;
-                        self->state = 2;
+                        this->state = 2;
                     }
                     else if (hit_kind == 3)
                     {
-                        ((Battle2E3160Object2*)&self->pool)->func_slot0C();
+                        ((Battle2E3160Object2*)&pool)->func_slot0C();
                     }
-                    else if (self->end_mode == 0 && !(time < self->unk2a0))
+                    else if (end_mode == 0 && !(time < unk2a0))
                     {
-                        Battle2E3160Object6* palm_model2 = (Battle2E3160Object6*)lib_find_renderable_entry(self->model, (const char*)D_3E0E00);
-
-                        if (palm_model2 != 0)
-                        {
-                            palm_model2->unk6a = 1;
-                        }
-
-                        stop_effect_emitters(&self->pool);
-                        self->light = (void*)((Battle2B5C60Object*)self->model->lib_find_light_entry((const char*)D_3E06D8));
-                        Battle2B5C60Object* light2 = (Battle2B5C60Object*)self->light;
-
-                        if (light2 != 0)
-                        {
-                            self->light_strength = light2->unk22c;
-                        }
-
-                        self->advances_motion = 0;
+                        stop_kikousyou_shot(this);
                         time = 0.0f;
-                        self->state = 3;
+                        this->state = 3;
                     }
                 }
                 else
                 {
-                    self->state = 1;
+                    this->state = 1;
                 }
 
                 break;
             default:
-                self->is_finished = 1;
-                ((Battle2E3160Object2*)&self->pool)->func_slot0C();
+                is_finished = 1;
+                ((Battle2E3160Object2*)&pool)->func_slot0C();
                 break;
             }
 
             time += g_frame_ticks;
-            self->timer = time;
+            timer = time;
         }
     }
 }

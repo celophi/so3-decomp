@@ -1,40 +1,26 @@
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
-
-struct Battle3AE210Object
-{
-    u8 unk00[0x950];
-    float unk950;
-    float unk954;
-    u32 unk958;
-    float unk95c;
-    float unk960;
-    u32 unk964;
-    float unk968;
-};
+#include "overlays/3454-00/battle_effect_body.h"
 
 /**
  * @brief Set the size and the colors of a ring.
- * @param self Ring to change.
- * @param outer_color Color of the outer edge.
- * @param inner_color Color of the inner edge.
+ * @param ring Ring to change.
+ * @param outer_color Color of the outer edge. Its top byte is the alpha.
+ * @param inner_color Color of the inner edge. Its top byte is the alpha.
  * @param outer_radius Radius of the outer edge.
  * @param inner_radius Radius of the inner edge.
  * @param height Height between the edges.
  */
-void set_ring_shape(Battle3AE210Object* self, u32 outer_color, u32 inner_color, float outer_radius, float inner_radius, float height)
+void set_ring_shape(BattleRingModel* ring, u32 outer_color, u32 inner_color, float outer_radius, float inner_radius, float height)
 {
-    self->unk950 = outer_radius;
-    s32 outer_alpha = (outer_color >> 0x18) & 0xFF;
-    self->unk958 = outer_color;
-    self->unk954 = (float)(u32)outer_alpha;
-    self->unk95c = inner_radius;
-    s32 inner_alpha = (inner_color >> 0x18) & 0xFF;
-    self->unk964 = inner_color;
-    self->unk960 = (float)(u32)inner_alpha;
-    self->unk968 = height;
+    ring->outer_radius = outer_radius;
+    ring->outer_color = outer_color;
+    ring->outer_alpha = (float)((outer_color >> 24) & 0xFF);
+    ring->inner_radius = inner_radius;
+    ring->inner_color = inner_color;
+    ring->inner_alpha = (float)((inner_color >> 24) & 0xFF);
+    ring->height = height;
 }
 
 struct Battle3AE2A0Object6

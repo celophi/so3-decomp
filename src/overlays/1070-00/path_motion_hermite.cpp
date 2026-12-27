@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_002E55F0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/resource_widgets.h"
@@ -89,8 +86,15 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_336560[];
+extern const char g_move_hermite_controller_cpp_name[];
 
 FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<FieldPooledHermiteVectorTrack>* pool);
 
@@ -252,11 +256,11 @@ void FieldMotionTrack::rebuild(const float* first, s32 reuse)
  */
 void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
 {
-    FieldMotionKeyNode* node = new (33, D_336560) FieldMotionKeyNode;
+    FieldMotionKeyNode* node = new (33, g_move_hermite_controller_cpp_name) FieldMotionKeyNode;
 
     if (!node)
     {
-        func_115C20(36, D_336560, 0xA0DC, 0, 0, 0, 0);
+        debug_report_error(36, g_move_hermite_controller_cpp_name, 0xA0DC, 0, 0, 0, 0);
         return;
     }
 

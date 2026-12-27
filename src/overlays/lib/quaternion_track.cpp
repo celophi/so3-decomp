@@ -43,19 +43,19 @@
 #include "main/system.h"
 #include "main/resource_queue.h"
 
-typedef struct PackedModePair
+struct PackedModePair
 {
     u8 lowMode : 4;
     u8 highMode : 4;
     u8 hasModeFour : 1;
     u8 unk01_1_7 : 7;
-} PackedModePair;
+};
 
-typedef struct PackedModesOwner
+struct PackedModesOwner
 {
     u8 unk00[0x22];
     PackedModePair at22;
-} PackedModesOwner;
+};
 
 extern LibTrackPool<LibPooledQuaternionTrack>* g_quaternion_track_pool;
 

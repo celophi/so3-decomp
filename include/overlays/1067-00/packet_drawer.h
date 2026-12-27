@@ -53,7 +53,7 @@ class FieldPacketBuilder
 public:
     u32 draw_depth;
     LibContainer* parent_container;
-    FieldGsPacket* gs_packet;
+    LibPacketBuffer* gs_packet;
     // The older Field build (1070-00) doesn't have the bar size.
 #ifndef SO3_FIELD_1070
     float bar_width;

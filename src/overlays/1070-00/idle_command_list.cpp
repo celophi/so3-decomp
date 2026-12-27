@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00254730.h"
 #include "overlays/1067-00/corner_boxes.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -75,7 +74,6 @@
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/grid_frame.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
@@ -103,6 +101,10 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /**
  * @brief Put the actor back in its walking state: pick its idle key table and loop its idle animation with no
@@ -120,20 +122,6 @@ static inline void field_restart_idle(FieldIdleCommandList* list)
     restart->loop_count = -1;
     restart->callback = 0;
 }
-
-/** Minimal observed prefix containing the predicate word at offset 0x0C. */
-struct FieldWordPredicate0C
-{
-    u8 unk00[0xC];
-    u32 unk0c;
-};
-
-/** Minimal observed prefix containing a word at offset 0x3B4. */
-struct FieldWord3B4
-{
-    u8 unk00[0x3B4];
-    u32 unk3b4;
-};
 
 // TODO: the file this function came from was built with other compiler settings than the rest of this unit.
 #pragma push
@@ -188,7 +176,7 @@ s32 FieldStartAnimationCommand::execute()
         && !g_field_context_ref->context->archives->find_entry_data('ANIM', motion_key, 0))
     {
         refresh_command_list_state(list);
-        func_002BB300(g_field_context_ref->context->debug_state, 0, motion_key, 0);
+        debug_record_missing_number(g_field_context_ref->context->debug_state, 0, motion_key, 0);
         return 1;
     }
 
@@ -291,11 +279,13 @@ void FieldIdleCommandList::restart_idle_animation()
     field_restart_idle(this);
 }
 
-void func_00261A00(void* object, u32 value)
+/**
+ * @brief Set the movement state.
+ * @param value Movement state (MOVE_STATE_SCRIPTED hands the actor to its current animation).
+ */
+void FieldAnimatedActor::set_move_state(u32 value)
 {
-    FieldWord3B4* state = (FieldWord3B4*)object;
-
-    state->unk3b4 = value;
+    move_state = value;
 }
 
 /**
@@ -412,14 +402,20 @@ FieldIdleCommandList::~FieldIdleCommandList()
     release_nodes();
 }
 
-bool func_00261FC0(const void* object)
+/**
+ * @brief Test whether nodes remain.
+ * @return One when the list holds nodes.
+ */
+s32 FieldIdleCommandList::is_finished()
 {
-    const FieldWordPredicate0C* state = (const FieldWordPredicate0C*)object;
-
-    return state->unk0c != 0;
+    return node_count != 0;
 }
 
-void* func_00261FD0(const FieldKeyedFloatState98* object)
+/**
+ * @brief Report the key of the animation the last start-animation command played.
+ * @return Animation key.
+ */
+u32 FieldIdleCommandList::animation_key()
 {
-    return object->unk88;
+    return current_key;
 }

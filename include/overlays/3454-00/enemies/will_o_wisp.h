@@ -5,6 +5,8 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
+class LibPooledVectorTrack;
+class LibColorModel;
 class BattleGeneralAttack;
 class BattleModelEffect;
 
@@ -34,14 +36,10 @@ public:
     BattleObjectRef<BattleModelEffect> body_effect;
     BattleObjectRef<BattleModelEffect> burst_effect;
     BattleObjectRef<BattleGeneralAttack> attack;
-    void* color_tracks;
-    s32 unk2fc8[3];
-    void* body_node;
-    s32 body_emitter_node;
-    s32 effect_emitter_node;
-    s32 effect_emitter_node2;
+    LibPooledVectorTrack* color_tracks[4];
+    LibColorModel* color_nodes[4];
     float color_time;
-    float unk2fe8;
+    float texture_offset;
     s32 sound_handles[2];
     u8 unk2ff4[0xC];
 };

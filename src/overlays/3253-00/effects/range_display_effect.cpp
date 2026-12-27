@@ -7,7 +7,7 @@
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 
 class Battle39F5E0Object3;
 struct Battle39F2E0Object3;
@@ -90,7 +90,7 @@ static inline s32 find_free_entry(Battle39F2E0Object5* object)
         }
     }
 
-    printf(D_3E9E10);
+    printf(g_multi_wave_does_not_have_text);
     return -1;
 }
 
@@ -537,11 +537,6 @@ struct Battle39F5E0Object11
     s32 unk1c4;
 };
 
-struct Battle39F5E0Object5
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Create the ground circle and the rising waves of the range display.
  * @param display Range display that keeps both models.
@@ -549,11 +544,11 @@ struct Battle39F5E0Object5
  */
 s32 create_range_display_models(void* display)
 {
-    Battle39F5E0Object5 file_list;
+    BattleIndexedData file_list;
     Battle39F5E0Object6 layout;
     FieldVec4A position;
     Battle39F5E0Object4* self = (Battle39F5E0Object4*)display;
-    void* circle_memory = operator new(0x980, 106, D_3E9E40);
+    void* circle_memory = operator new(0x980, 106, g_range_display_effect_cpp_name);
 
     if (circle_memory != 0)
     {
@@ -606,10 +601,10 @@ s32 create_range_display_models(void* display)
 
     if (circle == 0)
     {
-        battle_show_debug_text(new (139, D_3E9E40) BattleDebugText, D_3E9E60);
+        battle_show_debug_text(new (139, g_range_display_effect_cpp_name) BattleDebugText, g_range_display_effect_circle_text);
     }
 
-    void* waves_memory = operator new(0xA60, 145, D_3E9E40);
+    void* waves_memory = operator new(0xA60, 145, g_range_display_effect_cpp_name);
 
     if (waves_memory != 0)
     {
@@ -626,8 +621,8 @@ s32 create_range_display_models(void* display)
         if (((BattleMultiWaveModel*)waves)->allocate_waves(2) != 0)
         {
             s32 texture = g_battle->app->effect_textures->model->texture;
-            set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-            func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+            set_indexed_data(&file_list, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+            func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list, 3));
             s32 uv_end = layout.unk04->unk1c4;
             s32 uv_start = layout.unk04->unk1c0;
             waves->unk924 = texture;
@@ -664,7 +659,7 @@ s32 create_range_display_models(void* display)
 
     if (waves == 0)
     {
-        battle_show_debug_text(new (182, D_3E9E40) BattleDebugText, D_3E9E80);
+        battle_show_debug_text(new (182, g_range_display_effect_cpp_name) BattleDebugText, g_range_display_effect_ring_text);
     }
 
     return 1;

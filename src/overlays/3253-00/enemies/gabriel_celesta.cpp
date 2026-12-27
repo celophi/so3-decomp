@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -53,13 +53,13 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2603B0Object;
 class Battle319840Object6;
 struct Battle319840Object8;
 
-extern u8 D_3DE0F0[];
+extern const char g_sound_dummy_a00_text[];
 extern s8 D_3DE0FC[];
 extern s8 D_3DE0FE[];
 extern u8 D_3E6A80[];
@@ -196,7 +196,7 @@ void BattleGabrielCelestaActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)this->action_data[this->action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < (float)(u32)timing->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
         {
             start_next_state();
             action_step = 100;
@@ -204,7 +204,7 @@ void BattleGabrielCelestaActor::update_skill_2()
         }
         else if (has_caught_actor != 0)
         {
-            if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < (float)(u32)timing->end_frame - 90.0f))
+            if (!(motion_player.get_frame() < (float)(u32)timing->end_frame - 90.0f))
             {
                 action_step++;
                 action_counter2 = 1;
@@ -227,7 +227,7 @@ void BattleGabrielCelestaActor::update_skill_2()
             this->skill_effect.object = 0;
         }
 
-        BattleScreenFade* white_fade = new (340, D_3E7270) BattleScreenFade;
+        BattleScreenFade* white_fade = new (340, g_gabriel_celesta_cpp_name) BattleScreenFade;
 
         if (white_fade != 0)
         {
@@ -267,7 +267,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 
         if (white_fade == 0)
         {
-            battle_show_debug_text(new (370, D_3E7270) BattleDebugText, D_3E7150);
+            battle_show_debug_text(new (370, g_gabriel_celesta_cpp_name) BattleDebugText, g_explosion_flush_text);
         }
 
         screen_fade = (BattleScreenFade*)white_fade;
@@ -276,7 +276,7 @@ void BattleGabrielCelestaActor::update_skill_2()
         break;
     case 3:
         action_timer += g_frame_ticks;
-        color = this->scale;
+        color = this->color;
 
         if (!(action_timer < 20.0f))
         {
@@ -337,7 +337,7 @@ void BattleGabrielCelestaActor::update_skill_2()
     case 4:
         action_timer += g_frame_ticks;
         FieldVec4A color2;
-        color2 = this->scale;
+        color2 = this->color;
 
         if (!(action_timer < 20.0f))
         {
@@ -395,7 +395,7 @@ void BattleGabrielCelestaActor::update_skill_2()
         battle_effect_body_set_color((Battle270810Object6*)this, &color2);
         break;
     case 5:
-        if ((battle_part_is_finished((BattlePartSet*)((void*)part_set.parts)) & 0xFF) == 1)
+        if ((motion_player.is_finished() & 0xFF) == 1)
         {
             start_next_state();
             action_step++;
@@ -406,7 +406,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 
     if (action_step != 100)
     {
-        if (action_counter2 == 0 && (battle_part_is_finished((BattlePartSet*)((void*)part_set.parts)) & 0xFF) == 1)
+        if (action_counter2 == 0 && (motion_player.is_finished() & 0xFF) == 1)
         {
             set_motion(0, 0.0f, 1, 0);
             action_counter2++;
@@ -463,7 +463,7 @@ void BattleGabrielCelestaActor::update_skill_1()
         self->action_counter2 = 0;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 155.0f))
+        if (!(self->motion_player.get_frame() < 155.0f))
         {
             self->attack.object = (BattleGeneralAttack*)create_effect(self, D_3E6AB0, 4, -34.265f, -25.0f, 1155.0f, (s32)self->model, &self->attack.slot, 30.0f);
 
@@ -491,9 +491,9 @@ void BattleGabrielCelestaActor::update_skill_1()
                 {
                     D_3DE0FE[0] = index + 0x30;
                     D_3DE0FC[0] = 0x41;
-                    self->first_sound_nodes[index] = (s32)lib_find_named_entry(self->attack.object->model, (const char*)D_3DE0F0);
+                    self->first_sound_nodes[index] = (s32)lib_find_named_entry(self->attack.object->model, g_sound_dummy_a00_text);
                     D_3DE0FC[0] = 0x42;
-                    self->second_sound_nodes[index] = (s32)lib_find_named_entry(self->attack.object->model, (const char*)D_3DE0F0);
+                    self->second_sound_nodes[index] = (s32)lib_find_named_entry(self->attack.object->model, g_sound_dummy_a00_text);
                 }
 
                 self->action_step++;
@@ -518,12 +518,12 @@ void BattleGabrielCelestaActor::update_skill_1()
 
         if (is_other_object(attack2, 0) != 0)
         {
-            if ((battle_part_is_finished((BattlePartSet*)attack2->part_set.parts) & 0xFF) == 1)
+            if ((attack2->motion_player.is_finished() & 0xFF) == 1)
             {
                 self->loop_motion_section(0, 3, 3, 0);
                 self->action_step++;
             }
-            else if (!(battle_get_part_frame((BattlePartSet*)self->attack.object->part_set.parts) < D_3E6AC0[self->action_counter2]))
+            else if (!(self->attack.object->motion_player.get_frame() < D_3E6AC0[self->action_counter2]))
             {
                 resident_sound_play_at(g_sound, 0x1B1, (LibTransform*)self->first_sound_nodes[0], 0, 0, 40, 0);
                 resident_sound_play_at(g_sound, 0x1B1, (LibTransform*)self->first_sound_nodes[1], 0, 0, 40, 0);

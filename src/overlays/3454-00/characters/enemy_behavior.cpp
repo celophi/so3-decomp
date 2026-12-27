@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -32,62 +32,60 @@ extern u16 D_1B6118[4];
 /** @brief Walk an enemy to its target and stop within reach, or give up after too long. */
 void BattleEnemyActor::update_approach()
 {
-    BattleEnemyActor* self = this;
-
-    if (self->behavior_time > 0.0f)
+    if (behavior_time > 0.0f)
     {
-        self->behavior_time += g_battle->frame_ticks;
+        behavior_time += g_battle->frame_ticks;
 
-        if (self->behavior_time >= self->behavior_duration)
+        if (behavior_time >= behavior_duration)
         {
-            self->path_state = 1;
+            path_state = 1;
         }
     }
 
-    if (self->path_state == 1)
+    if (path_state == 1)
     {
-        self->start_next_state();
+        start_next_state();
         return;
     }
 
-    if (self->path_state == 2)
+    if (path_state == 2)
     {
-        float gap2 = get_gap(self, self->target);
-        float gap = get_gap(self, self->target);
+        float gap2 = get_gap(this, target);
+        float gap = get_gap(this, target);
 
-        if (gap <= self->max_reach)
+        if (gap <= max_reach)
         {
-            self->path_state = 1;
-            self->start_next_state();
+            path_state = 1;
+            start_next_state();
             return;
         }
 
-        battle_actor_set_state((Battle2A0720Object4*)self, 0);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0);
         return;
     }
 
-    if (self->target == 0)
+    if (target == 0)
     {
         return;
     }
 
-    if (self->target->is_down() || is_out_of_battle((const BattleObjectB84*)self->target))
+    if (target->is_down() || is_out_of_battle((const BattleObjectB84*)target))
     {
-        battle_actor_set_state((Battle2A0720Object4*)self, 0);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0);
         return;
     }
 
-    float gap = get_gap(self, self->target);
+    float gap = get_gap(this, target);
 
-    if (gap < self->min_reach)
+    if (gap < min_reach)
     {
-        self->approach_timer -= g_battle->frame_ticks;
+        approach_timer -= g_battle->frame_ticks;
     }
 
-    if ((gap <= self->max_reach && !(gap < self->min_reach)) || self->approach_timer <= 0.0f)
+    if ((gap <= max_reach && !(gap < min_reach)) || approach_timer <= 0.0f)
     {
-        self->path_state = 1;
-        self->start_next_state();
+        path_state = 1;
+        start_next_state();
     }
 }
 
@@ -220,26 +218,25 @@ struct Battle27E060Object2
 /** @brief Pay the fury of an attack, turn to the target and start the motion. */
 void BattleEnemyActor::begin_attack()
 {
-    BattleEnemyActor* self = (BattleEnemyActor*)this;
     float fury_cost;
     FieldVec4A direction;
     FieldVec4A angles;
 
-    if (can_pay_attack_fury((Battle290590Object3*)self, self->action, 0, 0, 1.0f) == 0)
+    if (can_pay_attack_fury((Battle290590Object3*)this, this->action, 0, 0, 1.0f) == 0)
     {
-        battle_actor_set_state((Battle2A0720Object4*)self, 0);
+        battle_actor_set_state((Battle2A0720Object4*)this, 0);
         return;
     }
 
-    self->clear_attack_hits();
-    BattleActor* opponent = self->target;
+    clear_attack_hits();
+    BattleActor* opponent = target;
 
-    if (opponent != 0 && (void*)opponent != (void*)self)
+    if (opponent != 0 && (void*)opponent != (void*)this)
     {
         direction = opponent->position;
-        direction.x = self->position.x - direction.x;
-        direction.y = self->position.y - direction.y;
-        direction.z = self->position.z - direction.z;
+        direction.x = position.x - direction.x;
+        direction.y = position.y - direction.y;
+        direction.z = position.z - direction.z;
         lib_normalize_vector3((float*)&direction);
         direction.x = -direction.x;
         direction.y = 0.0f;
@@ -247,26 +244,26 @@ void BattleEnemyActor::begin_attack()
         direction.w = 1.0f;
         clear_vector((LibVector4*)&angles);
         lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
-        lib_quaternion_from_euler((FieldVec4B*)&self->turn_target_rotation, (float*)&angles);
-        self->turn_ticks = 0.0f;
-        self->rotation = self->turn_target_rotation;
+        lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&angles);
+        turn_ticks = 0.0f;
+        rotation = turn_target_rotation;
     }
 
-    self->set_motion(self->action * 8 + 40, 0.0f, 0, 0);
-    self->next_state = 0;
-    can_pay_attack_fury((Battle290590Object3*)self, self->action, 0, &fury_cost, 1.0f);
-    self->use_fury(fury_cost);
-    s32 action = self->action;
-    Battle27E060Object2* action_data = (Battle27E060Object2*)self->action_data[action];
+    set_motion(this->action * 8 + 40, 0.0f, 0, 0);
+    next_state = 0;
+    can_pay_attack_fury((Battle290590Object3*)this, this->action, 0, &fury_cost, 1.0f);
+    use_fury(fury_cost);
+    s32 action = this->action;
+    Battle27E060Object2* action_data = (Battle27E060Object2*)this->action_data[action];
 
     if ((action >= 6 && action <= 0xB) || (action_data != 0 && action_data->unk6a != 0))
     {
-        self->play_attack_voice(1);
-        self->func_002709E0(1, 0);
+        play_attack_voice(1);
+        func_002709E0(1, 0);
     }
     else if (action >= 0 && action < 6)
     {
-        self->play_attack_voice(0);
+        play_attack_voice(0);
     }
 }
 
@@ -810,21 +807,20 @@ static inline float random_from(float low, float high)
  */
 void BattleEnemyActor::start_random_attack()
 {
-    Battle27EAF0Object8* self = (Battle27EAF0Object8*)this;
     s32 choices[36];
     s32 special_choices[8];
-    BattleActor* target = (BattleActor*)((BattleActor*)self)->choose_attack_target(self->unkf0e);
+    BattleActor* target = (BattleActor*)choose_attack_target(target_choice_chance);
 
     if (target != 0)
     {
         bool special = false;
         s32 index = -1;
 
-        if (self->unkf18 == 0)
+        if (uses_special_attack == 0)
         {
-            if (self->unkf08 >= 0)
+            if (forced_attack >= 0)
             {
-                index = self->unkf08;
+                index = forced_attack;
 
                 if (index <= -1 || index >= 0xF)
                 {
@@ -838,12 +834,12 @@ void BattleEnemyActor::start_random_attack()
                 s32 first;
                 s32 last;
 
-                if (self->unkf11 == 7)
+                if (behavior_kind == 7)
                 {
                     first = 0;
                     last = 6;
                 }
-                else if (self->unkf11 == 8)
+                else if (behavior_kind == 8)
                 {
                     first = 6;
                     last = 0xC;
@@ -854,7 +850,7 @@ void BattleEnemyActor::start_random_attack()
                     last = 0xF;
                 }
 
-                BattleActionData** entry = self->unkbf8;
+                BattleActionData** entry = action_data;
 
                 for (s32 i = first; i < last; entry++, i++)
                 {
@@ -880,11 +876,11 @@ void BattleEnemyActor::start_random_attack()
         else
         {
             s32 count = 0;
-            self->unkf18 = 0;
+            uses_special_attack = 0;
 
             for (s32 i = 0; i < 3; i++)
             {
-                if (self->unkbf8[i + 0xF] != 0)
+                if (action_data[i + 0xF] != 0)
                 {
                     special_choices[count++] = i + 0xF;
                 }
@@ -899,17 +895,17 @@ void BattleEnemyActor::start_random_attack()
             special = true;
         }
 
-        BattleActionData* skill = self->unkbf8[index];
+        BattleActionData* skill = action_data[index];
 
         if (skill == 0)
         {
             return;
         }
 
-        clear_vector((LibVector4*)&self->unka30);
-        self->unkb88 = target;
-        self->unkabc = random_from(8.0f, 11.0f);
-        float gap = get_gap(self, target);
+        clear_vector((LibVector4*)&destination);
+        this->target = target;
+        this->unkabc = random_from(8.0f, 11.0f);
+        float gap = get_gap(this, target);
         bool in_range;
 
         if (skill->min_range * 8 <= gap && !(skill->max_range * 8 < gap))
@@ -921,34 +917,34 @@ void BattleEnemyActor::start_random_attack()
             in_range = false;
         }
 
-        self->func_slot84(index & 0xFF);
+        set_action(index & 0xFF);
 
         if (special)
         {
             if (in_range)
             {
-                battle_actor_set_state((Battle2A0720Object4*)self, (u8)0xD);
-                self->func_slot130();
+                battle_actor_set_state((Battle2A0720Object4*)this, (u8)0xD);
+                begin_special_attack();
             }
             else
             {
-                start_moving(self);
-                self->unk55f = 0xD;
+                start_moving(this);
+                next_state = 0xD;
             }
         }
         else if (in_range)
         {
-            battle_actor_set_state((Battle2A0720Object4*)self, (u8)5);
-            self->func_slot128();
+            battle_actor_set_state((Battle2A0720Object4*)this, (u8)5);
+            begin_attack();
         }
         else
         {
-            start_moving(self);
-            self->unk55f = 5;
+            start_moving(this);
+            next_state = 5;
         }
     }
 
-    self->unkf18 = 0;
+    uses_special_attack = 0;
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -1867,16 +1863,6 @@ void update_enemy_actor(Battle27F800Object4* self)
 
         ((BattleActor*)self)->BattleActor::update();
     }
-}
-
-/**
- * @brief Return a random number with a value added to it.
- * @param base Value to add.
- * @return Sum.
- */
-static inline s32 random_after(s32 base)
-{
-    return (s32)resident_next_random_word() + base;
 }
 
 /** @brief Construct an enemy with random encoding keys, a cleared plan and the default chances. */

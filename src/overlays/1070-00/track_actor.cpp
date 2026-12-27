@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002649B0.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/movie_player.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -90,17 +87,20 @@
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/path_motion.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/lib/vector.h"
+#include "overlays/1067-00/animated_actor.h"
 
-extern const char D_335590[];
-
-extern FieldContextRef* D_001B64B0;
+extern const char g_dummy_character_h_name_2[];
 
 /**
  * @brief Test whether the field script is playing a movie.
  * @param ref Field context reference.
  * @return True when the script has a movie player or a movie slot.
  */
-bool func_0028E350(const ResidentContextRef* ref)
+s32 field_movie_active(const ResidentContextRef* ref)
 {
     FieldDisplayScript* script = ref->context->script;
 
@@ -134,18 +134,28 @@ s32 stream_decode_budget(const ResidentContextRef* object)
     return result;
 }
 
-s32 func_0028E3C0(void* object)
+/**
+ * @brief Test whether the event-skip prompt is open.
+ * @param object Unused.
+ * @return One while the field script shows the prompt, otherwise zero.
+ */
+s32 field_event_skip_prompt_open(void* object)
 {
-    return D_001B64B0->context->unk38->unk5c8 != 0;
+    return g_field_context_ref->context->script->event_skip_prompt != 0;
 }
 
 FieldTrackActor::~FieldTrackActor()
 {
 }
 
-void func_0028E440(FieldFlag2F0* object)
+/**
+ * @brief Start moving along the motion track.
+ * @param setting Unused.
+ * @param value Unused.
+ */
+void FieldTrackActor::set_motion_state(u8 setting, float value)
 {
-    object->unk2f0 = 1;
+    moving_on_track = 1;
 }
 
 /**
@@ -156,7 +166,7 @@ s32 FieldTrackActor::reload()
 {
     if (!motion_track)
     {
-        motion_track = ::new (26, D_335590) FieldActorMotionTrack;
+        motion_track = ::new (26, g_dummy_character_h_name_2) FieldActorMotionTrack;
     }
 
     is_unloaded = 0;
@@ -164,9 +174,9 @@ s32 FieldTrackActor::reload()
     return 1;
 }
 
-u8 func_0028E520(const FieldFlag2F0* object)
+bool FieldTrackActor::is_moving() const
 {
-    return object->unk2f0;
+    return moving_on_track;
 }
 
 /** @brief Save the position and, while moving, take the motion track's next step as the correction. */

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -30,7 +30,7 @@ void BattleNoviceFighterActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -56,7 +56,7 @@ void BattleNoviceFighterActor::update_skill_1()
     case 0:
         BattleActionData* timing = action_data[action];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->timings[2].start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->timings[2].start_frame))
         {
             attack.object =
                 (BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E24F0, 4, (Battle27BF90Object7*)&position,
@@ -74,7 +74,7 @@ void BattleNoviceFighterActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }

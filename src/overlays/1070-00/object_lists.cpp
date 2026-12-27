@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -70,8 +68,6 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
 #include "overlays/1067-00/cell_drift_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
@@ -122,11 +118,14 @@
 #include "sdk/main/libc_guess_0013CD50.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
-extern const char D_334B78[];
-extern const char D_334B88[];
+extern const char g_controller_h_name[];
+extern const char g_read_file_data_h_name_3[];
 
-extern const char D_334B60[];
+extern const char g_character_manager_cpp_name[];
 
 /**
  * @brief Test the option lock of a debug state.
@@ -173,67 +172,11 @@ static inline bool same_kind(u8 kind, const FieldEnemyActor* item)
     return item->battle_kind == kind;
 }
 
-/** Partial callback interface with a method at vtable offset 0x10. */
-class FieldCallbackDispatch10
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void callback();
-};
-
-/** Partial callback interface with a three-output method at offset 0x34. */
-class FieldCallbackOutputs34
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void callback(float value, u32* first, u32* second, u32* third);
-};
-
-typedef struct PackedModePair
-{
-    u8 lowMode : 4;
-    u8 highMode : 4;
-    u8 hasModeFour : 1;
-    u8 unk01_1_7 : 7;
-} PackedModePair;
-
-typedef struct PackedModesOwner
-{
-    u8 unk00[0x2A];
-    PackedModePair at2a;
-} PackedModesOwner;
-
-struct FieldFloatState50
-{
-    u8 pad00[0x50];
-    float value50;
-};
-
-s32 func_00221FB0(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 4.
+ */
+s32 FieldObjectManager::get_default_list_kind()
 {
     return 4;
 }
@@ -243,8 +186,8 @@ FieldObjectManager::~FieldObjectManager()
     lib_object_detach_owner(&root_transform);
 }
 
-/** @brief Call func_0027C630 on every listed character. */
-void FieldObjectManager::func_00222090()
+/** @brief Call field_character_request_unload on every listed character. */
+void FieldObjectManager::request_character_unloads()
 {
     FieldListLinks* node = list_head();
 
@@ -261,7 +204,7 @@ void FieldObjectManager::func_00222090()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            func_0027C630(object);
+            field_character_request_unload(object);
         }
     }
 }
@@ -682,11 +625,11 @@ void FieldObjectManager::update_nodes()
     }
 
     active_node_count = node_count;
-    active_node_buffer = new (248, D_334B60) void*[active_node_count];
+    active_node_buffer = new (248, g_character_manager_cpp_name) void*[active_node_count];
 
     if (active_node_buffer == 0)
     {
-        func_115C20(251, D_334B60, 0x12, active_node_count, 0, 0, 0);
+        debug_report_error(251, g_character_manager_cpp_name, 0x12, active_node_count, 0, 0, 0);
         return;
     }
 
@@ -774,38 +717,10 @@ void FieldObjectManager::update_nodes()
     active_node_buffer = 0;
 }
 
-/** Partial receiver containing the source and destination vectors. */
-struct FieldVectorInitState
+/** @brief Keep the current position as the previous one and clear the velocity. */
+void FieldActor::step_motion()
 {
-    u8 unk00[0x20];
-    unsigned __int128 unk20;
-    u8 unk30[0x140];
-    unsigned __int128 unk170;
-    u8 unk180[0x10];
-    unsigned __int128 unk190;
-};
-
-/** Vector view used to initialize the destination with an identity vector. */
-union FieldVectorConstant
-{
-    unsigned __int128 raw;
-    float components[4];
-};
-
-/**
- * @brief Copy the source vector and initialize the destination vector.
- * @param object Receiver containing vectors at offsets 0x20, 0x170, and 0x190.
- */
-void func_00222D20(void* object)
-{
-    FieldVectorInitState* state = (FieldVectorInitState*)object;
-    state->unk170 = state->unk20;
-    FieldVectorConstant identity;
-    identity.components[0] = 0.0f;
-    identity.components[1] = 0.0f;
-    identity.components[2] = 0.0f;
-    identity.components[3] = 1.0f;
-    state->unk190 = identity.raw;
+    begin_motion_frame();
 }
 
 /**
@@ -956,11 +871,11 @@ void FieldObjectManager::update()
 
     if (!preloader)
     {
-        preloader = new (169, D_334B60) FieldBattleResourcePreloader;
+        preloader = new (169, g_character_manager_cpp_name) FieldBattleResourcePreloader;
 
         if (!preloader)
         {
-            func_115C20(172, D_334B60, 0xA0B0, 0, 0, 0, 0);
+            debug_report_error(172, g_character_manager_cpp_name, 0xA0B0, 0, 0, 0, 0);
             return;
         }
 
@@ -993,7 +908,7 @@ void FieldResourcePreloader::allocate_requests(s32 count)
 
     if (!requests)
     {
-        func_115C20(209, D_334B88, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name_3, 0xA119, 0, 0, 0, 0);
         return;
     }
 
@@ -1016,10 +931,15 @@ FieldResourcePreloader::FieldResourcePreloader()
     reset_requests();
 }
 
-void func_00223580(void* unused, void* object)
+/**
+ * @brief Detach the field object, then invoke its removal handler.
+ * @param list Unused interface argument.
+ * @param object Field object to detach and remove.
+ */
+void field_detach_and_release(void* list, void* object)
 {
-    func_4D7EB0(object);
-    ((FieldCallbackDispatch10*)object)->callback();
+    lib_object_detach_owner(object);
+    static_cast<FieldListObject*>(object)->release();
 }
 
 /**
@@ -1154,52 +1074,85 @@ FieldObjectManager::FieldObjectManager() : last_match(0)
     g_update_list->append_node(&root_transform, -1);
 }
 
-
-void func_002239B0(void* object)
+/**
+ * @brief Append a keyframe from an unpacked record; the base ignores it.
+ * @param record Keyframe record in the track's own layout.
+ */
+void FieldHermiteTrackBase::append_key_record(const void* record)
 {
 }
 
-void func_002239C0(void* object)
+/** @brief Delete the object through its virtual destructor. */
+void FieldHermiteTrackBase::release_track()
 {
-    if (object != 0)
-    {
-        ((FieldUnaryCallback*)object)->callback(1);
-    }
+    delete this;
 }
 
-
-s32 func_00223A40(void* object)
+/**
+ * @brief Append a keyframe; the root ignores it.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @param key Sort key; unused.
+ * @return Always zero.
+ */
+s32 FieldTrackRoot::append_key(const void* value, const void* first, const void* second, float key) const
 {
     return 0;
 }
 
-s32 func_00223A50(void* object)
+/**
+ * @brief Replace an indexed keyframe; the root ignores it.
+ * @param index Keyframe index; unused.
+ * @param key Sort key; unused.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @return Always zero.
+ */
+s32 FieldTrackRoot::set_key(s32 index, float key, const void* value, const void* first, const void* second) const
 {
     return 0;
 }
 
-s32 func_00223A60(void* object)
+/**
+ * @brief Insert a keyframe at an index; the root ignores it.
+ * @param index Keyframe index; unused.
+ * @param key Sort key; unused.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @return Always zero.
+ */
+s32 FieldTrackRoot::insert_key(s32 index, float key, const void* value, const void* first, const void* second) const
 {
     return 0;
 }
 
-s32 func_00223A70(void* object)
+s32 FieldHermiteTrackBase::read_key(s32 index, float* key, float* x, float* y, float* z) const
 {
     return 0;
 }
 
-void func_00223A80(void* object)
+/**
+ * @brief Store the single keyframe that applies before the key array; the root ignores it.
+ * @param value Keyframe value; unused.
+ * @param first First tangent; unused.
+ * @param second Second tangent; unused.
+ * @param key Sort key; unused.
+ */
+void FieldTrackRoot::add_key(const void* value, const void* first, const void* second, float key)
 {
 }
 
-void func_00223A90(void* object)
+void FieldHermiteTrackBase::add_zero_key()
 {
 }
 
-void func_00223AA0(void* object)
+void FieldHermiteTrack::reset()
 {
-    *(u32*)((u8*)object + 0x4C) = 0;
-    func_00223D70(object);
+    last_value = 0.0f;
+    FieldHermiteTrackBase::reset();
 }
 
 void FieldHermiteTrack::add_key(const float* x, const float* y, const float* z, float key)
@@ -1246,52 +1199,24 @@ s32 FieldHermiteTrack::append_key(const float* x, const float* y, const float* z
     return append_tangent_key(x, y, z, key);
 }
 
-/**
- * @brief Call the receiver's output callback with zero and one local word.
- * @param object Receiver with the output callback at vtable offset 0x34.
- */
-void func_00223C40(void* object)
+void FieldHermiteTrack::add_zero_key()
 {
-    u32 result = 0;
-    ((FieldCallbackOutputs34*)object)->callback(0.0f, &result, &result, &result);
+    float zero = 0.0f;
+    add_key(&zero, &zero, &zero, 0.0f);
 }
 
-void func_00223C80(const void* object, float* value)
+void FieldHermiteTrack::get_rate(float* out) const
 {
-    const FieldFloatState50* state = (const FieldFloatState50*)object;
-    *value = state->value50;
+    *out = rate;
 }
 
-/** Record with an observed float at offset 4 and a 16-byte stride. */
-struct FieldFloatRecord4
+void FieldHermiteTrack::get_total_change(float* out) const
 {
-    u32 unk00;
-    float value04;
-    u32 unk08;
-    u32 unk0c;
-};
+    FieldHermiteKey* entries = keys;
 
-/** Receiver prefix with a record pointer at +4 and signed index at +0x20. */
-struct FieldIndexedFloatState
-{
-    u8 pad00[4];
-    const FieldFloatRecord4* records;
-    u8 pad08[0x18];
-    s16 index;
-};
-
-/**
- * @brief Store the indexed record's float relative to the first record.
- * @param object Receiver containing the record pointer and signed index.
- * @param result Destination for the difference when the record pointer exists.
- */
-void func_00223C90(const FieldIndexedFloatState* object, float* result)
-{
-    const FieldFloatRecord4* records = object->records;
-
-    if (records != 0)
+    if (entries)
     {
-        *result = records[object->index - 1].value04 - records[0].value04;
+        *out = entries[key_count - 1].value - entries[0].value;
     }
 }
 
@@ -1300,7 +1225,7 @@ FieldHermiteTrackBase::~FieldHermiteTrackBase()
 {
     if (pooled)
     {
-        func_115C20(312, D_334B78, 0x42, 0, 0, 0, 0);
+        debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
     }
 
     free_keys();
@@ -1329,162 +1254,71 @@ void FieldHermiteTrackBase::allocate_keys(s32 count)
 {
     external_keys = 0;
     delete[] keys;
-    keys = new (330, D_334B78) FieldHermiteKey[count];
+    keys = new (330, g_controller_h_name) FieldHermiteKey[count];
     key_capacity = count;
 
     if (!keys)
     {
         key_capacity = 0;
-        func_115C20(335, D_334B78, 0x2C, count, 0, 0, 0);
+        debug_report_error(335, g_controller_h_name, 0x2C, count, 0, 0, 0);
     }
 }
 
-/** Set the low packed mode at 0x2A and record whether either mode equals four. */
-void func_00223ED0(void* object, u8 mode)
+void FieldHermiteTrackBase::set_before_mode(s32 value)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at2a.lowMode = mode;
-    receiver->at2a.hasModeFour = receiver->at2a.lowMode == 4 || receiver->at2a.highMode == 4;
+    before_mode = value;
+    extends_segment = before_mode == LIB_TRACK_END_EXTEND_SEGMENT || after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-/** Set the high packed mode at 0x2A and record whether either mode equals four. */
-void func_00223F30(void* object, u8 mode)
+void FieldHermiteTrackBase::set_after_mode(s32 value)
 {
-    PackedModesOwner* receiver = static_cast<PackedModesOwner*>(object);
-    receiver->at2a.highMode = mode;
-    receiver->at2a.hasModeFour = receiver->at2a.lowMode == 4 || receiver->at2a.highMode == 4;
+    after_mode = value;
+    extends_segment = before_mode == LIB_TRACK_END_EXTEND_SEGMENT || after_mode == LIB_TRACK_END_EXTEND_SEGMENT;
 }
 
-void func_4D7EB0(void* object);
-
-/** Partial callback interface with methods at offsets 0x64 through 0x70. */
-class FieldCallbackDispatch64
+s32 FieldHermiteTrackBase::get_cycle_count() const
 {
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void slot1c();
-
-    virtual void slot20();
-
-    virtual void slot24();
-
-    virtual void slot28();
-
-    virtual void slot2c();
-
-    virtual void slot30();
-
-    virtual void slot34(s32 value);
-
-    virtual void slot38();
-
-    virtual void slot3c();
-
-    virtual void slot40();
-
-    virtual void slot44();
-
-    virtual void slot48();
-
-    virtual void slot4c();
-
-    virtual void slot50();
-
-    virtual void slot54();
-
-    virtual void slot58();
-
-    virtual void slot5c();
-
-    virtual void slot60();
-
-    virtual void slot64();
-
-    virtual void slot68();
-
-    virtual void slot6c();
-
-    virtual void slot70();
-
-    virtual void slot74();
-
-    virtual void slot78();
-
-    virtual float slot7c();
-};
-
-u32 func_00223F90(const void* object)
-{
-    return *(const u32*)((const u8*)object + 0x18);
+    return cycle_count;
 }
 
-s32 func_00223FA0(const void* object)
+s16 FieldHermiteTrackBase::get_key_count() const
 {
-    return *(const s16*)((const u8*)object + 0x20);
+    return key_count;
 }
 
-s32 func_00223FB0(void* object)
+s32 FieldHermiteTrackBase::append_key_impl(const float* x, const float* y, const float* z, float key)
 {
     return 0;
 }
 
-s32 func_00223FC0(void* object)
+s32 FieldHermiteTrackBase::set_key_impl(s32 index, float key, const float* x, const float* y, const float* z)
 {
     return 0;
 }
 
-s32 func_00223FD0(void* object)
+s32 FieldHermiteTrackBase::insert_key_impl(s32 index, float key, const float* x, const float* y, const float* z)
 {
     return 0;
 }
 
-void func_00223FE0(void* object)
+void FieldHermiteTrackBase::add_key_impl(const float* x, const float* y, const float* z, float key)
 {
 }
 
-float func_00223FF0(void* object)
+float FieldHermiteTrackBase::get_zero_value() const
 {
     return 0.0f;
 }
 
-/**
- * @brief Store the receiver's virtual float result in the supplied output.
- * @param object Receiver with the float callback at vtable offset 0x7C.
- * @param output Destination for the returned float.
- */
-void func_00224000(void* object, float* output)
+void FieldHermiteTrackBase::evaluate_to(float key, float* out)
 {
-    *output = ((FieldCallbackDispatch64*)object)->slot7c();
+    *out = evaluate(key);
 }
 
-u32 func_00224030(const void* object)
+FieldHermiteKey* FieldHermiteTrackBase::get_keys() const
 {
-    return *(const u32*)((const u8*)object + 0x04);
+    return keys;
 }
-
-typedef struct FloatKeyScanEntry_text_00223F90_10
-{
-    float key00;
-    u8 unk04[0x8];
-    float key0c;
-} FloatKeyScanEntry_text_00223F90_10;
-
-typedef struct FloatKeyScanOwner_text_00223F90_10
-{
-    u8 unk00[0x4];
-    FloatKeyScanEntry_text_00223F90_10* entries;
-    u8 unk08[0x18];
-    s16 count20;
-} FloatKeyScanOwner_text_00223F90_10;
 
 /** @brief Delete the key storage unless it is external, and clear the key pointer. */
 void LibFloatCurveTrackBase::free_keys()
@@ -1548,29 +1382,28 @@ float LibFloatCurveTrackBase::find_key_value(float key)
     return 0.0f;
 }
 
-float func_00224180(const FieldFloatValueSequence20* object)
+float FieldHermiteTrackBase::get_span() const
 {
-    if (object->count < 2)
+    s32 last;
+
+    if (key_count < 2)
     {
         return 0.0f;
     }
 
-    s32 lastIndex = object->count - 1;
-    const FieldFloatValueEntry16* last = object->entries + lastIndex;
-    return last->unk00 - object->entries[0].unk00;
+    last = key_count - 1;
+    return keys[last].key - keys[0].key;
 }
 
 /** Find a key in the receiver's fixed-size entry array. */
-/** Find a key in the receiver's fixed-size entry array. */
-s32 func_002241D0(void* object, float key)
+s32 FieldHermiteTrackBase::has_key_at(float key) const
 {
-    FloatKeyScanOwner_text_00223F90_10* receiver = static_cast<FloatKeyScanOwner_text_00223F90_10*>(object);
-    s16 count = receiver->count20;
-    s32 index;
+    s16 count = key_count;
+    s32 i;
 
-    for (index = 0; index < count; index++)
+    for (i = 0; i < count; i++)
     {
-        if (key == receiver->entries[index].key00)
+        if (key == keys[i].key)
         {
             return 1;
         }
@@ -1579,14 +1412,14 @@ s32 func_002241D0(void* object, float key)
     return 0;
 }
 
-void func_00224220(FieldFloatSequenceState2C* object, s32 count, FieldFloatValueEntry16* entries)
+void FieldHermiteTrackBase::attach_keys(s32 count, FieldHermiteKey* entries)
 {
-    object->flags2b_1 = 1;
-    object->entries = entries;
-    object->count22 = count;
-    object->count20 = count;
-    const FieldFloatValueEntry16* last = object->entries + (count - 1);
-    object->range1c = last->unk00 - object->entries[0].unk00;
+    s32 last = count - 1;
+    external_keys = 1;
+    keys = entries;
+    key_capacity = count;
+    key_count = count;
+    span = keys[last].key - keys[0].key;
 }
 
 /**
@@ -2011,38 +1844,22 @@ u8 LibFloatCurveTrackBase::find_surrounding_keys(float key, s32* lower, s32* upp
     return 0;
 }
 
-/**
- * @brief Invoke the receiver's callback at vtable offset 0x64.
- * @param object Receiver with the callback dispatch table at offset zero.
- */
-void func_00224CE0(void* object)
+s32 FieldHermiteTrackBase::append_key(const float* x, const float* y, const float* z, float key)
 {
-    ((FieldCallbackDispatch64*)object)->slot64();
+    return append_key_impl(x, y, z, key);
 }
 
-/**
- * @brief Invoke the receiver's callback at vtable offset 0x68.
- * @param object Receiver with the callback dispatch table at offset zero.
- */
-void func_00224D10(void* object)
+s32 FieldHermiteTrackBase::set_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
-    ((FieldCallbackDispatch64*)object)->slot68();
+    return set_key_impl(index, key, x, y, z);
 }
 
-/**
- * @brief Invoke the receiver's callback at vtable offset 0x6C.
- * @param object Receiver with the callback dispatch table at offset zero.
- */
-void func_00224D40(void* object)
+s32 FieldHermiteTrackBase::insert_key(s32 index, float key, const float* x, const float* y, const float* z)
 {
-    ((FieldCallbackDispatch64*)object)->slot6c();
+    return insert_key_impl(index, key, x, y, z);
 }
 
-/**
- * @brief Invoke the receiver's callback at vtable offset 0x70.
- * @param object Receiver with the callback dispatch table at offset zero.
- */
-void func_00224D70(void* object)
+void FieldHermiteTrackBase::add_key(const float* x, const float* y, const float* z, float key)
 {
-    ((FieldCallbackDispatch64*)object)->slot70();
+    add_key_impl(x, y, z, key);
 }

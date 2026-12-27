@@ -1,5 +1,5 @@
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -37,10 +37,10 @@ void BattleAlbelActor::update_albel_makousen()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (60, D_3E4720) BattleDebugText, D_3E4730);
+            battle_show_debug_text(new (60, g_makousen_cpp_name) BattleDebugText, g_makousen_sequencer_text);
         }
 
-        BattleMakousenEffect* effect = new (63, D_3E4720) BattleMakousenEffect;
+        BattleMakousenEffect* effect = new (63, g_makousen_cpp_name) BattleMakousenEffect;
 
         if (effect != 0)
         {
@@ -80,7 +80,7 @@ void BattleAlbelActor::update_albel_makousen()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (102, D_3E4720) BattleDebugText, D_3E4750);
+            battle_show_debug_text(new (102, g_makousen_cpp_name) BattleDebugText, g_makousen_object_text);
         }
 
         skill_effect.object = (BattleGeneralAttack*)effect;
@@ -88,10 +88,10 @@ void BattleAlbelActor::update_albel_makousen()
         break;
     }
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
         }
 
         break;
@@ -103,11 +103,11 @@ void BattleAlbelActor::update_albel_makousen()
 
         if (g_battle->status->phase <= 5)
         {
-            if (is_motion_held(&part_set) != 0)
+            if (motion_player.is_held() != 0)
             {
                 if (action_counter2 != 0 && pay_skill_step_fury(0x19, 0, 1) != 0)
                 {
-                    battle_set_part_frame(&part_set, 64.0f);
+                    motion_player.set_frame(64.0f);
                     BattleGeneralAttack* effect = skill_effect.object;
 
                     if (effect != 0)
@@ -116,7 +116,7 @@ void BattleAlbelActor::update_albel_makousen()
 
                         if (is_loaded)
                         {
-                            battle_set_part_frame(&effect->part_set, 64.0f);
+                            effect->motion_player.set_frame(64.0f);
                         }
                         else
                         {
@@ -128,17 +128,17 @@ void BattleAlbelActor::update_albel_makousen()
                 }
                 else
                 {
-                    set_motion_hold(&part_set, 0);
+                    motion_player.set_hold(0);
                     action_step++;
                 }
 
-                resume_motion(&part_set);
+                motion_player.resume();
             }
         }
         else
         {
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_hold(0);
+            motion_player.resume();
             skill_effect.object = 0;
             action_step++;
         }
@@ -146,7 +146,7 @@ void BattleAlbelActor::update_albel_makousen()
         break;
     default:
     {
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

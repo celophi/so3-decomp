@@ -26,8 +26,8 @@
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/field_runtime.h"
+#include "overlays/lib/ground.h"
 
-    extern FieldLinkGround* g_link_ground;
 
     /**
      * @brief Run slot 0x28 on every listed object.

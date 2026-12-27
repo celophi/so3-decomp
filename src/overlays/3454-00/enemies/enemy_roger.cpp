@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -25,7 +25,7 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 class BattleEnemyRogerActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle2A1390Object4;
 struct Battle2C74B0Object3;
@@ -37,10 +37,10 @@ struct Battle2FDB80Object5;
 class Battle2FE010Object2;
 class LibTransform;
 
-extern u8 D_3E38D8[];
-extern u8 D_3E38E8[];
-extern u8 D_3E38F8[];
-extern u8 D_3E3900[];
+extern const char g_amp_axe01_text_2[];
+extern const char g_amp_axe02_text_2[];
+extern const char g_moai_text_2[];
+extern const char g_ufo_text_2[];
 
 void* func_002C7F70(Battle2C7F70Object* self);
 
@@ -48,8 +48,8 @@ void* func_002C7F70(Battle2C7F70Object* self);
 void BattleEnemyRogerActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    axe_nodes[0] = (void*)lib_find_renderable_entry(model, (const char*)D_3E38D8);
-    axe_nodes[1] = (void*)lib_find_renderable_entry(model, (const char*)D_3E38E8);
+    axe_nodes[0] = (void*)lib_find_renderable_entry(model, g_amp_axe01_text_2);
+    axe_nodes[1] = (void*)lib_find_renderable_entry(model, g_amp_axe02_text_2);
 }
 
 /**
@@ -276,7 +276,7 @@ void BattleEnemyRogerActor::update_skill_4()
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 60.0f))
+        if (!(motion_player.get_frame() < 60.0f))
         {
             action_step++;
 
@@ -336,9 +336,9 @@ void BattleEnemyRogerActor::update_skill_4()
                 star_fall_attack.pool = settings.pool;
                 star_fall_attack.slot = settings.slot;
                 star_fall_attack.serial = settings.serial;
-                this->moai_sequencer = start_transform_sequencer((LibTransform*)((void*)lib_find_renderable_entry(attack->model, (const char*)D_3E38F8)),
+                this->moai_sequencer = start_transform_sequencer((LibTransform*)((void*)lib_find_renderable_entry(attack->model, g_moai_text_2)),
                                                                       (void*)battle_get_indexed_entry(records, (s32)0x35), 0);
-                this->ufo_sequencer = start_transform_sequencer((LibTransform*)((void*)lib_find_renderable_entry(attack->model, (const char*)D_3E3900)),
+                this->ufo_sequencer = start_transform_sequencer((LibTransform*)((void*)lib_find_renderable_entry(attack->model, g_ufo_text_2)),
                                                                      (void*)battle_get_indexed_entry(records, (s32)0x36), 0);
             }
 
@@ -347,11 +347,9 @@ void BattleEnemyRogerActor::update_skill_4()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(0);
 
             BattleSequencer* moai_sequencer2 = this->moai_sequencer;
@@ -534,12 +532,10 @@ void BattleEnemyRogerActor::update_skill_3()
         skill_effect.object = (BattleEffect*)effect;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -585,12 +581,10 @@ void BattleEnemyRogerActor::update_skill_2()
         break;
     }
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             skill_effect.object = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
-            BattleSequencer* sequencer = this->sequencer;
-
             release_sequencer(3);
         }
 
@@ -714,8 +708,6 @@ struct Battle2FE010Object10
 };
 
 void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
-
-void battle_set_part_frame(BattlePartSet* object, float value);
 
 /**
  * @brief Run Fiery Fury: fade the axes out, run at the target in random curves inside the fire, then fade the axes in
@@ -842,7 +834,7 @@ void BattleEnemyRogerActor::update_skill_1()
         this->skill_effect.object = (BattleEffect*)effect2;
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 33.0f))
+        if (!(motion_player.get_frame() < 33.0f))
         {
             turn_to_actor(this->target, 0.083333336f);
             action_step++;
@@ -850,9 +842,9 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 2:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             this->rush_speed = 15.0f;
             this->turn_limit = 0.05235988f;
             rush_time = 0.0f;
@@ -906,16 +898,16 @@ void BattleEnemyRogerActor::update_skill_1()
             skill_effect = 0;
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            battle_set_part_frame(&part_set, 55.0f);
+            motion_player.set_frame(55.0f);
 
             if (skill_effect != 0)
             {
-                battle_set_part_frame((BattlePartSet*)skill_effect->unk1f0, 55.0f);
+                ((BattleEffectBody*)skill_effect)->motion_player.set_frame(55.0f);
             }
 
-            resume_motion(&part_set);
+            motion_player.resume();
         }
 
         bool is_blocked = 0;
@@ -974,24 +966,22 @@ void BattleEnemyRogerActor::update_skill_1()
                     index2++;
                 }
 
-                skip_motion_movement(&part_set);
-                set_motion_hold(&part_set, 0);
+                motion_player.skip_movement();
+                motion_player.set_hold(0);
 
                 if (are_axes_hidden)
                 {
-                    battle_set_part_frame(&part_set, 80.0f);
+                    motion_player.set_frame(80.0f);
 
                     if (skill_effect != 0)
                     {
-                        battle_set_part_frame((BattlePartSet*)skill_effect->unk1f0, 80.0f);
+                        ((BattleEffectBody*)skill_effect)->motion_player.set_frame(80.0f);
                     }
-
-                    BattleSequencer* sequencer = this->sequencer;
 
                     release_sequencer(20);
 
                     this->sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(&effect_records, 0x31));
-                    resume_motion(&part_set);
+                    motion_player.resume();
                     action_step++;
                 }
                 else
@@ -1013,7 +1003,7 @@ void BattleEnemyRogerActor::update_skill_1()
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);
 
-            resume_motion(&part_set);
+            motion_player.resume();
             return;
         }
 
@@ -1035,7 +1025,7 @@ void BattleEnemyRogerActor::update_skill_1()
         action_step++;
         break;
     case 5:
-        if (!(battle_get_part_frame(&part_set) < 107.0f))
+        if (!(motion_player.get_frame() < 107.0f))
         {
             Battle2FD460Object* axe_node = (Battle2FD460Object*)axe_nodes[0];
 
@@ -1087,7 +1077,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     case 7:
-        if (!(battle_get_part_frame(&part_set) < 174.0f))
+        if (!(motion_player.get_frame() < 174.0f))
         {
             axe_fade_time = 0.0f;
             action_step++;
@@ -1132,7 +1122,7 @@ void BattleEnemyRogerActor::update_skill_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             s32 delay = 60;
@@ -1170,7 +1160,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
     switch (self->action_step)
     {
     case 0:
-        if (!(battle_get_part_frame(&self->part_set) < 110.0f))
+        if (!(self->motion_player.get_frame() < 110.0f))
         {
             self->turn_to_actor(self->target, 0.2f);
             self->action_step++;
@@ -1178,7 +1168,7 @@ void update_enemy_roger_far_heavy_attack(void* receiver)
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&self->part_set) < 122.0f))
+        if (!(self->motion_player.get_frame() < 122.0f))
         {
             self->rush_speed = 8.0f;
             self->action_step++;
@@ -1317,8 +1307,6 @@ void BattleEnemyRogerActor::on_state_change(u8 new_state, u8 previous_state)
                 stop_enemy_roger_shield_cannon();
                 break;
             default:
-                BattleSequencer* sequencer = this->sequencer;
-
                 release_sequencer(3);
 
                 break;

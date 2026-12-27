@@ -9,7 +9,7 @@
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 
 class Battle3A9DD0Object3;
@@ -64,11 +64,6 @@ public:
     virtual s32 func_slot0C(BattleSparkSettings* params);
 
     virtual void func_slot10(BattleSparkSettings* params);
-};
-
-struct Battle3A9DD0Object7
-{
-    u8 unk00[0x8];
 };
 
 struct Battle3A9DD0Object3Layout
@@ -178,7 +173,7 @@ static inline void construct_parts(Battle3A9DD0Object3Layout* parts)
  */
 s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
 {
-    Battle3A9DD0Object7 file_list;
+    BattleIndexedData file_list;
     Battle3A9DD0Object8 layout;
     Battle3A9DD0Object3* spark_emitter;
     s32 texture;
@@ -187,7 +182,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
     texture = g_battle->app->effect_textures->model->texture;
     // TODO: My guess is that the function got its object in another type; the registers only fit when self is set after the texture.
     self = (Battle3A9DD0Object6*)(s32)object;
-    waves = (BattleMultiWaveModel*)operator new(0xA60, 139, D_3EA240);
+    waves = (BattleMultiWaveModel*)operator new(0xA60, 139, g_guard_mark_effect_cpp_name);
 
     if (waves != 0)
     {
@@ -207,8 +202,8 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
             waves->end_mode = 1;
             waves->end_limit = 0.2f;
             waves->texture = (void*)(g_battle->app->effect_textures->model->texture);
-            set_indexed_data((CachedDescriptorF2520*)&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-            func_00456D60(&layout, (void*)battle_get_indexed_entry((BattleIndexedData*)&file_list, 3));
+            set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
+            func_00456D60(&layout, (void*)battle_get_indexed_entry(&file_list, 3));
             Battle3A9DD0Object13* layout_view = layout.unk04;
             waves->uv_start = layout_view->unk1b0;
             waves->uv_end = layout_view->unk1b4;
@@ -238,7 +233,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
 
     if (waves == 0)
     {
-        battle_show_debug_text(new (164, D_3EA240) BattleDebugText, D_3EA260);
+        battle_show_debug_text(new (164, g_guard_mark_effect_cpp_name) BattleDebugText, g_general_ripple_laser_multi_wave_text);
     }
 
     if (waves == 0)
@@ -246,7 +241,7 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
         return 0;
     }
 
-    if ((spark_emitter = (Battle3A9DD0Object3*)operator new(0x10, 173, D_3EA240)) != 0)
+    if ((spark_emitter = (Battle3A9DD0Object3*)operator new(0x10, 173, g_guard_mark_effect_cpp_name)) != 0)
     {
         construct_parts((Battle3A9DD0Object3Layout*)spark_emitter);
     }
@@ -303,10 +298,10 @@ s32 create_guard_mark_parts(Battle3A9DD0Object6* object)
 
     if (spark_emitter == 0)
     {
-        battle_show_debug_text(new (211, D_3EA240) BattleDebugText, D_3EA280);
+        battle_show_debug_text(new (211, g_guard_mark_effect_cpp_name) BattleDebugText, g_cguard_mark_effect_spark_text);
     }
 
-    LibLight* light = (LibLight*)new (217, D_3EA240) Battle3A9DD0Object4LayoutMade2;
+    LibLight* light = (LibLight*)new (217, g_guard_mark_effect_cpp_name) Battle3A9DD0Object4LayoutMade2;
 
     if (light != 0)
     {

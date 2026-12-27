@@ -12,7 +12,7 @@ class FieldLoaderManager;
 class FieldSceneResourceRequest;
 
 /** Resource sizes, base file key, auxiliary file offset and file ranges for a field selection. */
-typedef struct FieldResourceDescriptor
+struct FieldResourceDescriptor
 {
     u32 byte_count;
     u32 first_map_cell;
@@ -23,7 +23,7 @@ typedef struct FieldResourceDescriptor
     u8 auxiliary_file_offset;
     u8 range_count;
     s8 map_area;
-} FieldResourceDescriptor;
+};
 
 /**
  * @brief Point a loader at one file range of the current field's resource file, with a fresh request record.
@@ -50,6 +50,17 @@ void remove_loader_by_key(void* manager, u32 key, u32 unused);
  * @return The loader's request state, or 0xFE when no loader has the key.
  */
 u8 loader_state_for_key(void* manager, u32 key, u32 unused);
+
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Find the loader with a key.
+ * @param manager The field's loader manager.
+ * @param key Loader key.
+ * @param unused Unused.
+ * @return The loader, or null.
+ */
+FieldRangeLoader* find_loader_by_key(void* manager, u32 key, u32 unused);
+#endif
 
 extern FieldResourceDescriptor g_field_resources[];
 

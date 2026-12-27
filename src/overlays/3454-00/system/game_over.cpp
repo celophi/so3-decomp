@@ -509,12 +509,11 @@ s32 set_up_game_over_screen(BattleGameOver* self)
 /** @brief Start visible and without a voice line. */
 BattleGameOver::BattleGameOver() : BattleScreenCallbackPass(1)
 {
-    BattleGameOver* self = this;
     type_id = 0x400C;
-    self->step = 0;
-    self->unke1 = 0;
-    self->unke2 = 0;
-    self->start_time = 0;
-    self->opacity = 1.0f;
-    self->voice = -1;
+    step = 0;
+    unke1 = 0;
+    unke2 = 0;
+    start_time = 0;
+    opacity = 1.0f;
+    voice = -1;
 }

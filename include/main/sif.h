@@ -25,16 +25,16 @@ extern void* g_sif_command_receiver;
 #ifdef __cplusplus
 
 /** A command the SIF link sends once the IOP has room for it. */
-typedef struct ResidentSifQueuedCommand
+struct ResidentSifQueuedCommand
 {
     s32 command;
     void* source;
     void* destination;
     s32 size;
-} ResidentSifQueuedCommand;
+};
 
 /** Where a reply from the IOP goes, and who hears about it. */
-typedef struct ResidentSifReply
+struct ResidentSifReply
 {
     // TODO: volatile is my guess; the link's thread reads this and the link's buffer into locals before the RPC call,
     volatile u32 unk00;
@@ -42,7 +42,7 @@ typedef struct ResidentSifReply
     void (*callback)(void* reply, void* argument);
     void* argument;
     u32 unk10;
-} ResidentSifReply;
+};
 
 /**
  * The EE side of the link with the IOP: the SIF command handlers, the RPC binding to server 0x1234, a ring of

@@ -15,11 +15,14 @@ class BattleEnemyActor;
 struct Battle1E1320Object;
 struct Battle1E1320Object3;
 struct Battle1E1870Object11;
-struct Battle1E1870Object14;
+class BattleApp;
+
 struct Battle1E1870Object17;
 struct Battle1E2240Object;
-struct Battle1E2240Object4;
-struct Battle1E2240Object5;
+class LibBattleSetup;
+
+struct LibBattleSetupData;
+
 struct Battle1E2330Object6;
 struct Battle242570Object5;
 struct Battle242A20Object;
@@ -387,44 +390,13 @@ struct Battle1E1630Object
     u16 unk08[6];
 };
 
-struct Battle1E1630Pair
-{
-    u8 unk00;
-    u8 unk01;
-    s16 unk02;
-};
-
-struct Battle1E1630Object3
-{
-    u8 unk00;
-    u8 unk01;
-    u16 unk02;
-    u16 unk04;
-    Battle1E1630Pair unk06[6];
-};
-
-struct Battle1E1630Object4
-{
-    u8 unk00[0x540];
-    u8 is_looking_at_target : 1;
-    u8 unk540_1 : 1;
-    u8 can_appear : 1;
-    u8 has_appeared : 1;
-    u8 are_effects_released : 1;
-    u8 has_left_battle : 1;
-    u8 resists_status_effects : 1;
-    u8 has_skills : 1;
-    u8 unk541[0x7D7];
-    Battle1E1630Object3 unkd18[1];
-};
-
 /**
  * @brief Read an enemy's behavior settings from its file, splitting each packed id into a kind and a number.
  * @param self Battle setup; unused.
  * @param data Packed settings with their count in front, or null.
  * @param enemy Enemy that receives them.
  */
-void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
+void read_behavior_settings(void* self, u8* data, BattleGiantBatActor* enemy)
 {
     if (data == 0 || enemy == 0)
     {
@@ -437,14 +409,14 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
 
     for (s32 index = 0; index < count; index++)
     {
-        Battle1E1630Object3 entry;
+        BattleBehavior entry;
         memset(&entry, 0, sizeof(entry));
         Battle1E1630Object* record = (Battle1E1630Object*)data;
         u16 value00 = record->unk00;
-        entry.unk00 = value00 >> 0xC;
-        entry.unk04 = value00 & 0xFFF;
-        Battle1E1630Pair* pair = entry.unk06;
-        entry.unk02 = record->unk02;
+        entry.condition = value00 >> 0xC;
+        entry.threshold = value00 & 0xFFF;
+        BattleBehaviorChoice* pair = entry.choices;
+        entry.duration = record->unk02;
         entry.unk01 = record->unk04;
         u16* ids = record->unk08;
 
@@ -459,12 +431,12 @@ void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy)
                 has_second_kind = 1;
             }
 
-            pair->unk00 = *data++;
-            pair->unk01 = kind;
-            pair->unk02 = *ids & 0xFFF;
+            pair->chance = *data++;
+            pair->action = kind;
+            pair->value = *ids & 0xFFF;
         }
 
-        enemy->unkd18[index] = entry;
+        enemy->behaviors[index] = entry;
         data += 2;
     }
 
@@ -566,7 +538,7 @@ struct Battle1E1870Object9
     s16 unk52;
     u8 unk54[0x30];
     s16 unk84[38];
-    Battle1E1870Object14* unkd0;
+    BattleApp* unkd0;
     u8 unkd4[0x14];
     Battle1E1870Object11* unke8;
     u8 unkec[0x344];
@@ -581,15 +553,6 @@ struct Battle1E1870Object11
     u8 unk02[0xA];
     u16 unk0c[8];
     u8 unk1c[8][2];
-};
-
-struct Battle1E1870Object14
-{
-    u8 unk00[0x34];
-    LibCharacterRecord* unk34[15];
-    void* unk70;
-    u8 unk74[0x4];
-    Battle1E1870Object17* unk78;
 };
 
 struct Battle1E1870Object17
@@ -701,7 +664,7 @@ void create_enemies(Battle1E1870Object9* self)
         is_timed_guard = true;
     }
 
-    void* characters = self->unkd0->unk70;
+    void* characters = self->unkd0->characters;
     bool has_boss = false;
 
     const u16* enemy_ids = formation->unk0c;
@@ -716,7 +679,7 @@ void create_enemies(Battle1E1870Object9* self)
             continue;
         }
 
-        LibCharacterRecord* record = self->unkd0->unk34[enemy_count];
+        LibCharacterRecord* record = self->unkd0->enemy_records[enemy_count];
         bool is_guarded = false;
         bool is_boss = false;
         bool is_introduced = false;
@@ -783,7 +746,7 @@ void create_enemies(Battle1E1870Object9* self)
 
         if (is_introduced)
         {
-            self->unkd0->unk78->set_unit(enemy);
+            ((Battle1E1870Object17*)self->unkd0->camera)->set_unit(enemy);
             self->unk49_bits.bit6 = 1;
         }
 
@@ -910,21 +873,6 @@ void create_enemies(Battle1E1870Object9* self)
 }
 #pragma pop
 
-struct Battle1E2240Object3
-{
-    u8 unk00[0x7C];
-    u16 unk7c;
-    u16 unk7e;
-    u16 unk80;
-    u16 unk82;
-    s16 unk84[16];
-    s32 unka4;
-    u8 unka8[0x30];
-    Battle1E2240Object4* unkd8;
-    u8 unkdc[0xC];
-    Battle1E2240Object* unke8;
-};
-
 struct Battle1E2240Object
 {
     u32 unk00;
@@ -933,18 +881,6 @@ struct Battle1E2240Object
     u16 unk0a;
     u16 unk0c;
     u16 unk0e;
-};
-
-struct Battle1E2240Object4
-{
-    u8 unk00[0x790];
-    Battle1E2240Object5* unk790;
-};
-
-struct Battle1E2240Object5
-{
-    u8 unk00[0xD4];
-    s32 unkd4;
 };
 
 struct Battle1E2240Object2
@@ -958,19 +894,19 @@ struct Battle1E2240Object2
  * @param self Battle setup.
  * @param encounter Encounter file.
  */
-void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
+void choose_formation(BattleSetup* self, Battle1E2240Object* encounter)
 {
-    self->unk7c = encounter->unk08;
-    self->unk7e = encounter->unk0a;
-    self->unk80 = encounter->unk0c;
-    self->unk82 = encounter->unk0e;
+    self->formation_kinds[0] = encounter->unk08;
+    self->formation_kinds[1] = encounter->unk0a;
+    self->formation_kinds[2] = encounter->unk0c;
+    self->formation_kinds[3] = encounter->unk0e;
     u32 formation_count = encounter->unk00;
     u32 formation_index = 0;
     encounter = (Battle1E2240Object*)((u8*)encounter + 4);
 
     while (formation_index < formation_count)
     {
-        if (*(u8*)&encounter->unk00 == self->unkd8->unk790->unkd4)
+        if (*(u8*)&encounter->unk00 == self->files->buffer->unk0D4)
         {
             break;
         }
@@ -979,7 +915,7 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
         encounter = (Battle1E2240Object*)((u8*)encounter + 0x2C);
     }
 
-    self->unke8 = encounter;
+    self->formation = encounter;
     Battle1E2240Object2* enemy_entry = (Battle1E2240Object2*)&encounter->unk0c;
     s32 slot = 0;
 
@@ -991,7 +927,7 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
         if (packed_id != 0)
         {
             s32 kind_index = 0;
-            Battle1E2240Object3* setup_words = self;
+            BattleSetup* setup_words = self;
 
             do
             {
@@ -1001,13 +937,13 @@ void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter)
                 }
 
                 kind_index++;
-                setup_words = (Battle1E2240Object3*)((u8*)setup_words + 2);
+                setup_words = (BattleSetup*)((u8*)setup_words + 2);
             } while (kind_index < 4);
 
             if (kind_index >= 4)
             {
-                *(s16*)((u8*)self + self->unka4 * 2 + 0x84) = enemy_id;
-                self->unka4++;
+                *(s16*)((u8*)self + self->enemy_kind_count * 2 + 0x84) = enemy_id;
+                self->enemy_kind_count++;
             }
         }
 

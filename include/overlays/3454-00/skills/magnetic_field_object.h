@@ -24,8 +24,8 @@ public:
 
     virtual void update();
 
-    Battle2D5D20Object3* sphere;
-    Battle2D5D20Object2* waves;
+    BattleLightMapModel* sphere;
+    BattleMultiWaveModel* waves;
     float wave_timer;
     u8 has_started;
     u8 unk46d[0x3];

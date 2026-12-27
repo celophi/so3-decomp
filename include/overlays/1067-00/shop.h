@@ -22,14 +22,14 @@ enum ShopCategory
 };
 
 /** Item codes in one shop category, with a signed used count. */
-typedef struct ShopItemList
+struct ShopItemList
 {
     u16 item_codes[ITEM_TYPE_COUNT];
     s32 count;
-} ShopItemList;
+};
 
 /** Shop inventory lists, pending purchases and price adjustments. */
-typedef struct ShopTransaction
+struct ShopTransaction
 {
     ShopItemList category_items[SHOP_CATEGORY_COUNT];
     u32 play_time_seconds;
@@ -42,7 +42,7 @@ typedef struct ShopTransaction
     u8 dynamic_inventory_slot;
     u8 discount_percent;
     u8 unk31fe[2];
-} ShopTransaction;
+};
 
 /**
  * @brief Clear pending purchase quantities and totals.

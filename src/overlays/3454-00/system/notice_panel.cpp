@@ -465,8 +465,7 @@ s32 BattleEnemyActor::get_drop_chance(s32 index)
  */
 s32 BattleEnemyActor::get_drop_item(s32 index)
 {
-    BattleEnemyActor* self = this;
-    return self->encoded_drop_items[index] ^ (self->drop_item_key ^ 0x4CC45916);
+    return encoded_drop_items[index] ^ (drop_item_key ^ 0x4CC45916);
 }
 
 /**
@@ -538,7 +537,6 @@ static inline s32 checked_tactical_skill_state(const LibCharacterEquipment* equi
  */
 void BattleNoticePanel::update()
 {
-    BattleNoticePanel* self = (BattleNoticePanel*)this;
     float goal_y;
     float frame_ticks = ((BattleState*)g_battle)->frame_ticks;
     BattleStatus* status = (BattleStatus*)((BattleState*)g_battle)->status;
@@ -548,20 +546,20 @@ void BattleNoticePanel::update()
     {
         if (phase >= 9)
         {
-            self->is_packet_ready = 0;
-            lib_object_detach_owner(self);
-            self->destroy();
+            is_packet_ready = 0;
+            lib_object_detach_owner(this);
+            destroy();
             return;
         }
 
         if (!(status->pause_flags & 0x29))
         {
-            switch (self->step)
+            switch (step)
             {
             case 0:
-                if (start_next_notice((BattleNoticePanel*)self) != 0)
+                if (start_next_notice((BattleNoticePanel*)this) != 0)
                 {
-                    if (self->kind == 2)
+                    if (kind == 2)
                     {
                         resident_sound_play(g_sound, 20, 0, 0, 0x7F, 0x40, 0);
                     }
@@ -570,66 +568,66 @@ void BattleNoticePanel::update()
                         resident_sound_play(g_sound, 8, 0, 0, 0x7F, 0x40, 0);
                     }
 
-                    self->step++;
+                    step++;
                 }
 
                 break;
             case 1:
-                set_notice_line((BattleNoticePanel*)self);
-                self->goal_x = 0.0f;
-                self->x = -(40.0f + self->text_width);
-                self->opacity = 1.0f;
-                self->step++;
+                set_notice_line((BattleNoticePanel*)this);
+                goal_x = 0.0f;
+                this->x = -(40.0f + text_width);
+                this->opacity = 1.0f;
+                step++;
             case 2:
-                float x = approach_over_time(self, 3.0f, self->x, self->goal_x);
-                self->x = x;
+                float x = approach_over_time(this, 3.0f, this->x, goal_x);
+                this->x = x;
 
-                if (!(x < self->goal_x))
+                if (!(x < goal_x))
                 {
-                    s32 line_kind = self->line_kinds[self->line];
+                    s32 line_kind = line_kinds[line];
 
                     if (line_kind == 6 || line_kind == 5)
                     {
-                        self->hold_time = 70.0f;
+                        hold_time = 70.0f;
                     }
                     else
                     {
-                        self->hold_time = 50.0f;
+                        hold_time = 50.0f;
                     }
 
-                    self->step++;
+                    step++;
                 }
 
                 break;
             case 3:
-                float time_left = self->hold_time - frame_ticks;
-                self->hold_time = time_left;
+                float time_left = hold_time - frame_ticks;
+                hold_time = time_left;
 
                 if (time_left <= 0.0f)
                 {
-                    self->hold_time = 0.0f;
-                    self->goal_x = -(40.0f + self->text_width);
-                    self->unk29c = 0.0f;
-                    self->step++;
+                    hold_time = 0.0f;
+                    goal_x = -(40.0f + text_width);
+                    unk29c = 0.0f;
+                    step++;
                 }
 
                 break;
             default:
-                self->x = approach_over_time(self, 6.0f, self->x, self->goal_x);
-                float opacity = self->opacity - 0.125f * frame_ticks;
-                self->opacity = opacity;
+                this->x = approach_over_time(this, 6.0f, this->x, goal_x);
+                float opacity = this->opacity - 0.125f * frame_ticks;
+                this->opacity = opacity;
 
                 if (opacity <= 0.0f)
                 {
-                    self->x = self->goal_x;
-                    self->opacity = 0.0f;
-                    self->text->enabled = 0;
-                    self->line++;
+                    this->x = goal_x;
+                    this->opacity = 0.0f;
+                    this->text->enabled = 0;
+                    line++;
 
-                    if (self->line >= self->line_count)
+                    if (line >= line_count)
                     {
-                        s32 index = self->read_index;
-                        self->queued_actors[index] = 0;
+                        s32 index = read_index;
+                        queued_actors[index] = 0;
                         index++;
 
                         if (index >= 0x30)
@@ -637,43 +635,43 @@ void BattleNoticePanel::update()
                             index = 0;
                         }
 
-                        self->read_index = index;
-                        self->step = 0;
+                        read_index = index;
+                        step = 0;
                     }
                     else
                     {
-                        self->step = 1;
+                        step = 1;
                     }
                 }
 
                 break;
             }
 
-            if (self->step >= 2)
+            if (step >= 2)
             {
-                BattleActor* actor = self->actor;
-                s32 shown_line_kind = self->line_kinds[self->line];
+                BattleActor* actor = this->actor;
+                s32 shown_line_kind = line_kinds[line];
 
                 if (actor != 0 && !is_status_immune((const BattleObjectB84*)actor))
                 {
-                    LibCharacterRecord* record = self->actor->record;
+                    LibCharacterRecord* record = this->actor->record;
 
                     if (shown_line_kind == 1)
                     {
                         g_field_runtime->message_arguments[0] = character_hp(record);
                         g_field_runtime->message_arguments[1] = character_max_hp(record);
-                        self->text->needs_redraw = 1;
+                        this->text->needs_redraw = 1;
                     }
                     else if (shown_line_kind == 2)
                     {
                         g_field_runtime->message_arguments[0] = character_mp(record);
                         g_field_runtime->message_arguments[1] = character_max_mp(record);
-                        self->text->needs_redraw = 1;
+                        this->text->needs_redraw = 1;
                     }
                 }
             }
 
-            if (self->step > 0)
+            if (step > 0)
             {
                 BattleStatus* panel_status = (BattleStatus*)((BattleState*)g_battle)->status;
 
@@ -703,33 +701,33 @@ void BattleNoticePanel::update()
                     goal_y = 0.0f;
                 }
 
-                self->y = approach_over_time(self, 3.0f, self->y, goal_y);
+                this->y = approach_over_time(this, 3.0f, this->y, goal_y);
             }
         }
 
-        if (self->step > 0)
+        if (step > 0)
         {
-            LibTextWidget* text = self->text;
+            LibTextWidget* text = this->text;
 
             if (text != 0)
             {
-                float y = -172.0f + self->y;
-                text->rect.x = -302.0f + self->x;
+                float y = -172.0f + this->y;
+                text->rect.x = -302.0f + this->x;
                 text->rect.y = y;
                 text->needs_redraw = 1;
-                text->draw_alpha = 128.0f * self->opacity;
+                text->draw_alpha = 128.0f * this->opacity;
                 text->needs_redraw = 1;
             }
         }
 
-        if (!(self->opacity <= 0.0f) && self->step > 0)
+        if (!(this->opacity <= 0.0f) && step > 0)
         {
-            draw_notice_panel((BattleNoticePanel*)self);
-            self->is_packet_ready = 1;
+            draw_notice_panel((BattleNoticePanel*)this);
+            is_packet_ready = 1;
             return;
         }
 
-        self->is_packet_ready = 0;
+        is_packet_ready = 0;
     }
 }
 #pragma pop
@@ -747,26 +745,25 @@ BattleNoticePanel::~BattleNoticePanel()
 /** @brief Create the packets and the text, and start with an empty ring of notices. */
 BattleNoticePanel::BattleNoticePanel() : BattleScreenCallbackPass(1)
 {
-    BattleNoticePanel* self = (BattleNoticePanel*)this;
     type_id = 0x4013;
 
-    create_packets(self->packets, 0x4C);
-    self->opacity = 0;
-    self->step = 0;
-    self->unke1 = 0;
-    self->unke2 = 0;
-    self->unke3 = 0;
-    self->write_index = 0;
-    self->read_index = 0;
+    create_packets(packets, 0x4C);
+    opacity = 0;
+    step = 0;
+    unke1 = 0;
+    unke2 = 0;
+    unke3 = 0;
+    write_index = 0;
+    read_index = 0;
 
     for (s32 i = 0; i < 0x30; i++)
     {
-        self->queued_actors[i] = 0;
-        self->queued_numbers[i] = -1;
+        queued_actors[i] = 0;
+        queued_numbers[i] = -1;
     }
 
-    init_shaded_quad_tag((GsGifTag*)self->shaded_quad_tag);
-    init_sprite_tag((GsGifTag*)self->sprite_tag);
+    init_shaded_quad_tag((GsGifTag*)shaded_quad_tag);
+    init_sprite_tag((GsGifTag*)sprite_tag);
     LibTextWidget* text = new (0) LibTextWidget;
 
     if (text != 0)
@@ -781,13 +778,13 @@ BattleNoticePanel::BattleNoticePanel() : BattleScreenCallbackPass(1)
         lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], text);
     }
 
-    self->text_width = 0;
-    self->text_height = 0;
-    self->hold_time = 0;
-    self->goal_x = 0;
-    self->unk29c = 0;
-    self->x = 0;
-    self->y = 0;
-    self->hold_time = 0;
-    self->text = text;
+    text_width = 0;
+    text_height = 0;
+    hold_time = 0;
+    goal_x = 0;
+    unk29c = 0;
+    x = 0;
+    y = 0;
+    hold_time = 0;
+    this->text = text;
 }

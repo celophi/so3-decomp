@@ -139,7 +139,7 @@ public:
 
     virtual void update_state();
 
-    u8 unkf0[4];
+    s32 unkf0;
     LibMovingWidget cursor;
     LibAggregateFrame panel;
     LibMarker marker;
@@ -183,7 +183,7 @@ public:
 
     virtual void update_state();
 
-    u8 unkf0[4];
+    void* unkf0;
     BattleResultFrame frame;
     BattleImageLabel heading;
     LibTextWidget text;
@@ -206,7 +206,7 @@ public:
 
     virtual void update_state();
 
-    u8 unkf0[4];
+    void* unkf0;
     BattleResultFrame frame;
     BattleImageLabel label;
     BattleImageNumber number;

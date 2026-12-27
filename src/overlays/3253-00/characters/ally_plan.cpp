@@ -13,6 +13,8 @@
 #include "overlays/3253-00/characters/character_placement.h"
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/characters/player_character.h"
+#include "overlays/lib/sound_effects.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 
@@ -30,8 +32,6 @@ extern u8 D_3DD6E0[];
 extern s32 D_3DD700[];
 extern float D_3DD73C[];
 extern float D_3DD780[];
-
-float func_004E7600(void* object0, void* object1);
 
 /**
  * @brief Find what the first standing controlled actor is aiming at.
@@ -303,8 +303,8 @@ static inline void sort_actors(BattleActor* self, BattleActor** members, s32 cou
     {
         for (s32 second_index = 1; second_index < count; second_index++)
         {
-            s32 first_relationship = func_0046BF80(settings, members[first_index]->record->character_id, self->record->character_id);
-            s32 second_relationship = func_0046BF80(settings, members[second_index]->record->character_id, self->record->character_id);
+            s32 first_relationship = lib_get_relationship((LibSystemSettings*)settings, members[first_index]->record->character_id, self->record->character_id);
+            s32 second_relationship = lib_get_relationship((LibSystemSettings*)settings, members[second_index]->record->character_id, self->record->character_id);
 
             if (first_relationship < second_relationship)
             {
@@ -3386,7 +3386,7 @@ s32 start_ally_plan(Battle287720Object11* self)
                 {
                     FieldVec4A facing;
                     FieldVec4A side;
-                    func_004E7600(&self->unk90, &facing);
+                    ((FieldVec4B*)&self->unk90)->lib_quaternion_inverse_z_direction(&facing);
                     lib_normalize_vector3((float*)&facing);
                     heading = *(FieldVec4A*)&offset;
                     lib_normalize_vector3((float*)&heading);

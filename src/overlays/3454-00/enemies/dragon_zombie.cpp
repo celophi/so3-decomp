@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -25,7 +25,7 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 
-struct Battle345970Object4;
+class BattleActor;
 
 extern u8 D_3E1E30[];
 extern u8 D_3E1E40[];
@@ -34,27 +34,21 @@ extern s32 D_3E1E54[];
 extern s32 D_3E1E58[];
 extern s32 D_3E1E5C[];
 extern FieldVec4A D_3E1E60[];
-extern u8 D_3E3E18[];
-
-struct Battle345970Object4
-{
-    u8 unk00[0x58];
-    s32 unk58;
-};
+extern const char g_dummy_box23_text[];
 
 /**
  * @brief Attack back in the direction of an attacker.
  * @param self Enemy.
  * @param attacker Actor that hit the enemy.
  */
-void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, Battle345970Object4* attacker)
+void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, BattleActor* attacker)
 {
     BattleAttackSettings settings;
     settings.data = &self->effect_records;
     settings.model_entry = D_3E1E50[0];
     settings.animation_entry = D_3E1E54[0];
     settings.shape_entry = D_3E1E58[0];
-    void* emitter = (void*)attacker->unk58;
+    void* emitter = (void*)((s32)attacker->sound_emitter);
     FieldVec4A hit_direction;
     get_direction_between_nodes(self, self->sound_emitter, (LibTransform*)emitter, &hit_direction);
     settings.direction = &hit_direction;
@@ -76,78 +70,6 @@ void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, Battle345970Ob
         attack->set_window_sound(attack->add_window(4, (float)(u32)entry->start_frame, (float)(u32)entry->end_frame), action_data->hit_sound);
     }
 }
-
-class Battle345B10Object
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    FieldVec4A unk90;
-    u8 unka0[0x30];
-    s32 unkd0;
-    s32 unkd4;
-    s32 unkd8;
-    float unkdc;
-    u8 unke0[0x8];
-    s32 unke8;
-    u8 unkec[0x4];
-    FieldVec4A unkf0;
-    u8 unk100[0x74];
-    s32 unk174;
-    BattleDragonZombieActor* unk178;
-    u8 unk17c[0x1C];
-    s32 unk198;
-    s32 unk19c;
-    u8 unk1a0[0x3A];
-    s8 unk1da;
-    u8 unk1db[0x7];
-    s8 unk1e2;
-    u8 unk1e3[0x3D];
-    FieldVec4A unk220;
-    u8 unk230[0x85];
-    s8 unk2b5;
-    u8 unk2b6[0xA];
-    s32 unk2c0;
-};
 
 class Battle345B10Object2
 {
@@ -204,40 +126,40 @@ struct Battle345B10Object3
 void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* files, FieldVec4A* position, Battle345B10Object5* direction,
                                 Battle345B10Object6* rotation, float duration)
 {
-    Battle345B10Object* flight = (Battle345B10Object*)new (0) BattleGeneralFlightModel;
+    BattleGeneralFlightModel* flight = (BattleGeneralFlightModel*)new (0) BattleGeneralFlightModel;
 
     if (flight != 0)
     {
-        flight->unk174 = (s32)target;
-        flight->unk178 = this;
-        ((Battle345B10Object2*)&flight->unkd0)->func_slot2C();
+        flight->target = (void*)((s32)target);
+        flight->attacker = this;
+        ((Battle345B10Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
-        flight->unk198 = 1;
-        flight->unk19c = action;
-        ((BattleFlightState*)&flight->unk220)->set_homing(0, 0, 0.0f);
+        flight->attack_kind = 1;
+        flight->attack_index = action;
+        ((BattleFlightState*)&flight->speed)->set_homing(0, 0, 0.0f);
         BattleIndexedData* records = &effect_records;
-        flight->unkd8 = 1;
-        flight->unkdc = duration;
-        flight->unk2b5 = 1;
-        flight->unk220 = D_3E1E60[0];
-        flight->unk60 = (*position);
-        flight->unk90 = rotation->unk00;
-        flight->unkf0 = direction->unk00;
-        flight->unk1e2 = 0;
+        flight->end_mode = 1;
+        flight->end_limit = duration;
+        flight->deletes_itself = 1;
+        flight->speed = D_3E1E60[0];
+        flight->position = (*position);
+        flight->rotation = rotation->unk00;
+        flight->direction = direction->unk00;
+        flight->takes_rotation_direction = 0;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk04);
         s32 record_entry2 = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04 + 1) - record_entry);
 
         bool has_failed = 1;
 
-        if (record_entry2 != 0 && flight->func_slot50(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00), record_entry2, 1) & 0xFF)
+        if (record_entry2 != 0 && flight->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, files->unk00)), record_entry2, 1) & 0xFF)
         {
             s32 slot = g_battle->app->effects->add(flight, 1, 2);
 
             if (slot >= 0)
             {
-                flight->unk1da = 1;
-                flight->unkd0 = 2;
-                flight->unkd4 = slot;
+                flight->hit_mode = 1;
+                flight->pool = 2;
+                flight->slot = slot;
                 ((BattleFireBoltEffect*)flight)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
                 has_failed = 0;
             }
@@ -245,7 +167,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
 
         if (has_failed)
         {
-            flight->func_slot10();
+            flight->destroy();
             FlushCache(0);
         }
     }
@@ -292,7 +214,7 @@ void BattleDragonZombieActor::update_skill_2()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -322,7 +244,7 @@ void BattleDragonZombieActor::update_skill_2()
         break;
     case 1:
         records = (Battle345D60Object3*)((s32)action_data[action] + 0x20);
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 last_frame = records->unk04;
         float breath_end = (float)(u32)last_frame;
 
@@ -386,7 +308,7 @@ void BattleDragonZombieActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -416,7 +338,7 @@ void BattleDragonZombieActor::update_skill_1()
         break;
     case 1:
         records = (Battle345F80Object3*)((s32)action_data[action] + 0x20);
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 last_frame = records->unk04;
         float breath_end = (float)(u32)last_frame;
 
@@ -533,7 +455,7 @@ void BattleDragonZombieActor::update_attack()
         case 0:
             BattleActionTiming* target4 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)target4->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)target4->start_frame))
             {
                 Battle3461A0Object4* shot_node = this->shot_node;
 
@@ -566,7 +488,7 @@ void BattleDragonZombieActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action2]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 s32 joint = (s32)control_joint3;
 
@@ -593,7 +515,7 @@ void BattleDragonZombieActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action2]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 BattleBreathObject* breath = this->breath;
 
@@ -624,7 +546,7 @@ void BattleDragonZombieActor::update_attack()
  */
 void BattleDragonZombieActor::record_damage_taken(void* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 unused3)
 {
-    splash_dragon_zombie_attacker((BattleDragonZombieActor*)this, (Battle345970Object4*)attacker);
+    splash_dragon_zombie_attacker((BattleDragonZombieActor*)this, (BattleActor*)attacker);
     record_enemy_damage((BattleEnemyActor*)this, (BattleActor*)attacker, unused, unused2, hp_damage, mp_damage, unused3);
 }
 
@@ -668,6 +590,6 @@ void BattleDragonZombieActor::on_model_created()
         break;
     }
 
-    shot_node = (Battle3461A0Object4*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E3E18);
+    shot_node = (Battle3461A0Object4*)lib_find_named_entry((LibEntryManager*)model, g_dummy_box23_text);
     find_model_joints((Battle2A1390Object4*)this);
 }

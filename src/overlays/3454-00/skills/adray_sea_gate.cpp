@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -24,8 +24,8 @@
 void BattleSeaGateEffect::on_model_created()
 {
     N57Owner600text_002EF9F0* effect = (N57Owner600text_002EF9F0*)this;
-    ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = (u32)lib_find_renderable_entry((LibEntryManager*)effect->unk50, (const char*)D_3E1018);
+    BattleEffectBody::on_model_created();
+    effect->unk600 = (u32)lib_find_renderable_entry((LibEntryManager*)effect->unk50, g_sfxmajic_wave_a_text);
 }
 
 /**
@@ -44,13 +44,12 @@ static inline float dot(const FieldVec4A& v, float x, float y, float z)
 /** @brief Update the attack: turn it to the target, spin its wave and start its two sequences. */
 void BattleSeaGateEffect::update()
 {
-    BattleSeaGateEffect* self = (BattleSeaGateEffect*)this;
     FieldVec4A position;
     FieldVec4A direction;
     FieldVec4A angles;
     FieldVec4A wave_angles;
     FieldVec4A node_position;
-    u8 pause_mask = self->effect_pause_mask;
+    u8 pause_mask = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, pause_mask) || status->phase >= 9)
@@ -60,13 +59,13 @@ void BattleSeaGateEffect::update()
 
     BattleGeneralAttack::update();
 
-    switch (self->third_step)
+    switch (third_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 32.0f))
+        if (!(motion_player.get_frame() < 32.0f))
         {
-            position = self->position;
-            direction = ((BattleActor*)self->target)->position;
+            position = this->position;
+            direction = ((BattleActor*)target)->position;
             direction.y = 0.0f;
             direction.x -= position.x;
             float position_z = position.z;
@@ -88,47 +87,47 @@ void BattleSeaGateEffect::update()
             }
 
             lib_normalize_vector3((float*)&direction);
-            self->turn_angle = func_004CD010(dot(direction, 0.0f, 0.0f, 1.0f));
+            turn_angle = func_004CD010(dot(direction, 0.0f, 0.0f, 1.0f));
             clear_vector((LibVector4*)&angles);
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
-            lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (float*)&angles);
-            self->third_step++;
-            self->start_effect_sequencer((void*)self->spin_sequence, 0);
+            lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
+            third_step++;
+            start_effect_sequencer((void*)spin_sequence, 0);
         }
 
         break;
     case 1:
-        void* wave_rotation = (void*)(self->wave_node + 0x30);
+        void* wave_rotation = (void*)(wave_node + 0x30);
         ((LibVector4*)&wave_angles)->func_004CDA40((LibVector4*)wave_rotation);
-        wave_angles.y += self->turn_angle;
+        wave_angles.y += turn_angle;
         lib_quaternion_from_euler((FieldVec4B*)wave_rotation, (float*)&wave_angles);
 
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 75.0f))
+        if (!(motion_player.get_frame() < 75.0f))
         {
-            self->third_step++;
+            third_step++;
             return;
         }
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 120.0f))
+        if (!(motion_player.get_frame() < 120.0f))
         {
             LibTransform* transform = new (0) LibTransform;
 
             if (transform != 0)
             {
-                self->release_sequencer(30);
+                release_sequencer(30);
 
-                if (!get_emitter_position((BattleEffectOwner*)&self->pool, &node_position, 3))
+                if (!get_emitter_position((BattleEffectOwner*)&pool, &node_position, 3))
                 {
-                    node_position = self->position;
+                    node_position = this->position;
                 }
 
                 transform->set_translation_vector((const LibVector4*)&node_position);
-                self->sequencer = (BattleSequencer*)((s32)start_transform_sequencer(transform, (void*)self->end_sequence, 1));
+                sequencer = (BattleSequencer*)((s32)start_transform_sequencer(transform, (void*)end_sequence, 1));
             }
 
-            self->third_step++;
+            third_step++;
         }
 
         break;
@@ -181,11 +180,11 @@ void update_adray_sea_gate(BattleAdrayActor* self)
         break;
     }
     case 1:
-        get_motion_marker((BattlePartSet*)&self->part_set, &marker);
+        self->motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
-            battle_set_part_frame((BattlePartSet*)&self->part_set, 30.0f);
+            self->motion_player.set_frame(30.0f);
             BattleSeaGateEffect* new_effect = new (0) BattleSeaGateEffect;
             BattleSeaGateEffect* effect = new_effect;
 
@@ -254,7 +253,7 @@ void update_adray_sea_gate(BattleAdrayActor* self)
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             self->has_placed_object = 0;

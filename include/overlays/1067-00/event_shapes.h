@@ -46,14 +46,14 @@ enum
 };
 
 /** Button condition and facing range of a button-press shape. */
-typedef struct FieldButtonCondition
+struct FieldButtonCondition
 {
     u32 buttons;
     float facing;
     float facing_range;
     u8 flags;
     u8 unk0d[3];
-} FieldButtonCondition;
+};
 
 /**
  * @brief Test listed script shapes and dispatch their events.
@@ -370,10 +370,10 @@ public:
 
 #ifdef SO3_FIELD_1070
     /** @brief Create and fit the outline of every listed shape. */
-    void func_002366D0();
+    void create_outlines();
 
     /** @brief Release the outline of every listed shape. */
-    void func_00236760();
+    void release_outlines();
 #endif
 
     u8 unk78[4];

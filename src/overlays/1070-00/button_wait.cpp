@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00294DA0.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002B4F20.h"
 #include "ee.h"
 #include "vu0.h"
 #include "overlays/1067-00/scene_particles.h"
@@ -9,19 +6,14 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/particle_history.h"
-#include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/vector.h"
 #include "overlays/lib/quaternion.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/lib/lights.h"
 #include "overlays/1067-00/button_wait.h"
 #include "overlays/1067-00/retained_field.h"
@@ -36,8 +28,19 @@
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/transform.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/lib/scene.h"
 
-extern const char D_335710[];
+extern const char g_invention_infomation_manager_cpp_name[];
 
 /** Steps of FieldInventionInfoWait::update. */
 enum
@@ -93,7 +96,7 @@ void FieldInventionInfoWait::on_notify(void* arg)
     ResidentContext* context = g_field_context_ref->context;
     FieldMenuCamera* camera = context->menu_camera;
     context->state_flags.menu_open = 1;
-    FieldMenuOwner* menu = new (152, D_335710) FieldMenuOwner(FIELD_MENU_MAIN, get_menu_flags(camera) | 0x700);
+    FieldMenuOwner* menu = new (152, g_invention_infomation_manager_cpp_name) FieldMenuOwner(FIELD_MENU_MAIN, get_menu_flags(camera) | 0x700);
 
     if (menu)
     {
@@ -211,7 +214,7 @@ void FieldInventionInfoWait::update()
                 switch_music_track(sounds, -1, 60, 0);
             }
 
-            FieldInventionInfoReturn* restore = new (123, D_335710) FieldInventionInfoReturn(saved_state->resource_index);
+            FieldInventionInfoReturn* restore = new (123, g_invention_infomation_manager_cpp_name) FieldInventionInfoReturn(saved_state->resource_index);
             restore->done_callback = this;
             g_update_list->append_node(restore, -1);
             state = INVENTION_WAIT_RETURN;

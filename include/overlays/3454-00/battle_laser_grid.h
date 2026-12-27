@@ -43,7 +43,7 @@ struct BattleLaserSettings
 };
 
 /** Head of a laser trail, with vtable D_16D478. */
-class BattleLaserCell : public BattleParticleCell, public FieldGridFrameMotion
+class BattleLaserCell : public BattleParticleCell, public LibSpriteMotion
 {
 public:
     enum
@@ -54,24 +54,6 @@ public:
     BattleLaserCell();
 
     virtual ~BattleLaserCell();
-
-    /**
-     * @brief Get the position.
-     * @return The position itself.
-     */
-    FieldVec4A& get_position()
-    {
-        return position;
-    }
-
-    /**
-     * @brief Get the color.
-     * @return The color itself.
-     */
-    FieldVec4A& get_color()
-    {
-        return color;
-    }
 
     /**
      * @brief Get the place the trail turns to.
@@ -118,9 +100,9 @@ public:
     {
     }
 
-    virtual void update(void* model);
+    virtual void begin_pass(LibTransform* model);
 
-    virtual void advance_into_batch(s32 capacity, void* output, s32 preserve_row_vector);
+    virtual void advance_sprites(s32 capacity, void* output, bool keep_trail_shape);
 
     virtual s32 fill_batch(s32 capacity, void* output);
 

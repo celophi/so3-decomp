@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
@@ -17,11 +17,12 @@
 
 class BattleActor;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle265660Object3;
 struct Battle2928D0Object3;
-struct Battle3ACC50Object;
+class FieldVec4A;
+
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
 
@@ -114,7 +115,7 @@ void BattlePressEffect::update()
     switch (state)
     {
     case 0:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             state = 1;
             this->timer = 0.0f;
@@ -315,7 +316,7 @@ void BattlePressEffect::update()
 
                 if (target != 0 && side == battle_get_side((BattleActor*)target, (BattleActor*)attacker) && *timer <= 0.0f &&
                     !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
-                    battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)((s32)target), 140.0f))
+                    battle_point_near_actor((FieldVec4A*)&position, (BattleActor*)((s32)target), 140.0f))
                 {
                     const FieldVec4A& foot = target->position;
                     FieldVec4A point = foot;
@@ -362,7 +363,7 @@ void BattlePressEffect::update()
         scale.z = 1.0f - progress;
         model_scale = scale;
         FieldVec4A color(1.0f, 1.0f, 1.0f, 1.0f - progress);
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
         break;
     }
     }
@@ -394,8 +395,6 @@ BattlePressEffect::~BattlePressEffect()
 {
 }
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Let the bunny hop on with every round of its animation, drop it to lower ground and fade it out after 148 ticks.
  */
@@ -412,12 +411,12 @@ void BattlePressBunny::update()
 
     BattleEffect::update();
     advance_body_motion(this, 0, 0, 1.5f);
-    void* parts = part_set.parts;
-    float frame = battle_get_part_frame((BattlePartSet*)parts);
+    BattleMotionPlayer* player = &motion_player;
+    float frame = player->get_frame();
 
     if (!(frame < 74.0f))
     {
-        battle_set_part_frame((BattlePartSet*)parts, 0.0f);
+        player->set_frame(0.0f);
         has_moved = 0;
         this->position = next_position;
     }
@@ -473,10 +472,10 @@ void BattlePressBunny::update()
     {
         float opacity = 1.0f - 0.02027027f * timer;
         opacity = ee_max(opacity, 0.0f);
-        FieldVec4A* color_factor = (FieldVec4A*)&scale;
+        FieldVec4A* color_factor = (FieldVec4A*)&this->color;
         color = (*color_factor);
         color.w = opacity;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color);
+        battle_effect_body_set_color((BattleModelObject*)this, &color);
 
         if (opacity <= 0.0f)
         {

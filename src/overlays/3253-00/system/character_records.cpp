@@ -535,7 +535,7 @@ s32 lib_character_get_effective_agility(const void* object)
  * @param agility Agility to limit.
  * @return Limited agility.
  */
-s32 func_001EAF30(const LibCharacterRecord* record, s32 agility)
+s32 lib_character_limit_agility(const LibCharacterRecord* record, s32 agility)
 {
     return limit_by_type(record, agility, 9999, 9999);
 }
@@ -875,7 +875,7 @@ u32 lib_character_mask_flags(LibCharacterRecord* record, u32 bits)
  * @param mp MP to limit.
  * @return Limited MP.
  */
-s32 func_001EC010(const LibCharacterRecord* record, s32 mp)
+s32 lib_character_limit_mp(const LibCharacterRecord* record, s32 mp)
 {
     return limit_by_type(record, mp, 99999, 99999999);
 }
@@ -1218,12 +1218,12 @@ void copy_party_records(BattleSetup* self)
         {
             if (copy_kinds[copy_index] == 0)
             {
-                ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 2928, D_3DFA28);
+                ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 2928, g_init_cpp_name);
                 memcpy(self->app->party_records[member], &records->unk00[member], 0xC4);
             }
             else
             {
-                ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 2931, D_3DFA28);
+                ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 2931, g_init_cpp_name);
                 memcpy(self->app->party_equipment[member], &equipment->unk00[member], 0x114);
             }
         }

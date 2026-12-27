@@ -7,7 +7,7 @@
 struct LibDrawWidget;
 
 /** Scrolling grid list: layout, cursor cell, scroll state and the scroll indicator. */
-typedef struct FieldMenuListState
+struct FieldMenuListState
 {
     struct LibWidget* scroll_indicator;
     struct LibWidget* list_cursor;
@@ -33,7 +33,7 @@ typedef struct FieldMenuListState
     float cursor_origin_y;
     u8 marker_tracks;
     u8 unk3d[3];
-} FieldMenuListState;
+};
 
 /**
  * @brief Set the list's grid layout and put the cursor on the first entry.

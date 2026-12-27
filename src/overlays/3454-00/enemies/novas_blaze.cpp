@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/novas_blaze.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -21,7 +21,7 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E2120[];
 extern FieldVec4A D_3E2130[];
@@ -276,7 +276,7 @@ void BattleNovasBlazeActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame - 30.0f))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame - 30.0f))
         {
             this->shot.object = (Battle33F000Object2*)create_novas_blaze_shot((Battle33EAB0Object4*)&this->shot.slot);
             action_step++;
@@ -287,8 +287,9 @@ void BattleNovasBlazeActor::update_skill_1()
     case 2:
     case 3:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
+        float current_frame = motion_player.get_frame();
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
+        if (!(current_frame < (float)(u32)timing2->start_frame + 12.0f * (action_step - 1)))
         {
             Battle33F000Object2* target = this->shot.get();
 
@@ -331,7 +332,7 @@ void BattleNovasBlazeActor::update_skill_1()
 
                 if (action_step == 1)
                 {
-                    float frame = battle_get_part_frame(&part_set);
+                    float frame = motion_player.get_frame();
                     float start_frame = (float)(u32)timing2->start_frame;
                     float size = 1.5f * (0.033333335f * (30.0f - (start_frame - frame)));
                     shot_scale.w = 1.0f;
@@ -415,7 +416,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         float start_frame = (float)(u32)timing->start_frame;
 
         if (!(frame < start_frame))
@@ -450,7 +451,7 @@ void BattleNovasBlazeActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             s32 i = 0;
             BattleNovasBlazeActor* self2 = this;
@@ -517,7 +518,7 @@ void BattleNovasBlazeActor::update_attack()
         {
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[0];
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
             u16 start_frame = timing->start_frame;
             float hit_frame = (float)(u32)start_frame;
 
@@ -544,7 +545,7 @@ void BattleNovasBlazeActor::update_attack()
             break;
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
-            float frame2 = battle_get_part_frame(&part_set);
+            float frame2 = motion_player.get_frame();
             u16 end_frame = timing2->end_frame;
             float last_hit_frame = (float)(u32)end_frame;
 

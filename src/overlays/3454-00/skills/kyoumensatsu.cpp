@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -93,7 +93,7 @@ void BattleNelActor::update_kyoumensatsu_skill()
     case 1:
         Battle2B2050Object2* turn_entry = (Battle2B2050Object2*)((s32)D_3E0490 + (step >> 1) * 0x10);
 
-        if (!(battle_get_part_frame(&part_set) < turn_entry->unk00))
+        if (!(motion_player.get_frame() < turn_entry->unk00))
         {
             turn_to_actor(target, turn_entry->unk04);
             action_step++;
@@ -106,7 +106,7 @@ void BattleNelActor::update_kyoumensatsu_skill()
         s32 strike = (step - 1) >> 1;
         Battle2B2050Object2* move_entry = &((Battle2B2050Object2*)D_3E0490)[strike];
 
-        if (!(battle_get_part_frame(&part_set) < move_entry->unk08))
+        if (!(motion_player.get_frame() < move_entry->unk08))
         {
             BattleEffect* current_attack = ability_effect.object;
 
@@ -134,7 +134,7 @@ void BattleNelActor::update_kyoumensatsu_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

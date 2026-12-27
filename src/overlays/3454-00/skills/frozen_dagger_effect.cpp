@@ -2,18 +2,18 @@
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/skills/cannon_shield_object.h"
 #include "overlays/3454-00/battle_root_particle.h"
 
-struct BattleIndexedData;
-class LibTransform;
-
-struct Battle2B8150Object;
 class Battle2B8150Object2;
 struct Battle2B8150Object3;
 struct Battle2B8150Object4;
 struct Battle2B8150Object5;
+struct BattleIndexedData;
+class LibTransform;
+
+struct Battle2B8150Object;
 class Battle2B8480Object5;
 
 extern u8 D_15FD70[];
@@ -195,12 +195,12 @@ void update_frozen_dagger_group(Battle2B8150Object7* self)
 
                                     if (model != 0)
                                     {
-                                        LibGridEmitter* grid = (LibGridEmitter*)model->reference;
+                                        LibGrid* grid = model->reference;
 
                                         if (grid != 0)
                                         {
-                                            grid->emission_kind = 1;
-                                            grid->emission_value = 0;
+                                            static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition = LIB_PARTICLE_END_AGE;
+                                            static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_limit = 0;
                                         }
                                     }
                                 }

@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "main/dma_queue.h"
+#include "overlays/lib/disc_effects.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/image_animation.h"
@@ -2648,11 +2649,11 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        LibGridBase* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
+        LibGrid* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
 
         if (reference)
         {
-            reference->func_slotb8(value);
+            reference->set_end_limit(value);
         }
 
         break;
@@ -2674,11 +2675,11 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        LibGridBase* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
+        LibGrid* reference = static_cast<LibParticleEmitter*>(target)->source->reference;
 
         if (reference)
         {
-            reference->func_slotb8(value);
+            reference->set_end_limit(value);
         }
 
         break;
@@ -5400,7 +5401,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        static_cast<LibGridBase*>(target)->func_slota0(&value);
+        static_cast<LibClass174B70*>(target)->func_00451A60(&value.x);
         break;
     }
     case 218:
@@ -5420,7 +5421,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        static_cast<LibGridBase*>(target)->func_slota0(&value);
+        static_cast<LibClass174B70*>(target)->func_00451A60(&value.x);
         break;
     }
     case 219:
@@ -5440,7 +5441,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        static_cast<LibGridBase*>(target)->func_slota4(&value);
+        static_cast<LibClass174B70*>(target)->func_00451AA0(&value.x);
         break;
     }
     case 220:
@@ -5460,7 +5461,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
             }
         }
 
-        static_cast<LibGridBase*>(target)->func_slota4(&value);
+        static_cast<LibClass174B70*>(target)->func_00451AA0(&value.x);
         break;
     }
     case 221:

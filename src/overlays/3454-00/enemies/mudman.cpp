@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -84,7 +84,7 @@ void BattleMudmanActor::update_skill_3()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -104,7 +104,7 @@ void BattleMudmanActor::update_skill_3()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 start_frame2 = timing2->start_frame;
         float start_time2 = (float)(u32)start_frame2;
 
@@ -117,7 +117,7 @@ void BattleMudmanActor::update_skill_3()
         break;
     case 2:
         records = (Battle3142A0Object3*)((s32)action_data[action] + 0x20);
-        float frame3 = battle_get_part_frame(&part_set);
+        float frame3 = motion_player.get_frame();
         u16 end_frame = records->unk04;
         float end_time = (float)(u32)end_frame;
 
@@ -172,7 +172,7 @@ void BattleMudmanActor::update_skill_2()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[1];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -196,13 +196,11 @@ struct BattleIndexedData;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
-struct Battle27B870Object5;
+class BattleEnemyActor;
+
 struct Battle27B870Object6;
-struct Battle27B870Object7;
-struct Battle27B870Object8;
-struct Battle27B870Object9;
 class Battle3146E0Object2;
 class Battle314CB0Object2;
 class Battle3150A0Object5;
@@ -228,7 +226,7 @@ extern s32 D_3E31F0[];
 extern u8 D_3E3200[];
 extern u8 D_3E3210[];
 extern u8 D_3E3220[];
-extern u8 D_3E3BB8[];
+extern const char g_wxlmudman01_text[];
 
 s32 func_003745E0(s32 value0);
 
@@ -245,13 +243,6 @@ struct Battle3146E0Object5
     u8 unk570;
     u8 unk571[0x687];
     s32 unkbf8[1];
-};
-
-struct Battle3146E0Object
-{
-    u8 unk00[0x2];
-    u16 unk02;
-    u16 unk04;
 };
 
 class Battle3146E0Object2
@@ -351,11 +342,11 @@ void BattleMudmanActor::update_skill_1()
     {
     case 0:
     case 1:
-        Battle3146E0Object* timing = (Battle3146E0Object*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        end_frame = step == 0 ? (float)(u32)timing->unk02 : (float)(u32)timing->unk04;
+        end_frame = step == 0 ? (float)(u32)timing->start_frame : (float)(u32)timing->end_frame;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < end_frame))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < end_frame))
         {
             Battle3146E0Object2* joint = self->unk214[D_3E31F0[self->unk570]];
 
@@ -369,8 +360,8 @@ void BattleMudmanActor::update_skill_1()
             node_position.z = joint->unkbc;
             node_position.w = 1.0f;
             Battle3146E0Object4* flight = (Battle3146E0Object4*)battle_enemy_create_flight_model(
-                (Battle27B870Object5*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E31D0) + self->unk570 * 0x10)), 9000.0f,
-                (Battle27B870Object7*)&node_position, (Battle27B870Object8*)self->unk90, (Battle27B870Object9*)D_3E3200, 0);
+                (BattleEnemyActor*)self, (Battle27B870Object6*)((void*)((s32)((Battle3146E0Object3*)D_3E31D0) + self->unk570 * 0x10)), 9000.0f,
+                &node_position, (FieldVec4A*)self->unk90, (const FieldVec4A*)D_3E3200, 0);
 
             if (flight != 0)
             {
@@ -411,7 +402,7 @@ void BattleMudmanActor::update_special_attack_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -577,7 +568,7 @@ void BattleMudmanActor::update_attack()
         case 1:
             BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->end_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing->end_frame))
             {
                 Battle314CB0Object2* joint = (Battle314CB0Object2*)left_hand_joint;
 
@@ -592,7 +583,7 @@ void BattleMudmanActor::update_attack()
                     node_position.y = joint->unkac;
                     node_position.z = joint->unkbc;
                     node_position.w = 1.0f;
-                    node_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->sample_height((LibVector4*)((s32)&node_position), 0);
+                    node_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)((s32)&node_position), 0);
                     particles.rings[0].color = 0xA0FFFFFF;
                     clear_vector((LibVector4*)&size);
                     particles.rings[0].radius = 30.0f;
@@ -652,7 +643,7 @@ void BattleMudmanActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing2->start_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing2->start_frame))
             {
                 resident_sound_play_at(g_sound, 0x20C, body_joint, 0, 0, 0x7F, -0x1B58);
                 action_step++;
@@ -837,8 +828,8 @@ void BattleMudmanActor::update()
                 if (variant == 5)
                 {
                     ((Battle3150A0Object5*)color_track)->func_slot50((s32)&color, key, color_time);
-                    color.w = this->scale.w;
-                    battle_effect_body_set_color((Battle270810Object6*)this, &color);
+                    color.w = this->color.w;
+                    battle_effect_body_set_color((BattleModelObject*)this, &color);
                     float time2 = color_time + g_frame_ticks;
                     color_time = time2;
 
@@ -1090,7 +1081,7 @@ void BattleMudmanActor::on_model_created()
         ((Battle315370Object3*)glow_track)->func_slot20((s32)&glow_keys.unk00[0], 0.0f, 0, 0);
         ((Battle315370Object3*)glow_track)->func_slot20((s32)&glow_keys.unk00[1], 65.0f, 0, 0);
         ((Battle315370Object3*)glow_track)->func_slot20((s32)&glow_keys.unk00[2], 200.0f, 0, 0);
-        Battle315370Object4* node2 = (Battle315370Object4*)lib_find_renderable_entry(model, (const char*)D_3E3BB8);
+        Battle315370Object4* node2 = (Battle315370Object4*)lib_find_renderable_entry(model, g_wxlmudman01_text);
 
         if (node2 != 0)
         {
@@ -1116,6 +1107,6 @@ void BattleMudmanActor::on_model_created()
         break;
     }
 
-    body_node = (Battle3150A0Object2*)lib_find_renderable_entry(model, (const char*)D_3E3BB8);
+    body_node = (Battle3150A0Object2*)lib_find_renderable_entry(model, g_wxlmudman01_text);
     find_model_joints((Battle2A1390Object4*)this);
 }

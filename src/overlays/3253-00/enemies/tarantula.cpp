@@ -1,6 +1,6 @@
 #include "overlays/3253-00/enemies/tarantula.h"
 #include "overlays/3253-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -10,6 +10,7 @@
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 struct BattleIndexedData;
 class LibTransform;
@@ -17,11 +18,11 @@ class LibTransform;
 class BattleEnemyActor;
 
 extern u8 D_3E5460[];
-extern const char D_3E7AB0[];
-extern const char D_3E7AA0[];
+extern const char g_tarantula_breath_text[];
+extern const char g_tarantula_cpp_name[];
 extern u8 D_3E5470[];
 extern u8 D_3E54B0[];
-extern u8 D_3E7A98[];
+extern const char g_dummy06_text_2[];
 
 class Battle350760Object
 {
@@ -193,11 +194,11 @@ void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
 
     if (g_battle->status->phase <= 4)
     {
-        Battle350760Object* node = (Battle350760Object*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98);
+        Battle350760Object* node = (Battle350760Object*)lib_find_named_entry((LibEntryManager*)model, g_dummy06_text_2);
 
         if (node == 0)
         {
-            func_115C20(256, D_3E7AA0, 0x18A89, 0, 0, 0, 0);
+            debug_report_error(256, g_tarantula_cpp_name, 0x18A89, 0, 0, 0, 0);
         }
 
         if (node->unk61 == 0)
@@ -215,7 +216,7 @@ void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
         angles.x = 0.0f;
         angles.z = 0.0f;
         lib_quaternion_from_euler((FieldVec4B*)&turn, (float*)&angles);
-        func_004E9500(&rotation, &turn);
+        lib_quaternion_multiply_assign(*(FieldVec4B*)(&rotation), *(const FieldVec4B*)(&turn));
         lib_normalize_quaternion((FieldVec4B*)&rotation);
         Battle350760Object2* flight = (Battle350760Object2*)battle_enemy_create_flight_model((BattleEnemyActor*)this, (Battle27B870Object6*)D_3E54B0, 500.0f,
                                                                                              &start, &rotation,
@@ -287,7 +288,7 @@ void BattleTarantulaActor::update_skill_2()
     {
     case 0:
         BattleActionTiming* timing = &action_data[19]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 
@@ -298,7 +299,7 @@ void BattleTarantulaActor::update_skill_2()
 
             if (node == 0)
             {
-                func_115C20(198, D_3E7AA0, 0x18A89, 0, 0, 0, 0);
+                debug_report_error(198, g_tarantula_cpp_name, 0x18A89, 0, 0, 0, 0);
             }
 
             BattleIndexedData* records = &effect_records;
@@ -316,14 +317,14 @@ void BattleTarantulaActor::update_skill_2()
 
             if (this->breath == 0)
             {
-                battle_show_debug_text(new (218, D_3E7AA0) BattleDebugText, D_3E7AB0);
+                battle_show_debug_text(new (218, g_tarantula_cpp_name) BattleDebugText, g_tarantula_breath_text);
             }
         }
 
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[19]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float end_time = (float)(u32)end_frame;
 
@@ -358,7 +359,7 @@ void BattleTarantulaActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[18]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             float angle = 0.0f;
             s32 i = 0;
@@ -371,7 +372,7 @@ void BattleTarantulaActor::update_skill_1()
                 angle += 0.3926991f;
             } while (i < 0x10);
 
-            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy06_text_2), 0, 0, 90, 0x1B58);
         }
 
         break;
@@ -393,7 +394,7 @@ void BattleTarantulaActor::update_special_attack_1()
     case 0:
         BattleActionTiming* timing = &action_data[15]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             float angle = 0.0f;
             s32 i = 0;
@@ -406,7 +407,7 @@ void BattleTarantulaActor::update_special_attack_1()
                 angle += 0.19634955f;
             } while (i < 0x20);
 
-            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E7A98), 0, 0, 90, 0x1B58);
+            resident_sound_play_at(g_sound, 472, (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy06_text_2), 0, 0, 90, 0x1B58);
         }
 
         break;

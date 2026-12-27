@@ -1,4 +1,4 @@
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -11,6 +11,7 @@
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/scene.h"
 
 /**
  * @brief Stop what is left of Star Fall: release its two moving sounds and fade the effect out.
@@ -87,10 +88,10 @@ void BattleRogerActor::update_star_fall_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (65, D_3E30D8) BattleDebugText, D_3E30F0);
+            battle_show_debug_text(new (65, g_star_fall_cpp_name) BattleDebugText, g_star_fall_sequencer00_text);
         }
 
-        BattleGeneralAttack* attack = new (68, D_3E30D8) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (68, g_star_fall_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -141,20 +142,20 @@ void BattleRogerActor::update_star_fall_skill()
                         star_fall_effect.pool = 2;
                         star_fall_effect.slot = slot;
                         star_fall_effect.serial = effects->get_serial(2, slot);
-                        first_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3108),
+                        first_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)lib_find_renderable_entry(attack->model, g_moai_text),
                                                                                      (void*)battle_get_indexed_entry(ability_data, 6), 0);
 
                         if (first_sound_sequencer == 0)
                         {
-                            battle_show_debug_text(new (125, D_3E30D8) BattleDebugText, D_3E3110);
+                            battle_show_debug_text(new (125, g_star_fall_cpp_name) BattleDebugText, g_star_fall_sequencer01_text);
                         }
 
-                        second_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)func_004A1120(attack->model, D_3E3128),
+                        second_sound_sequencer = start_transform_sequencer((LibTransform*)(void*)lib_find_renderable_entry(attack->model, g_ufo_text),
                                                                                       (void*)battle_get_indexed_entry(ability_data, 7), 0);
 
                         if (second_sound_sequencer == 0)
                         {
-                            battle_show_debug_text(new (128, D_3E30D8) BattleDebugText, D_3E3130);
+                            battle_show_debug_text(new (128, g_star_fall_cpp_name) BattleDebugText, g_star_fall_sequencer02_text);
                         }
                     }
                 }
@@ -172,12 +173,12 @@ void BattleRogerActor::update_star_fall_skill()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (138, D_3E30D8) BattleDebugText, D_3E3150);
+            battle_show_debug_text(new (138, g_star_fall_cpp_name) BattleDebugText, g_star_fall_object_text);
         }
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(0);

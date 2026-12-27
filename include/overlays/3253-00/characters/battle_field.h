@@ -4,7 +4,6 @@
 #include "types.h"
 
 struct Battle265100Object3;
-struct Battle2651E0Object3;
 struct Battle265590Object2;
 class BattleStage;
 struct Battle265780Object5;
@@ -24,12 +23,6 @@ class FieldVec4A;
  * @param self Stage.
  */
 void stop_stage_sounds(Battle265100Object3* self);
-
-/**
- * @brief Update the model of the battle field and fade its brightness.
- * @param self Battle field.
- */
-void update_battle_field(Battle2651E0Object3* self);
 
 /**
  * @brief Find the footstep sound for the ground at a position.
@@ -72,9 +65,5 @@ void measure_stage_heights(BattleStage* self);
  * @param renderer Renderer the parts are added to.
  */
 void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, Battle265BD0Object6* renderer);
-
-void* destroy_battle_field(Battle265F20Object4* self, s16 should_free);
-
-s32 construct_battle_height_grid(Battle266080Object2* self);
 
 #endif

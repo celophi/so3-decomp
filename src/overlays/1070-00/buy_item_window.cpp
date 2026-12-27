@@ -5,7 +5,7 @@
 #include "overlays/lib/game_state.h"
 #include "overlays/lib/panel.h"
 
-extern const char D_336748[];
+extern const char g_buy_item_win_cpp_name[];
 
 /** @brief Destroy the list. */
 FieldBuyItemWindow::~FieldBuyItemWindow()
@@ -19,7 +19,7 @@ FieldBuyItemWindow::~FieldBuyItemWindow()
  */
 void* FieldBuyItemWindow::create_row(s32 index)
 {
-    FieldBuyItemRow* row = new (121, D_336748) FieldBuyItemRow;
+    FieldBuyItemRow* row = new (121, g_buy_item_win_cpp_name) FieldBuyItemRow;
 
     if (row == 0)
     {

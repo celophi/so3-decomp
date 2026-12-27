@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -28,6 +28,8 @@
 #include "overlays/3253-00/skills/strayer_void.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/tutorial/battle_tutorial_script.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/vector.h"
 
 /**
  * @brief Remember whom an attack of Fayt has hit. The high light attack keeps those actors in the air afterwards.
@@ -67,7 +69,7 @@ bool BattleFaytActor::update_fayt_movement_motion()
         movement_step++;
         break;
     case 1:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             set_motion(0x6A, 0.0f, 1, 0);
             movement_step++;
@@ -195,7 +197,7 @@ void BattleFaytActor::update_fayt_jump_attack()
         action_step++;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
             position = this->position;
@@ -218,7 +220,7 @@ void BattleFaytActor::update_fayt_jump_attack()
             target_position.y = position.y;
             float reach = 0.01f * vector_distance(&position, &target_position);
             reach = ee_min(reach, 2.5f);
-            func_004E7600(&rotation, &velocity);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&velocity);
             float push = 10.0f * reach;
             velocity.x *= push;
             velocity.y = -2.5f * lift;
@@ -226,7 +228,7 @@ void BattleFaytActor::update_fayt_jump_attack()
             velocity.w = 1.0f;
             knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             set_fall_motion_speed();
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
         }
 
         break;
@@ -234,9 +236,9 @@ void BattleFaytActor::update_fayt_jump_attack()
         if (!(this->velocity.y < -3.0f))
         {
             clear_vector((LibVector4*)&this->velocity);
-            battle_set_part_frame(&part_set, 17.0f);
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.set_frame(17.0f);
+            motion_player.set_hold(0);
+            motion_player.resume();
             action_step++;
             turn_to_actor(target, 0.2f);
             return;
@@ -246,11 +248,11 @@ void BattleFaytActor::update_fayt_jump_attack()
     case 3:
         this->velocity.y = 0.0f;
 
-        if (get_motion_marker(&part_set, (float*)&marker2))
+        if (motion_player.get_marker((float*)&marker2))
         {
             this->velocity.y = 1.0f;
             action_step++;
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             return;
         }
 
@@ -258,10 +260,10 @@ void BattleFaytActor::update_fayt_jump_attack()
     case 4:
         if (is_on_ground != 0 || is_blocked != 0 || touches_ground != 0)
         {
-            skip_motion_movement(&part_set);
-            battle_set_part_frame(&part_set, 71.0f);
-            set_motion_hold(&part_set, 0);
-            resume_motion(&part_set);
+            motion_player.skip_movement();
+            motion_player.set_frame(71.0f);
+            motion_player.set_hold(0);
+            motion_player.resume();
             action_step++;
         }
 
@@ -269,18 +271,13 @@ void BattleFaytActor::update_fayt_jump_attack()
     }
 }
 
-struct Battle2B40C0Object4
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Update the heavy attack against a target high above. It can go on with a light attack while the target stays up there.
  * @return Nonzero if another action was started.
  */
 u8 BattleFaytActor::update_high_heavy_attack()
 {
-    Battle2B40C0Object4 records;
+    BattleIndexedData records;
     FieldVec4A start_position;
     FieldVec4A position;
     FieldVec4A target_position;
@@ -288,7 +285,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
     switch (action_step)
     {
     case 0:
-        BattleGeneralAttack* attack = new (775, D_3E2238) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (775, g_fate_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -298,11 +295,11 @@ u8 BattleFaytActor::update_high_heavy_attack()
             start_position = this->position;
             attack->position = start_position;
             attack->rotation = rotation;
-            set_indexed_data((CachedDescriptorF2520*)&records, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
+            set_indexed_data(&records, (BattleIndexedDataBlock*)g_battle->app->characters->files[battle_slot]);
             bool has_failed = 1;
 
-            if (attack->load((void*)battle_get_indexed_entry((BattleIndexedData*)&records, 30), battle_get_indexed_entry((BattleIndexedData*)&records, 0x20),
-                             battle_get_indexed_entry((BattleIndexedData*)&records, 0x1F), 0) &
+            if (attack->load((void*)battle_get_indexed_entry(&records, 30), battle_get_indexed_entry(&records, 0x20),
+                             battle_get_indexed_entry(&records, 0x1F), 0) &
                 0xFF)
             {
                 s32 slot;
@@ -316,7 +313,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
                     attack->slot = slot;
                     attack->shape_follows_node = 1;
                     has_failed = 0;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, D_3E2248);
+                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy00_text);
                     attack->hit_interval = 20.0f;
                     attack->add_window(4, 16.0f, 24.0f);
                     attack_effect.pool = 2;
@@ -337,13 +334,13 @@ u8 BattleFaytActor::update_high_heavy_attack()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (816, D_3E2238) BattleDebugText, D_3E2260);
+            battle_show_debug_text(new (816, g_fate_cpp_name) BattleDebugText, g_fate_attack_high_change_text);
         }
 
         action_step++;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 24.0f))
+        if (!(motion_player.get_frame() < 24.0f))
         {
             attack_effect.object = 0;
             action_step++;
@@ -351,7 +348,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
 
         break;
     case 2:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)part_set.parts)) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             action_step++;
         }
@@ -363,7 +360,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
             action_counter2 = 1;
         }
 
-        if (battle_part_is_finished((BattlePartSet*)((void*)part_set.parts)))
+        if (motion_player.is_finished())
         {
             if (action_counter2 != 0)
             {
@@ -418,8 +415,8 @@ u8 BattleFaytActor::update_long_heavy_attack()
     FieldVec4A position;
     FieldVec4A target_position;
     u8 next_action;
-    get_motion_marker((BattlePartSet*)((void*)&part_set), (float*)((void*)&marker));
-    float frame = battle_get_part_frame((BattlePartSet*)((void*)&part_set));
+    motion_player.get_marker((float*)((void*)&marker));
+    float frame = motion_player.get_frame();
 
     switch (action_step)
     {
@@ -433,7 +430,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
             knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity, 0, 1);
             set_fall_motion_speed();
             motion_speed = 33.0f / (25.0f * reaction_motion_speed);
-            set_motion_hold((BattlePartSet*)((void*)&part_set), (u8)1);
+            motion_player.set_hold((u8)1);
             action_step++;
         }
 
@@ -445,16 +442,16 @@ u8 BattleFaytActor::update_long_heavy_attack()
         {
             this->velocity.y += 6.0f;
             motion_speed = 10.0f / (25.0f * reaction_motion_speed);
-            set_motion_hold((BattlePartSet*)((void*)&part_set), (u8)1);
-            resume_motion((BattlePartSet*)((void*)&part_set));
-            battle_set_part_frame((BattlePartSet*)((void*)&part_set), (float)71.0f);
+            motion_player.set_hold((u8)1);
+            motion_player.resume();
+            motion_player.set_frame((float)71.0f);
             action_step++;
         }
         else if (is_on_ground != 0 || is_blocked != 0 || touches_ground != 0)
         {
-            battle_set_part_frame((BattlePartSet*)((void*)&part_set), (float)81.0f);
-            set_motion_hold((BattlePartSet*)((void*)&part_set), (u8)0);
-            resume_motion((BattlePartSet*)((void*)&part_set));
+            motion_player.set_frame((float)81.0f);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             action_step += 2;
         }
 
@@ -464,9 +461,9 @@ u8 BattleFaytActor::update_long_heavy_attack()
 
         if (is_on_ground != 0 || is_blocked != 0 || touches_ground != 0)
         {
-            battle_set_part_frame((BattlePartSet*)((void*)&part_set), (float)81.0f);
-            set_motion_hold((BattlePartSet*)((void*)&part_set), (u8)0);
-            resume_motion((BattlePartSet*)((void*)&part_set));
+            motion_player.set_frame((float)81.0f);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             action_step++;
         }
 
@@ -509,7 +506,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
             }
         }
 
-        if (battle_part_is_finished((BattlePartSet*)((void*)&part_set)))
+        if (motion_player.is_finished())
         {
             if (action_counter2 != 0 || action_counter3 != 0)
             {
@@ -590,14 +587,14 @@ u8 BattleFaytActor::update_short_heavy_attack()
             action_counter2 = 1;
         }
 
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             if (action_counter2 != 0 && pay_skill_step_fury(6, 1, 0) != 0)
             {
                 action_step = 2;
-                set_motion_hold((BattlePartSet*)part_set.parts, 1);
+                motion_player.set_hold(1);
 
                 if ((resident_next_random_word() & 0xFFFF) < 0x9C40)
                 {
@@ -610,14 +607,14 @@ u8 BattleFaytActor::update_short_heavy_attack()
             }
             else
             {
-                battle_set_part_frame((BattlePartSet*)part_set.parts, 166.0f);
+                motion_player.set_frame(166.0f);
                 action_step = 3;
             }
         }
 
         break;
     case 2:
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (motion_player.is_held() != 0)
         {
             start_next_state();
             return 1;
@@ -625,7 +622,7 @@ u8 BattleFaytActor::update_short_heavy_attack()
 
         break;
     case 3:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -648,7 +645,7 @@ void BattleFaytActor::update_high_light_attack()
     case 0:
         if (continues_high_attack != 0)
         {
-            battle_set_part_frame(&part_set, 7.0f);
+            motion_player.set_frame(7.0f);
             continues_high_attack = 0;
         }
 
@@ -676,7 +673,7 @@ void BattleFaytActor::update_high_light_attack()
 
         action_counter2 = 0;
 
-        if (!(battle_get_part_frame(&part_set) < 30.0f))
+        if (!(motion_player.get_frame() < 30.0f))
         {
             BattleActionData* attack_data2 = action_data[action];
             attack_data2->knockback_forward = 40;
@@ -701,9 +698,9 @@ u8 update_long_light_attack(BattleFaytActor* self)
     switch (self->action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)&self->part_set)) < 15.0f))
+        if (!(self->motion_player.get_frame() < 15.0f))
         {
-            func_004E7600(&self->rotation, &velocity);
+            ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&velocity);
             velocity.x *= 34.0f;
             velocity.y = 0.0f;
             velocity.z *= 34.0f;
@@ -713,11 +710,11 @@ u8 update_long_light_attack(BattleFaytActor* self)
 
         break;
     case 1:
-        get_motion_marker((BattlePartSet*)((void*)&self->part_set), (float*)((void*)&marker));
+        self->motion_player.get_marker((float*)((void*)&marker));
 
         if (!(marker < 1.0f))
         {
-            set_motion_repeat((BattlePartSet*)&self->part_set, 1);
+            self->motion_player.set_repeat(1);
             self->action_step++;
         }
 
@@ -728,15 +725,15 @@ u8 update_long_light_attack(BattleFaytActor* self)
 
         if ((speed_x < 8.0f && speed_z < 8.0f && self->is_on_ground != 0) || self->is_blocked != 0)
         {
-            set_motion_repeat((BattlePartSet*)&self->part_set, 0);
+            self->motion_player.set_repeat(0);
             self->action_step++;
         }
 
         break;
     case 3:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)&self->part_set)) < 31.0f))
+        if (!(self->motion_player.get_frame() < 31.0f))
         {
-            set_motion_hold((BattlePartSet*)((void*)&self->part_set), (u8)1);
+            self->motion_player.set_hold((u8)1);
 
             if (self->action_counter2 != 0 && ((BattlePlayerActor*)((void*)self))->pay_skill_step_fury((s32)2, (s32)1, (s32)0) != 0)
             {
@@ -749,19 +746,19 @@ u8 update_long_light_attack(BattleFaytActor* self)
                     ((BattleActor*)((void*)self))->play_attack_voice((s32)2);
                 }
 
-                battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)32.0f);
+                self->motion_player.set_frame((float)32.0f);
                 self->action_step++;
             }
             else
             {
-                battle_set_part_frame((BattlePartSet*)((void*)&self->part_set), (float)121.0f);
+                self->motion_player.set_frame((float)121.0f);
                 self->action_step++;
             }
         }
 
         break;
     default:
-        if (is_motion_held((BattlePartSet*)((void*)&self->part_set)) != 0)
+        if (self->motion_player.is_held() != 0)
         {
             self->start_next_state();
             return 1;
@@ -823,14 +820,14 @@ u8 BattleFaytActor::update_short_light_attack()
             action_counter2 = 1;
         }
 
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
             if (action_counter2 != 0 && pay_skill_step_fury(0, 1, 0) != 0)
             {
                 action_step = 2;
-                set_motion_hold((BattlePartSet*)part_set.parts, 1);
+                motion_player.set_hold(1);
 
                 if ((resident_next_random_word() & 0xFFFF) < 0x9C40)
                 {
@@ -843,14 +840,14 @@ u8 BattleFaytActor::update_short_light_attack()
             }
             else
             {
-                battle_set_part_frame((BattlePartSet*)part_set.parts, 103.0f);
+                motion_player.set_frame(103.0f);
                 action_step = 3;
             }
         }
 
         break;
     case 2:
-        if (is_motion_held((BattlePartSet*)part_set.parts) != 0)
+        if (motion_player.is_held() != 0)
         {
             start_next_state();
             return 1;
@@ -1035,7 +1032,7 @@ void BattleFaytActor::update()
 void BattleFaytActor::on_model_created()
 {
     find_model_joints((Battle2A1390Object4*)this);
-    sword_shape = (LibColorModel*)func_4A1120((u32)model, D_3E22A8);
+    sword_shape = (LibColorModel*)lib_find_renderable_entry(model, g_amp_fate_sw_text);
 }
 
 struct Battle2B54D0Object
@@ -1165,10 +1162,10 @@ void BattleFaytActor::update_swordless_attack()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (65, D_3E22C0) BattleDebugText, D_3E22E0);
+            battle_show_debug_text(new (65, g_ethereal_blast_cpp_name) BattleDebugText, g_ethereal_blast_sequencer_text);
         }
 
-        BattleGeneralAttack* attack = new (68, D_3E22C0) BattleGeneralAttack;
+        BattleGeneralAttack* attack = new (68, g_ethereal_blast_cpp_name) BattleGeneralAttack;
 
         if (attack != 0)
         {
@@ -1228,12 +1225,12 @@ void BattleFaytActor::update_swordless_attack()
 
         if (attack == 0)
         {
-            battle_show_debug_text(new (131, D_3E22C0) BattleDebugText, D_3E2300);
+            battle_show_debug_text(new (131, g_ethereal_blast_cpp_name) BattleDebugText, g_ethereal_blast_effect_text);
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 79.0f))
+        if (!(motion_player.get_frame() < 79.0f))
         {
             LibColorModel* sword = sword_shape;
 
@@ -1275,7 +1272,7 @@ void BattleFaytActor::update_swordless_attack()
             return;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 397.0f))
+        if (!(motion_player.get_frame() < 397.0f))
         {
             action_timer = 0.0f;
             action_step++;
@@ -1308,7 +1305,7 @@ void BattleFaytActor::update_swordless_attack()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

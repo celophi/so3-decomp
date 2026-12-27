@@ -5,10 +5,14 @@
 
 class BattleRangeCircleModel;
 struct Battle39E3B0Object10;
-struct Battle39EF50Object2;
-struct Battle39EF80Object2;
-struct Battle39EFE0Object3;
-struct Battle39F140Object3;
+class BattleRangeDisplay;
+
+class BattleRangeDisplay;
+
+class BattleRangeDisplay;
+
+class BattleRangeDisplay;
+
 struct Battle39F140Object4;
 
 /**
@@ -28,27 +32,27 @@ void draw_range_circle(Battle39E3B0Object10* self);
  * @param self Range display to change.
  * @param color Packed color.
  */
-void set_range_display_color(Battle39EF50Object2* self, s32 color);
+void set_range_display_color(BattleRangeDisplay* self, s32 color);
 
 /**
  * @brief Change how fast the range display pulses.
  * @param self Range display to change.
  * @param speed New speed. Zero becomes a very slow pulse.
  */
-void set_range_display_speed(Battle39EF80Object2* self, float speed);
+void set_range_display_speed(BattleRangeDisplay* self, float speed);
 
 /**
  * @brief Change the radius of the range display. A radius of zero hides it.
  * @param self Range display to change.
  * @param radius New radius.
  */
-void set_range_display_radius(Battle39EFE0Object3* self, float radius);
+void set_range_display_radius(BattleRangeDisplay* self, float radius);
 
 /**
  * @brief Move the range display. After a jump the waves start again, and the pulse waits while the display moved fast.
  * @param self Range display to move.
  * @param position New position.
  */
-void move_range_display(Battle39F140Object3* self, Battle39F140Object4* position);
+void move_range_display(BattleRangeDisplay* self, Battle39F140Object4* position);
 
 #endif

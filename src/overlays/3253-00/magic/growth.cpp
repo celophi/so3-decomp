@@ -42,7 +42,7 @@ void BattleGrowthEffect::update()
     position = ((BattleActor*)this->target)->position;
     BattleEffect::update();
 
-    if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles())
+    if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles())
     {
         is_finished = 1;
     }
@@ -83,7 +83,7 @@ void BattleMagicScript::create_growth_effects()
     for (s32 index = 0; index < target_count; index++)
     {
         BattleModelObject* target_actor = targets[index];
-        BattleGrowthEffect* effect = new (127, D_3E8AF8) BattleGrowthEffect;
+        BattleGrowthEffect* effect = new (127, g_growth_cpp_name) BattleGrowthEffect;
 
         if (effect != 0)
         {
@@ -117,7 +117,7 @@ void BattleMagicScript::create_growth_effects()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (152, D_3E8AF8) BattleDebugText, D_3E8B10);
+            battle_show_debug_text(new (152, g_growth_cpp_name) BattleDebugText, g_growth_object_text);
         }
 
         battle_apply_attack_hit((void*)caster, target_actor, &target_actor->position, 0, 0x15, 0, 0x100, 0, 0);
@@ -127,7 +127,7 @@ void BattleMagicScript::create_growth_effects()
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (159, D_3E8AF8) BattleDebugText, D_3E8B20);
+        battle_show_debug_text(new (159, g_growth_cpp_name) BattleDebugText, g_growth_sequencer_text);
     }
 }
 

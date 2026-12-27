@@ -5,17 +5,18 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/magic/press_object.h"
+#include "overlays/lib/matrix.h"
 
 /**
  * @brief Drop the weight of Press on the first target.
  */
 void BattleMagicScript::create_press_effect()
 {
-    BattlePressEffect* effect = new (211, D_3E8778) BattlePressEffect;
+    BattlePressEffect* effect = new (211, g_press_cpp_name) BattlePressEffect;
 
     if (effect != 0)
     {
@@ -55,14 +56,14 @@ void BattleMagicScript::create_press_effect()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (240, D_3E8778) BattleDebugText, D_3E8788);
+        battle_show_debug_text(new (240, g_press_cpp_name) BattleDebugText, g_press_object_text);
     }
 
     sequencer = battle_start_sequencer(caster, (void*)battle_get_indexed_entry(&data, 7));
 
     if (sequencer == 0)
     {
-        battle_show_debug_text(new (244, D_3E8778) BattleDebugText, D_3E87A0);
+        battle_show_debug_text(new (244, g_press_cpp_name) BattleDebugText, g_press_sequencer_text);
     }
 
     BattleSequencer* sequencer = this->sequencer;
@@ -108,7 +109,7 @@ void BattleMagicScript::update_press_spell()
 
                         for (s32 bunny_index = 0; bunny_index < 3; bunny_index++)
                         {
-                            BattlePressBunny* bunny = new (98, D_3E8778) BattlePressBunny;
+                            BattlePressBunny* bunny = new (98, g_press_cpp_name) BattlePressBunny;
 
                             if (bunny != 0)
                             {
@@ -122,7 +123,7 @@ void BattleMagicScript::update_press_spell()
                                 direction.w = 1.0f;
                                 direction.x = heading_vector.w;
                                 direction.z = heading_vector.z;
-                                func_004E7670(&bunny->rotation, &direction, 0.0f);
+                                lib_quaternion_from_direction_xz((float*)&bunny->rotation, (const LibVector4*)&direction, 0.0f);
                                 bunny->direction = direction;
                                 bunny->takes_rotation_direction = 0;
                                 bool has_failed = true;
@@ -154,7 +155,7 @@ void BattleMagicScript::update_press_spell()
 
                             if (bunny == 0)
                             {
-                                battle_show_debug_text(new (144, D_3E8778) BattleDebugText, D_3E87B8);
+                                battle_show_debug_text(new (144, g_press_cpp_name) BattleDebugText, g_press_barnny_text);
                             }
                         }
                     }

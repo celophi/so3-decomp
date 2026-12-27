@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/battle_records.h"
@@ -34,9 +34,9 @@ void BattleStrayerVoidEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    spin_node = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E06F0);
-    aura_shape = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0700);
-    aura_ball_shape = (s32)lib_find_renderable_entry((LibEntryManager*)model, (const char*)D_3E0710);
+    spin_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_dummy_box00_text);
+    aura_shapes[0] = (LibModel*)lib_find_renderable_entry((LibEntryManager*)model, g_sfx_aura_text);
+    aura_shapes[1] = (LibModel*)lib_find_renderable_entry((LibEntryManager*)model, g_sfx_aura_damari_text);
 }
 
 struct Battle2B64D0Object6
@@ -164,9 +164,9 @@ void BattleStrayerVoidEffect::update()
         switch (self->unk36f)
         {
         case 0:
-            if (get_motion_marker((BattlePartSet*)self->unk1f0, (float*)&marker))
+            if (((BattleEffectBody*)self)->motion_player.get_marker((float*)&marker))
             {
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
+                ((BattleEffectBody*)self)->motion_player.set_repeat(1);
                 self->unk36f++;
                 return;
             }
@@ -257,15 +257,15 @@ void BattleFaytActor::stop_strayer_void()
     }
 
     set_model_render_mode(0);
-    FieldVec4A color = scale;
+    FieldVec4A color = this->color;
     color.w = 1.0f;
-    battle_effect_body_set_color((Battle270810Object6*)this, &color);
+    battle_effect_body_set_color((BattleModelObject*)this, &color);
 }
 
 class BattleActor;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 /**
  * @brief Get the reach of an attack.
@@ -349,7 +349,7 @@ void BattleFaytActor::update_strayer_void_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (const char*)D_3E06E0);
+                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->hit_mode = 2;
                         effect->hit_interval = 24.0f;
                         effect->pool = 2;
@@ -374,10 +374,10 @@ void BattleFaytActor::update_strayer_void_skill()
         ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
             action_step++;
-            set_motion_repeat(&part_set, (u8)1);
+            motion_player.set_repeat((u8)1);
             strayer_void_timer = 0.0f;
         }
 
@@ -408,9 +408,9 @@ void BattleFaytActor::update_strayer_void_skill()
 
         if (g_battle->status->phase <= 5 && has_ended)
         {
-            set_motion_repeat(&part_set, (u8)0);
-            set_motion_hold(&part_set, (u8)1);
-            battle_set_part_frame(&part_set, (float)128.0f);
+            motion_player.set_repeat((u8)0);
+            motion_player.set_hold((u8)1);
+            motion_player.set_frame((float)128.0f);
             BattleStrayerVoidEffect* effect2 = (BattleStrayerVoidEffect*)ability_effect.object;
 
             if (effect2 != 0)
@@ -419,9 +419,9 @@ void BattleFaytActor::update_strayer_void_skill()
 
                 if (alive)
                 {
-                    set_motion_repeat((BattlePartSet*)&effect2->part_set, (u8)0);
-                    set_motion_hold((BattlePartSet*)&effect2->part_set, (u8)1);
-                    battle_set_part_frame((BattlePartSet*)&effect2->part_set, (float)128.0f);
+                    effect2->motion_player.set_repeat((u8)0);
+                    effect2->motion_player.set_hold((u8)1);
+                    effect2->motion_player.set_frame((float)128.0f);
                 }
                 else
                 {
@@ -448,23 +448,23 @@ void BattleFaytActor::update_strayer_void_skill()
 
         break;
     case 3:
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
 
         if (!(frame < 146.0f))
         {
             ((BattleModelObject*)this)->set_model_render_mode((s32)2);
-            color = scale;
+            color = this->color;
             float frames_left = 151.0f - frame;
             frames_left = ee_max(frames_left, 0.0f);
             color.w = 0.2f * frames_left;
-            battle_effect_body_set_color((Battle270810Object6*)this, &color);
+            battle_effect_body_set_color((BattleModelObject*)this, &color);
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
-            battle_set_part_frame(&part_set, (float)154.0f);
-            set_motion_hold(&part_set, (u8)0);
-            resume_motion(&part_set);
+            motion_player.set_frame((float)154.0f);
+            motion_player.set_hold((u8)0);
+            motion_player.resume();
             BattleStrayerVoidEffect* effect3 = (BattleStrayerVoidEffect*)ability_effect.object;
 
             if (effect3 != 0)
@@ -473,11 +473,11 @@ void BattleFaytActor::update_strayer_void_skill()
 
                 if (alive)
                 {
-                    battle_set_part_frame((BattlePartSet*)&effect3->part_set, (float)154.0f);
+                    effect3->motion_player.set_frame((float)154.0f);
                     effect3->is_ending = 1;
-                    set_motion_repeat((BattlePartSet*)&effect3->part_set, (u8)0);
-                    set_motion_hold((BattlePartSet*)&effect3->part_set, (u8)0);
-                    resume_motion((BattlePartSet*)&effect3->part_set);
+                    effect3->motion_player.set_repeat((u8)0);
+                    effect3->motion_player.set_hold((u8)0);
+                    effect3->motion_player.resume();
                     effect3->hit_interval = 100.0f;
                     effect3->add_window((s32)4, (float)170.0f, (float)184.0f);
                 }
@@ -534,7 +534,7 @@ void BattleFaytActor::update_strayer_void_skill()
 
             if (has_place)
             {
-                skip_motion_movement(&part_set);
+                motion_player.skip_movement();
                 vu0_difference_xyz_vf1(&direction, &place, &this->target->position);
                 direction.y = 0.0f;
                 clear_vector((LibVector4*)&angles);
@@ -586,9 +586,9 @@ void BattleFaytActor::update_strayer_void_skill()
 
         float height = 0.2f * timer2;
         FieldVec4A color2;
-        color2 = scale;
+        color2 = this->color;
         color2.w = height;
-        battle_effect_body_set_color((Battle270810Object6*)this, &color2);
+        battle_effect_body_set_color((BattleModelObject*)this, &color2);
         break;
     default:
         if (unk2ee8 == 0)
@@ -596,7 +596,7 @@ void BattleFaytActor::update_strayer_void_skill()
             update_player_action();
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, (s32)0);

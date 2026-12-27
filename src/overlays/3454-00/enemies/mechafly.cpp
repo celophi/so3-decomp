@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -53,7 +53,7 @@ void BattleMechaflyActor::hit_actors_near_mechafly_point(FieldVec4A* center, flo
 
             if (hit_delay2 <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
+                if (battle_point_near_actor((FieldVec4A*)&center_position, (BattleActor*)member, radius))
                 {
                     other_position = member->position;
                     other_position.y -= 0.5f * member->get_height();
@@ -104,9 +104,9 @@ void BattleMechaflyActor::update_skill_1()
     switch (action_step)
     {
     case 0:
-        BattlePartSet* current_part = (BattlePartSet*)part_set.parts;
-        current_part = (BattlePartSet*)((s32)current_part + part_set.index * 4);
-        current_part = (BattlePartSet*)((u8*)current_part + 0);
+        BattleMotionPlayer* current_part = (BattleMotionPlayer*)motion_player.motions;
+        current_part = (BattleMotionPlayer*)((s32)current_part + motion_player.index * 4);
+        current_part = (BattleMotionPlayer*)((u8*)current_part + 0);
         ((Battle334790Object3*)*(s32*)((u8*)current_part))->unk202 = 1;
         is_flying = 0;
         is_falling = 1;
@@ -191,7 +191,7 @@ void BattleMechaflyActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame)
+            if (motion_player.get_frame() < (float)(u32)timing->start_frame)
             {
                 break;
             }
@@ -204,7 +204,7 @@ void BattleMechaflyActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
 

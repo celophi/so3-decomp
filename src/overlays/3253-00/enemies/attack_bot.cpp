@@ -5,7 +5,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_vectors.h"
@@ -19,6 +19,8 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/effect_global.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/vector.h"
 
 struct Battle333C10Object2;
 
@@ -98,7 +100,7 @@ void BattleAttackBotActor::update_attack_bot_flames(s32 can_hit)
     joint_position.z = right_joint->transform.m[2][3];
     joint_position.w = 1.0f;
     lib_matrix_to_quaternion((FieldVec4B*)&rotation, &right_joint->transform);
-    func_004E7600(&rotation, &forward);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
 
     BattleEffect* right_flame = this->right_flame.get();
 
@@ -120,7 +122,7 @@ void BattleAttackBotActor::update_attack_bot_flames(s32 can_hit)
     joint_position.z = left_joint->transform.m[2][3];
     joint_position.w = 1.0f;
     lib_matrix_to_quaternion((FieldVec4B*)&rotation, &left_joint->transform);
-    func_004E7600(&rotation, &forward);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
 
     BattleEffect* left_flame = this->left_flame.get();
 
@@ -131,7 +133,7 @@ void BattleAttackBotActor::update_attack_bot_flames(s32 can_hit)
     }
 
     lib_matrix_to_quaternion((FieldVec4B*)&rotation, &sound_emitter->transform);
-    func_004E7600(&rotation, &forward);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
     right_joint = sound_emitter;
     joint_position.x = right_joint->transform.m[0][3];
     joint_position.y = right_joint->transform.m[1][3];
@@ -190,7 +192,7 @@ void BattleAttackBotActor::update_skill_2()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
         {
             overrides_knockback = 0;
             overrides_knockback_power = 0;
@@ -203,7 +205,7 @@ void BattleAttackBotActor::update_skill_2()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x30);
 
-        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->start_frame)
+        if (motion_player.get_frame() < (float)(u32)timing2->start_frame)
         {
             break;
         }
@@ -218,7 +220,7 @@ void BattleAttackBotActor::update_skill_2()
     case 3:
         BattleActionTiming* timing3 = (BattleActionTiming*)((s32)action_data[action] + 0x30);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing3->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing3->end_frame))
         {
             action_step++;
 
@@ -319,7 +321,7 @@ void BattleAttackBotActor::update_skill_1()
     case 2:
         Battle328270Entry* timing = get_entry(self->unkbf8[self->unk561], step);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02))
         {
             self->unk570++;
             lib_matrix_to_quaternion((FieldVec4B*)&rotation, (const LibMatrix44Value*)(self->unk58 + 0x90));
@@ -389,7 +391,7 @@ void BattleAttackBotActor::update_attack()
         case 0:
             BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action & 0xFF] + 0x20);
 
-            if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame)
+            if (motion_player.get_frame() < (float)(u32)timing->start_frame)
             {
                 break;
             }
@@ -404,7 +406,7 @@ void BattleAttackBotActor::update_attack()
         case 1:
             BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[this->action] + 0x20);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
             {
                 action_step++;
 
@@ -513,8 +515,6 @@ void BattleAttackBotActor::update()
     }
 }
 
-s32 func_004A1120(void* object0, const char* name);
-
 /** @brief Pick the variant from the character number and find the node with the pulsing color. */
 void BattleAttackBotActor::on_model_created()
 {
@@ -537,6 +537,6 @@ void BattleAttackBotActor::on_model_created()
         break;
     }
 
-    colored_node = (BattleColorNode*)func_004A1120(model, (const char*)D_3E7628);
+    colored_node = (BattleColorNode*)lib_find_renderable_entry(model, g_e2mma_bc0_text);
     find_model_joints((Battle2A1390Object4*)this);
 }

@@ -1705,4 +1705,13 @@ public:
     u8 unk605[0xB];
 };
 
+/**
+ * @brief Test whether the field context's state target has work pending.
+ * @return Nonzero while work is pending.
+ */
+static inline u8 field_work_pending()
+{
+    return g_field_context_ref->context->is_disc_notice_shown();
+}
+
 #endif

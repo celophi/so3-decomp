@@ -5,7 +5,7 @@ class LibTransform;
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -81,7 +81,7 @@ void BattleCrystalStatueActor::update_skill_2()
     {
         const Battle33AC30Timing* timing = &self->unkbf8[self->unk561]->unk28;
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02 - 31.0f))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk02 - 31.0f))
         {
             FieldVec4A rotation;
             FieldVec4A rotation2;
@@ -139,7 +139,7 @@ void BattleCrystalStatueActor::update_skill_2()
         {
             const Battle33AC30Timing* timing = &self->unkbf8[self->unk561]->unk20;
 
-            if (!(battle_get_part_frame(&effect->part_set) < (float)(u32)timing->unk02))
+            if (!(effect->motion_player.get_frame() < (float)(u32)timing->unk02))
             {
                 self->unk2fe0[0] = resident_sound_play_at(g_sound, 0x1EE, self->unk58, 0, 0, 0x40, 0);
                 self->unk2fe0[1] = resident_sound_play_at(g_sound, 0x201, self->unk58, 0, 0, 0x40, 0xE10);
@@ -169,7 +169,7 @@ void BattleCrystalStatueActor::update_skill_2()
         {
             const Battle33AC30Timing* timing = &self->unkbf8[self->unk561]->unk20;
 
-            if (!(battle_get_part_frame(&effect->part_set) < (float)(u32)timing->unk04))
+            if (!(effect->motion_player.get_frame() < (float)(u32)timing->unk04))
             {
                 for (s32 i = 0; i < 2; i++)
                 {
@@ -222,7 +222,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
         break;
     case 1:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 end_frame = timing->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -237,7 +237,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -272,48 +272,37 @@ struct Battle33B250Object15
     float unk0c;
 };
 
-struct Battle33B250Object11
-{
-    u8 unk00[0x10];
-};
-
-struct Battle33B250Object13
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run the attacks and the answer to a hit. */
 void BattleCrystalStatueActor::update_attack()
 {
-    BattleCrystalStatueActor* self = (BattleCrystalStatueActor*)this;
     FieldVec4A angles;
-    Battle33B250Object11 rotation;
+    FieldVec4A rotation;
     Battle33B250Object12 direction;
     FieldVec4A forward;
     FieldVec4A angles2;
-    Battle33B250Object13 rotation2;
+    FieldVec4A rotation2;
     Battle33B250Object14 homing;
     FieldVec4A forward2;
     Battle33B250Object15 homing2;
 
     if (g_battle->status->phase >= 5)
     {
-        self->skill_attacks[0].object = 0;
-        self->skill_attacks[1].object = 0;
-        self->skill_attacks[2].object = 0;
-        self->action_step = 100;
+        skill_attacks[0].object = 0;
+        skill_attacks[1].object = 0;
+        skill_attacks[2].object = 0;
+        action_step = 100;
     }
 
-    u8 action = self->action;
+    u8 action = this->action;
 
     if (action == 0)
     {
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            BattleActionTiming* target5 = (BattleActionTiming*)((int)self->action_data[action] + 40);
+            BattleActionTiming* target5 = (BattleActionTiming*)((int)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)target5->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)target5->start_frame))
             {
                 homing.unk00 = 0x3FC90FDB;
                 clear_vector((LibVector4*)&angles);
@@ -321,73 +310,73 @@ void BattleCrystalStatueActor::update_attack()
                 homing.unk04 = 0;
                 homing.unk08 = 0;
                 lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&homing);
-                self->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
+                this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)this)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
                                                                                       (Battle27BF90Object7*)&angles, (Battle27BF90Object8*)&rotation,
-                                                                                      (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 0.0f);
+                                                                                      (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                 s32 kind3;
-                BattleGeneralAttack* target3 = self->attack.get();
+                BattleGeneralAttack* target3 = this->attack.get();
 
                 if (is_other_object(target3, 0) != 0)
                 {
-                    kind3 = (s32)self->control_joint4;
+                    kind3 = (s32)control_joint4;
                     target3->unk458[0] = 1;
-                    self->attack.object->sound_emitter->parent_transform = (LibTransform*)kind3;
-                    self->sound_handles[0] = resident_sound_play_at(g_sound, 0x234, self->sound_emitter, 0, 0, 120, 0x1000);
-                    self->sound_handles[1] = resident_sound_play_at(g_sound, 0x23, self->sound_emitter, 0, 0, 0x23, 0x1000);
+                    this->attack.object->sound_emitter->parent_transform = (LibTransform*)kind3;
+                    sound_handles[0] = resident_sound_play_at(g_sound, 0x234, sound_emitter, 0, 0, 120, 0x1000);
+                    sound_handles[1] = resident_sound_play_at(g_sound, 0x23, sound_emitter, 0, 0, 0x23, 0x1000);
                 }
 
-                self->action_step++;
+                action_step++;
             }
 
-            if (self->counter_step == 2)
+            if (counter_step == 2)
             {
-                get_direction_between_nodes(self, self->sound_emitter, self->target->sound_emitter, (FieldVec4A*)&direction);
+                get_direction_between_nodes(this, sound_emitter, this->target->sound_emitter, (FieldVec4A*)&direction);
                 direction.unk04 = 0;
-                ((BattleActor*)self)->turn_to(&direction, 0.5f);
-                self->counter_step = 0;
+                ((BattleActor*)this)->turn_to(&direction, 0.5f);
+                counter_step = 0;
             }
 
             break;
         case 1:
-            BattleActionTiming* target6 = (BattleActionTiming*)((int)self->action_data[action] + 40);
+            BattleActionTiming* target6 = (BattleActionTiming*)((int)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)target6->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)target6->end_frame))
             {
-                BattleGeneralAttack* target = self->attack.get();
+                BattleGeneralAttack* target = this->attack.get();
 
                 if (is_other_object(target, 0) != 0)
                 {
                     target->is_fading = 1;
                     target->fade_rate = 0.33333334f;
-                    self->attack.object = 0;
+                    this->attack.object = 0;
                 }
 
                 s32 i = 0;
 
                 do
                 {
-                    s32 sound = self->sound_handles[i];
+                    s32 sound = sound_handles[i];
 
                     if (sound >= 0)
                     {
                         resident_sound_stop(g_sound, sound, 20);
-                        self->sound_handles[i] = -1;
+                        sound_handles[i] = -1;
                     }
 
                     i++;
                 } while (i < 2);
 
-                self->action_step++;
+                action_step++;
             }
             else
             {
-                ((FieldVec4B*)&self->rotation)->lib_quaternion_inverse_z_direction(&forward);
+                ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&forward);
                 forward.x *= 14.0f;
                 forward.y *= 14.0f;
                 forward.z *= 14.0f;
                 forward.w *= 14.0f;
-                self->velocity = forward2 = forward;
+                velocity = forward2 = forward;
             }
 
             break;
@@ -395,52 +384,52 @@ void BattleCrystalStatueActor::update_attack()
     }
     else
     {
-        switch (self->action_step)
+        switch (action_step)
         {
         case 0:
-            ((BattleActor*)self)->store_model_direction();
-            self->overrides_knockback = 1;
-            self->overrides_knockback_power = 1;
-            self->overrides_knockback_resistance = 1;
-            self->knockback_forward = 35.0f;
-            self->knockback_up = 105.0f;
-            self->knockback_power = (void*)0x20;
-            self->knockback_resistance = 0;
-            self->last_hit_actor = 0;
-            self->action_step++;
+            ((BattleActor*)this)->store_model_direction();
+            overrides_knockback = 1;
+            overrides_knockback_power = 1;
+            overrides_knockback_resistance = 1;
+            knockback_forward = 35.0f;
+            knockback_up = 105.0f;
+            knockback_power = (void*)0x20;
+            knockback_resistance = 0;
+            this->last_hit_actor = 0;
+            action_step++;
             break;
         case 1:
-            BattleActionTiming* timing = &self->action_data[action]->timings[0];
+            BattleActionTiming* timing = &action_data[action]->timings[0];
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->end_frame))
             {
-                self->knockback_forward = 50.0f;
-                self->knockback_up = 30.0f;
-                self->knockback_power = (void*)0x20;
-                self->knockback_resistance = 0;
-                self->action_step++;
+                knockback_forward = 50.0f;
+                knockback_up = 30.0f;
+                knockback_power = (void*)0x20;
+                knockback_resistance = 0;
+                action_step++;
             }
 
             break;
         case 2:
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < 100.0f))
+            if (!(motion_player.get_frame() < 100.0f))
             {
-                BattleActor* last_hit_actor = (BattleActor*)self->last_hit_actor;
+                BattleActor* last_hit_actor = (BattleActor*)this->last_hit_actor;
 
                 if (last_hit_actor != 0)
                 {
-                    self->target = last_hit_actor;
+                    this->target = last_hit_actor;
                 }
 
-                ((BattleActor*)self)->turn_to_actor(self->target, 0.15f);
-                self->action_step++;
+                ((BattleActor*)this)->turn_to_actor(this->target, 0.15f);
+                action_step++;
             }
 
             break;
         case 3:
-            BattleActionTiming* timing2 = (BattleActionTiming*)((int)self->action_data[action] + 40);
+            BattleActionTiming* timing2 = (BattleActionTiming*)((int)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing2->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame))
             {
                 clear_vector((LibVector4*)&angles2);
                 angles2.z = -90.0f;
@@ -449,55 +438,55 @@ void BattleCrystalStatueActor::update_attack()
                 homing2.unk04 = 0xBF490FDB;
                 homing2.unk0c = 1.0f;
                 lib_quaternion_from_euler((FieldVec4B*)&rotation2, (const float*)&homing2);
-                self->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)self)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
+                this->attack.object = (BattleGeneralAttack*)(s32)((BattleEnemyActor*)this)->enemy_create_attack((Battle27BF90Object6*)D_3E22A0, 4,
                                                                                       (Battle27BF90Object7*)&angles2, (Battle27BF90Object8*)&rotation2,
-                                                                                      (s32)self->model, (Battle27BF90Object9*)&self->attack.slot, 0.0f);
+                                                                                      (s32)model, (Battle27BF90Object9*)&this->attack.slot, 0.0f);
 
                 s32 kind4;
-                BattleGeneralAttack* target4 = self->attack.get();
+                BattleGeneralAttack* target4 = this->attack.get();
 
                 if (is_other_object(target4, 0) != 0)
                 {
-                    kind4 = (s32)self->control_joint4;
+                    kind4 = (s32)control_joint4;
                     target4->unk458[0] = 1;
-                    self->attack.object->sound_emitter->parent_transform = (LibTransform*)kind4;
-                    self->sound_handles[0] = resident_sound_play_at(g_sound, 0x234, self->sound_emitter, 0, 0, 0x7F, 0x1000);
+                    this->attack.object->sound_emitter->parent_transform = (LibTransform*)kind4;
+                    sound_handles[0] = resident_sound_play_at(g_sound, 0x234, sound_emitter, 0, 0, 0x7F, 0x1000);
                 }
 
-                self->action_step++;
+                action_step++;
             }
 
             break;
         case 4:
-            BattleActionTiming* timing3 = (BattleActionTiming*)((int)self->action_data[action] + 40);
+            BattleActionTiming* timing3 = (BattleActionTiming*)((int)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)&self->part_set) < (float)(u32)timing3->end_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing3->end_frame))
             {
-                BattleGeneralAttack* attack = self->attack.get();
+                BattleGeneralAttack* attack = this->attack.get();
 
                 if (is_other_object(attack, 0) != 0)
                 {
                     attack->is_fading = 1;
                     attack->fade_rate = 0.33333334f;
-                    self->attack.object = 0;
+                    this->attack.object = 0;
                 }
 
-                s32 sound_handle = self->sound_handles[0];
+                s32 sound_handle = sound_handles[0];
 
                 if (sound_handle >= 0)
                 {
                     resident_sound_stop(g_sound, sound_handle, 20);
-                    self->sound_handles[0] = -1;
+                    sound_handles[0] = -1;
                 }
 
-                self->action_step++;
+                action_step++;
             }
 
             break;
         }
     }
 
-    ((BattleEnemyActor*)self)->enemy_update_action();
+    ((BattleEnemyActor*)this)->enemy_update_action();
 }
 
 /** @brief Update the enemy and start its answer to a hit. */
@@ -519,7 +508,7 @@ void BattleCrystalStatueActor::update()
         counter_step = 2;
     }
 
-    if (is_idle_variation != 0 && battle_part_is_finished(&part_set))
+    if (is_idle_variation != 0 && motion_player.is_finished())
     {
         set_motion(0, 0.0f, 1, 0);
     }

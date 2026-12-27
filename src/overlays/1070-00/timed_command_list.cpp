@@ -1,7 +1,5 @@
 #include "include_asm.h"
 #include "clamp.h"
-#include "overlays/1070-00/text_00202FB0.h"
-#include "overlays/1070-00/text_00213F40.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -70,15 +68,9 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_channel.h"
-
-/** Partial receiver with a float at 0x78 and a word at 0x0C. */
-struct FieldFloatWordState78
-{
-    u8 unk00[0x0C];
-    u32 unk0c;
-    u8 unk10[0x68];
-    float unk78;
-};
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/script_actor_commands.h"
 
 /**
  * @brief Remove every command with a code from a command list and release it.
@@ -141,20 +133,17 @@ void FieldCommandList::update_nodes()
 }
 
 /**
- * @brief Return the word predicate when the float is nonpositive, otherwise one.
- * @param object Receiver with the word at 0x0C and float at 0x78.
- * @return The selected zero-or-one result.
+ * @brief Test the timer and remaining node count.
+ * @return One when the timer is active or nodes remain.
  */
-s32 func_0021AF10(const void* receiver)
+s32 FieldCommandList::is_finished()
 {
-    const FieldFloatWordState78* object = (const FieldFloatWordState78*)receiver;
-
-    if (object->unk78 > 0.0f)
+    if (delay > 0.0f)
     {
         return 1;
     }
 
-    return object->unk0c != 0;
+    return node_count != 0;
 }
 
 /** @brief Destroy the command list. */

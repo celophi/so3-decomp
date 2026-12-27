@@ -11,7 +11,7 @@
 struct ItemCreationAllocationRecord;
 
 /** Talent and costs of an inventor met in the world. */
-typedef struct LibInventorProfile
+struct LibInventorProfile
 {
     u8 unk00;
     u8 unk01;
@@ -19,10 +19,10 @@ typedef struct LibInventorProfile
     u8 skill;
     s8 cost_percent;
     s8 unk05;
-} LibInventorProfile;
+};
 
 /** Talents and costs of a party character as an inventor. */
-typedef struct LibPartyInventorProfile
+struct LibPartyInventorProfile
 {
     u8 talents[8];
     u8 unk08;
@@ -30,7 +30,7 @@ typedef struct LibPartyInventorProfile
     u8 unk0a;
     s8 cost_percent;
     s8 unk0c;
-} LibPartyInventorProfile;
+};
 
 /** Profiles of the inventors met in the world, indexed by inventor ID minus one. */
 extern const LibInventorProfile g_inventor_profiles[];

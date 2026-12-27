@@ -7,11 +7,13 @@ struct Battle1E0EF0Object2;
 class BattleSetup;
 struct Battle1E1180Object4;
 struct Battle1E1320Object2;
-struct Battle1E1630Object4;
+class BattleGiantBatActor;
+
 struct Battle1E17F0Object3;
 struct Battle1E1870Object9;
 struct Battle1E2240Object;
-struct Battle1E2240Object3;
+class BattleSetup;
+
 class BattleSetup;
 struct BattleDataFile;
 
@@ -54,7 +56,7 @@ void announce_battle_bonus(void* self);
  * @param data Packed settings with their count in front, or null.
  * @param enemy Enemy that receives them.
  */
-void read_behavior_settings(void* self, u8* data, Battle1E1630Object4* enemy);
+void read_behavior_settings(void* self, u8* data, BattleGiantBatActor* enemy);
 
 /**
  * @brief Enter the action records of an actor's file into its table, each under its own index. At most 36 are
@@ -78,7 +80,7 @@ void create_enemies(Battle1E1870Object9* self);
  * @param self Battle setup.
  * @param encounter Encounter file.
  */
-void choose_formation(Battle1E2240Object3* self, Battle1E2240Object* encounter);
+void choose_formation(BattleSetup* self, Battle1E2240Object* encounter);
 
 /**
  * @brief Allocate the eight character records for the enemies in a random order and set every value in them to

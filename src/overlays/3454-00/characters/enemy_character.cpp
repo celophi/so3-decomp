@@ -1,6 +1,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -141,7 +141,7 @@ public:
     virtual void func_slot20(s32 value0, float value1, s32 value2, s32 value3);
 
     u8 unk04[0x1EC];
-    BattleBodyPart* unk1f0[8];
+    BattleMotion* unk1f0[8];
     u8 unk210[0x3];
     u8 unk213;
     u8 unk214[0x32C];
@@ -316,7 +316,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         if (self->unk571 == 0)
         {
             self->func_slot20(7, 0.0f, 0, 0);
-            BattleBodyPart* model = self->unk1f0[self->unk213];
+            BattleMotion* model = self->unk1f0[self->unk213];
 
             if (model != 0)
             {
@@ -346,7 +346,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 
         angle += (float)g_battle->frame_step * (0.9f + battle_random_below(0.45f));
         float offset = height + shake_width * (0.95f * lib_sine_degree9(angle));
-        BattleBodyPart* model = self->unk1f0[self->unk213];
+        BattleMotion* model = self->unk1f0[self->unk213];
 
         if (model != 0)
         {
@@ -378,7 +378,7 @@ void BattleEnemyActor::update_plain_defeat()
     {
     case 0:
         set_motion(9, 0.0f, 0, 0);
-        BattleBodyPart* motion = part_set.parts[part_set.index];
+        BattleMotion* motion = motion_player.motions[motion_player.index];
 
         if (motion != 0)
         {
@@ -451,7 +451,7 @@ u8 BattleEnemyActor::get_enemy_tactical_skill_state(s32 number)
 void BattleEnemyActor::update_skill_8()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -475,7 +475,7 @@ void BattleEnemyActor::update_skill_8()
 void BattleEnemyActor::update_skill_7()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -499,7 +499,7 @@ void BattleEnemyActor::update_skill_7()
 void BattleEnemyActor::update_skill_6()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -523,7 +523,7 @@ void BattleEnemyActor::update_skill_6()
 void BattleEnemyActor::update_skill_5()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -547,7 +547,7 @@ void BattleEnemyActor::update_skill_5()
 void BattleEnemyActor::update_skill_4()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -571,7 +571,7 @@ void BattleEnemyActor::update_skill_4()
 void BattleEnemyActor::update_skill_3()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -595,7 +595,7 @@ void BattleEnemyActor::update_skill_3()
 void BattleEnemyActor::update_skill_2()
 {
     u8 state;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -619,7 +619,7 @@ void BattleEnemyActor::update_skill_2()
 void BattleEnemyActor::update_skill_1()
 {
     u8 state;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -676,7 +676,7 @@ void BattleEnemyActor::update_skill()
 void BattleEnemyActor::update_special_attack_3()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -700,7 +700,7 @@ void BattleEnemyActor::update_special_attack_3()
 void BattleEnemyActor::update_special_attack_2()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -724,7 +724,7 @@ void BattleEnemyActor::update_special_attack_2()
 void BattleEnemyActor::update_special_attack_1()
 {
     u8 state;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -819,7 +819,7 @@ s32 update_enemy_disabled(void* actor)
 s32 BattleEnemyActor::enemy_update_action()
 {
     u8 is_finished;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {
@@ -844,7 +844,7 @@ s32 BattleEnemyActor::enemy_update_action()
 void BattleEnemyActor::update_attack()
 {
     u8 state;
-    BattleBodyPart* motion = part_set.parts[part_set.index];
+    BattleMotion* motion = motion_player.motions[motion_player.index];
 
     if (motion == 0)
     {

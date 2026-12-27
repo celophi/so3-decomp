@@ -2,7 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_effect.h"
@@ -20,6 +20,7 @@
 #include "overlays/3454-00/skills/roger.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/skills/skill_inlines.h"
 
 /**
  * @brief Create the explosion where the axe strikes the ground.
@@ -150,15 +151,6 @@ void BattleHeatAxeEffect::update()
     FieldVec4A hit_position;
     FieldVec4A blast_position;
     FieldVec4A color;
-    bool has_ended;
-    float time;
-    LibTransform* hit_transform;
-    LibTransform* hit_node;
-    LibTransform* hit_transform2;
-    LibTransform* hit_node2;
-    Battle2C5D70Object4* axe_shape;
-    float fade_time;
-    Battle2C5D70Object4* axe_shape2;
 
     if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
     {
@@ -166,15 +158,15 @@ void BattleHeatAxeEffect::update()
     }
 
     BattleEffect::update();
-    has_ended = 0;
+    bool has_ended = 0;
 
     if (is_canceled == 0)
     {
-        if (!battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (!motion_player.is_finished())
         {
-            position = (holder)->position;
-            rotation = (holder)->rotation;
-            time = timer;
+            position = holder->position;
+            rotation = holder->rotation;
+            float time = timer;
 
             if (has_struck == 0)
             {
@@ -182,19 +174,17 @@ void BattleHeatAxeEffect::update()
                 {
                     if (160.0f <= time)
                     {
-                        hit_transform = (LibTransform*)this->hit_node;
-
-                        if (hit_transform != 0)
+                        if (hit_node != 0)
                         {
-                            if (!hit_transform->matrix_ready)
+                            if (!hit_node->matrix_ready)
                             {
-                                hit_transform->update_transform_matrix();
+                                hit_node->update_transform_matrix();
                             }
 
-                            hit_node = (LibTransform*)this->hit_node;
-                            hit_position.x = hit_node->transform.m[0][3];
-                            hit_position.y = hit_node->transform.m[1][3];
-                            hit_position.z = hit_node->transform.m[2][3];
+                            LibTransform* node = hit_node;
+                            hit_position.x = node->transform.m[0][3];
+                            hit_position.y = node->transform.m[1][3];
+                            hit_position.z = node->transform.m[2][3];
                             hit_position.w = 1.0f;
                         }
                         else
@@ -208,19 +198,18 @@ void BattleHeatAxeEffect::update()
                 else
                 {
                     has_struck = 1;
-                    hit_transform2 = (LibTransform*)this->hit_node;
 
-                    if (hit_transform2 != 0)
+                    if (hit_node != 0)
                     {
-                        if (!hit_transform2->matrix_ready)
+                        if (!hit_node->matrix_ready)
                         {
-                            hit_transform2->update_transform_matrix();
+                            hit_node->update_transform_matrix();
                         }
 
-                        hit_node2 = (LibTransform*)this->hit_node;
-                        blast_position.x = hit_node2->transform.m[0][3];
-                        blast_position.y = hit_node2->transform.m[1][3];
-                        blast_position.z = hit_node2->transform.m[2][3];
+                        LibTransform* node = hit_node;
+                        blast_position.x = node->transform.m[0][3];
+                        blast_position.y = node->transform.m[1][3];
+                        blast_position.z = node->transform.m[2][3];
                         blast_position.w = 1.0f;
                     }
                     else
@@ -248,19 +237,15 @@ void BattleHeatAxeEffect::update()
     }
     else
     {
-        axe_shape = fading_shape;
-
-        if (axe_shape != 0)
+        if (fading_shape != 0)
         {
-            fade_time = timer;
+            float fade_time = timer;
 
             if (fade_time <= 10.0f)
             {
-                color = axe_shape->unk560;
+                color = *(FieldVec4A*)&fading_shape->base_color_factor;
                 color.w = ee_max(1.0f - 0.1f * fade_time, 0.0f);
-                axe_shape2 = fading_shape;
-                axe_shape2->unk560 = color;
-                axe_shape2->func_slot8C();
+                set_skill_model_base_color(fading_shape, &color);
                 fade_time += g_frame_ticks;
                 timer = fade_time;
             }
@@ -296,7 +281,7 @@ s32 BattleHeatAxeEffect::load_heat_axe(void* model_data, s32 animation_data, s32
         return 0;
     }
 
-    hit_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E0878));
+    hit_node = (LibTransform*)lib_find_named_entry(model, g_dummy_hit_pos_text);
     return 1;
 }
 
@@ -332,8 +317,6 @@ struct Battle2C6170Object2
 void BattleRogerActor::stop_heat_axe()
 {
     ability_active = 0;
-    BattleSequencer* sequencer = this->sequencer;
-
     release_sequencer(3);
 
     if (g_battle->status->phase <= 5)
@@ -352,7 +335,7 @@ void BattleRogerActor::stop_heat_axe()
                     effect->unk368 = 0;
                     effect->unkeb = 0;
                     stop_effect_emitters(effect->unk290);
-                    Battle2C6170Object2* flame_shape = (Battle2C6170Object2*)lib_find_renderable_entry((LibEntryManager*)effect->unk50, (const char*)D_3E09A8);
+                    Battle2C6170Object2* flame_shape = (Battle2C6170Object2*)lib_find_renderable_entry((LibEntryManager*)effect->unk50, g_axefx2_text);
 
                     if (flame_shape != 0)
                     {
@@ -375,7 +358,7 @@ void BattleRogerActor::stop_heat_axe()
 class BattleActor;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class BattleHeatAxeEffect;
 
@@ -390,7 +373,7 @@ void BattleRogerActor::update_heat_axe_skill()
     FieldVec4A angles;
     FieldVec4A movement;
     FieldVec4A no_movement;
-    float frame = battle_get_part_frame(&part_set);
+    float frame = motion_player.get_frame();
 
     if (126.0f <= frame && frame <= 164.0f)
     {
@@ -402,7 +385,7 @@ void BattleRogerActor::update_heat_axe_skill()
         if (frame <= 162.0f)
         {
             ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
-            turn_direction_toward(&start, &goal, (FieldVec4A*)&direction, 0.13962634f, 0);
+            turn_direction_toward(&start, &goal, &direction, 0.13962634f, 0);
             clear_vector((LibVector4*)&angles);
             angles.w = 1.0f;
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
@@ -448,10 +431,10 @@ void BattleRogerActor::update_heat_axe_skill()
         action_step++;
         release_sequencer(3);
 
-        void* ability_data = &this->ability_data[find_ability_slot(this->ability)];
-        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)8));
-        BattleHeatAxeEffect* made = new (0) BattleHeatAxeEffect;
-        BattleHeatAxeEffect* effect = made;
+        BattleIndexedData* ability_data = &this->ability_data[find_ability_slot(this->ability)];
+        sequencer = battle_start_sequencer(this, (void*)battle_get_indexed_entry(ability_data, 8));
+
+        BattleHeatAxeEffect* effect = new (0) BattleHeatAxeEffect;
 
         if (effect != 0)
         {
@@ -460,32 +443,30 @@ void BattleRogerActor::update_heat_axe_skill()
             effect->set_attack(2, ability);
             effect->model->linked = model;
             effect->holder = this;
-            s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)1);
-            s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2) - shape_source);
+            s32 shape_source = battle_get_indexed_entry(ability_data, 1);
+            s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(ability_data, 2) - shape_source);
             bool has_failed = 1;
 
             if (shape_data != 0)
             {
-                if (effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)0),
-                                        battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)2), shape_data, 1) &
-                    0xFF)
+                if (effect->load((void*)battle_get_indexed_entry(ability_data, 0), battle_get_indexed_entry(ability_data, 2), shape_data, 1) & 0xFF)
                 {
-                    BattleEffectManager* manager = g_battle->app->effects;
-                    s32 effect_slot = manager->add(effect, 1, 4);
+                    BattleEffectManager* effects = get_effect_manager();
+                    s32 effect_slot = effects->add(effect, 1, 4);
 
                     if (effect_slot >= 0)
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, (const char*)D_3E06E0);
-                        effect->ability_record = (s32)ability_data;
+                        effect->shape_node = lib_find_named_entry(effect->model, g_adummy01_text);
+                        effect->ability_record = ability_data;
                         effect->pool = 4;
                         effect->slot = effect_slot;
                         effect->hit_mode = 2;
                         has_failed = 0;
                         ability_effect.pool = 4;
                         ability_effect.slot = effect_slot;
-                        ability_effect.serial = manager->get_serial((s32)4, effect_slot);
+                        ability_effect.serial = effects->get_serial(4, effect_slot);
                     }
                 }
             }
@@ -517,16 +498,16 @@ void BattleRogerActor::update_heat_axe_skill()
         if (frame < 164.0f)
         {
             vu0_scale_xyz(&movement, &direction, speed);
-            knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, 0, 1);
+            ::knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&movement, 0, 1);
             return;
         }
 
         clear_vector((LibVector4*)&no_movement);
-        knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, 0, 1);
+        ::knock_back_actor((BattleActor*)this, (Battle2928D0Object3*)&no_movement, 0, 1);
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

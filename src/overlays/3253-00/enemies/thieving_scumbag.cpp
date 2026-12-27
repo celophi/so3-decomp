@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -26,11 +26,11 @@ void BattleThievingScumbagActor::update_skill_3()
         set_motion(0xE8, 0.0f, 0, 0);
         action_step++;
     case 1:
-        get_motion_marker((BattlePartSet*)part_set.parts, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
-            set_motion_repeat((BattlePartSet*)part_set.parts, 1);
+            motion_player.set_repeat(1);
             action_step++;
         }
 
@@ -51,14 +51,14 @@ void BattleThievingScumbagActor::update_skill_3()
 
         if (action_timer < 0.0f)
         {
-            set_motion_repeat((BattlePartSet*)part_set.parts, 0);
+            motion_player.set_repeat(0);
             action_step++;
             return;
         }
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)part_set.parts))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
         }

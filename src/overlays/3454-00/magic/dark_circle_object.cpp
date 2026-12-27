@@ -14,7 +14,7 @@
 class BattleActor;
 
 class Battle3915D0Object4;
-extern u8 D_3E41E0[];
+extern const char g_adummy01_text_2[];
 
 class Battle3915D0Object
 {
@@ -267,7 +267,7 @@ void BattleDarkCircleEffect::create_dark_circle_soul(Battle3915D0Object4* actor)
         soul->unkd8 = 3;
         soul->unkdc = 50.0f;
         soul->unk2a4 = 0x3D888889;
-        Battle3915D0Object3* center_node = (Battle3915D0Object3*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E41E0);
+        Battle3915D0Object3* center_node = (Battle3915D0Object3*)lib_find_named_entry((LibEntryManager*)model, g_adummy01_text_2);
 
         if (center_node->unk61 == 0)
         {
@@ -375,7 +375,7 @@ void BattleDarkCircleEffect::update()
         switch (third_step)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 200.0f))
+            if (!(motion_player.get_frame() < 200.0f))
             {
                 third_step++;
                 return;
@@ -405,7 +405,7 @@ void BattleDarkCircleEffect::update()
                 actors = (BattleCharacterManager*)((u8*)actors + 4);
             } while (index < 0xB);
 
-            if (!(battle_get_part_frame(&part_set) < 340.0f))
+            if (!(motion_player.get_frame() < 340.0f))
             {
                 third_step++;
             }

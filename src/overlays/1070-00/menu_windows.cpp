@@ -1,5 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001E2B40.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"
@@ -133,8 +132,6 @@
 #include "main/heap.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
-#include "overlays/1070-00/text_001F2BB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/lib/look_at_transform.h"
 #include "overlays/1067-00/field_settings.h"
@@ -149,9 +146,10 @@
 #include "overlays/lib/quaternion_inlines.h"
 #include "overlays/1067-00/grid_effect.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_3344B0[];
-extern const char D_334508[];
+extern const char g_ctopview_cpp_name[];
+extern const char g_clist_h_name_2[];
 
 /**
  * Main menu header: the title, the help line for the selected command, which holds then scrolls left and wraps, and the
@@ -205,7 +203,6 @@ public:
     float left;
     float span;
 };
-
 
 /**
  * Dictionary category window: New Terms and the four term categories, filling the term list; vtable D_1542D0 in main
@@ -272,7 +269,6 @@ public:
     FieldMainMenu* controller;
 };
 
-
 /**
  * Dictionary term window: the term's name and description over its explanation in a message window; vtable D_1540B0 in
  * main data. Partial.
@@ -336,7 +332,6 @@ public:
     FieldRuntimeValues* runtime_values;
 };
 
-
 /**
  * Notice that the compact communicator doesn't work inside Firewall, shown for Invention Info; vtable D_153ED0 in main
  * data.
@@ -371,7 +366,6 @@ public:
      */
     virtual s32 create_widgets(u32 slot);
 };
-
 
 /** Text tints the menu windows use, packed as 0xBBGGRR with 0x80 for full intensity. */
 enum FieldMenuTint
@@ -525,75 +519,6 @@ enum FieldDictionaryLimit
 
 extern FieldMenuRuntime* g_menu_runtime;
 
-void func_494D80(void* object);
-
-extern u8 D_179B40[];
-
-void func_001F1380(void* object, s32 value);
-
-/** Minimal observed prefix containing the unsigned byte. */
-struct FieldUnsignedByteAccess0C
-{
-    u8 unk00[0x0C];
-    u8 unk0C;
-};
-
-/** Minimal observed prefix containing the unsigned byte. */
-struct FieldUnsignedByteAccess08
-{
-    u8 unk00[0x08];
-    u8 unk08;
-};
-
-/** Minimal observed prefix containing the unsigned halfword. */
-struct FieldUnsignedHalfwordAccess0A
-{
-    u8 unk00[0x0A];
-    u16 unk0A;
-};
-
-/** Minimal observed prefix containing the accessed word. */
-struct FieldWordAccess98
-{
-    u8 unk00[0x98];
-    u32 unk98;
-};
-
-/** Minimal observed prefix containing the accessed word. */
-struct FieldWordAccess9C
-{
-    u8 unk00[0x9C];
-    u32 unk9C;
-};
-
-/** Minimal observed prefix containing the accessed word. */
-struct FieldWordAccess04
-{
-    u8 unk00[0x04];
-    u32 unk04;
-};
-
-/** Minimal observed prefix containing the accessed word. */
-struct FieldWordRead10
-{
-    u8 unk00[0x10];
-    u32 unk10;
-};
-
-/** Minimal observed prefix containing the unsigned byte. */
-struct FieldUnsignedByteAccess0D
-{
-    u8 unk00[0x0D];
-    u8 unk0D;
-};
-
-/** Minimal observed prefix containing the unsigned byte. */
-struct FieldByteStore12C
-{
-    u8 unk00[0x12C];
-    u8 unk12C;
-};
-
 /**
  * @brief Collect the selected category's term codes and store their count in the list window.
  * @param window Category window.
@@ -697,250 +622,338 @@ LibListReceiver::~LibListReceiver()
 {
 }
 
-void func_001EED50(void* object, u32 value)
+/**
+ * @brief Lock or unlock the window's input.
+ * @param value Nonzero to lock.
+ */
+void FieldMenuWindow::set_input_locked(u8 value)
 {
-    FieldUnsignedByteAccess0C* state = (FieldUnsignedByteAccess0C*)object;
-
-    state->unk0C = value;
+    input_locked = value;
 }
 
-u32 func_001EED60(const void* object)
+/**
+ * @brief Return whether the window's input is locked.
+ * @return Nonzero while locked (a menu switch is pending).
+ */
+u8 FieldMenuWindow::is_input_locked()
 {
-    const FieldUnsignedByteAccess0C* state = (const FieldUnsignedByteAccess0C*)object;
-
-    return state->unk0C;
+    return input_locked;
 }
 
-void func_001EED70(void* object, u32 value)
+/**
+ * @brief Store the menu to switch to.
+ * @param value FieldMenuId, or zero for none.
+ */
+void FieldMenuWindow::set_next_menu(u8 value)
 {
-    FieldUnsignedByteAccess08* state = (FieldUnsignedByteAccess08*)object;
-
-    state->unk08 = value;
+    next_menu = value;
 }
 
-u32 func_001EED80(const void* object)
+/**
+ * @brief Return the menu the window asks to switch to.
+ * @return FieldMenuId, or zero for none.
+ */
+u8 FieldMenuWindow::get_next_menu()
 {
-    const FieldUnsignedByteAccess08* state = (const FieldUnsignedByteAccess08*)object;
-
-    return state->unk08;
+    return next_menu;
 }
 
-void func_001EED90(void* object, u32 value)
+/**
+ * @brief Store the argument for the next menu.
+ * @param value Menu argument.
+ */
+void FieldMenuWindow::set_menu_argument(u16 value)
 {
-    FieldUnsignedHalfwordAccess0A* state = (FieldUnsignedHalfwordAccess0A*)object;
-
-    state->unk0A = value;
+    menu_argument = value;
 }
 
-u32 func_001EEDA0(const void* object)
+/**
+ * @brief Return the argument for the next menu.
+ * @return Menu argument, or a FieldMenuArgument value.
+ */
+u16 FieldMenuWindow::get_menu_argument()
 {
-    const FieldUnsignedHalfwordAccess0A* state = (const FieldUnsignedHalfwordAccess0A*)object;
-
-    return state->unk0A;
+    return menu_argument;
 }
 
-void func_001EEDB0(void* object, u32 value)
+/**
+ * @brief Store the next window.
+ * @param window Next window.
+ */
+void FieldMenuWindow::set_next_window(void* window)
 {
-    FieldWordAccess98* state = (FieldWordAccess98*)object;
-
-    state->unk98 = value;
+    next_window = window;
 }
 
-u32 func_001EEDC0(const void* object)
+/**
+ * @brief Return the next window.
+ * @return Next window, or null.
+ */
+void* FieldMenuWindow::get_next_window()
 {
-    const FieldWordAccess98* state = (const FieldWordAccess98*)object;
-
-    return state->unk98;
+    return next_window;
 }
 
-void func_001EEDD0(void* object, u32 value)
+/**
+ * @brief Store the resource slot the window's widgets are created from.
+ * @param value Resource slot.
+ */
+void FieldMenuWindow::set_resource_slot(u32 value)
 {
-    FieldWordAccess9C* state = (FieldWordAccess9C*)object;
-
-    state->unk9C = value;
+    resource_slot = value;
 }
 
-u32 func_001EEDE0(const void* object)
+/**
+ * @brief Return the resource slot the window's widgets are created from.
+ * @return Resource slot.
+ */
+u32 FieldMenuWindow::get_resource_slot()
 {
-    const FieldWordAccess9C* state = (const FieldWordAccess9C*)object;
-
-    return state->unk9C;
+    return resource_slot;
 }
 
-void func_001EEDF0(void* object, u32 value)
+/**
+ * @brief Return the window's container.
+ * @return Container holding the window's widgets.
+ */
+LibContainer* FieldMenuWindow::get_container()
 {
-    FieldWordAccess04* state = (FieldWordAccess04*)object;
-
-    state->unk04 = value;
+    return window_container;
 }
 
-u32 func_001EEE00(const void* object)
-{
-    const FieldWordAccess04* state = (const FieldWordAccess04*)object;
-
-    return state->unk04;
-}
-
-u32 func_001EEE10(const void* object)
-{
-    const FieldWordRead10* state = (const FieldWordRead10*)object;
-
-    return state->unk10;
-}
-
-void func_001EEE20(void* object)
-{
-}
-
-void func_001EEE30(void* object)
-{
-}
-
-void func_001EEE40(void* object)
-{
-}
-
-void func_001EEE50(void* object)
-{
-}
-
-void func_001EEE60(void* object)
+/**
+ * @brief Show a help line; the base window does nothing.
+ * @param text_key Message key or relative index.
+ */
+void FieldMenuWindow::show_help(s32 text_key)
 {
 }
 
-void func_001EEE70(void* object)
+/** @brief React to a child window handing the input back; the base window does nothing. */
+void FieldMenuWindow::on_focus_returned()
 {
 }
 
-void func_001EEE80(void* object)
+/** @brief Handle up on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_up_repeat()
 {
 }
 
-void func_001EEE90(void* object)
+/** @brief Handle down on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_down_repeat()
 {
 }
 
-void func_001EEEA0(void* object)
+/** @brief Handle left on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_left_repeat()
 {
 }
 
-void func_001EEEB0(void* object)
+/** @brief Handle right on the pad, repeating while held; the base window ignores it. */
+void FieldMenuWindow::on_right_repeat()
 {
 }
 
-void func_001EEEC0(void* object)
+/** @brief Handle the configured confirm button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_confirm_held()
 {
 }
 
-void func_001EEED0(void* object)
+/** @brief Handle the configured cancel button while it is held; the base window ignores it. */
+void FieldMenuWindow::on_cancel_held()
 {
 }
 
-void func_001EEEE0(void* object)
+/** @brief Handle the button bound to triangle by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_triangle_held()
 {
 }
 
-void func_001EEEF0(void* object)
+/** @brief Handle the button bound to square by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_square_held()
 {
 }
 
-void func_001EEF00(void* object)
+/** @brief Handle the button bound to L1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l1_held()
 {
 }
 
-void func_001EEF10(void* object)
+/** @brief Handle the button bound to R1 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r1_held()
 {
 }
 
-void func_001EEF20(void* object)
+/** @brief Handle the button bound to L2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_l2_held()
 {
 }
 
-void func_001EEF30(void* object)
+/** @brief Handle the button bound to R2 by default while it is held; the base window ignores it. */
+void FieldMenuWindow::on_r2_held()
 {
 }
 
-void func_001EEF40(void* object)
+/** @brief Handle Start while it is held; the base window ignores it. */
+void FieldMenuWindow::on_start_held()
 {
 }
 
-void func_001EEF50(void* object)
+/** @brief Handle Select while it is held; the base window ignores it. */
+void FieldMenuWindow::on_select_held()
 {
 }
 
-s32 func_001EEF60(void* object)
+/** @brief Handle a single up press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_up()
 {
-    return 0;
 }
 
-s32 func_001EEF70(void* object)
+/** @brief Handle a single down press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_down()
 {
-    return 0;
 }
 
-s32 func_001EEF80(void* object)
+/** @brief Handle a single left press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_left()
 {
-    return 0;
 }
 
-s32 func_001EEF90(void* object)
+/** @brief Handle a single right press when the window takes direction presses; the base window ignores it. */
+void FieldMenuWindow::on_right()
 {
-    return 0;
 }
 
-s32 func_001EEFA0(void* object)
-{
-    return 0;
-}
-
-s32 func_001EEFB0(void* object)
-{
-    return 0;
-}
-
-s32 func_001EEFC0(void* object)
-{
-    return 0;
-}
-
-s32 func_001EEFD0(void* object)
-{
-    return 0;
-}
-
-s32 func_001EEFE0(void* object)
+/**
+ * @brief Handle a press of the button bound to triangle by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_triangle()
 {
     return 0;
 }
 
-s32 func_001EEFF0(void* object)
+/**
+ * @brief Handle a press of the button bound to square by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_square()
 {
     return 0;
 }
 
-void func_001EF000(void* object)
+/**
+ * @brief Handle a press of the button bound to L1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_l1()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle a press of the button bound to R1 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_r1()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle a press of the button bound to L2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_l2()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle a press of the button bound to R2 by default.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+s32 FieldMenuWindow::on_r2()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle the button bound to L1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_l1_repeat()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle the button bound to R1 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_r1_repeat()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle the button bound to L2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_l2_repeat()
+{
+    return 0;
+}
+
+/**
+ * @brief Handle the button bound to R2 by default, repeating while held.
+ * @return A sound result as for a press, or zero to keep checking the other buttons; the base window returns
+ * zero.
+ */
+s32 FieldMenuWindow::on_r2_repeat()
+{
+    return 0;
+}
+
+/** @brief Handle a press of Start; the base window ignores it. */
+void FieldMenuWindow::on_start()
 {
 }
 
-void func_001EF010(void* object)
+/** @brief Handle a press of Select; the base window ignores it. */
+void FieldMenuWindow::on_select()
 {
 }
 
-u32 func_001EF020(const void* object)
+/**
+ * @brief Report whether single direction presses go to the on_up to on_right handlers.
+ * @return Nonzero when they do.
+ */
+u8 FieldMenuWindow::uses_direction_presses()
 {
-    const FieldUnsignedByteAccess0D* state = (const FieldUnsignedByteAccess0D*)object;
-
-    return state->unk0D;
+    return direction_presses;
 }
 
-void func_001EF030(void* object, u32 value)
+/**
+ * @brief Choose whether single direction presses go to the on_up to on_right handlers.
+ * @param value Nonzero to send them there.
+ */
+void FieldMenuWindow::set_direction_presses(u8 value)
 {
-    FieldUnsignedByteAccess0D* state = (FieldUnsignedByteAccess0D*)object;
-
-    state->unk0D = value;
+    direction_presses = value;
 }
 
-void func_001EF040(void* object)
+/** @brief Unused hook; no window overrides or calls it. */
+void FieldMenuWindow::reserved_slot()
 {
 }
 
@@ -988,11 +1001,11 @@ u8 FieldCommunicatorNoticeWindow::on_confirm()
 s32 FieldCommunicatorNoticeWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 80.0f, 200.0f, 6);
-    LibPanel* panel = new (3434, D_3344B0) LibPanel;
+    LibPanel* panel = new (3434, g_ctopview_cpp_name) LibPanel;
 
     if (!panel)
     {
-        func_115C20(3436, D_3344B0, 0xEA6A, 0, 0, 0, 0);
+        debug_report_error(3436, g_ctopview_cpp_name, 0xEA6A, 0, 0, 0, 0);
         return 0;
     }
 
@@ -1001,7 +1014,7 @@ s32 FieldCommunicatorNoticeWindow::create_widgets(u32 slot)
     panel->needs_redraw = 1;
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     panels.append_panel(panel);
-    LibTextWidget* text = new (3443, D_3344B0) LibTextWidget;
+    LibTextWidget* text = new (3443, g_ctopview_cpp_name) LibTextWidget;
     text->init_resource_rectangle(16.0f, 12.0f, 500.0f, 100.0f, slot, MAIN_MENU_TEXT_COMMUNICATOR_NOTICE, 0);
     texts.append_text(text);
     lib_container_attach_widget(FieldMenuWindow::window_container, text);
@@ -1031,6 +1044,18 @@ void FieldAttachedMessageWindow::on_text_end()
 #include "overlays/lib/label_widgets_inlines.h"
 #include "overlays/lib/string_label_inlines.h"
 #include "overlays/lib/widget_aggregate_inlines.h"
+#include "overlays/1067-00/model_actor.h"
+#include "overlays/lib/image_header.h"
+#include "overlays/1067-00/field_packet.h"
+#include "overlays/lib/display_manager.h"
+#include "overlays/1067-00/field_map.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/lib/display_manager_inlines.h"
+#include "overlays/1067-00/screen_transitions.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/1067-00/script_windows.h"
+#include "overlays/lib/marker_widget_inlines.h"
+#include "overlays/lib/selection_box_inlines.h"
 
 /** @brief Initialize the panel. */
 inline LibAggregateFrame::LibAggregateFrame()
@@ -1231,7 +1256,7 @@ void FieldDictionaryTermWindow::show_details(u32 visible)
         term_code = controller->term_codes[term_index];
         lib_text_set_resource(name, get_resource_slot(), term_code + DICTIONARY_TEXT_TITLE, 0);
         lib_text_set_resource(description, get_resource_slot(), term_code + DICTIONARY_TEXT_DESCRIPTION, 0);
-        message = new (3230, D_3344B0) FieldAttachedMessageWindow(this);
+        message = new (3230, g_ctopview_cpp_name) FieldAttachedMessageWindow(this);
         lib_message_window_setup(message, get_resource_slot(), 28.0f, 132.0f, 584.0f, 324.0f, term_code + DICTIONARY_TEXT_EXPLANATION, 0x10000, false);
         LibMessageWindowText& text = message->text;
         text.base_char_delay = text.char_delay = 0.0f;
@@ -1267,11 +1292,13 @@ u8 FieldDictionaryTermWindow::on_cancel()
     return 2;
 }
 
-void func_001F00D0(void* object, u32 value)
+/**
+ * @brief Turn the list's input handling on or off.
+ * @param value Nonzero to take input.
+ */
+void FieldMenuListWindow::set_input_active(u8 value)
 {
-    FieldByteStore12C* state = (FieldByteStore12C*)object;
-
-    state->unk12C = value;
+    input_active = value;
 }
 
 /**
@@ -1291,22 +1318,22 @@ s32 FieldDictionaryTermWindow::create_widgets(u32 slot)
     x = 28.0f;
     y = 82.0f;
     FieldMenuWindow::create_container(slot, x, y, 6);
-    LibPanel* panel = new (3144, D_3344B0) LibPanel;
+    LibPanel* panel = new (3144, g_ctopview_cpp_name) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 584.0f, 374.0f, 128.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     FieldPanelColors colors = g_term_title_colours;
-    panel = new (3157, D_3344B0) LibPanel;
+    panel = new (3157, g_ctopview_cpp_name) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 584.0f, 64.0f, 128.0f);
     lib_panel_set_colors(panel, &colors.colors);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
-    name = new (3164, D_3344B0) LibTextWidget;
+    name = new (3164, g_ctopview_cpp_name) LibTextWidget;
     lib_text_init_resource_rectangle(name, 17.0f, 0.0f, 556.0f, 64.0f, slot, MAIN_MENU_TEXT_DICTIONARY, 1);
     name->set_scale(1.4f, 1.4f);
     name->set_horizontal_align(0);
     name->set_vertical_align(1);
     name->set_glyph_spacing(-1.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, name);
-    description = new (3173, D_3344B0) LibTextWidget;
+    description = new (3173, g_ctopview_cpp_name) LibTextWidget;
     lib_text_init_resource_rectangle(description, 14.0f, 0.0f, 556.0f, 64.0f, slot, MAIN_MENU_TEXT_DICTIONARY, 1);
     description->set_scale(1.4f, 1.4f);
     description->set_horizontal_align(2);
@@ -1647,7 +1674,7 @@ s32 FieldDictionaryListWindow::create_list_widgets(u32 associated)
 
     name_x = 16.0f;
     FieldMenuWindow::create_container(associated, 184.0f, 72.0f, 7);
-    panel = new (2849, D_3344B0) LibPanel;
+    panel = new (2849, g_ctopview_cpp_name) LibPanel;
 
     if (panel)
     {
@@ -1656,14 +1683,14 @@ s32 FieldDictionaryListWindow::create_list_widgets(u32 associated)
         lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     }
 
-    LibScissorWidget* scissor = new (2857, D_3344B0) LibScissorWidget;
-    LibScissorWidget* frame = new (2858, D_3344B0) LibScissorWidget;
+    LibScissorWidget* scissor = new (2857, g_ctopview_cpp_name) LibScissorWidget;
+    LibScissorWidget* frame = new (2858, g_ctopview_cpp_name) LibScissorWidget;
     lib_scissor_init_rectangle(scissor, 14.0f, 10.0f, 410.0f, 368.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, scissor);
 
     for (s32 index = 0; index < DICTIONARY_LIST_ROWS; index++)
     {
-        row_texts[index] = new (2865, D_3344B0) LibTextWidget;
+        row_texts[index] = new (2865, g_ctopview_cpp_name) LibTextWidget;
         float y = 16.0f + 28.0f * index;
         static_cast<LibTextWidget*>(row_texts[index])->init_resource_rectangle(name_x, y, 0.0f, 0.0f, associated, MAIN_MENU_TEXT_NONE, 0);
         LibDrawWidget* display = static_cast<LibDrawWidget*>(row_texts[index]);
@@ -1673,7 +1700,7 @@ s32 FieldDictionaryListWindow::create_list_widgets(u32 associated)
         display->set_scale(0.9f, 0.9f);
         lib_container_attach_widget(FieldMenuWindow::window_container, row_texts[index]);
         row_texts[index]->visible = 0;
-        descriptions[index] = new (2872, D_3344B0) LibTextWidget;
+        descriptions[index] = new (2872, g_ctopview_cpp_name) LibTextWidget;
         descriptions[index]->init_resource_rectangle(shifted_position(name_x, 14.0f), y, 382.0f, 24.0f * 0.9f, associated, MAIN_MENU_TEXT_NONE, 0);
         display = descriptions[index];
         display->unk88 = -1.0f;
@@ -1689,11 +1716,11 @@ s32 FieldDictionaryListWindow::create_list_widgets(u32 associated)
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
     FieldMenuListState::cursor_origin_x = name_x;
     FieldMenuListState::cursor_origin_y = 28.0f;
-    FieldMenuListState::list_cursor = new (2888, D_3344B0) LibMovingWidget;
+    FieldMenuListState::list_cursor = new (2888, g_ctopview_cpp_name) LibMovingWidget;
     lib_moving_widget_init_position(static_cast<LibMovingWidget*>(FieldMenuListState::list_cursor), name_x, 28.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::list_cursor);
     FieldMenuListState::list_cursor->visible = 0;
-    FieldMenuListState::scroll_indicator = new (2894, D_3344B0) LibListIndicator;
+    FieldMenuListState::scroll_indicator = new (2894, g_ctopview_cpp_name) LibListIndicator;
     lib_list_indicator_init(static_cast<LibListIndicator*>(FieldMenuListState::scroll_indicator), 416.0f, 16.0f, 362.0f, 10.0f, 0.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, FieldMenuListState::scroll_indicator);
     FieldMenuListState::scroll_indicator->visible = 0;
@@ -1740,7 +1767,6 @@ FieldDictionaryListWindow::FieldDictionaryListWindow(FieldMainMenu* owner)
     }
 }
 
-
 /**
  * @brief Step the category selector and refill the list window for the new category.
  * @param direction Direction passed to the selector.
@@ -1770,14 +1796,16 @@ void FieldDictionaryCategoryWindow::step_category(u16 direction)
     list->show_category(selected);
 }
 
-void func_001F1500(void* object)
+/** @brief Step the category selector forward. */
+void FieldDictionaryCategoryWindow::on_down_repeat()
 {
-    func_001F1380(object, 1);
+    step_category(1);
 }
 
-void func_001F1520(void* object)
+/** @brief Step the category selector back. */
+void FieldDictionaryCategoryWindow::on_up_repeat()
 {
-    func_001F1380(object, 0);
+    step_category(0);
 }
 
 /**
@@ -1797,7 +1825,6 @@ u8 FieldDictionaryCategoryWindow::on_cancel()
 
     return 2;
 }
-
 
 /**
  * @brief Fill and show the term list for the selected category and give it the input.
@@ -1989,7 +2016,7 @@ u16 FieldDictionaryCategoryWindow::collect_terms(u16 category)
 s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 168.0f, 284.0f, 7);
-    LibPanel* panel = new (2515, D_3344B0) LibPanel;
+    LibPanel* panel = new (2515, g_ctopview_cpp_name) LibPanel;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 220.0f, 188.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     count = DICTIONARY_CATEGORY_COUNT;
@@ -1997,12 +2024,12 @@ s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
     for (s32 i = 0; i < count; i++)
     {
         float y = 16.0f + 32.0f * i;
-        LibTextWidget* text = new (2524, D_3344B0) LibTextWidget;
+        LibTextWidget* text = new (2524, g_ctopview_cpp_name) LibTextWidget;
         text->init_resource_rectangle(54.0f, y, 0.0f, 0.0f, slot, i + MAIN_MENU_TEXT_FIRST_CATEGORY, 0);
         text->set_scale(0.9f, 0.9f);
         lib_container_attach_widget(FieldMenuWindow::window_container, text);
         texts.append_text(text);
-        FieldImageResourceWidget* display = new (2530, D_3344B0) FieldImageResourceWidget;
+        FieldImageResourceWidget* display = new (2530, g_ctopview_cpp_name) FieldImageResourceWidget;
 
         if (display)
         {
@@ -2013,11 +2040,11 @@ s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
         }
     }
 
-    selector = new (2540, D_3344B0) FieldSelectionWidget;
+    selector = new (2540, g_ctopview_cpp_name) FieldSelectionWidget;
     setup_column_selector(selector, count, 0, FieldSelectorPoint(12.0f, 28.0f), 0.0f, 32.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, selector);
     LibTextWidget* first = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(text_node_at(&texts, 0))->value);
-    marker = new (2545, D_3344B0) FieldTextUnderline;
+    marker = new (2545, g_ctopview_cpp_name) FieldTextUnderline;
     marker->init_text_underline(first, MENU_TINT_HIGHLIGHT);
     marker->tracking = 1;
     lib_container_attach_widget(FieldMenuWindow::window_container, marker);
@@ -2254,7 +2281,7 @@ s32 FieldSkillChoiceWindow::create_resource_displays()
 {
     for (s32 i = 0; i < 2; i++)
     {
-        FieldImageResourceWidget* display = new (2347, D_3344B0) FieldImageResourceWidget;
+        FieldImageResourceWidget* display = new (2347, g_ctopview_cpp_name) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -2288,11 +2315,11 @@ s32 FieldSkillChoiceWindow::create_resource_displays()
 s32 FieldSkillChoiceWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 168.0f, 92.0f, 7);
-    LibPanel* panel = new (2306, D_3344B0) LibPanel;
-    skills_text = new (2307, D_3344B0) LibTextWidget;
-    symbology_text = new (2308, D_3344B0) LibTextWidget;
-    grid = new (2309, D_3344B0) FieldGridSelector;
-    marker = new (2310, D_3344B0) FieldGridUnderline;
+    LibPanel* panel = new (2306, g_ctopview_cpp_name) LibPanel;
+    skills_text = new (2307, g_ctopview_cpp_name) LibTextWidget;
+    symbology_text = new (2308, g_ctopview_cpp_name) LibTextWidget;
+    grid = new (2309, g_ctopview_cpp_name) FieldGridSelector;
+    marker = new (2310, g_ctopview_cpp_name) FieldGridUnderline;
     lib_panel_init_rectangle(panel, 1, 0.0f, 0.0f, 200.0f, 92.0f, 88.0f);
     symbology_text->init_resource_rectangle(58.0f, 16.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_SYMBOLOGY, 0);
     skills_text->init_resource_rectangle(58.0f, 48.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_SKILLS, 0);
@@ -2467,57 +2494,6 @@ void FieldTacticsChoiceWindow::on_up_repeat()
     }
 }
 
-void func_002E63F0(void* first, void* second, s32 value);
-
-void func_001F8420(void* object, s32 value);
-
-/** Partial callback interface with a method at offset 0x1C. */
-class FieldCallbackDispatch1C
-{
-public:
-    virtual void slot08();
-
-    virtual void slot0c();
-
-    virtual void slot10();
-
-    virtual void slot14();
-
-    virtual void slot18();
-
-    virtual void callback(u32 first, u32 second);
-};
-
-/** Minimal observed prefix containing the accessed value. */
-struct FieldUnsignedByteRead3C
-{
-    u8 unk00[0x3C];
-    u8 unk3C;
-};
-
-/** Minimal observed prefix containing the accessed value. */
-struct FieldWordRead38
-{
-    u8 unk00[0x38];
-    u32 unk38;
-};
-
-/** Minimal target prefix containing the written byte and word. */
-struct FieldWordTarget74
-{
-    u8 unk00[0x40];
-    u8 unk40;
-    u8 unk41[0x33];
-    u32 unk74;
-};
-
-/** Minimal receiver prefix containing the optional writable target. */
-struct FieldNullableWordOwnerD4
-{
-    u8 unk00[0xD4];
-    FieldWordTarget74* unkD4;
-};
-
 /**
  * @brief Hide this window, restore its parent and queue this window for removal.
  * @return Always 2.
@@ -2565,7 +2541,7 @@ s32 FieldTacticsChoiceWindow::create_resource_displays()
 {
     for (s32 i = 0; i < 3; i++)
     {
-        FieldImageResourceWidget* display = new (2165, D_3344B0) FieldImageResourceWidget;
+        FieldImageResourceWidget* display = new (2165, g_ctopview_cpp_name) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -2603,17 +2579,17 @@ s32 FieldTacticsChoiceWindow::create_resource_displays()
 s32 FieldTacticsChoiceWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 168.0f, 252.0f, 7);
-    LibPanel* panel = new (2109, D_3344B0) LibPanel;
-    LibTextWidget* first = new (2110, D_3344B0) LibTextWidget;
-    LibTextWidget* second = new (2111, D_3344B0) LibTextWidget;
-    LibTextWidget* third = new (2112, D_3344B0) LibTextWidget;
-    grid = new (2113, D_3344B0) FieldGridSelector;
-    cursor = new (2114, D_3344B0) FieldGridSelector;
-    marker = new (2115, D_3344B0) FieldGridUnderline;
+    LibPanel* panel = new (2109, g_ctopview_cpp_name) LibPanel;
+    LibTextWidget* first = new (2110, g_ctopview_cpp_name) LibTextWidget;
+    LibTextWidget* second = new (2111, g_ctopview_cpp_name) LibTextWidget;
+    LibTextWidget* third = new (2112, g_ctopview_cpp_name) LibTextWidget;
+    grid = new (2113, g_ctopview_cpp_name) FieldGridSelector;
+    cursor = new (2114, g_ctopview_cpp_name) FieldGridSelector;
+    marker = new (2115, g_ctopview_cpp_name) FieldGridUnderline;
 
     if (!panel || !grid || !first || !second || !third || !cursor)
     {
-        func_115C20(2118, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(2118, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -2871,7 +2847,7 @@ s32 FieldCardChoiceWindow::create_resource_displays()
 {
     for (s32 i = 0; i < 4; i++)
     {
-        FieldImageResourceWidget* display = new (1975, D_3344B0) FieldImageResourceWidget;
+        FieldImageResourceWidget* display = new (1975, g_ctopview_cpp_name) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -2917,15 +2893,15 @@ s32 FieldCardChoiceWindow::create_resource_displays()
 s32 FieldCardChoiceWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 168.0f, 348.0f, 7);
-    LibPanel* panel = new (1920, D_3344B0) LibPanel;
-    LibTextWidget* first = new (1921, D_3344B0) LibTextWidget;
-    LibTextWidget* second = new (1922, D_3344B0) LibTextWidget;
-    grid = new (1923, D_3344B0) FieldGridSelector;
-    cursor = new (1924, D_3344B0) FieldGridSelector;
+    LibPanel* panel = new (1920, g_ctopview_cpp_name) LibPanel;
+    LibTextWidget* first = new (1921, g_ctopview_cpp_name) LibTextWidget;
+    LibTextWidget* second = new (1922, g_ctopview_cpp_name) LibTextWidget;
+    grid = new (1923, g_ctopview_cpp_name) FieldGridSelector;
+    cursor = new (1924, g_ctopview_cpp_name) FieldGridSelector;
 
     if (!panel || !first || !second || ((grid == 0) | (cursor == 0)))
     {
-        func_115C20(1926, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1926, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -2944,7 +2920,7 @@ s32 FieldCardChoiceWindow::create_widgets(u32 slot)
     lib_container_attach_widget(FieldMenuWindow::window_container, second);
     texts.append_text(first);
     texts.append_text(second);
-    marker = new (1948, D_3344B0) FieldGridUnderline;
+    marker = new (1948, g_ctopview_cpp_name) FieldGridUnderline;
     marker->init_grid_underline(grid, MENU_TINT_HIGHLIGHT, 58.0f, 16.0f, 72.0f, 1.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, marker);
     markers.append_marker(marker);
@@ -3071,8 +3047,8 @@ void FieldMainMenuHelpWindow::show_help(s32 text_key)
 s32 FieldMainMenuHelpWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 16.0f, 16.0f, 19);
-    LibTextWidget* title = new (1743, D_3344B0) LibTextWidget;
-    LibTextWidget* help = new (1744, D_3344B0) LibTextWidget;
+    LibTextWidget* title = new (1743, g_ctopview_cpp_name) LibTextWidget;
+    LibTextWidget* help = new (1744, g_ctopview_cpp_name) LibTextWidget;
     title->init_resource_rectangle(16.0f, 6.0f, 0.0f, 0.0f, slot, MAIN_MENU_TEXT_TITLE, 0);
     lib_container_attach_widget(FieldMenuWindow::window_container, title);
     texts.append_text(title);
@@ -3085,13 +3061,13 @@ s32 FieldMainMenuHelpWindow::create_widgets(u32 slot)
     float margin = 32.0f;
     span = 640.0f - (16.0f + (left + margin));
     start_x = 24.0f + title_width;
-    text = new (1761, D_3344B0) LibTextWidget;
-    LibScissorWidget* clip = new (1762, D_3344B0) LibScissorWidget;
-    LibScissorWidget* reset = new (1763, D_3344B0) LibScissorWidget;
+    text = new (1761, g_ctopview_cpp_name) LibTextWidget;
+    LibScissorWidget* clip = new (1762, g_ctopview_cpp_name) LibScissorWidget;
+    LibScissorWidget* reset = new (1763, g_ctopview_cpp_name) LibScissorWidget;
 
     if (!text || !clip || !reset)
     {
-        func_115C20(1765, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1765, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -3105,13 +3081,13 @@ s32 FieldMainMenuHelpWindow::create_widgets(u32 slot)
     lib_container_attach_widget(FieldMenuWindow::window_container, reset);
     scissors.append_scissor(reset);
     show_help(MAIN_MENU_TEXT_FIRST_HELP);
-    scroll_bar = new (1788, D_3344B0) LibListIndicator;
-    upper_label = new (1789, D_3344B0) LibTextWidget;
-    lower_label = new (1790, D_3344B0) LibTextWidget;
+    scroll_bar = new (1788, g_ctopview_cpp_name) LibListIndicator;
+    upper_label = new (1789, g_ctopview_cpp_name) LibTextWidget;
+    lower_label = new (1790, g_ctopview_cpp_name) LibTextWidget;
 
     if (!scroll_bar || !upper_label || !lower_label)
     {
-        func_115C20(1792, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1792, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -3322,12 +3298,12 @@ void FieldMainMenuInfoWindow::update()
 s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 16.0f, 416.0f, 8);
-    LibPanel* panel = new (1546, D_3344B0) LibPanel;
-    duration = new (1547, D_3344B0) FieldDuration;
+    LibPanel* panel = new (1546, g_ctopview_cpp_name) LibPanel;
+    duration = new (1547, g_ctopview_cpp_name) FieldDuration;
 
     if (!panel || !duration)
     {
-        func_115C20(1549, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1549, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -3336,11 +3312,11 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
 
     for (s32 i = 0; i < 3; i++)
     {
-        LibTextWidget* label = new (1560, D_3344B0) LibTextWidget;
+        LibTextWidget* label = new (1560, g_ctopview_cpp_name) LibTextWidget;
 
         if (!label)
         {
-            func_115C20(1562, D_3344B0, 0xea6a, 0, 0, 0, 0);
+            debug_report_error(1562, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
             return 0;
         }
 
@@ -3351,7 +3327,7 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
         texts.append_text(label);
         label->set_scale(0.95f, 0.95f);
         label->visible = 0;
-        FieldImageResourceWidget* display = new (1571, D_3344B0) FieldImageResourceWidget;
+        FieldImageResourceWidget* display = new (1571, g_ctopview_cpp_name) FieldImageResourceWidget;
 
         if (!display)
         {
@@ -3379,11 +3355,11 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
 
     for (s32 i = 0; i < 2; i++)
     {
-        LibTextWidget* separator = new (1601, D_3344B0) LibTextWidget;
+        LibTextWidget* separator = new (1601, g_ctopview_cpp_name) LibTextWidget;
 
         if (!separator)
         {
-            func_115C20(1603, D_3344B0, 0xea6a, 0, 0, 0, 0);
+            debug_report_error(1603, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
             return 0;
         }
 
@@ -3406,11 +3382,11 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
 
     for (s32 i = 0; i < 5; i++)
     {
-        LibNumberWidget* digit = new (1615, D_3344B0) LibNumberWidget;
+        LibNumberWidget* digit = new (1615, g_ctopview_cpp_name) LibNumberWidget;
 
         if (!digit)
         {
-            func_115C20(1617, D_3344B0, 0xea6a, 0, 0, 0, 0);
+            debug_report_error(1617, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
             return 0;
         }
 
@@ -3438,11 +3414,11 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
         digit->set_scale(0.95f, 0.95f);
     }
 
-    LibNumberWidget* fol = new (1644, D_3344B0) LibNumberWidget;
+    LibNumberWidget* fol = new (1644, g_ctopview_cpp_name) LibNumberWidget;
 
     if (!fol)
     {
-        func_115C20(1646, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1646, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -3451,11 +3427,11 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
     lib_container_attach_widget(FieldMenuWindow::window_container, fol);
     numbers.append_number(fol);
     fol->set_scale(0.95f, 0.95f);
-    LibNumberWidget* counter = new (1654, D_3344B0) LibNumberWidget;
+    LibNumberWidget* counter = new (1654, g_ctopview_cpp_name) LibNumberWidget;
 
     if (!counter)
     {
-        func_115C20(1656, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1656, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -3799,7 +3775,7 @@ static inline s32 character_flags(const LibCharacterRecord* record)
 static inline bool create_stepper(FieldMainMenuPartyWindow* window)
 {
     float y = 78.0f + window->step / 2.0f;
-    window->stepper = new (1366, D_3344B0) FieldSteppedGridSelector;
+    window->stepper = new (1366, g_ctopview_cpp_name) FieldSteppedGridSelector;
 
     if (!window->stepper)
     {
@@ -3835,12 +3811,12 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
     row_width = 436.0f;
     step = 112.0f;
     FieldMenuWindow::create_container(slot, 172.0f, 78.0f, 10);
-    clip = new (1083, D_3344B0) LibScissorWidget;
-    LibScissorWidget* reset = new (1084, D_3344B0) LibScissorWidget;
+    clip = new (1083, g_ctopview_cpp_name) LibScissorWidget;
+    LibScissorWidget* reset = new (1084, g_ctopview_cpp_name) LibScissorWidget;
 
     if (!clip || !reset)
     {
-        func_115C20(1086, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1086, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -3849,11 +3825,11 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
     for (s32 row = 0; row < PARTY_RECORD_COUNT; row++)
     {
-        LibPanel* panel = new (1098, D_3344B0) LibPanel;
+        LibPanel* panel = new (1098, g_ctopview_cpp_name) LibPanel;
 
         if (!panel)
         {
-            func_115C20(1100, D_3344B0, 0xea6a, 0, 0, 0, 0);
+            debug_report_error(1100, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
             return 0;
         }
 
@@ -3864,7 +3840,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
         if (records[row].stat_limit_type == 0 && id != 0)
         {
-            FieldImageResourceWidget* portrait = new (1139, D_3344B0) FieldImageResourceWidget;
+            FieldImageResourceWidget* portrait = new (1139, g_ctopview_cpp_name) FieldImageResourceWidget;
             void* allocation;
 
             if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
@@ -3881,7 +3857,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
             portrait->image_slot = id;
             portrait->init_image_display(18.0f, 16.0f + step * row, record);
             lib_container_attach_widget(FieldMenuWindow::window_container, portrait);
-            LibStringLabel* name = new (1155, D_3344B0) LibStringLabel;
+            LibStringLabel* name = new (1155, g_ctopview_cpp_name) LibStringLabel;
             name->init_text_rectangle(94.0f, 18.0f + step * row, 192.0f * 0.85f, 24.0f * 0.85f, record_inputs[row].character_name, 0);
             name->set_horizontal_align(0);
             name->set_vertical_align(1);
@@ -3896,11 +3872,11 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
             for (s32 i = 0; i < 6; i++)
             {
-                LibTextWidget* label = new (1167, D_3344B0) LibTextWidget;
+                LibTextWidget* label = new (1167, g_ctopview_cpp_name) LibTextWidget;
 
                 if (!label)
                 {
-                    func_115C20(1169, D_3344B0, 0xea6a, 0, 0, 0, 0);
+                    debug_report_error(1169, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
                     return 0;
                 }
 
@@ -3935,26 +3911,26 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
             lib_character_recalculate_stats(&records[row], &record_inputs[row], 0, -1);
             s32 level = lib_character_level(&records[row]);
-            LibNumberWidget* level_number = new (1204, D_3344B0) LibNumberWidget;
-            LibNumberWidget* hp_number = new (1205, D_3344B0) LibNumberWidget;
-            LibNumberWidget* max_hp_number = new (1206, D_3344B0) LibNumberWidget;
-            LibNumberWidget* mp_number = new (1207, D_3344B0) LibNumberWidget;
-            LibNumberWidget* max_mp_number = new (1208, D_3344B0) LibNumberWidget;
+            LibNumberWidget* level_number = new (1204, g_ctopview_cpp_name) LibNumberWidget;
+            LibNumberWidget* hp_number = new (1205, g_ctopview_cpp_name) LibNumberWidget;
+            LibNumberWidget* max_hp_number = new (1206, g_ctopview_cpp_name) LibNumberWidget;
+            LibNumberWidget* mp_number = new (1207, g_ctopview_cpp_name) LibNumberWidget;
+            LibNumberWidget* max_mp_number = new (1208, g_ctopview_cpp_name) LibNumberWidget;
             LibNumberWidget* next_number = 0;
             LibTextWidget* next_text = 0;
 
             if (level == 255)
             {
-                next_text = new (1212, D_3344B0) LibTextWidget;
+                next_text = new (1212, g_ctopview_cpp_name) LibTextWidget;
             }
             else
             {
-                next_number = new (1214, D_3344B0) LibNumberWidget;
+                next_number = new (1214, g_ctopview_cpp_name) LibNumberWidget;
             }
 
             if (!name || !level_number || !hp_number || !max_hp_number || !mp_number || !max_mp_number || (!next_number && !next_text))
             {
-                func_115C20(1217, D_3344B0, 0xea6a, 0, 0, 0, 0);
+                debug_report_error(1217, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
                 return 0;
             }
 
@@ -3977,7 +3953,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
             lib_numeric_widget_init_rectangle(level_number, level, 0, 0, 150.0f, 50.0f + step * row, 108.0f, 22.8f);
             lib_container_attach_widget(FieldMenuWindow::window_container, level_number);
             s32 total = 0;
-            LibExperienceTable* table = new (1235, D_3344B0) LibExperienceTable;
+            LibExperienceTable* table = new (1235, g_ctopview_cpp_name) LibExperienceTable;
             s32 needed = lib_experience_needed(table, level + 1, &records[row], &total);
 
             if (level < 255)
@@ -4037,7 +4013,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 next_text->set_horizontal_align(2);
             }
 
-            FieldStatusGauges* gauge = new (1271, D_3344B0) FieldStatusGauges;
+            FieldStatusGauges* gauge = new (1271, g_ctopview_cpp_name) FieldStatusGauges;
             gauge->set_gauge_character(id, 0.0f, 0.0f);
             gauge->init_at_origin(1, 0, 0, 0.0f, 0.0f, 0.0f);
             gauge->set_gauge_origin(298.0f, 16.0f + (50.0f + step * row));
@@ -4052,7 +4028,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
             for (s32 i = 0; i < 3; i++)
             {
-                FieldImageResourceWidget* icon = new (1293, D_3344B0) FieldImageResourceWidget;
+                FieldImageResourceWidget* icon = new (1293, g_ctopview_cpp_name) FieldImageResourceWidget;
                 icon->image_buffer = icons;
                 icon->image_slot = 0;
 
@@ -4106,11 +4082,11 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
         }
         else
         {
-            LibTextWidget* empty = new (1339, D_3344B0) LibTextWidget;
+            LibTextWidget* empty = new (1339, g_ctopview_cpp_name) LibTextWidget;
 
             if (!empty)
             {
-                func_115C20(1341, D_3344B0, 0xea6a, 0, 0, 0, 0);
+                debug_report_error(1341, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
                 return 0;
             }
 
@@ -4124,7 +4100,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
     if (create_stepper(this) == false)
     {
-        func_115C20(1353, D_3344B0, 0xea6a, 0, 0, 0, 0);
+        debug_report_error(1353, g_ctopview_cpp_name, 0xea6a, 0, 0, 0, 0);
         return 0;
     }
 
@@ -4213,15 +4189,15 @@ FieldMainMenuPartyWindow::FieldMainMenuPartyWindow()
     brightening = 0;
 }
 
-void func_001F77D0(const void* object)
+/** @brief Light the selector again when a child window hands the input back. */
+void FieldMainMenuCommandWindow::on_focus_returned()
 {
-    const FieldNullableWordOwnerD4* state = (const FieldNullableWordOwnerD4*)object;
-    FieldWordTarget74* target = state->unkD4;
+    FieldSelectionWidget* marker = selector;
 
-    if (target)
+    if (marker != 0)
     {
-        target->unk74 = 0x43000000;
-        target->unk40 = 1;
+        marker->alpha = MENU_ALPHA_FULL;
+        marker->needs_redraw = 1;
     }
 }
 
@@ -4275,13 +4251,12 @@ void FieldMainMenuCommandWindow::highlight_row(s32 selected)
 }
 
 /**
- * @brief Call the receiver's callback with 0xFF and 0x80, then return two.
- * @param object Receiver with the callback dispatch table at offset zero.
- * @return Two after the callback.
+ * @brief Close the menu.
+ * @return Always 2.
  */
-s32 func_001F7980(void* object)
+u8 FieldMainMenuCommandWindow::on_cancel()
 {
-    ((FieldCallbackDispatch1C*)object)->callback(0xFF, 0x80);
+    set_state(FIELD_MENU_CLOSE, FIELD_MENU_KEEP_ARGUMENT);
     return 2;
 }
 
@@ -4394,8 +4369,8 @@ u8 FieldMainMenuCommandWindow::on_confirm()
             }
             else if (loader == 0)
             {
-                func_115C20(838, D_3344B0, 0x57, 0, 0, 0, 0);
-                func_001158F0(0);
+                debug_report_error(838, g_ctopview_cpp_name, 0x57, 0, 0, 0, 0);
+                debug_show_errors(0);
             }
         }
 
@@ -4466,7 +4441,7 @@ static inline void open_new_choice_window(FieldMainMenuCommandWindow* owner, T* 
 {
     if (window == 0)
     {
-        func_115C20(753, D_3344B0, 0xEA6A, 0, 0, 0, 0);
+        debug_report_error(753, g_ctopview_cpp_name, 0xEA6A, 0, 0, 0, 0);
         return;
     }
 
@@ -4570,11 +4545,11 @@ void FieldMainMenuCommandWindow::update()
         }
 
         set_marker_brightness(selector, MENU_ALPHA_DIM);
-        FieldCardChoiceWindow* window = new (726, D_3344B0) FieldCardChoiceWindow;
+        FieldCardChoiceWindow* window = new (726, g_ctopview_cpp_name) FieldCardChoiceWindow;
 
         if (window == 0)
         {
-            func_115C20(728, D_3344B0, 0xEA6A, 0, 0, 0, 0);
+            debug_report_error(728, g_ctopview_cpp_name, 0xEA6A, 0, 0, 0, 0);
             return;
         }
 
@@ -4588,26 +4563,32 @@ void FieldMainMenuCommandWindow::update()
         }
 
         // TODO: guessed shape; the game reads the marker's position before the allocation but numbers it after.
-        open_new_choice_window(this, new (751, D_3344B0) FieldTacticsChoiceWindow, light_marker(this));
+        open_new_choice_window(this, new (751, g_ctopview_cpp_name) FieldTacticsChoiceWindow, light_marker(this));
         break;
     case MAIN_MENU_INVENTION_INFO:
         break;
     }
 }
 
-void func_001F83C0(void* first, void* second)
+/**
+ * @brief Show or hide every widget list.
+ * @param flag Nonzero to show them.
+ */
+void FieldMainMenuCommandWindow::func_slotf8(u32 flag)
 {
-    func_002E63F0(first, second, 0x7F);
+    FieldMenuWindow::set_lists_visible(flag, WINDOW_LIST_ALL);
 }
 
-void func_001F83E0(void* object)
+/** @brief Move the selection down. */
+void FieldMainMenuCommandWindow::on_down_repeat()
 {
-    func_001F8420(object, 1);
+    move_selection(1);
 }
 
-void func_001F8400(void* object)
+/** @brief Move the selection up. */
+void FieldMainMenuCommandWindow::on_up_repeat()
 {
-    func_001F8420(object, 0);
+    move_selection(0);
 }
 
 /**
@@ -4666,7 +4647,7 @@ void FieldMainMenuCommandWindow::move_selection(u16 direction)
  */
 static inline void attach_row_extra(FieldMainMenuCommandWindow* window, FieldBufferSlots* buffers, void* allocation, float y, s32 line)
 {
-    FieldImageResourceWidget* extra = new (line, D_3344B0) FieldImageResourceWidget;
+    FieldImageResourceWidget* extra = new (line, g_ctopview_cpp_name) FieldImageResourceWidget;
     extra->image_buffer = allocation;
     extra->image_slot = 0;
     extra->init_image_display(144.0f, y, field_find_resource_record(buffers, MENU_IMAGE_SUBMENU_MARK));
@@ -4691,11 +4672,11 @@ static inline FieldBufferSlots* window_buffers()
  */
 s32 FieldMainMenuCommandWindow::create_row_display(s16 row, float x, float y)
 {
-    FieldImageResourceWidget* display = new (554, D_3344B0) FieldImageResourceWidget;
+    FieldImageResourceWidget* display = new (554, g_ctopview_cpp_name) FieldImageResourceWidget;
 
     if (!display)
     {
-        func_115C20(556, D_3344B0, 0xEA6A, 0, 0, 0, 0);
+        debug_report_error(556, g_ctopview_cpp_name, 0xEA6A, 0, 0, 0, 0);
         return 0;
     }
 
@@ -4782,17 +4763,17 @@ s32 FieldMainMenuCommandWindow::create_widgets(u32 slot)
     }
 
     FieldMenuWindow::create_container(slot, 16.0f, 72.0f, 9);
-    LibPanel* panel = new (503, D_3344B0) LibPanel;
+    LibPanel* panel = new (503, g_ctopview_cpp_name) LibPanel;
     lib_panel_init_rectangle(panel, 0, 0.0f, 0.0f, 168.0f, 312.0f, 88.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
 
     for (s32 i = 0; i < MAIN_MENU_ROW_COUNT; i++)
     {
-        LibTextWidget* text = new (513, D_3344B0) LibTextWidget;
+        LibTextWidget* text = new (513, g_ctopview_cpp_name) LibTextWidget;
 
         if (!text)
         {
-            func_115C20(515, D_3344B0, 0xEA6A, 0, 0, 0, 0);
+            debug_report_error(515, g_ctopview_cpp_name, 0xEA6A, 0, 0, 0, 0);
             return 0;
         }
 
@@ -4824,11 +4805,11 @@ s32 FieldMainMenuCommandWindow::create_widgets(u32 slot)
     }
 
     selected_row = g_menu_runtime->manager->selected_command;
-    selector = new (538, D_3344B0) FieldSelectionWidget;
+    selector = new (538, g_ctopview_cpp_name) FieldSelectionWidget;
     setup_column_selector(selector, MAIN_MENU_ROW_COUNT, selected_row, FieldSelectorPoint(16.0f, 28.0f),
                           FieldSelectorPoint(0.0f, 32.0f));
     lib_container_attach_widget(FieldMenuWindow::window_container, selector);
-    underline = new (543, D_3344B0) FieldTextUnderline;
+    underline = new (543, g_ctopview_cpp_name) FieldTextUnderline;
     LibTextWidget* row = static_cast<LibTextWidget*>(static_cast<FieldListNode*>(text_node_at(&texts, selected_row))->value);
     underline->init_text_underline(row, MENU_TINT_HIGHLIGHT);
     lib_container_attach_widget(FieldMenuWindow::window_container, underline);
@@ -4943,7 +4924,7 @@ static inline void set_display_origin(FieldImageResourceWidget* display, float x
 s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 16.0f, 16.0f, 20);
-    banner = new (356, D_3344B0) FieldImageResourceWidget;
+    banner = new (356, g_ctopview_cpp_name) FieldImageResourceWidget;
     banner->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_BANNER);
     banner->image_slot = MENU_SLOT_BANNER;
     banner->init_image_display(120.0f, 104.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_BANNER));
@@ -4977,9 +4958,9 @@ s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
     }
 
     lib_container_attach_widget(FieldMenuWindow::window_container, banner);
-    displays[0] = new (392, D_3344B0) FieldImageResourceWidget;
-    displays[1] = new (393, D_3344B0) FieldImageResourceWidget;
-    displays[2] = new (394, D_3344B0) FieldImageResourceWidget;
+    displays[0] = new (392, g_ctopview_cpp_name) FieldImageResourceWidget;
+    displays[1] = new (393, g_ctopview_cpp_name) FieldImageResourceWidget;
+    displays[2] = new (394, g_ctopview_cpp_name) FieldImageResourceWidget;
     void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_STRIP);
     displays[0]->image_buffer = allocation;
     displays[1]->image_buffer = allocation;
@@ -5006,20 +4987,20 @@ FieldMainMenuBackdropWindow::~FieldMainMenuBackdropWindow()
  */
 s32 FieldMainMenu::init_windows()
 {
-    FieldMainMenuBackdropWindow* backdrop = new (186, D_3344B0) FieldMainMenuBackdropWindow;
-    FieldMainMenuHelpWindow* header = new (187, D_3344B0) FieldMainMenuHelpWindow;
-    command_window = new (188, D_3344B0) FieldMainMenuCommandWindow(this);
-    info_window = new (189, D_3344B0) FieldMainMenuInfoWindow;
-    party_window = new (190, D_3344B0) FieldMainMenuPartyWindow;
-    skill_window = new (191, D_3344B0) FieldSkillChoiceWindow;
-    category_window = new (193, D_3344B0) FieldDictionaryCategoryWindow(this);
-    list_window = new (194, D_3344B0) FieldDictionaryListWindow(this);
-    term_window = new (195, D_3344B0) FieldDictionaryTermWindow(this);
-    notice_window = new (197, D_3344B0) FieldCommunicatorNoticeWindow;
+    FieldMainMenuBackdropWindow* backdrop = new (186, g_ctopview_cpp_name) FieldMainMenuBackdropWindow;
+    FieldMainMenuHelpWindow* header = new (187, g_ctopview_cpp_name) FieldMainMenuHelpWindow;
+    command_window = new (188, g_ctopview_cpp_name) FieldMainMenuCommandWindow(this);
+    info_window = new (189, g_ctopview_cpp_name) FieldMainMenuInfoWindow;
+    party_window = new (190, g_ctopview_cpp_name) FieldMainMenuPartyWindow;
+    skill_window = new (191, g_ctopview_cpp_name) FieldSkillChoiceWindow;
+    category_window = new (193, g_ctopview_cpp_name) FieldDictionaryCategoryWindow(this);
+    list_window = new (194, g_ctopview_cpp_name) FieldDictionaryListWindow(this);
+    term_window = new (195, g_ctopview_cpp_name) FieldDictionaryTermWindow(this);
+    notice_window = new (197, g_ctopview_cpp_name) FieldCommunicatorNoticeWindow;
 
     if (!backdrop || !header || !command_window || !info_window || !party_window || !notice_window)
     {
-        func_115C20(201, D_3344B0, 0xEA63, 0, 0, 0, 0);
+        debug_report_error(201, g_ctopview_cpp_name, 0xEA63, 0, 0, 0, 0);
         return 0;
     }
 
@@ -5115,8 +5096,8 @@ s32 FieldMainMenu::on_resource_loaded(void* buffer)
 
     if (resource_slot == 0)
     {
-        func_115C20(163, D_3344B0, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(163, g_ctopview_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     return init_windows();
@@ -5204,70 +5185,101 @@ FieldMainMenu::FieldMainMenu()
     }
 }
 
-void func_001F9E40(void* object)
+inline void LibMessageWindow::on_text_restart()
 {
 }
 
-void func_001F9E50(void* object)
+/**
+ * @brief Hook for a text control code with three values; the base window does nothing.
+ * @param first First value.
+ * @param second Second value.
+ * @param third Third value.
+ */
+inline void LibMessageWindow::on_voice_code(s16 first, s16 second, u32 third)
 {
 }
 
-void func_001F9E60(void* object)
+/** @brief Hook for the event flagged at 0x105F; the base window does nothing. */
+inline void LibMessageWindow::on_text_held()
 {
 }
 
-void func_001F9E70(void* object)
+inline void LibMessageWindow::on_close_held()
 {
 }
 
-void func_001F9E80(void* object)
+/**
+ * @brief Hook for a text control code with one value; the base window does nothing.
+ * @param value Control value.
+ */
+inline void LibMessageWindow::on_event_code(u32 value)
 {
 }
 
-void func_001F9E90(void* object)
+/**
+ * @brief Hook for a second text control code with one value; the base window does nothing.
+ * @param value Control value.
+ */
+inline void LibMessageWindow::on_event_wait_code(u32 value)
 {
 }
 
-void func_001F9EA0(void* object)
+/** @brief Hook for a text control code; the base window does nothing. */
+inline void LibMessageWindow::on_page_wait()
 {
 }
 
-void func_001F9EB0(void* object)
+/** @brief Hook run once the window has finished closing; does nothing here. */
+void FieldAttachedMessageWindow::on_closed()
 {
 }
 
-s32 func_001F9EC0(void* object)
+/**
+ * @brief Handle a press of the configured confirm button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_confirm()
 {
     return 0;
 }
 
-s32 func_001F9ED0(void* object)
+/**
+ * @brief Handle a press of the configured cancel button.
+ * @return One to three to play that menu sound, four for the cursor sound, or zero for none; the base window
+ * returns zero.
+ */
+u8 FieldMenuWindow::on_cancel()
 {
     return 0;
 }
 
-u32 func_001F9EE0(const void* object)
+/**
+ * @brief Report whether window setup finished.
+ * @return Setup flag.
+ */
+u8 FieldMainMenu::windows_ready()
 {
-    const FieldUnsignedByteRead3C* state = (const FieldUnsignedByteRead3C*)object;
-
-    return state->unk3C;
+    return windows_ready_flag;
 }
 
-u32 func_001F9EF0(const void* object)
+/**
+ * @brief Return the loaded resource slot.
+ * @return Resource slot.
+ */
+u32 FieldMainMenu::get_resource_slot()
 {
-    const FieldWordRead38* state = (const FieldWordRead38*)object;
-
-    return state->unk38;
+    return resource_slot;
 }
 
 /** @brief Allocate the head node and start the list empty. */
 FieldGaugeList::FieldGaugeList()
 {
-    head = new (85, D_334508) FieldListNode;
+    head = new (85, g_clist_h_name_2) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_334508, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_2, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -5292,11 +5304,11 @@ FieldGaugeList::~FieldGaugeList()
  */
 void FieldCountedList::append_gauge(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5368,11 +5380,11 @@ s32 take_gauge(void* object, FieldListObject** item)
 /** @brief Allocate the head node and start the list empty. */
 FieldOwnedObjectList::FieldOwnedObjectList()
 {
-    head = new (85, D_334508) FieldListNode;
+    head = new (85, g_clist_h_name_2) FieldListNode;
 
     if (head == 0)
     {
-        func_115C20(87, D_334508, 0xEA7B, 0, 0, 0, 0);
+        debug_report_error(87, g_clist_h_name_2, 0xEA7B, 0, 0, 0, 0);
         throw;
     }
 
@@ -5448,11 +5460,11 @@ s32 take_owned_object(void* object, FieldListObject** item)
  */
 void FieldCountedList::append_marker(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5476,11 +5488,11 @@ void FieldCountedList::append_marker(void* value)
  */
 void FieldCountedList::append_stepper(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5504,11 +5516,11 @@ void FieldCountedList::append_stepper(void* value)
  */
 void FieldCountedList::append_grid(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5532,11 +5544,11 @@ void FieldCountedList::append_grid(void* value)
  */
 void FieldCountedList::append_string_label(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5560,11 +5572,11 @@ void FieldCountedList::append_string_label(void* value)
  */
 void FieldCountedList::append_number(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5582,18 +5594,22 @@ void FieldCountedList::append_number(void* value)
     count++;
 }
 
-FieldIndexedListNode* func_001FA7A0(const FieldIndexedList* list, s32 index)
+void* number_node_at(void* object, s32 count)
 {
-    FieldIndexedListNode* node = list->head->next;
+    void* node;
+    s32 traversed;
+    node = *(void**)(*(u8**)object + 4);
+    traversed = 0;
 
-    for (s32 i = 0; i < index; i++)
+    while (traversed < count)
     {
         if (node == 0)
         {
             return 0;
         }
 
-        node = node->next;
+        node = *(void**)((u8*)node + 4);
+        traversed += 1;
     }
 
     return node;
@@ -5605,11 +5621,11 @@ FieldIndexedListNode* func_001FA7A0(const FieldIndexedList* list, s32 index)
  */
 void FieldCountedList::append_text(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5627,18 +5643,22 @@ void FieldCountedList::append_text(void* value)
     count++;
 }
 
-FieldIndexedListNode* func_001FA8A0(const FieldIndexedList* list, s32 index)
+void* text_node_at(void* object, s32 count)
 {
-    FieldIndexedListNode* node = list->head->next;
+    void* node;
+    s32 traversed;
+    node = *(void**)(*(u8**)object + 4);
+    traversed = 0;
 
-    for (s32 i = 0; i < index; i++)
+    while (traversed < count)
     {
         if (node == 0)
         {
             return 0;
         }
 
-        node = node->next;
+        node = *(void**)((u8*)node + 4);
+        traversed += 1;
     }
 
     return node;
@@ -5650,11 +5670,11 @@ FieldIndexedListNode* func_001FA8A0(const FieldIndexedList* list, s32 index)
  */
 void FieldCountedList::append_scissor(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 
@@ -5678,11 +5698,11 @@ void FieldCountedList::append_scissor(void* value)
  */
 void FieldCountedList::append_panel(void* value)
 {
-    FieldListNode* node = new (116, D_334508) FieldListNode;
+    FieldListNode* node = new (116, g_clist_h_name_2) FieldListNode;
 
     if (node == 0)
     {
-        func_115C20(118, D_334508, 0xEA65, 0, 0, 0, 0);
+        debug_report_error(118, g_clist_h_name_2, 0xEA65, 0, 0, 0, 0);
         return;
     }
 

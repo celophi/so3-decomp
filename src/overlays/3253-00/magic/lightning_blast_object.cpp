@@ -8,6 +8,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/thunder_object.h"
 #include "overlays/3454-00/battle_thunder_grid.h"
+#include "overlays/lib/shape.h"
 
 class BattleActor;
 
@@ -90,21 +91,21 @@ void BattleLightningBlast::update_lightning_blast()
 
                                 if (collision_hits_segment((u8*)actor + 0x294, &start, &end))
                                 {
-                                    s32 index = find_nearest_point(&start, hits, func_004713A0(hits), 0);
+                                    s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
 
                                     if (caster == 0)
                                     {
-                                        func_115C20(193, D_3E8950, 0x18A97, 0, 0, 0, 0);
+                                        debug_report_error(193, g_lightning_blast_object_cpp_name, 0x18A97, 0, 0, 0, 0);
                                     }
 
                                     if (attack_kind == -1)
                                     {
-                                        func_115C20(194, D_3E8950, 0x18A98, 0, 0, 0, 0);
+                                        debug_report_error(194, g_lightning_blast_object_cpp_name, 0x18A98, 0, 0, 0, 0);
                                     }
 
                                     if (attack_index == -1)
                                     {
-                                        func_115C20(195, D_3E8950, 0x18A98, 0, 0, 0, 0);
+                                        debug_report_error(195, g_lightning_blast_object_cpp_name, 0x18A98, 0, 0, 0, 0);
                                     }
 
                                     battle_apply_attack_hit(caster, actor, &hits[index], attack_kind, attack_index, &start, 0x100, 0, 0);
@@ -133,7 +134,7 @@ void BattleLightningBlast::update_lightning_blast()
  */
 s32 BattleLightningBlast::start_lightning_blast()
 {
-    BattleThunderEmitter* thunder = new (78, D_3E8950) BattleThunderEmitter;
+    BattleThunderEmitter* thunder = new (78, g_lightning_blast_object_cpp_name) BattleThunderEmitter;
 
     if (thunder != 0)
     {
@@ -186,7 +187,7 @@ s32 BattleLightningBlast::start_lightning_blast()
 
     if (thunder == 0)
     {
-        battle_show_debug_text(new (116, D_3E8950) BattleDebugText, D_3E8970);
+        battle_show_debug_text(new (116, g_lightning_blast_object_cpp_name) BattleDebugText, g_lightning_blast_thunder_text);
     }
 
     return 1;

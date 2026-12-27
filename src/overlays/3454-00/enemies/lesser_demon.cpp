@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -35,29 +35,10 @@ struct Battle3368F0Object;
  */
 void hit_actor_with_lesser_demon_shot(void* self, s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((Battle3B41F0Object2*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
+    hit_actor_with_effect((BattleEffectOwner*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
     ((u8*)self)[0x39D] = 0;
     ((u8*)self)[0x4FC] = 1;
 }
-
-struct Battle3368F0Object2
-{
-    u8 unk00[0x90];
-    FieldVec4A unk90;
-    u8 unka0[0x150];
-    u8 unk1f0[180];
-    u8 unk2a4;
-    u8 unk2a5[0xC3];
-    float unk368;
-    u8 unk36c[0xF4];
-    FieldVec4A unk460;
-    u8 unk470[0x84];
-    s8 unk4f4;
-    u8 unk4f5[0x1B];
-    s32 unk510;
-    float unk514;
-    Battle3368F0Object* unk518;
-};
 
 struct Battle3368F0Object
 {
@@ -70,11 +51,10 @@ struct Battle3368F0Object
 /** @brief Move the shot through its steps and animate its color. */
 void BattleLesserDemonShot::update()
 {
-    Battle3368F0Object2* self = (Battle3368F0Object2*)this;
     float marker;
     FieldVec4A color_low;
     FieldVec4A color_high;
-    u8 second_ground_shape = self->unk2a4;
+    u8 second_ground_shape = effect_pause_mask;
     BattleStatus* status = g_battle->status;
 
     if (has_missing_bits(status->pause_flags, second_ground_shape) || status->phase >= 9)
@@ -87,12 +67,12 @@ void BattleLesserDemonShot::update()
     color_high.w = 1.0f;
     color_high.y = 0.0f;
     color_high.z = 0.0f;
-    self->unk90 = color_high;
+    rotation = color_high;
 
-    switch (self->unk510)
+    switch (step)
     {
     case 0:
-        get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+        ((BattleEffectBody*)this)->motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f))
         {
@@ -100,28 +80,28 @@ void BattleLesserDemonShot::update()
             color_low.w = 1.0f;
             color_low.x = 10.0f;
             color_low.z = 10.0f;
-            self->unk460 = color_low;
-            self->unk510++;
+            speed = color_low;
+            step++;
         }
 
         break;
     case 1:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)this)->motion_player.is_finished())
         {
-            ((BattleModelObject*)self)->set_model_render_mode(2);
-            self->unk4f4 = 1;
-            self->unk510++;
+            ((BattleModelObject*)this)->set_model_render_mode(2);
+            is_ending = 1;
+            step++;
         }
 
         break;
     }
 
-    self->unk368 += g_frame_ticks;
-    Battle3368F0Object* animated_node = self->unk518;
+    timer += g_frame_ticks;
+    Battle3368F0Object* animated_node = ((Battle3368F0Object*)this->animated_node);
 
     if (animated_node != 0)
     {
-        float ticks = self->unk514 + g_frame_ticks;
+        float ticks = color_time + g_frame_ticks;
         float cycle = 0.016666668f * ticks;
 
         if (!(cycle <= 1.0f))
@@ -130,7 +110,7 @@ void BattleLesserDemonShot::update()
             ticks = 60.0f * cycle;
         }
 
-        self->unk514 = ticks;
+        color_time = ticks;
 
         if ((s32)cycle != 0)
         {
@@ -156,7 +136,7 @@ s32 BattleLesserDemonShot::load_lesser_demon_shot(void* model_data, s32 animatio
 
     if (has_loaded != 0)
     {
-        animated_node = (void*)((s32)lib_find_renderable_entry(model, (const char*)D_3E3B38));
+        animated_node = (void*)((s32)lib_find_renderable_entry(model, g_obj00_text));
     }
 
     return has_loaded;
@@ -170,7 +150,7 @@ struct BattleIndexedData;
 
 class BattleEnemyActor;
 class BattleLesserDemonActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E2478[];
 extern u8 D_3E2490[];
@@ -272,82 +252,6 @@ void* create_lesser_demon_waves(void* actor)
     return wave_model;
 }
 
-class Battle336D20Object
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual u8 func_slot54(s32 value0, s32 value1, s32 value2, s32 value3);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x220];
-    s32 unk290;
-    s32 unk294;
-    u8 unk298[0x10];
-    s32 unk2a8;
-    u8 unk2ac[0x4];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x74];
-    s32 unk334;
-    BattleLesserDemonActor* unk338;
-    u8 unk33c[0x14];
-    float unk350;
-    u8 unk354[0x4];
-    s32 unk358;
-    s32 unk35c;
-    u8 unk360[0x3A];
-    s8 unk39a;
-    u8 unk39b[0x7];
-    s8 unk3a2;
-    u8 unk3a3[0xBD];
-    FieldVec4A unk460;
-    u8 unk470[0x85];
-    s8 unk4f5;
-    u8 unk4f6[0xA];
-    s32 unk500;
-    u8 unk504[0xC];
-    s32 unk510;
-    s32 unk514;
-    s32 unk518;
-};
-
 class Battle336D20Object2
 {
 public:
@@ -396,7 +300,7 @@ struct Battle336D20Object6
     s32 unk00;
     s32 unk04;
     s32 unk08;
-    Battle336D20Object* unk0c;
+    BattleLesserDemonShot* unk0c;
 };
 
 /**
@@ -418,30 +322,30 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
     Battle336D20Object4* position = (Battle336D20Object4*)position_data;
     Battle336D20Object5* velocity = (Battle336D20Object5*)velocity_data;
     Battle336D20Object6* handle = (Battle336D20Object6*)handle_data;
-    Battle336D20Object* shot = (Battle336D20Object*)new (0) BattleLesserDemonShot;
-    Battle336D20Object* shot2 = shot;
+    BattleLesserDemonShot* shot = (BattleLesserDemonShot*)new (0) BattleLesserDemonShot;
+    BattleLesserDemonShot* shot2 = shot;
 
     s32 slot = -1;
     s32 serial = -1;
 
     if (shot2 != 0)
     {
-        shot2->unk334 = (s32)self->target;
-        shot2->unk338 = self;
-        ((Battle336D20Object2*)&shot2->unk290)->func_slot2C();
+        shot2->target = (void*)((s32)self->target);
+        shot2->attacker = self;
+        ((Battle336D20Object2*)&shot2->pool)->func_slot2C();
         s32 action = self->action;
-        shot2->unk358 = 1;
-        shot2->unk35c = action;
-        ((BattleFlightState*)&shot2->unk460)->set_homing(0, 0, 0.0f);
+        shot2->attack_kind = 1;
+        shot2->attack_index = action;
+        ((BattleFlightState*)&shot2->speed)->set_homing(0, 0, 0.0f);
         BattleIndexedData* records = &self->effect_records;
-        shot2->unk4f5 = 1;
-        shot2->unk60 = position->unk00;
-        shot2->unk2b0 = velocity->unk00;
-        shot2->unk3a2 = 0;
+        shot2->deletes_itself = 1;
+        shot2->position = position->unk00;
+        shot2->direction = velocity->unk00;
+        shot2->takes_rotation_direction = 0;
         s32 record_entry = battle_get_indexed_entry((BattleIndexedData*)records, files->unk08);
         record_entry = battle_copy_aligned(record_entry, battle_get_indexed_entry((BattleIndexedData*)records, files->unk08 + 1) - record_entry);
         s32 record_entry2 = battle_get_indexed_entry((BattleIndexedData*)records, files->unk00);
-        u8 loaded = shot2->func_slot54(record_entry2, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), record_entry, 1);
+        u8 loaded = shot2->load((void*)record_entry2, battle_get_indexed_entry((BattleIndexedData*)records, files->unk04), record_entry, 1);
         has_failed = 1;
 
         if (loaded != 0)
@@ -451,10 +355,10 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
 
             if (slot >= 0)
             {
-                shot2->unk290 = 2;
-                shot2->unk294 = slot;
-                shot2->unk39a = 2;
-                shot2->unk350 = 16.0f;
+                shot2->pool = 2;
+                shot2->slot = slot;
+                shot2->hit_mode = 2;
+                shot2->hit_interval = 16.0f;
                 serial = effects->get_serial(2, slot);
                 has_failed = 0;
             }
@@ -462,10 +366,7 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
 
         if (has_failed)
         {
-            if (shot2 != 0)
-            {
-                shot2->func_slot08(1);
-            }
+            delete shot2;
 
             shot2 = 0;
             FlushCache(0);
@@ -536,7 +437,7 @@ void BattleLesserDemonActor::update_skill_5()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 0.0f)
+        if (motion_player.get_frame() < 0.0f)
         {
             return;
         }
@@ -545,7 +446,7 @@ void BattleLesserDemonActor::update_skill_5()
         vertical_speed = 0.02f * (((Battle3370C0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&position, 0) - position.y);
         return;
     case 2:
-        if (!(battle_get_part_frame(&part_set) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             action_step++;
             return;
@@ -556,7 +457,7 @@ void BattleLesserDemonActor::update_skill_5()
     case 3:
         velocity.y = ((Battle3370C0Object*)*(s32*)&(g_battle->app->stage_holder)->stage)->func_slot38(&position, 0) - position.y;
 
-        if (!!battle_part_is_finished(&part_set))
+        if (!!motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             start_landing();
@@ -582,7 +483,7 @@ void BattleLesserDemonActor::update_skill_4()
         action_step++;
         return;
     case 1:
-        if (battle_get_part_frame(&part_set) < 30.0f)
+        if (motion_player.get_frame() < 30.0f)
         {
             return;
         }
@@ -591,12 +492,12 @@ void BattleLesserDemonActor::update_skill_4()
         vertical_speed = -0.05f * default_flight_height;
         return;
     default:
-        if (!(battle_get_part_frame(&part_set) < 50.0f))
+        if (!(motion_player.get_frame() < 50.0f))
         {
             vertical_speed = 0.0f;
         }
 
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
             clear_vector((LibVector4*)&velocity);
             velocity.w = 1.0f;
@@ -646,9 +547,9 @@ void BattleLesserDemonActor::update_skill_3()
         action_step++;
         break;
     case 1:
-        if (!battle_part_is_finished(&part_set))
+        if (!motion_player.is_finished())
         {
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
 
             if (frame <= action_timer)
             {
@@ -707,7 +608,7 @@ void BattleLesserDemonActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }
@@ -807,40 +708,12 @@ struct Battle337800Object2
     s8 unk3a9;
 };
 
-struct Battle337800Object4
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle337800Object5
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
-struct Battle337800Object6
-{
-    u8 unk00[0x4];
-    u16 unk04;
-};
-
-struct Battle337800Object8
-{
-    u8 unk00[0x10];
-};
-
-struct Battle337800Object9
-{
-    u8 unk00[0x10];
-};
-
 /** @brief Run skill 1: shoot a ball while rings spread around the enemy. */
 void BattleLesserDemonActor::update_skill_1()
 {
     FieldVec4A shot_position;
-    Battle337800Object8 forward;
-    Battle337800Object9 rotation;
+    FieldVec4A forward;
+    FieldVec4A rotation;
     Battle337800Object7* self = (Battle337800Object7*)this;
 
     if (g_battle->status->phase >= 5)
@@ -907,9 +780,9 @@ void BattleLesserDemonActor::update_skill_1()
         self->unk570++;
         break;
     case 1:
-        Battle337800Object4* target4 = (Battle337800Object4*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* target4 = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)target4->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)target4->start_frame))
         {
             Battle337800Object7* part = self->unk268;
 
@@ -931,9 +804,9 @@ void BattleLesserDemonActor::update_skill_1()
     switch (self->unk571)
     {
     case 0:
-        Battle337800Object5* timing = (Battle337800Object5*)(self->unkbf8[self->unk561] + 40);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             self->unk2fc4 = (int)create_lesser_demon_waves(self);
             self->unk678 = 0.0f;
@@ -955,9 +828,9 @@ void BattleLesserDemonActor::update_skill_1()
         }
 
         self->unk678 += g_frame_ticks;
-        Battle337800Object6* timing2 = (Battle337800Object6*)(self->unkbf8[self->unk561] + 40);
+        BattleActionTiming* timing2 = (BattleActionTiming*)(self->unkbf8[self->unk561] + 40);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing2->unk04))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             self->unk571++;
         }
@@ -1021,7 +894,7 @@ void BattleLesserDemonActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -1057,7 +930,7 @@ void BattleLesserDemonActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, (char*)D_3E3A50);
+                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
                 this->attack.object->hit_interval = 18.0f;
                 this->attack.object->add_window(4, 24.0f, 42.0f);
                 this->attack.object->add_window(8, 45.0f, 67.0f);
@@ -1074,7 +947,7 @@ void BattleLesserDemonActor::update_attack()
             action_step++;
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 this->attack.object = 0;
             }
@@ -1089,7 +962,7 @@ void BattleLesserDemonActor::update_attack()
         case 0:
             BattleActionTiming* timing = &action_data[action]->timings[1];
 
-            if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
             {
                 overrides_knockback = 1;
                 overrides_knockback_resistance = 1;

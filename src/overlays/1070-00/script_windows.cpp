@@ -9,7 +9,7 @@
 #include "overlays/1067-00/script_windows.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_334D38[];
+extern const char g_sce_message_cpp_name[];
 
 /** Script message window flags (FieldScriptMessageWindow::flags); the low byte comes from the show-message command. */
 enum
@@ -584,7 +584,7 @@ s32 FieldScript::show_choices(u32 count)
         mode |= 0x2;
     }
 
-    choice_window = new (184, D_334D38) FieldScriptChoiceWindow;
+    choice_window = new (184, g_sce_message_cpp_name) FieldScriptChoiceWindow;
     choice_window->init(x, y, width, height, choice_count, mode, 0);
     choice_window->script = this;
     choice_window->pad_port = 0;
@@ -607,7 +607,7 @@ s32 FieldScript::show_choices(u32 count)
 
     if (!resident_get_system()->progressive && has_display_blend_node())
     {
-        FieldDisplayClearer* clear = new (194, D_334D38) FieldDisplayClearer;
+        FieldDisplayClearer* clear = new (194, g_sce_message_cpp_name) FieldDisplayClearer;
         float scale_x;
         float scale_y;
         g_display->get_area_scale(&scale_x, &scale_y);
@@ -853,7 +853,7 @@ s32 FieldScript::show_message(u32 count)
             mode |= 0x10000;
         }
 
-        window = new (71, D_334D38) FieldScriptMessageWindow;
+        window = new (71, g_sce_message_cpp_name) FieldScriptMessageWindow;
         windows[slot] = window;
         window->setup(resource_slot, text, mode, x, y, width, height, wait);
         window->slot = slot;
@@ -883,7 +883,7 @@ s32 FieldScript::show_message(u32 count)
             y = 3.0f + 0.46666667f * y * scale_y;
             width = width * scale_x - 2.0f;
             height = 0.46666667f * height * scale_y - 4.0f;
-            FieldDisplayClearer* clear = new (89, D_334D38) FieldDisplayClearer;
+            FieldDisplayClearer* clear = new (89, g_sce_message_cpp_name) FieldDisplayClearer;
             clear->x = x;
             clear->y = y;
             clear->width = width;

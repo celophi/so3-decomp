@@ -1,7 +1,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
@@ -49,7 +49,7 @@ void BattleMariaActor::update_trident_arts_skill()
         stop_maria_skill_effects();
         ability_active = 1;
         set_motion(find_ability_slot(ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, (u8)0);
+        motion_player.set_repeat((u8)0);
         action_step++;
         release_sequencer(3);
 
@@ -74,7 +74,7 @@ void BattleMariaActor::update_trident_arts_skill()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E05E8);
+            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text);
             s32 first_window = attack->add_window(4, 14.0f, 22.0f);
             s32 second_window = attack->add_window(4, 50.0f, 59.0f);
             s32 third_window = attack->add_window(4, 83.0f, 96.0f);
@@ -97,7 +97,7 @@ void BattleMariaActor::update_trident_arts_skill()
         kick = step != 1;
         Battle2D0EB0Object6* turn_entry = &D_3E0400[kick];
 
-        if (!(battle_get_part_frame(&part_set) < turn_entry->unk00))
+        if (!(motion_player.get_frame() < turn_entry->unk00))
         {
             turn_to_actor(target, turn_entry->unk04);
             action_step++;
@@ -107,7 +107,7 @@ void BattleMariaActor::update_trident_arts_skill()
     case 2:
     case 4:
         kick = step != 2;
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         Battle2D0EB0Object6* follow_entry = &D_3E0400[kick];
 
         if (!(frame < follow_entry->unk08))
@@ -125,7 +125,7 @@ void BattleMariaActor::update_trident_arts_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

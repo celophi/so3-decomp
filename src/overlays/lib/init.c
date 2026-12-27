@@ -22,7 +22,7 @@ void __dt__15LibPacketBufferFv(void);
 
 void resident_packet_allocate(void* packet, s32 quadwords);
 
-extern char D_00173F68[];
+extern void* __vt__15LibGridCollider[];
 extern void* g_default_grid_collider;
 extern float D_00508230[8];
 extern u8 D_00508250[];
@@ -61,10 +61,10 @@ extern u8 D_0050CD50[];
 extern void* __vt__15LibPacketBuffer[];
 extern float D_0050CD80[4];
 
-/** @brief Point g_default_grid_collider at D_00173F68. */
+/** @brief Construct the default grid collider, which only has a vtable pointer. */
 void func_00507560(void)
 {
-    g_default_grid_collider = D_00173F68;
+    g_default_grid_collider = __vt__15LibGridCollider;
 }
 
 /** @brief Set both D_00508230 vectors to the origin with a w of 1e30. */

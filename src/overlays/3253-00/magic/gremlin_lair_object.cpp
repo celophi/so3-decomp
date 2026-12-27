@@ -3,7 +3,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_tail_line.h"
@@ -17,23 +17,24 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
+#include "overlays/lib/camera_context.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
 class LibTransform;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 struct Battle270F90Object2;
 struct Battle38A980Object2;
 struct Battle38BBC0Object2;
 struct Battle3BCBE0Object2;
 struct Battle3BCBE0Object3;
-extern u8 D_3E8C70[];
-extern u8 D_3E8C78[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_pos_text[];
+extern const char g_bip01_text_4[];
 
 /**
  * @brief Find the joints of the rabbit in its new model.
@@ -44,8 +45,8 @@ void BattleEffect::find_gremlin_rabbit_joints()
 
     if (model != 0)
     {
-        position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C70);
-        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C78);
+        position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, g_pos_text);
+        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_text_4);
         BattleEffectBody::on_model_created();
     }
 }
@@ -203,39 +204,39 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             vector3.y = scale;
             self->unk60 = vector3;
 
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+            if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->func_slot20(1, 0.0f, 1, 0);
-                set_motion_hold((BattlePartSet*)self->unk1f0, 1);
+                ((BattleEffectBody*)self)->motion_player.set_hold(1);
                 self->unk36c = 2;
             }
 
             break;
         case 2:
-            if (is_motion_held((BattlePartSet*)self->unk1f0) != 0)
+            if (((BattleEffectBody*)self)->motion_player.is_held() != 0)
             {
                 s32 state2 = battle_random() & 0xFF;
 
                 if (state2 <= 0x54)
                 {
-                    battle_set_part_frame((BattlePartSet*)self->unk1f0, 0.0f);
+                    ((BattleEffectBody*)self)->motion_player.set_frame(0.0f);
                 }
                 else if (state2 <= 0xA9)
                 {
-                    battle_set_part_frame((BattlePartSet*)self->unk1f0, 120.0f);
+                    ((BattleEffectBody*)self)->motion_player.set_frame(120.0f);
                 }
                 else
                 {
-                    battle_set_part_frame((BattlePartSet*)self->unk1f0, 210.0f);
+                    ((BattleEffectBody*)self)->motion_player.set_frame(210.0f);
                 }
 
-                resume_motion((BattlePartSet*)self->unk1f0);
+                ((BattleEffectBody*)self)->motion_player.resume();
             }
 
             if (!(scale11 < self->unk470))
             {
                 self->func_slot20(2, 6.0f, 1, 1);
-                set_motion_hold((BattlePartSet*)self->unk1f0, 0);
+                ((BattleEffectBody*)self)->motion_player.set_hold(0);
                 scale11 = 0.0f;
                 self->unk36c = 3;
             }
@@ -256,7 +257,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 turn_direction_by_yaw_pitch(&vector4, &vector5, &vector6, 0.06981317f, 0.0f);
                 self->unk2b0 = vector6;
                 clear_vector((LibVector4*)&vector7);
-                func_004E9850(&vector7, &vector6, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&vector7, (const LibVector4*)&vector6, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&vector7);
                 float scale5 = self->unk47c + 0.2f * g_frame_ticks;
                 scale5 = ee_min(scale5, self->unk478);
@@ -307,7 +308,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
 
                     if (g_battle->status->phase < 6)
                     {
-                        BattleObjectTailSource* tail_source = new (1099, D_3E8C80) BattleObjectTailSource;
+                        BattleObjectTailSource* tail_source = new (1099, g_gremlin_lair_object_cpp_name) BattleObjectTailSource;
 
                         if (tail_source != 0)
                         {
@@ -528,7 +529,7 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
 
     if (self->unk3a2 != 0)
     {
-        func_004E7600(self->unk90, self->unk2b0);
+        ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction((FieldVec4A*)self->unk2b0);
     }
 
     position = self->unk60;
@@ -646,8 +647,8 @@ void BattleGremlinHamster::on_model_created()
 
     if (model != 0)
     {
-        position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C70);
-        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, (char*)D_3E8C78);
+        position_joint = (s32)lib_find_named_entry((LibEntryManager*)model, g_pos_text);
+        body_joint = (LibTransform*)lib_find_named_entry((LibEntryManager*)model, g_bip01_text_4);
         this->BattleEffectBody::on_model_created();
     }
 }
@@ -724,8 +725,8 @@ void BattleGremlinHamster::update()
             if (!(vector.y < value468))
             {
                 vector.y = value468;
-                set_motion_repeat((BattlePartSet*)&self->part_set, 0);
-                battle_set_part_frame((BattlePartSet*)&self->part_set, 30.0f);
+                self->motion_player.set_repeat(0);
+                self->motion_player.set_frame(30.0f);
                 self->state = 1;
                 func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (Battle3BCBE0Object3*)&vector, 1, 3.0f);
                 s32 result3 = ((BattleEffectOwner*)&self->pool)->find_free_sound_slot();
@@ -755,12 +756,12 @@ void BattleGremlinHamster::update()
             vector3.y = scale;
             self->position = vector3;
 
-            if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+            if (self->motion_player.is_finished())
             {
                 if (self->second_step == 0)
                 {
                     self->set_motion(1, 0.0f, 1, 0);
-                    set_motion_hold((BattlePartSet*)&self->part_set, 1);
+                    self->motion_player.set_hold(1);
                     self->state = 2;
                 }
                 else
@@ -772,24 +773,24 @@ void BattleGremlinHamster::update()
 
             break;
         case 2:
-            if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
+            if (self->motion_player.is_held() != 0)
             {
                 if ((battle_random() & 0xFF) <= 0xBF)
                 {
-                    battle_set_part_frame((BattlePartSet*)&self->part_set, 0.0f);
+                    self->motion_player.set_frame(0.0f);
                 }
                 else
                 {
-                    battle_set_part_frame((BattlePartSet*)&self->part_set, 36.0f);
+                    self->motion_player.set_frame(36.0f);
                 }
 
-                resume_motion((BattlePartSet*)&self->part_set);
+                self->motion_player.resume();
             }
 
             if (!(scale9 < self->unk470))
             {
                 self->set_motion(2, 6.0f, 1, 1);
-                set_motion_hold((BattlePartSet*)&self->part_set, 0);
+                self->motion_player.set_hold(0);
                 self->state = 3;
                 scale9 = 0.0f;
 
@@ -824,7 +825,7 @@ void BattleGremlinHamster::update()
                 {
                     clear_vector((LibVector4*)&vector7);
                     float result9 = battle_get_angle_between(&vector7, &vector6, 0);
-                    result9 += 0.7853982f * func_004E70B0(self->unk498);
+                    result9 += 0.7853982f * lib_sine_degree9(self->unk498);
                     lib_compute_sine_cosine_pair_degree9(result9, (LibVector4*)&data);
                     vector6.x = data.unk08;
                     vector6.z = data.unk0c;
@@ -833,7 +834,7 @@ void BattleGremlinHamster::update()
                 }
 
                 clear_vector((LibVector4*)&vector8);
-                func_004E9850(&vector8, &vector6, 0.0f);
+                lib_direction_angles_xz((LibVector4*)&vector8, (const LibVector4*)&vector6, 0.0f);
                 lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector8);
                 float result = ee_min(self->unk47c + 0.2f * g_frame_ticks, self->unk478);
                 self->unk47c = result;
@@ -883,7 +884,7 @@ void BattleGremlinHamster::update()
 
                     if (g_battle->status->phase < 6)
                     {
-                        BattleObjectTailSource* tail_source = new (621, D_3E8C80) BattleObjectTailSource;
+                        BattleObjectTailSource* tail_source = new (621, g_gremlin_lair_object_cpp_name) BattleObjectTailSource;
 
                         if (tail_source != 0)
                         {
@@ -952,7 +953,7 @@ void BattleGremlinHamster::update()
                         {
                             self->state = 0;
                             self->set_motion(0, 0.0f, 0, 0);
-                            set_motion_repeat((BattlePartSet*)&self->part_set, 1);
+                            self->motion_player.set_repeat(1);
                             self->unk468 = scale3;
                             s32 value4902 = self->unk490;
 
@@ -971,7 +972,7 @@ void BattleGremlinHamster::update()
             break;
         case 5:
             clear_vector((LibVector4*)&vector11);
-            func_004E9850(&vector11, &self->direction, 0.0f);
+            lib_direction_angles_xz((LibVector4*)&vector11, (const LibVector4*)&self->direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&self->rotation, (const float*)&vector11);
             scale9 = 0.0f;
             self->state = 6;
@@ -996,7 +997,7 @@ void BattleGremlinHamster::update()
                 }
                 else
                 {
-                    const FieldVec4A* colour = &self->scale;
+                    const FieldVec4A* colour = &self->color;
                     vector13 = *colour;
                     float result2 = 1.0f - 0.022222223f * scale10;
                     result2 = ee_max(result2, 0.0f);
@@ -1139,12 +1140,12 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
 
     self->unkeb = 1;
     self->func_slot20(0, 0.0f, 0, 0);
-    set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
+    ((BattleEffectBody*)self)->motion_player.set_repeat(1);
     ((BattleEffectBody*)self)->set_model_fog(self->unk3a3);
 
     if (self->unk3a2 != 0)
     {
-        func_004E7600(self->unk90, &self->unk2b0);
+        ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction(&self->unk2b0);
     }
 
     position = self->unk60;
@@ -1190,13 +1191,13 @@ void BattleGremlinLairGate::release_gremlin()
         direction.z = 1.0f - 2.0f * battle_random_fraction();
         lib_normalize_vector3((float*)&direction);
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         float run_delay = 215.0f - 5.0f * second_step;
         second_step++;
 
         if (second_step < creature_count || (battle_random() & 0xFF) < 0xE0)
         {
-            BattleGremlinHamster* hamster = new (189, D_3E8C80) BattleGremlinHamster;
+            BattleGremlinHamster* hamster = new (189, g_gremlin_lair_object_cpp_name) BattleGremlinHamster;
 
             if (hamster != 0)
             {
@@ -1238,12 +1239,12 @@ void BattleGremlinLairGate::release_gremlin()
 
             if (hamster == 0)
             {
-                battle_show_debug_text(new (223, D_3E8C80) BattleDebugText, D_3E8CE0);
+                battle_show_debug_text(new (223, g_gremlin_lair_object_cpp_name) BattleDebugText, g_gremlin_lair_hamster_text);
             }
         }
         else
         {
-            BattleGremlinRabbit* rabbit = new (226, D_3E8C80) BattleGremlinRabbit;
+            BattleGremlinRabbit* rabbit = new (226, g_gremlin_lair_object_cpp_name) BattleGremlinRabbit;
 
             if (rabbit != 0)
             {
@@ -1285,7 +1286,7 @@ void BattleGremlinLairGate::release_gremlin()
 
             if (rabbit == 0)
             {
-                battle_show_debug_text(new (256, D_3E8C80) BattleDebugText, D_3E8D00);
+                battle_show_debug_text(new (256, g_gremlin_lair_object_cpp_name) BattleDebugText, g_gremlin_lair_rabbit_text);
             }
         }
     }
@@ -1316,7 +1317,7 @@ void BattleGremlinLairGate::update()
         switch (state)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 10.0f))
+            if (!(motion_player.get_frame() < 10.0f))
             {
                 state++;
                 return;
@@ -1334,7 +1335,7 @@ void BattleGremlinLairGate::update()
 
             timer = delay;
 
-            if (!(battle_get_part_frame(&part_set) < 50.0f))
+            if (!(motion_player.get_frame() < 50.0f))
             {
                 state++;
                 return;
@@ -1342,7 +1343,7 @@ void BattleGremlinLairGate::update()
 
             break;
         default:
-            if (battle_part_is_finished(&part_set))
+            if (motion_player.is_finished())
             {
                 ((Battle38C660Object*)&pool)->func_slot0C();
                 (*living_count)--;

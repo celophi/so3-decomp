@@ -2,13 +2,27 @@
 #define SO3_OVERLAYS_LIB_LIGHTS_H
 
 #include "types.h"
+#include "overlays/lib/pointer_list.h"
 #include "overlays/lib/vector.h"
 
 class LibSceneLight;
 
-/** Partial pointer list of lights; its data comes before the vptr. */
-struct LibLightPointerList
+/** Lights that push the particles of a grid. */
+class LibLightPointerList : public LibPointerList
 {
+public:
+    /**
+     * @brief Allocate room for a number of lights.
+     * @param size Capacity to allocate.
+     */
+    LibLightPointerList(s32 size) : LibPointerList(size)
+    {
+    }
+
+    virtual ~LibLightPointerList()
+    {
+    }
+
     /**
      * @brief Add up the light vectors the list's switched-on lights give at a point.
      * @param point Point being lit.
@@ -24,12 +38,10 @@ struct LibLightPointerList
      */
     void transform_into(LibTransform* source);
 
-    s16 capacity;
-    s16 count;
-    LibSceneLight** lights;
-    u8 unk08[8];
-    LibVector4 ambient;
+    u8 unk0c[4];
+    LibVectorEntry ambient;
     u8 has_positional;
+    u8 unk21[0xF];
 };
 
 /** Return the fixed integer value 6. */

@@ -6,80 +6,6 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/battle_setup.h"
 
-struct Battle388630Object
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-};
-
-class Battle388630Object2
-{
-public:
-    virtual void func_slot08(s32 value0);
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual u8 func_slot50(s32 value0, s32 value1, s32 value2);
-
-    u8 unk04[0x5C];
-    FieldVec4A unk60;
-    u8 unk70[0x60];
-    s32 unkd0;
-    s32 unkd4;
-    s32 unkd8;
-    float unkdc;
-    u8 unke0[0x8];
-    s32 unke8;
-    u8 unkec[0x88];
-    Battle388630Object* unk174;
-    Battle388630Object* unk178;
-    u8 unk17c[0x1C];
-    s32 unk198;
-    s32 unk19c;
-    u8 unk1a0[0x3F];
-    s8 unk1df;
-    u8 unk1e0[0x1];
-    s8 unk1e1;
-    u8 unk1e2[0x3];
-    s8 unk1e5;
-    s8 unk1e6;
-    s8 unk1e7;
-};
-
 class Battle388630Object3
 {
 public:
@@ -115,45 +41,45 @@ void BattleMagicScript::create_healing_effect()
     FieldVec4A particle_size;
     FieldVec4A spread;
     FieldVec4A color;
-    Battle388630Object* target_actor = (Battle388630Object*)targets[0];
+    BattleActor* target_actor = (BattleActor*)targets[0];
     bool has_failed;
     Battle3773A0Object* emitter;
-    Battle388630Object2* effect;
-    position = target_actor->unk60;
+    BattleModelEffect* effect;
+    position = target_actor->position;
     battle_apply_attack_hit((void*)caster, target_actor, &position, 0, 0x12, 0, 0x100, 0, 0);
-    effect = (Battle388630Object2*)new (0) BattleModelEffect;
+    effect = (BattleModelEffect*)new (0) BattleModelEffect;
 
     if (effect != 0)
     {
-        effect->unk174 = target_actor;
-        effect->unk178 = target_actor;
-        ((Battle388630Object3*)&effect->unkd0)->func_slot2C();
-        effect->unk198 = 0;
-        effect->unk19c = 20;
-        effect->unk60 = position;
+        effect->target = target_actor;
+        effect->attacker = target_actor;
+        ((Battle388630Object3*)&effect->pool)->func_slot2C();
+        effect->attack_kind = 0;
+        effect->attack_index = 20;
+        effect->position = position;
         has_failed = 1;
-        effect->unk1e5 = 1;
-        effect->unk1e6 = 0;
-        effect->unk1e7 = 0;
+        effect->follows_owner_position = 1;
+        effect->follows_owner_rotation = 0;
+        effect->follows_owner_direction = 0;
 
-        if (effect->func_slot50(battle_get_indexed_entry(&data, (s32)0), 0, 0) & 0xFF)
+        if (effect->load((void*)(battle_get_indexed_entry(&data, (s32)0)), 0, 0) & 0xFF)
         {
             s32 slot = g_battle->app->effects->add(effect, 1, 2);
 
             if (slot >= 0)
             {
-                effect->unk1df = 1;
-                effect->unk1e1 = 1;
+                effect->ends_itself = 1;
+                effect->waits_for_particles = 1;
                 has_failed = 0;
-                effect->unkd8 = 1;
-                effect->unkdc = 1.0f;
-                effect->unkd0 = 2;
-                effect->unkd4 = slot;
-                emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->unkd0, 0);
+                effect->end_mode = 1;
+                effect->end_limit = 1.0f;
+                effect->pool = 2;
+                effect->slot = slot;
+                emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->pool, 0);
 
                 if (emitter != 0)
                 {
-                    float size_rate = 0.028571429f * target_actor->unk520;
+                    float size_rate = 0.028571429f * target_actor->radius;
                     clear_vector((LibVector4*)&spread);
                     particle_size.x = 10.0f * size_rate;
                     particle_size.y = 5.0f * size_rate;
@@ -174,10 +100,7 @@ void BattleMagicScript::create_healing_effect()
 
         if (has_failed)
         {
-            if (effect != 0)
-            {
-                effect->func_slot08(1);
-            }
+            delete effect;
 
             FlushCache(0);
         }

@@ -1,20 +1,10 @@
 #include "overlays/3454-00/system/versus_start.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
 
-struct Battle1F7840Buffer
-{
-    s32 unk00;
-    u8 unk04[0x4];
-    s32 unk08;
-    s32 unk0c;
-    u8 unk10[0x5];
-    s8 unk15;
-};
-
 struct Battle1F7840Owner
 {
     u8 unk00[0x90];
-    Battle1F7840Buffer* unk90[2];
+    ResidentPacket* unk90[2];
     s32 unk98;
     s32 unk9c;
     u8 unka0[0x8];
@@ -41,9 +31,9 @@ struct Battle1F7840Owner
 void build_versus_start_packet(Battle1F7840Owner* self)
 {
     self->unkbc[self->unkbf] = 0;
-    Battle1F7840Buffer* packet = self->unk90[self->unkbf];
-    packet->unk08 = packet->unk00 + 0x40;
-    packet->unk0c = packet->unk08;
+    ResidentPacket* packet = self->unk90[self->unkbf];
+    packet->unk08 = (u8*)(((s32)packet->unk00) + 0x40);
+    packet->unk0c = (u8*)(((s32)packet->unk08));
     packet->unk15 = 1;
     resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
     u16 image_address = g_battle->status->image_address;
@@ -184,7 +174,7 @@ void BattleVersusStart::update()
 
             if (!(elapsed < 30.0f))
             {
-                play_announcer_voice((Battle220840Object*)g_battle, 0);
+                play_announcer_voice((BattleState*)g_battle, 0);
                 self->unk108 = 0.0f;
                 self->unke0++;
             }
@@ -232,7 +222,7 @@ void BattleVersusStart::update()
             self->unk108 = 0.0f;
             self->unke0++;
             self->unkf8 = 0x3B;
-            play_announcer_voice((Battle220840Object*)g_battle, 1);
+            play_announcer_voice((BattleState*)g_battle, 1);
             break;
         case 6:
             float opacity2 = self->unkb8 + 0.2f * frame_ticks;

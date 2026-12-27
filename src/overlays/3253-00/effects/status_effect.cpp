@@ -9,11 +9,12 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3454-00/battle_root_particle.h"
+#include "overlays/lib/shape.h"
 
 class Battle3BC680Object4;
 class Battle3BC680Object;
@@ -51,11 +52,6 @@ struct Battle3BADF0Object3
     s8 unk79;
 };
 
-struct Battle3BADF0Object4
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Stop the growing ice and start the pieces that fly off when it breaks.
  *
@@ -65,17 +61,17 @@ struct Battle3BADF0Object4
  */
 void shatter_freeze_effect(Battle3BADF0Object3* self)
 {
-    Battle3BADF0Object4 resources;
+    BattleIndexedData resources;
     FieldVec4A color;
     self->unk78 = 1;
-    BattleRootParticle* shards = new (988, D_3EA620) BattleRootParticle(0);
+    BattleRootParticle* shards = new (988, g_btl_status_effect_cpp_name) BattleRootParticle(0);
 
     if (shards != 0)
     {
-        set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+        set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
         bool failed = 1;
 
-        if (shards->load((void*)(battle_get_indexed_entry((BattleIndexedData*)&resources, (s32)0x34)), 0, 0) & 0xFF)
+        if (shards->load((void*)(battle_get_indexed_entry(&resources, (s32)0x34)), 0, 0) & 0xFF)
         {
             s32 slot = g_battle->app->effects->add(shards, 1, 2);
 
@@ -118,7 +114,7 @@ void shatter_freeze_effect(Battle3BADF0Object3* self)
 
     if (shards == 0)
     {
-        battle_show_debug_text(new (1025, D_3EA620) BattleDebugText, D_3EA640);
+        battle_show_debug_text(new (1025, g_btl_status_effect_cpp_name) BattleDebugText, g_freeze_effect_break_particle_text);
     }
 }
 
@@ -486,7 +482,7 @@ void BattleFreezeEffect::update()
                     if (collision_hits_segment(actor->unk290, &from, &to))
                     {
                         FieldVec4A contacts[2];
-                        s32 nearest = find_nearest_point(&from, contacts, func_004713A0(contacts), 0);
+                        s32 nearest = find_nearest_point(&from, contacts, shape_hit_contact_points((LibVector4*)contacts), 0);
                         point_down(&direction);
                         lib_normalize_vector3((float*)&direction);
                         self->unk30.unk00->unkb40 = contacts[nearest];
@@ -557,7 +553,7 @@ void BattleFreezeEffect::update()
                     if (collision_hits_segment(actor->unk290, &from, &to))
                     {
                         FieldVec4A contacts[2];
-                        s32 nearest = find_nearest_point(&from, contacts, func_004713A0(contacts), 0);
+                        s32 nearest = find_nearest_point(&from, contacts, shape_hit_contact_points((LibVector4*)contacts), 0);
                         FieldVec4A position;
                         vu0_move_along_xyz(&position, &contacts[nearest], &direction, 20.0f);
                         effect->func_slot5C(&position, 2);
@@ -659,11 +655,6 @@ struct Battle3BBBB0Object5
     s8 unk3c;
 };
 
-struct Battle3BBBB0Object2
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the ice that grows on a frozen actor.
  *
@@ -675,7 +666,7 @@ struct Battle3BBBB0Object2
  */
 bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
 {
-    Battle3BBBB0Object2 resources;
+    BattleIndexedData resources;
     Battle3BBBB0Object3 settings;
     float size_scale;
     float growth_scale;
@@ -683,8 +674,8 @@ bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
     s32 duration;
     s32 shatter_steps;
     self->unk64 = actor;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    memcpy(&settings, (void*)(battle_get_indexed_entry((BattleIndexedData*)&resources, 60)), 0x160);
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    memcpy(&settings, (void*)(battle_get_indexed_entry(&resources, 60)), 0x160);
     settings.unkb8 = g_battle->app->effect_textures->model->texture;
     settings.unk124 = actor;
     float radius = ee_min(actor->radius, 200.0f);
@@ -750,7 +741,7 @@ bool start_freeze_effect(Battle3BBBB0Object* self, BattleActor* actor)
 
     if (!(is_started & 0xFF))
     {
-        battle_show_debug_text(new (761, D_3EA620) BattleDebugText, D_3EA660);
+        battle_show_debug_text(new (761, g_btl_status_effect_cpp_name) BattleDebugText, g_freeze_effect_chill_text);
     }
 
     self->unk0f |= 4;
@@ -871,11 +862,6 @@ struct Battle3BBF90Object5
     }
 };
 
-struct Battle3BBF90Object6
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the bubbles on a poisoned actor, scaled to the size of the actor.
  * @param self Poison effect.
@@ -884,7 +870,7 @@ struct Battle3BBF90Object6
  */
 s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
 {
-    Battle3BBF90Object6 resources;
+    BattleIndexedData resources;
     FieldVec4A extent;
     FieldVec4A origin;
     bool is_loaded;
@@ -893,9 +879,9 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
     self->unk240 = actor;
     BattleScene* model = self->unk50;
     model->unkb0 = 1;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x3E), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x3E), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -904,7 +890,7 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->unk60 = origin;
-        self->unk224 = (Battle3BBF90Object2*)func_00473040(self->unk50, D_3E9DD8);
+        self->unk224 = (Battle3BBF90Object2*)self->unk50->find_emitter(g_root_emitter_text);
         is_loaded = 1;
     }
 
@@ -1056,11 +1042,6 @@ struct Battle3BC3C0Object5
     float unk698;
 };
 
-struct Battle3BC3C0Object6
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Start the sparks on a paralyzed actor, scaled to the size of the actor.
  * @param effect Paralysis effect.
@@ -1069,7 +1050,7 @@ struct Battle3BC3C0Object6
  */
 s32 start_paralysis_effect(void* effect, void* actor)
 {
-    Battle3BC3C0Object6 resources;
+    BattleIndexedData resources;
     FieldVec4A extent;
     FieldVec4A origin;
     bool is_loaded;
@@ -1079,9 +1060,9 @@ s32 start_paralysis_effect(void* effect, void* actor)
     self->actor = (Battle3BC1D0Object7*)target_actor;
     BattleScene* model = self->model;
     model->unkb0 = 1;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2F), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x2F), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -1090,7 +1071,7 @@ s32 start_paralysis_effect(void* effect, void* actor)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->position = origin;
-        self->emitter = (LibParticleEmitter*)func_00473040(self->model, D_3E9DD8);
+        self->emitter = (LibParticleEmitter*)self->model->find_emitter(g_root_emitter_text);
         is_loaded = 1;
     }
 
@@ -1477,7 +1458,7 @@ s32 start_stun_effect(Battle3BC740Object3* self)
 
     self->unk14 = 2;
     self->unk18 = slot;
-    BattleSparkEmitter* emitter = (BattleSparkEmitter*)new (265, D_3EA620) BattleSparkEmitter;
+    BattleSparkEmitter* emitter = (BattleSparkEmitter*)new (265, g_btl_status_effect_cpp_name) BattleSparkEmitter;
 
     if (emitter != 0)
     {
@@ -1573,7 +1554,7 @@ s32 start_stun_effect(Battle3BC740Object3* self)
 
     if (emitter == 0)
     {
-        battle_show_debug_text(new (338, D_3EA620) BattleDebugText, D_3EA680);
+        battle_show_debug_text(new (338, g_btl_status_effect_cpp_name) BattleDebugText, g_stun_effect_star_particle_text);
     }
 
     return 1;
@@ -1735,7 +1716,7 @@ struct Battle3BCBE0ObjectMade : Battle3BCBE0ObjectInit
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void func_003B7F70(Battle3BCBE0Object2* self, Battle3BCBE0Object3* position, u8 size, float radius)
 {
-    Battle3BCBE0Object* request = new (146, D_3EA620) Battle3BCBE0ObjectMade;
+    Battle3BCBE0Object* request = new (146, g_btl_status_effect_cpp_name) Battle3BCBE0ObjectMade;
 
     if (request != 0)
     {
@@ -1956,11 +1937,6 @@ struct Battle3BD070Object
     FieldVec4A unk270;
 };
 
-struct Battle3BD070Object4
-{
-    u8 unk00[0x8];
-};
-
 /**
  * @brief Load the dust that is raised from the ground and set its color.
  * @param self Ground dust.
@@ -1969,11 +1945,11 @@ struct Battle3BD070Object4
  */
 s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
 {
-    Battle3BD070Object4 resources;
+    BattleIndexedData resources;
     bool is_loaded;
-    set_indexed_data((CachedDescriptorF2520*)&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry((BattleIndexedData*)&resources, 0x2E), 0, 0) == 0)
+    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x2E), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -1983,7 +1959,7 @@ s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
         clear_vector((LibVector4*)&origin);
         origin.w = 1.0f;
         self->unk60 = origin;
-        self->unk224 = (Battle3BD070Object*)(self->unk50)->func_00473040((char*)D_3E9DD8);
+        self->unk224 = (Battle3BD070Object*)(self->unk50)->find_emitter(g_root_emitter_text);
         is_loaded = 1;
     }
 
@@ -2004,7 +1980,7 @@ s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
         }
         else
         {
-            func_115C20(75, D_3EA620, 0x18A9C, 0, 0, 0, 0);
+            debug_report_error(75, g_btl_status_effect_cpp_name, 0x18A9C, 0, 0, 0, 0);
         }
     }
 

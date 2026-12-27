@@ -92,7 +92,7 @@ template <class T> class LibTrackPool
             }
 
 #ifdef SO3_FIELD_1070
-            func_115C20(109, file, 0x41, track_count, 0, 0, 0);
+            debug_report_error(109, file, 0x41, track_count, 0, 0, 0);
 #endif
             return 0;
         }

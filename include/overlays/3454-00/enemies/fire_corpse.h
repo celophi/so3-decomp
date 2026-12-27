@@ -6,6 +6,7 @@
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
 
+class LibModel;
 class BattleFireCorpseActor;
 /** Battle object with vtable D_1683E0 in main data. */
 class BattleFireCorpseMissile : public BattleGeneralFlightModel
@@ -17,7 +18,7 @@ public:
 
     virtual void on_hit_ground();
 
-    u8 unk2d0[0x10];
+    FieldVec4A unk2d0;
     FieldVec4A swerve_angles;
     float swerve_step;
     float unk2f4;
@@ -51,8 +52,7 @@ public:
     float dissolve_time;
     s32 unk2f98;
     s32 unk2f9c;
-    void* dissolve_parts;
-    s32 unk2fa4;
+    LibModel* dissolve_parts[2];
     u8 unk2fa8[0x8];
 };
 

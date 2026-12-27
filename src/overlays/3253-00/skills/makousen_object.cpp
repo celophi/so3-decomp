@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_spark_settings.h"
@@ -19,6 +19,7 @@
 #include "overlays/3253-00/effects/spark_object.h"
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/skill_checks.h"
+#include "overlays/lib/scene.h"
 
 void lose_hp(BattleActor* self, s32 amount, s32 shows_number);
 
@@ -31,70 +32,9 @@ void BattleMakousenEffect::on_model_created()
 {
     this->BattleEffectBody::on_model_created();
     void* model = this->model;
-    breath_nodes[0] = (MakousenBreath*)func_004A1120(model, (const char*)D_3E46C0);
-    breath_nodes[1] = (MakousenBreath*)func_004A1120(model, (const char*)D_3E46D0);
+    breath_nodes[0] = (MakousenBreath*)lib_find_renderable_entry((LibEntryManager*)model, g_breathe01_text);
+    breath_nodes[1] = (MakousenBreath*)lib_find_renderable_entry((LibEntryManager*)model, g_breathe02_text);
 }
-
-/** Settings of the drained particles. */
-struct MakousenParticleParams
-{
-    FieldVec4A position;
-    u8 unk10[0x4];
-    float unk14;
-    u8 unk18[0x8];
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2c;
-    float unk30;
-    float unk34;
-    float unk38;
-    u8 unk3c[0x14];
-    float unk50;
-    float unk54;
-    float unk58;
-    u8 unk5c[0x24];
-    s32 texture;
-    u8 unk84[0x4];
-    s32 unk88;
-    float unk8c;
-    u8 unk90[0x4];
-    s32 unk94;
-    u8 unk98[0x4];
-    s32 unk9c;
-    s32 unka0;
-    u8 unka4[0x10];
-    float unkb4;
-    float unkb8;
-    float unkbc;
-    float unkc0;
-    u8 unkc4[0xC];
-    s32 unkd0;
-    float unkd4;
-    u8 unkd8[0x4];
-    s32 unkdc;
-    s32 unke0;
-    u8 unke4[0xC];
-    float unkf0;
-    float unkf4;
-    float unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
-    float unk108;
-    s32 unk10c;
-    float unk110;
-    float unk114;
-    s32 unk118;
-    u8 unk11c;
-    u8 unk11d;
-    u8 unk11e;
-    u8 unk11f[0x1];
-    u8 unk120;
-    u8 unk121[0x5];
-    u8 unk126;
-    u8 unk127[0x9];
-};
 
 /** The members of the spark model that say what a drained particle gives to its receiver. */
 struct MakousenDrainRequest
@@ -115,7 +55,7 @@ struct MakousenDrainRequest
  */
 void BattleMakousenEffect::create_makousen_particles()
 {
-    BattleSparkEmitter* emitter = create_spark_emitter(304, D_3E46E0);
+    BattleSparkEmitter* emitter = create_spark_emitter(304, g_makousen_object_cpp_name);
 
     if (emitter != 0)
     {
@@ -179,7 +119,7 @@ void BattleMakousenEffect::create_makousen_particles()
 
     if (emitter == 0)
     {
-        battle_show_debug_text(new (355, D_3E46E0) BattleDebugText, D_3E4700);
+        battle_show_debug_text(new (355, g_makousen_object_cpp_name) BattleDebugText, g_makousen_object_particle_text);
     }
 }
 
@@ -233,7 +173,7 @@ void BattleMakousenEffect::update()
         switch (state)
         {
         case 0:
-            if (!(battle_get_part_frame(&part_set) < 60.0f))
+            if (!(motion_player.get_frame() < 60.0f))
             {
                 state = 1;
                 create_makousen_particles();
@@ -327,7 +267,7 @@ void BattleMakousenEffect::update()
                     victim++;
                 }
 
-                if (!(battle_get_part_frame(&part_set) < 102.0f))
+                if (!(motion_player.get_frame() < 102.0f))
                 {
                     state = 3;
                 }
@@ -352,7 +292,7 @@ void BattleMakousenEffect::update()
                 has_ended = 1;
             }
 
-            if (battle_part_is_finished(&part_set) && !((BattleEffectOwner*)(&pool))->has_live_particles() && has_ended)
+            if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles() && has_ended)
             {
                 static_cast<BattleEffectOwner&>(*this).release();
             }

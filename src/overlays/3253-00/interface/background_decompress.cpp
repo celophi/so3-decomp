@@ -77,8 +77,8 @@ void BattleDecompressor::update()
 
             if (resident_start_stream_decode(decoder, &request->stream, source, (u8*)request->data, 0) == 0)
             {
-                func_115C20(420, D_3E11A0, 0x186B1, source->decoded_size, 0, 0, 0);
-                func_001158F0(g_display);
+                debug_report_error(420, g_backgrounddecompress_cpp_name, 0x186B1, source->decoded_size, 0, 0, 0);
+                debug_show_errors(g_display);
             }
 
             request->is_started++;
@@ -118,16 +118,16 @@ void BattleDecompressor::update()
     {
         char message[0x80];
         battle_place_debug_print(100.0f, 428.0f);
-        sprintf(message, D_3E11C0, request_count, decoded_size);
-        func_004D9590((LibScreenText*)g_screen_text, message);
+        sprintf(message, g_dcp_format, request_count, decoded_size);
+        g_screen_text->print(message);
     }
 
     if (is_out_of_memory)
     {
         char message[0x80];
         battle_place_debug_print(200.0f, 410.0f);
-        sprintf(message, D_3E11D0, missing_size);
-        func_004D9590((LibScreenText*)g_screen_text, message);
+        sprintf(message, g_dcp_err_byte_format, missing_size);
+        g_screen_text->print(message);
     }
 }
 

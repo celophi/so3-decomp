@@ -1377,19 +1377,6 @@ public:
     u8 unk81c[4];
 };
 
-/** Ground the shadow models are cast on: gives the height under a point. */
-class LibShadowGround
-{
-public:
-    /**
-     * @brief Find the height of the ground under a point.
-     * @param point Point.
-     * @param model Shadow model asking.
-     * @return Ground height.
-     */
-    virtual float get_height(const FieldVec4B* point, LibModel* model) = 0;
-};
-
 struct LibVector4;
 
 /**

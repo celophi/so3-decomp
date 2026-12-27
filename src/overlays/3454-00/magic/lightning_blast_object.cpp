@@ -17,24 +17,6 @@ struct Battle386D60Length
     float unk5c;
 };
 
-class Battle386D60Line
-{
-public:
-    s32 unk00;
-    Battle386D60Length* unk04;
-    s32 unk08;
-
-    virtual ~Battle386D60Line();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual s32 func_slot18();
-};
-
 /**
  * @brief Hit every living actor that the lightning goes through, every six ticks, and end when the lightning is over.
  */
@@ -49,31 +31,31 @@ void BattleLightningBlast::update_lightning_blast()
 
     if (unk5c != 0)
     {
-        if (unk5c->func_slot18() != 0)
+        if (unk5c->has_live_cells() != 0)
         {
             if (g_battle->status->phase < 6)
             {
-                unk60 += g_frame_ticks;
+                hit_timer += g_frame_ticks;
 
-                if (!(unk60 < 6.0f))
+                if (!(hit_timer < 6.0f))
                 {
-                    unk60 = 0.0f;
-                    FieldVec4A start = unk30;
+                    hit_timer = 0.0f;
+                    FieldVec4A start = position;
                     FieldVec4A end;
-                    float length = unk5c->unk04->unk5c;
+                    float length = ((Battle386D60Length*)unk5c->grid)->unk5c;
                     length = ee_max(length, 10.0f);
-                    vu0_move_along_xyzw(&end, &start, &unk40, length);
+                    vu0_move_along_xyzw(&end, &start, &direction, length);
                     g_ground_test_radius = 50.0f;
                     g_shape_test_mask = 1;
                     g_second_shape_test_mask = 1;
                     BattleCharacterManager* actors = g_battle->app->characters;
-                    u8 side = battle_get_side(unk54, unk50);
+                    u8 side = battle_get_side(target, caster);
 
                     for (s32 actor_index = 0; actor_index < 11; actor_index++)
                     {
                         BattleActor* actor = (actors->actors)[actor_index];
 
-                        if (actor != 0 && side == battle_get_side(actor, unk50) && !actor->is_down() &&
+                        if (actor != 0 && side == battle_get_side(actor, caster) && !actor->is_down() &&
                             !is_out_of_battle((const BattleObjectB84*)actor))
                         {
                             FieldVec4A hits[2];
@@ -81,7 +63,7 @@ void BattleLightningBlast::update_lightning_blast()
                             if (collision_hits_segment((u8*)actor + 0x294, &start, &end))
                             {
                                 s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
-                                battle_apply_attack_hit(unk50, actor, &hits[index], unk64, unk68, &start, (s32)(256.0f * unk6c), 0, 0);
+                                battle_apply_attack_hit(caster, actor, &hits[index], attack_kind, attack_index, &start, (s32)(256.0f * unk6c), 0, 0);
                             }
                         }
                     }
@@ -240,8 +222,8 @@ s32 BattleLightningBlast::start_lightning_blast()
     {
         BattleThunderSettings settings;
         thunder->set_default_settings(&settings);
-        settings.position = unk30;
-        settings.direction = unk40;
+        settings.position = position;
+        settings.direction = direction;
         settings.color.x = 128.0f;
         settings.color.y = 255.0f;
         settings.color.z = 92.0f;
@@ -249,7 +231,7 @@ s32 BattleLightningBlast::start_lightning_blast()
         settings.emission_flags = 1;
         settings.emission_rate = 5.0f;
         settings.start_radius = -15.0f;
-        settings.image_file = unk58;
+        settings.image_file = texture;
         settings.image_index = 1;
         settings.length = 1000.0f;
         settings.growth_speed = 5000.0f;
@@ -267,7 +249,7 @@ s32 BattleLightningBlast::start_lightning_blast()
 
         if (thunder->create_model(&settings) != 0)
         {
-            unk5c = (Battle386D60Line*)thunder;
+            unk5c = (BattleThunderEmitter*)thunder;
             ((Battle386FF0Object3*)thunder->model)->func_slotFC();
         }
         else

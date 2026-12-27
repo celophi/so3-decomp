@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
@@ -103,22 +101,24 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/lib/heap_probe.h"
+#include "types.h"
 
 extern FieldMenuRuntime* g_menu_runtime;
-extern const char D_3348C0[];
-extern const char D_334B98[];
-extern void* D_001B6620;
+extern const char g_read_file_data_h_name_2[];
+extern const char g_cbasefile_cpp_name[];
 
-void func_121E80(void* owner, void* object);
-
-s32 func_00224DF0(void* object)
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 4.
+ */
+s32 FieldResourceRequestHandler::get_default_list_kind()
 {
     return 4;
 }
 
-void func_00224E00(void* object)
+void FieldResourceRequestHandler::release()
 {
-    func_121E80(D_001B6620, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -146,11 +146,11 @@ FieldKeyedResourceLoader* FieldResourceRequestHandler::start_keyed_resource_requ
         overlay_was_ready = 1;
     }
 
-    request_loader = new (951, D_334B98) FieldKeyedResourceLoader(this->file_key);
+    request_loader = new (951, g_cbasefile_cpp_name) FieldKeyedResourceLoader(this->file_key);
 
     if (!request_loader)
     {
-        func_115C20(953, D_334B98, 0xea85, 0, 0, 0, 0);
+        debug_report_error(953, g_cbasefile_cpp_name, 0xea85, 0, 0, 0, 0);
         return 0;
     }
 
@@ -196,11 +196,11 @@ void FieldResourceRequestHandler::update()
 
             if (found == false)
             {
-                prefetch_loader = new (922, D_334B98) FieldKeyedResourceLoader(key);
+                prefetch_loader = new (922, g_cbasefile_cpp_name) FieldKeyedResourceLoader(key);
 
                 if (!prefetch_loader)
                 {
-                    func_115C20(924, D_334B98, 0xEA85, 0, 0, 0, 0);
+                    debug_report_error(924, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
                     return;
                 }
 
@@ -300,7 +300,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
             {
-                func_115C20(773, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(773, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -329,7 +329,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
             {
-                func_115C20(786, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(786, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -359,7 +359,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
             {
-                func_115C20(801, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(801, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -388,7 +388,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 11))
             {
-                func_115C20(816, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(816, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -436,7 +436,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
         if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 12))
         {
-            func_115C20(837, D_334B98, 0xEA85, 0, 0, 0, 0);
+            debug_report_error(837, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
             if (allocation)
             {
@@ -472,7 +472,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
             {
-                func_115C20(853, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(853, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -508,7 +508,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
             {
-                func_115C20(869, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(869, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -553,7 +553,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
             {
-                func_115C20(653, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(653, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -583,7 +583,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
             {
-                func_115C20(666, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(666, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -613,7 +613,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 3))
             {
-                func_115C20(680, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(680, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -662,7 +662,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 
         if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 4))
         {
-            func_115C20(700, D_334B98, 0xEA85, 0, 0, 0, 0);
+            debug_report_error(700, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
             if (allocation)
             {
@@ -688,7 +688,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 
         if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 5))
         {
-            func_115C20(714, D_334B98, 0xEA85, 0, 0, 0, 0);
+            debug_report_error(714, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
             if (allocation)
             {
@@ -717,7 +717,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 42))
             {
-                func_115C20(730, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(730, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -767,7 +767,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
 
                 if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
                 {
-                    func_115C20(606, D_334B98, 0xEA85, 0, 0, 0, 0);
+                    debug_report_error(606, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                     if (allocation)
                     {
@@ -798,7 +798,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
 
                 if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
                 {
-                    func_115C20(622, D_334B98, 0xEA85, 0, 0, 0, 0);
+                    debug_report_error(622, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                     if (allocation)
                     {
@@ -844,7 +844,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
             {
-                func_115C20(512, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(512, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -874,7 +874,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 2))
             {
-                func_115C20(527, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(527, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -906,7 +906,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
         if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 10))
         {
-            func_115C20(543, D_334B98, 0xEA85, 0, 0, 0, 0);
+            debug_report_error(543, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
             if (allocation)
             {
@@ -942,7 +942,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
             {
-                func_115C20(559, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(559, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -988,7 +988,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
             {
-                func_115C20(433, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(433, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -1017,7 +1017,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
             {
-                func_115C20(446, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(446, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -1047,7 +1047,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
             {
-                func_115C20(462, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(462, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -1095,7 +1095,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
 
         if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 11))
         {
-            func_115C20(485, D_334B98, 0xEA85, 0, 0, 0, 0);
+            debug_report_error(485, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
             if (allocation)
             {
@@ -1138,7 +1138,7 @@ s32 FieldResourceRequestHandler::attach_single_resource(FieldResourceLoader* loa
 
             if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
             {
-                func_115C20(406, D_334B98, 0xEA85, 0, 0, 0, 0);
+                debug_report_error(406, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
                 if (allocation)
                 {
@@ -1286,7 +1286,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
 
         if (!allocation)
         {
-            func_115C20(334, D_334B98, 0xEA85, (u8)menu_id, source->decoded_size, 0, 0);
+            debug_report_error(334, g_cbasefile_cpp_name, 0xEA85, (u8)menu_id, source->decoded_size, 0, 0);
             return 0;
         }
     }
@@ -1295,7 +1295,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
 
     if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 0))
     {
-        func_115C20(338, D_334B98, 0xEA85, 0, 0, 0, 0);
+        debug_report_error(338, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
 
         if (allocation)
         {
@@ -1309,7 +1309,7 @@ u8* FieldResourceRequestHandler::decode_request_resources(FieldResourceLoader* l
 
     if (!loaded)
     {
-        func_115C20(385, D_334B98, 0xEA85, 0, 0, 0, 0);
+        debug_report_error(385, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
         return 0;
     }
 
@@ -1340,7 +1340,7 @@ void FieldResourceRequestHandler::deliver_completed_request()
 
     if (!buffer)
     {
-        func_115C20(285, D_334B98, 0xEA85, 0, 0, 0, 0);
+        debug_report_error(285, g_cbasefile_cpp_name, 0xEA85, 0, 0, 0, 0);
         return;
     }
 
@@ -1356,7 +1356,6 @@ void FieldResourceRequestHandler::deliver_completed_request()
 
     FlushCache(0);
 }
-
 
 extern void* g_menu_overlay_slot[];
 
@@ -1402,10 +1401,15 @@ void FieldResourceRequestHandler::on_notify(void* arg)
     }
 }
 
-void func_002279E0(FieldWordByteState30* object, u32 value, u8 state)
+/**
+ * @brief Store the file key and mode for the request that follows the overlay request.
+ * @param file_key Next file key; zero leaves no request queued.
+ * @param mode Mode passed to the next keyed request.
+ */
+void FieldResourceRequestHandler::set_next_resource_request(u32 file_key, u8 mode)
 {
-    object->unk30 = value;
-    object->unk34 = state;
+    next_file_key = file_key;
+    next_request_mode = mode;
 }
 
 /** @brief Release the owned buffers and destroy the request handler. */
@@ -1454,9 +1458,12 @@ FieldResourceRequestHandler::FieldResourceRequestHandler()
     prefetch_loader = 0;
 }
 
-void func_00227BC0(void* object)
+/**
+ * @brief Queue the loader on the resident object queue without detaching it.
+ */
+void FieldKeyedResourceLoader::release()
 {
-    func_121E80(D_001B6620, object);
+    resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
@@ -1534,7 +1541,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
             if (buffer_allocation)
             {
                 free(buffer_allocation);
-                buffer_allocation = new (140, D_334B98) u8[allocation_size];
+                buffer_allocation = new (140, g_cbasefile_cpp_name) u8[allocation_size];
             }
             else
             {
@@ -1702,7 +1709,7 @@ static inline void allocate_loader_requests(FieldResourceLoader* loader, s32 cou
 
     if (!loader->requests)
     {
-        func_115C20(209, D_3348C0, 0xA119, 0, 0, 0, 0);
+        debug_report_error(209, g_read_file_data_h_name_2, 0xA119, 0, 0, 0, 0);
         return;
     }
 

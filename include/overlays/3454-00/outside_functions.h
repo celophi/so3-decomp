@@ -91,8 +91,6 @@ s32 func_004650B0(void* object0, s32 value1);
 
 void func_0046B620(void* object0);
 
-s32 func_00473040(void* object0, void* object1);
-
 void func_004793A0(void* object0);
 
 void* func_004A85B0(void* object0);

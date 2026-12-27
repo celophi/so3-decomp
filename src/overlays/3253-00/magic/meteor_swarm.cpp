@@ -4,7 +4,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/effects/effect_global.h"
@@ -14,6 +14,7 @@
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
@@ -42,7 +43,7 @@ void BattleMagicScript::update_meteor_swarm_spell()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (333, D_3E87C8) BattleDebugText, D_3E87E0);
+            battle_show_debug_text(new (333, g_meteo_swarm_cpp_name) BattleDebugText, g_meteo_swarm_sequencer_text);
         }
 
         step = 1;
@@ -90,7 +91,7 @@ void BattleMagicScript::update_meteor_swarm_spell()
         {
             if (status->phase <= 4)
             {
-                BattleMeteorSwarmMeteor* meteor = new (130, D_3E87C8) BattleMeteorSwarmMeteor;
+                BattleMeteorSwarmMeteor* meteor = new (130, g_meteo_swarm_cpp_name) BattleMeteorSwarmMeteor;
 
                 if (meteor != 0)
                 {
@@ -112,7 +113,7 @@ void BattleMagicScript::update_meteor_swarm_spell()
                     direction.z = -0.70710677f;
                     FieldVec4A rotation;
                     clear_vector((LibVector4*)&rotation);
-                    func_004E9850(&rotation, &direction, 0.0f);
+                    lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)&direction, 0.0f);
                     lib_quaternion_from_euler((FieldVec4B*)&meteor->rotation, (const float*)&rotation);
                     meteor->direction = direction;
                     meteor->takes_rotation_direction = 0;
@@ -206,7 +207,7 @@ void BattleMagicScript::update_meteor_swarm_spell()
 
                 if (meteor == 0)
                 {
-                    battle_show_debug_text(new (267, D_3E87C8) BattleDebugText, D_3E8800);
+                    battle_show_debug_text(new (267, g_meteo_swarm_cpp_name) BattleDebugText, g_mereo_swarm_meteo_text);
                 }
             }
             else
@@ -316,7 +317,7 @@ void BattleMeteorSwarmMeteor::update()
                 shake.y = 15.0f;
                 shake.z = 15.0f;
                 g_battle->app->camera->start_battle_camera_shake((FieldVec4A*)&shake, (FieldVec4A*)&position, 90.0f, 0.0f);
-                BattleGeneralAttack* explosion = new (63, D_3E8890) BattleGeneralAttack;
+                BattleGeneralAttack* explosion = new (63, g_meteo_swarm_object_cpp_name) BattleGeneralAttack;
 
                 if (explosion != 0)
                 {
@@ -365,7 +366,7 @@ void BattleMeteorSwarmMeteor::update()
 
                 if (explosion == 0)
                 {
-                    battle_show_debug_text(new (102, D_3E8890) BattleDebugText, D_3E88B0);
+                    battle_show_debug_text(new (102, g_meteo_swarm_object_cpp_name) BattleDebugText, g_meteo_swarm_explode_text);
                 }
             }
         }

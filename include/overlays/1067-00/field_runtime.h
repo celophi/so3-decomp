@@ -70,7 +70,7 @@ struct FieldFixedVariables
  * Resident entry 4: the script flags and variables, the character names and the records of the characters out of
  * the party, the sound volumes and the place a save puts the player back.
  */
-typedef struct FieldRuntimeValues
+struct FieldRuntimeValues
 {
     static void* operator new(u32 size);
 
@@ -128,7 +128,7 @@ typedef struct FieldRuntimeValues
     LibCharacterRecord reserve_records[10];
     LibCharacterEquipment reserve_equipment[10];
     u8 unkDA58[0x88];
-} FieldRuntimeValues;
+};
 
 #define FIELD_RESERVE_EQUIPMENT_OFFSET ((u32)&((FieldRuntimeValues*)0)->reserve_equipment)
 

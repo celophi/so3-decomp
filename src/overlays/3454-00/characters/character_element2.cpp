@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -185,26 +185,11 @@ void BattleActor::func_002AA980()
     disable_flags |= 4;
 }
 
-struct Battle2AAA10Object
-{
-    u8 unk00[0x542];
-    u8 overrides_knockback_power : 1;
-    u8 overrides_knockback_resistance : 1;
-    u8 unk542_2 : 1;
-    u8 suppresses_hits : 1;
-    u8 renews_disable_2 : 1;
-    u8 is_changing_equipment : 1;
-    u8 renews_disable_4 : 1;
-    u8 is_updating_conditions : 1;
-    u8 unk543[0x89];
-    s32 unk5cc;
-};
-
 /**
  * @brief Disable an actor with the second disable flag.
  * @param self Actor to change.
  */
-void func_002AAA10(Battle2AAA10Object* self)
+void func_002AAA10(BattleActor* self)
 {
     if (is_out_of_battle((const BattleObjectB84*)self) || ((BattleActor*)self)->is_down() || is_status_immune((const BattleObjectB84*)self))
     {
@@ -213,7 +198,7 @@ void func_002AAA10(Battle2AAA10Object* self)
 
     battle_actor_set_state((Battle2A0720Object4*)self, 0x10);
     self->renews_disable_2 = 1;
-    self->unk5cc |= 2;
+    self->disable_flags |= 2;
 }
 
 /**
@@ -331,7 +316,7 @@ void revive_actor(BattleActor* self, float hp_rate, float mp_rate)
             {
                 self->part_index = -1;
                 self->set_motion(8, 0.0f, 0, 0);
-                BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+                BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
                 float frame = self->downed_motion_frame;
 
                 if (motion != 0)
@@ -464,14 +449,6 @@ void BattleActor::fill_bonus_gauge(s32 amount, s32 bonus)
 }
 #pragma pop
 
-struct Battle2AB240Object2
-{
-    u8 unk00[0x590];
-    s16 unk590;
-    u8 unk592[0x16A];
-    float unk6fc;
-};
-
 /** @brief Return the absolute value. */
 static inline s32 absolute(s32 value)
 {
@@ -493,7 +470,7 @@ static inline s32 absolute(s32 value)
  * @param dancer Actor that dances.
  * @param ability Ability number.
  */
-void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 ability)
+void apply_dance_ability(BattleActor* self, BattleActor* dancer, s32 ability)
 {
     s32 rank = dancer->get_ability_level(ability);
 
@@ -505,10 +482,10 @@ void apply_dance_ability(Battle2AB240Object2* self, BattleActor* dancer, s32 abi
         switch (ability)
         {
         case 0x61:
-            if (!(self->unk6fc > 1800.0f) || self->unk590 < (u32)((rank - 1) * 32 + 0x180 + chain_bonus * 64 / 16))
+            if (!(self->attack_boost_timer > 1800.0f) || self->attack_boost < (u32)((rank - 1) * 32 + 0x180 + chain_bonus * 64 / 16))
             {
-                self->unk6fc = 1800.0f;
-                self->unk590 = (u32)((rank - 1) * 32 + 0x180 + chain_bonus * 64 / 16);
+                self->attack_boost_timer = 1800.0f;
+                self->attack_boost = (u32)((rank - 1) * 32 + 0x180 + chain_bonus * 64 / 16);
             }
 
             break;
@@ -540,13 +517,6 @@ void func_002AB440(BattlePlayerActor* self)
     }
 }
 
-struct Battle2AB490Object4
-{
-    u8 unk00[0x8];
-    float unk08;
-    float unk0c;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -557,7 +527,7 @@ struct Battle2AB490Object4
  */
 static inline void set_motion_speed(BattleActor* self, float speed)
 {
-    BattleBodyPart* motion = self->part_set.parts[self->part_set.index];
+    BattleMotion* motion = self->motion_player.motions[self->motion_player.index];
 
     if (motion != 0)
     {
@@ -574,7 +544,7 @@ s32 update_disabled_actor(BattleActor* self)
 {
     FieldVec4A vector;
     FieldVec4A vector2;
-    Battle2AB490Object4 data;
+    LibVector4 data;
     FieldVec4A vector3;
     s32 result = character_flags(self->record);
 
@@ -679,8 +649,8 @@ s32 update_disabled_actor(BattleActor* self)
         result3 += scale3;
         lib_compute_sine_cosine_pair_degree9((float)result3, (LibVector4*)&data);
         clear_vector((LibVector4*)&vector);
-        vector.x = data.unk08;
-        vector.z = data.unk0c;
+        vector.x = data.z;
+        vector.z = data.w;
         lib_normalize_vector3((float*)&vector);
         clear_vector((LibVector4*)&vector3);
         lib_direction_angles_xz((LibVector4*)&vector3, (const LibVector4*)&vector, 0.0f);

@@ -7,7 +7,7 @@
 struct ItemCreationAllocationRecord;
 
 /** One inventor taking part in a line's development, with the values read from the inventor profiles. */
-typedef struct FieldLineInventor
+struct FieldLineInventor
 {
     LibInventorRecord* inventor;
     const u16* recipes;
@@ -20,10 +20,10 @@ typedef struct FieldLineInventor
     u8 recipe_count;
     u8 pick_count;
     u8 state;
-} FieldLineInventor;
+};
 
 /** Development on one workshop line: up to three inventors, their summed values and the Fol cost. */
-typedef struct FieldLineTargets
+struct FieldLineTargets
 {
     /**
      * @brief Release the new-item target's inventors.
@@ -90,7 +90,7 @@ typedef struct FieldLineTargets
     u8 line;
     u8 skill;
     u8 inventor_count;
-} FieldLineTargets;
+};
 
 /** Line development data and status bytes that the development targets' vtable pointer follows. */
 struct ItemCreationTargetPrefix : public FieldLineTargets

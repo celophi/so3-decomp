@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/characters/character_animation.h"
 
 class BattlePeppitaActor;
@@ -88,7 +88,7 @@ void set_object_type_id(LibTransformOwner* object, u16 type_id);
  */
 static inline void start_dream_combo_step(BattleDreamComboEffect* effect, u8 step, float frame)
 {
-    battle_set_part_frame(&effect->part_set, frame);
+    effect->motion_player.set_frame(frame);
     effect->timer = frame;
     effect->second_step = step;
     effect->has_tested_hit = 0;

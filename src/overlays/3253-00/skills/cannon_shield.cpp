@@ -1,6 +1,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
@@ -49,10 +49,10 @@ void BattleRogerActor::update_cannon_shield_skill()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (59, D_3E2F20) BattleDebugText, D_3E2F30);
+            battle_show_debug_text(new (59, g_canon_shield_cpp_name) BattleDebugText, g_canon_shield_sequencer_text);
         }
 
-        BattleCannonShieldEffect* effect = new (62, D_3E2F20) BattleCannonShieldEffect;
+        BattleCannonShieldEffect* effect = new (62, g_canon_shield_cpp_name) BattleCannonShieldEffect;
 
         if (effect != 0)
         {
@@ -116,14 +116,14 @@ void BattleRogerActor::update_cannon_shield_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (105, D_3E2F20) BattleDebugText, (const char*)D_3E2F50);
+            battle_show_debug_text(new (105, g_canon_shield_cpp_name) BattleDebugText, g_canon_shield_object_text);
         }
 
         ability_effect.object = (BattleGeneralAttack*)effect;
         break;
     default:
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             ability_effect.object = 0;

@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -220,7 +220,7 @@ void BattlePhantomStrikerActor::update_skill_3()
         action_counter2 = 0;
         break;
     case 1:
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= D_3E4F60[action_counter2]))
+        if (!(motion_player.get_frame() <= D_3E4F60[action_counter2]))
         {
             place.x = D_3E4F80[action_counter2];
             place.y = 0.0f;
@@ -306,7 +306,7 @@ void BattlePhantomStrikerActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             LibTransform* node = (LibTransform*)control_joint3;
 
@@ -382,7 +382,7 @@ void BattlePhantomStrikerActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
         {
             action_step++;
         }
@@ -661,7 +661,7 @@ void BattlePhantomStrikerActor::update()
             {
                 FieldVec4A color;
                 color_track->func_slot50((s32)&color, color_time);
-                color.w = this->scale.w;
+                color.w = this->color.w;
                 battle_effect_body_set_color((Battle270810Object6*)this, &color);
                 color_time += g_frame_ticks;
 
@@ -677,7 +677,7 @@ void BattlePhantomStrikerActor::update()
 
                 if (opacity <= 0.1f)
                 {
-                    Battle364780Object3* shadow_part = (Battle364780Object3*)((LibScene*)model)->func_00473040((char*)D_3E6A38);
+                    Battle364780Object3* shadow_part = (Battle364780Object3*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
 
                     if (shadow_part != 0)
                     {
@@ -694,7 +694,7 @@ void BattlePhantomStrikerActor::update()
 
                 if (!(opacity < 1.0f))
                 {
-                    Battle364780Object3* shadow_part2 = (Battle364780Object3*)((LibScene*)model)->func_00473040((char*)D_3E6A38);
+                    Battle364780Object3* shadow_part2 = (Battle364780Object3*)((LibScene*)model)->find_emitter(g_emitter00_text_4);
 
                     if (shadow_part2 != 0)
                     {
@@ -706,7 +706,7 @@ void BattlePhantomStrikerActor::update()
                 }
             }
 
-            FieldVec4A faded_color = this->scale;
+            FieldVec4A faded_color = this->color;
             faded_color.w = opacity;
             battle_effect_body_set_color((Battle270810Object6*)this, &faded_color);
 

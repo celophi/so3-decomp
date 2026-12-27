@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3253-00/enemies/enemy_inlines.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -18,8 +18,7 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
-
-float func_004E7600(void* object0, void* object1);
+#include "overlays/lib/vector.h"
 
 struct Battle355400Object2;
 extern u8 D_3E52E0[];
@@ -124,7 +123,7 @@ void BattleGiantMantisActor::update_skill_2()
     case 1:
         Battle355400Object3* timing = (Battle355400Object3*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < (float)(u32)timing->unk04)
+        if (((BattleEffectBody*)self)->motion_player.get_frame() < (float)(u32)timing->unk04)
         {
             BattleCharacterManager* characters = g_battle->app->characters;
             s32 i = 0;
@@ -248,7 +247,7 @@ void BattleGiantMantisActor::update_skill_2()
             ring_timer -= g_frame_ticks;
             self->unk678 = ring_timer;
             Battle355400Object9* last_timing = (Battle355400Object9*)(self->unkbf8[self->unk561] + 0x30);
-            float frame = battle_get_part_frame((BattlePartSet*)self->unk1f0);
+            float frame = ((BattleEffectBody*)self)->motion_player.get_frame();
 
             if (!(frame < D_3E5300[self->unk571]))
             {
@@ -274,7 +273,7 @@ void BattleGiantMantisActor::update_skill_2()
             else if (!(frame < (float)(u32)last_timing->unk02))
             {
                 FieldVec4A throw_velocity;
-                func_004E7600(self->unk90, &throw_velocity);
+                ((FieldVec4B*)self->unk90)->lib_quaternion_inverse_z_direction(&throw_velocity);
                 throw_velocity.x *= 25.0f;
                 throw_velocity.y = -20.0f;
                 throw_velocity.z *= 25.0f;
@@ -286,7 +285,7 @@ void BattleGiantMantisActor::update_skill_2()
 
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)self->unk1f0))
+        if (((BattleEffectBody*)self)->motion_player.is_finished())
         {
             self->unk2fb0 = 0;
         }
@@ -342,7 +341,7 @@ void BattleGiantMantisActor::update_skill_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             this->attack.object = 0;
         }

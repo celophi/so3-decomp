@@ -1,6 +1,6 @@
 #include "overlays/3454-00/skills/radiation_device.h"
 #include "overlays/3454-00/outside_functions.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_laser.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -19,12 +19,6 @@
 #include "overlays/3454-00/system/battle_setup.h"
 
 struct Battle2D3390Object2;
-
-struct Battle2D30A0Object4
-{
-    s32 unk00[164];
-    u8 unk290[1];
-};
 
 struct Battle2D30A0Object8
 {
@@ -97,7 +91,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(s32 target_actor)
     settings.rotation = (FieldVec4A*)&flash_rotation;
     settings.attacker = (BattleActor*)attacker;
     settings.target = (BattleActor*)target_actor;
-    Battle2D30A0Object4* flash = (Battle2D30A0Object4*)create_effect_from_settings(&settings);
+    BattleEffect* flash = (BattleEffect*)create_effect_from_settings(&settings);
 
     if (flash != 0)
     {
@@ -110,7 +104,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(s32 target_actor)
 
         for (index = 0; index < 2; index++)
         {
-            Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter(flash->unk290, index & 0xFF);
+            Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((unsigned char*)&flash->pool, index & 0xFF);
 
             if (emitter != 0)
             {
@@ -132,36 +126,6 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(s32 target_actor)
         }
     }
 }
-
-struct Battle2D3390Object5
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x20];
-    u8 unk90[352];
-    u8 unk1f0[160];
-    u8 unk290[20];
-    u8 unk2a4;
-    u8 unk2a5[0xB];
-    FieldVec4A unk2b0;
-    u8 unk2c0[0x78];
-    BattleActor* unk338;
-    u8 unk33c[0x2C];
-    float unk368;
-    u8 unk36c;
-    u8 unk36d[0xF3];
-    FieldVec4A unk460;
-    u8 unk470[0x4];
-    s32 unk474;
-    float unk478;
-    float unk47c;
-    float unk480;
-    float unk484;
-    u8 unk488[0x4];
-    u8 unk48c;
-    u8 unk48d;
-    u8 unk48e;
-};
 
 struct Battle2D3390Object2
 {
@@ -199,7 +163,6 @@ static inline float get_height(BattleActor* target)
  */
 void BattleRadiationDeviceBit::update()
 {
-    Battle2D3390Object5* self = (Battle2D3390Object5*)this;
     float time;
     float speed;
     const FieldVec4A* own_position;
@@ -229,69 +192,69 @@ void BattleRadiationDeviceBit::update()
     FieldVec4A new_position;
     FieldVec4A ground_angles;
 
-    if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
+    if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
-        if (g_battle->status->phase >= 6 && self->unk36c <= 1)
+        if (g_battle->status->phase >= 6 && state <= 1)
         {
-            self->unk36c = 2;
-            battle_set_part_frame((BattlePartSet*)self->unk1f0, 82.0f);
-            set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
+            state = 2;
+            ((BattleEffectBody*)this)->motion_player.set_frame(82.0f);
+            ((BattleEffectBody*)this)->motion_player.set_repeat(0);
         }
 
         BattleEffect::update();
-        time = self->unk368;
-        self->unk368 = time + g_frame_ticks;
+        time = timer;
+        timer = time + g_frame_ticks;
 
-        switch (self->unk36c)
+        switch (state)
         {
         case 0:
-            if (battle_get_part_frame((BattlePartSet*)self->unk1f0) < 50.0f)
+            if (((BattleEffectBody*)this)->motion_player.get_frame() < 50.0f)
             {
-                start_position = self->unk60;
-                start_direction = self->unk2b0;
+                start_position = position;
+                start_direction = this->direction;
                 start_position.x += 2.0f * start_direction.x;
                 start_position.z += 2.0f * start_direction.z;
 
-                if (self->unk474 == 3)
+                if (bit_index == 3)
                 {
                     start_position.x += 0.5f * start_direction.z;
                     start_position.z -= 0.5f * start_direction.x;
                 }
-                else if (self->unk474 == 0)
+                else if (bit_index == 0)
                 {
                     start_position.x -= 0.5f * start_direction.z;
                     start_position.z += 0.5f * start_direction.x;
                 }
 
-                self->unk60 = start_position;
+                position = start_position;
                 return;
             }
 
-            get_motion_marker((BattlePartSet*)self->unk1f0, &marker);
+            ((BattleEffectBody*)this)->motion_player.get_marker(&marker);
 
             if (!(marker < 1.0f))
             {
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 1);
-                self->unk36c = 1;
-                ((BattleEffectOwner*)self->unk290)->allocate_sound_slots(2);
+                ((BattleEffectBody*)this)->motion_player.set_repeat(1);
+                state = 1;
+                ((BattleEffectOwner*)&pool)->allocate_sound_slots(2);
                 return;
             }
 
             break;
         case 1:
-            u8 caster_state = self->unk338->state;
+            u8 caster_state = ((BattleActor*)attacker)->state;
 
             if (caster_state == 5 || caster_state == 0xD)
             {
-                if (self->unk48c == 0)
+                if (is_in_formation == 0)
                 {
-                    self->unk48c = 1;
-                    self->unk48e = 0;
-                    ((FieldVec4B*)&self->unk338->rotation)->lib_quaternion_inverse_z_direction(&caster_direction);
-                    formation_point = self->unk338->position;
-                    formation_point.y -= 25.0f + get_height(self->unk338);
+                    is_in_formation = 1;
+                    is_shot_done = 0;
+                    ((FieldVec4B*)&((BattleActor*)attacker)->rotation)->lib_quaternion_inverse_z_direction(&caster_direction);
+                    formation_point = ((BattleActor*)attacker)->position;
+                    formation_point.y -= 25.0f + get_height(((BattleActor*)attacker));
 
-                    switch (self->unk474)
+                    switch (bit_index)
                     {
                     case 0:
                         formation_point.x -= 60.0f * caster_direction.x;
@@ -321,14 +284,14 @@ void BattleRadiationDeviceBit::update()
                         break;
                     }
 
-                    self->unk460 = formation_point;
-                    vu0_difference_xyz_vf1(&formation_direction, &self->unk60, &formation_point);
+                    this->goal = formation_point;
+                    vu0_difference_xyz_vf1(&formation_direction, &position, &formation_point);
                     lib_normalize_vector3((float*)&formation_direction);
-                    self->unk2b0 = formation_direction;
+                    this->direction = formation_direction;
                     clear_vector((LibVector4*)&formation_angles);
                     lib_direction_angles_xz((LibVector4*)&formation_angles, (const LibVector4*)&formation_direction, 0.0f);
-                    lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&formation_angles);
-                    own_position = &self->unk60;
+                    lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&formation_angles);
+                    own_position = &position;
                     current_position = *own_position;
                     float exact_time = 0.04f * vector_distance(&current_position, &formation_point);
                     s32 whole_time = exact_time;
@@ -338,61 +301,61 @@ void BattleRadiationDeviceBit::update()
                         whole_time++;
                     }
 
-                    self->unk47c = whole_time;
-                    self->unk480 = 0.0f;
-                    self->unk478 = 0.0f;
-                    self->unk48d = 0;
+                    formation_time = whole_time;
+                    formation_timer = 0.0f;
+                    goal_timer = 0.0f;
+                    has_shot = 0;
                 }
             }
             else
             {
-                self->unk48c = 0;
-                self->unk48d = 0;
+                is_in_formation = 0;
+                has_shot = 0;
             }
 
-            if (self->unk48c == 0 || self->unk48e != 0)
+            if (is_in_formation == 0 || is_shot_done != 0)
             {
                 speed = 16.0f * g_frame_ticks;
-                float time_left = self->unk478 - g_frame_ticks;
-                self->unk478 = time_left;
+                float time_left = goal_timer - g_frame_ticks;
+                goal_timer = time_left;
 
                 if (!(time_left <= 0.0f))
                 {
-                    goal = self->unk460;
+                    goal = this->goal;
                 }
                 else
                 {
-                    self->unk478 = 10.0f;
-                    BattleActor* followed_caster = self->unk338;
+                    goal_timer = 10.0f;
+                    BattleActor* followed_caster = ((BattleActor*)attacker);
                     goal = followed_caster->position;
                     goal.x += 250.0f - 400.0f * battle_random_unit();
                     goal.y -= 100.0f + get_height(followed_caster) + 80.0f * battle_random_unit();
                     goal.z += 250.0f - 400.0f * battle_random_unit();
-                    self->unk460 = goal;
+                    this->goal = goal;
                 }
             }
             else
             {
-                if (!(self->unk480 < self->unk47c))
+                if (!(formation_timer < formation_time))
                 {
                     speed = 0.0f;
 
-                    if (self->unk48d == 0)
+                    if (has_shot == 0)
                     {
                         opponent_count = 0;
-                        self->unk48d = 1;
-                        shot_position = self->unk460;
-                        self->unk60 = shot_position;
-                        BattleActor* caster = self->unk338;
+                        has_shot = 1;
+                        shot_position = this->goal;
+                        position = shot_position;
+                        BattleActor* caster = ((BattleActor*)attacker);
                         side = battle_get_side((BattleActor*)caster, caster) & 0xFF;
-                        characters = (BattleCharacterManager*)self->unk338->owner;
+                        characters = (BattleCharacterManager*)((BattleActor*)attacker)->owner;
                         index = 0;
 
                         while (index < 0xB)
                         {
                             actor = characters->actors[index];
 
-                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, self->unk338) & 0xFF) && !actor->is_down() &&
+                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, ((BattleActor*)attacker)) & 0xFF) && !actor->is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 opponents[opponent_count] = index;
@@ -418,17 +381,17 @@ void BattleRadiationDeviceBit::update()
                             actor_center.y -= 0.5f * get_height(chosen_actor);
                             vu0_difference_xyz_vf1(&shot_direction, &shot_position, &actor_center);
                             lib_normalize_vector3((float*)&shot_direction);
-                            self->unk2b0 = shot_direction;
+                            this->direction = shot_direction;
                             clear_vector((LibVector4*)&shot_angles);
                             lib_direction_angles_xz((LibVector4*)&shot_angles, (const LibVector4*)&shot_direction, 0.0f);
-                            lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&shot_angles);
-                            ((BattleRadiationDeviceBit*)self)->shoot_radiation_bit_laser((s32)chosen_actor);
+                            lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&shot_angles);
+                            ((BattleRadiationDeviceBit*)this)->shoot_radiation_bit_laser((s32)chosen_actor);
                         }
                     }
 
-                    if (!(self->unk480 < 14.0f + self->unk47c))
+                    if (!(formation_timer < 14.0f + formation_time))
                     {
-                        self->unk48e = 1;
+                        is_shot_done = 1;
                         return;
                     }
                 }
@@ -437,23 +400,23 @@ void BattleRadiationDeviceBit::update()
                     speed = 25.0f * g_frame_ticks;
                 }
 
-                self->unk480 += g_frame_ticks;
+                formation_timer += g_frame_ticks;
             }
 
-            if (self->unk48d == 0 || self->unk48e != 0)
+            if (has_shot == 0 || is_shot_done != 0)
             {
-                direction = self->unk2b0;
+                direction = this->direction;
 
-                if (self->unk48c == 0 || self->unk48e != 0)
+                if (is_in_formation == 0 || is_shot_done != 0)
                 {
-                    turn_direction_toward(&self->unk60, &goal, (FieldVec4A*)&direction, 0.1134464f, 0);
-                    self->unk2b0 = direction;
+                    turn_direction_toward(&position, &goal, (FieldVec4A*)&direction, 0.1134464f, 0);
+                    this->direction = direction;
                     clear_vector((LibVector4*)&angles);
                     lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
-                    lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&angles);
+                    lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&angles);
                 }
 
-                vu0_move_along_xyz(&new_position, &self->unk60, &direction, speed);
+                vu0_move_along_xyz(&new_position, &position, &direction, speed);
 
                 BattleState* battle = g_battle;
                 float ground_max_y = battle->ground_max_y;
@@ -470,29 +433,29 @@ void BattleRadiationDeviceBit::update()
                         lib_normalize_vector3((float*)&direction);
                         direction.y = -0.1f;
                         lib_normalize_vector3((float*)&direction);
-                        self->unk2b0 = direction;
+                        this->direction = direction;
                         clear_vector((LibVector4*)&ground_angles);
                         lib_direction_angles_xz((LibVector4*)&ground_angles, (const LibVector4*)&direction, 0.0f);
-                        lib_quaternion_from_euler((FieldVec4B*)self->unk90, (const float*)&ground_angles);
+                        lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&ground_angles);
                     }
                 }
 
-                self->unk60 = new_position;
+                position = new_position;
             }
 
-            if (!(time < self->unk484))
+            if (!(time < duration))
             {
-                self->unk36c = 2;
-                battle_set_part_frame((BattlePartSet*)self->unk1f0, 82.0f);
-                set_motion_repeat((BattlePartSet*)self->unk1f0, 0);
+                state = 2;
+                ((BattleEffectBody*)this)->motion_player.set_frame(82.0f);
+                ((BattleEffectBody*)this)->motion_player.set_repeat(0);
                 return;
             }
 
             break;
         default:
-            if (battle_part_is_finished((BattlePartSet*)self->unk1f0) && !((BattleEffectOwner*)self->unk290)->has_live_particles())
+            if (((BattleEffectBody*)this)->motion_player.is_finished() && !((BattleEffectOwner*)&pool)->has_live_particles())
             {
-                ((BattleEffectOwner*)self->unk290)->release();
+                ((BattleEffectOwner*)&pool)->release();
             }
 
             break;
@@ -507,7 +470,7 @@ BattleRadiationDeviceBit::~BattleRadiationDeviceBit()
 
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class BattleRadiationDeviceBit;
 
@@ -610,7 +573,7 @@ void BattleMariaActor::update_radiation_device_skill()
         ability_active = 1;
         has_placed_object = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
-        set_motion_repeat(&part_set, 0);
+        motion_player.set_repeat(0);
         action_step++;
         unkcc0 = 0;
         release_sequencer(3);
@@ -672,7 +635,7 @@ void BattleMariaActor::update_radiation_device_skill()
             return;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 29.0f))
+        if (!(motion_player.get_frame() < 29.0f))
         {
             action_step++;
             FieldVec4A center;
@@ -732,7 +695,7 @@ void BattleMariaActor::update_radiation_device_skill()
                     effect->takes_rotation_direction = 0;
                     has_failed = 1;
                     effect->unk458[0] = 0;
-                    effect->ability_data = (s32)bit_data;
+                    effect->ability_data = (BattleIndexedData*)bit_data;
                     effect->bit_index = i;
 
                     if (effect->load((void*)battle_get_indexed_entry((BattleIndexedData*)bit_data, 2),
@@ -769,7 +732,7 @@ void BattleMariaActor::update_radiation_device_skill()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             release_sequencer(3);

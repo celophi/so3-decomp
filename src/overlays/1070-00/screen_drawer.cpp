@@ -15,7 +15,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1070-00/debug_build.h"
 
-extern const char D_335990[];
+extern const char g_ctopviewimage_cpp_name[];
 
 extern FieldMenuRuntime* g_menu_runtime;
 
@@ -225,7 +225,7 @@ static inline u64 field_gauge_xyz(s32 x, s32 y, s32 depth)
 /** @brief Draw the character's HP and MP gauges and, left of the MP gauge, the experience gauge into the packet. */
 void FieldStatusGaugeBuilder::draw_gauges()
 {
-    LibExperienceTable* table = new (260, D_335990) LibExperienceTable;
+    LibExperienceTable* table = new (260, g_ctopviewimage_cpp_name) LibExperienceTable;
     ResidentPacket* packet = gs_packet;
 
     if (packet == 0)
@@ -273,7 +273,7 @@ void FieldStatusGaugeBuilder::draw_gauges()
 
         if (data == 0)
         {
-            func_115C20(310, D_335990, 0xEA90, 0, 0, 0, 0);
+            debug_report_error(310, g_ctopviewimage_cpp_name, 0xEA90, 0, 0, 0, 0);
         }
 
         ResidentRectanglePacket* strip = &data->strips[0];
@@ -429,7 +429,7 @@ void FieldStatusGaugeBuilder::draw_gauges()
  */
 void FieldStatusGaugeBuilder::draw_packet(u32 first, u32 depth, float value)
 {
-    FieldGsPacket* packet = gs_packet;
+    LibPacketBuffer* packet = gs_packet;
 
     if (packet == 0)
     {

@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/flash_chariot_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -9,21 +9,20 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
+#include "overlays/lib/vector.h"
 
 /** @brief Find the node that the fast punches hit from, once the model exists. */
 void BattleFlashChariotEffect::on_model_created()
 {
     N57Owner600text_002CF600* effect = (N57Owner600text_002CF600*)this;
     ((BattleEffectBody*)this)->BattleEffectBody::on_model_created();
-    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, (const char*)D_3E3600);
+    effect->unk600 = (u32)lib_find_named_entry((const LibEntryManager*)effect->unk50, g_adummy06_text);
 }
 
 class Battle2B2050Object;
 class BattleActor;
 
-struct BattlePartSet;
-
-float func_004E7600(void* object0, void* object1);
+struct BattleMotionPlayer;
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
@@ -105,9 +104,9 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, const 
         break;
     }
 
-    check_attacker(attacker, 173, D_3E3F30);
-    check_attack_number(attack_kind, 174, D_3E3F30);
-    check_attack_number(attack_index, 175, D_3E3F30);
+    check_attacker(attacker, 173, g_flash_chariot_object_cpp_name);
+    check_attack_number(attack_kind, 174, g_flash_chariot_object_cpp_name);
+    check_attack_number(attack_index, 175, g_flash_chariot_object_cpp_name);
     battle_apply_attack_hit(attacker, hit_actor, &position, attack_kind, attack_index, origin, 0x100, 0, 0);
     is_finished = 1;
     has_hit = 1;
@@ -143,7 +142,7 @@ void BattleFlashChariotEffect::update()
         switch (self->third_step)
         {
         case 0:
-            if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 166.0f))
+            if (!(self->motion_player.get_frame() < 166.0f))
             {
                 self->start_effect_sequencer((void*)self->end_sequence, 1);
                 self->third_step++;
@@ -152,7 +151,7 @@ void BattleFlashChariotEffect::update()
 
             break;
         case 1:
-            if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 200.0f))
+            if (!(self->motion_player.get_frame() < 200.0f))
             {
                 ((BattleActor*)self->attacker)->turn_to_actor((BattleActor*)self->target, 0.16666667f);
                 self->third_step++;
@@ -161,11 +160,11 @@ void BattleFlashChariotEffect::update()
 
             break;
         case 2:
-            if (!(battle_get_part_frame((BattlePartSet*)self->part_set.parts) < 210.0f))
+            if (!(self->motion_player.get_frame() < 210.0f))
             {
                 rotation = ((BattleActorBody*)self->attacker)->rotation;
                 self->rotation = rotation;
-                func_004E7600(&rotation, &direction);
+                ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 self->direction = direction;
                 vu0_move_against_xyz((u8*)&self->position, &((BattleActorBody*)self->attacker)->position, &direction, 279.579f);
                 self->third_step++;

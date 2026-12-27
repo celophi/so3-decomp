@@ -36,21 +36,16 @@ public:
 #ifdef SO3_FIELD_1070
     /** @brief Create the lines around the channel's shapes, hidden, and add them to the debug display. */
     virtual void create_shape_lines();
-#else
+#endif
+
     /** @brief Update the channel once a frame; the default does nothing. */
     virtual void update_channel();
-#endif
 
     /**
      * @brief Copy the source channel.
      * @param other Source channel.
      */
     virtual void copy_channel(FieldShapeChannel* other);
-
-#ifdef SO3_FIELD_1070
-    /** @brief Update the channel once a frame. */
-    virtual void update_channel();
-#endif
 
     /**
      * @brief Return the shape to test.

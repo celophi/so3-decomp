@@ -1,7 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -75,10 +75,10 @@ void BattleCliffActor::update_cliff_flash_chariot()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (62, D_3E4230) BattleDebugText, D_3E4250);
+            battle_show_debug_text(new (62, g_flash_chariot_cpp_name) BattleDebugText, g_flash_chariot_sequencer_text);
         }
 
-        BattleFlashChariotEffect* effect = new (66, D_3E4230) BattleFlashChariotEffect;
+        BattleFlashChariotEffect* effect = new (66, g_flash_chariot_cpp_name) BattleFlashChariotEffect;
 
         if (effect != 0)
         {
@@ -107,7 +107,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, (const char*)D_3E3600);
+                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy06_text);
                     effect->hit_interval = 8.0f;
                     effect->add_window(4, 18.0f, 165.0f);
                     effect->add_window(4, 184.0f, 190.0f);
@@ -130,13 +130,13 @@ void BattleCliffActor::update_cliff_flash_chariot()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (120, D_3E4230) BattleDebugText, D_3E4270);
+            battle_show_debug_text(new (120, g_flash_chariot_cpp_name) BattleDebugText, g_flash_chariot_effect_text);
         }
 
         break;
     }
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 166.0f))
+        if (!(motion_player.get_frame() < 166.0f))
         {
             if (sequencer != 0)
             {
@@ -148,7 +148,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             skill_effect.object = 0;

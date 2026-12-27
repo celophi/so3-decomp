@@ -9,7 +9,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 
@@ -18,7 +18,7 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle3580E0Object;
 extern u8 D_3E1730[];
@@ -26,8 +26,8 @@ extern u8 D_3E1740[];
 extern u8 D_3E1750[];
 extern u8 D_3E1760[];
 extern u8 D_3E1770[];
-extern u8 D_3E3ED0[];
-extern u8 D_3E3ED8[];
+extern const char g_wind02_text[];
+extern const char g_wind_dummy_text[];
 
 struct Battle3580E0Object3
 {
@@ -212,7 +212,7 @@ void BattleMachine03Actor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 145.0f))
+        if (!(motion_player.get_frame() < 145.0f))
         {
             action_timer = 0.0f;
             action_step++;
@@ -238,7 +238,7 @@ void BattleMachine03Actor::update_skill_3()
 
         action_timer = time_left;
 
-        if (!(battle_get_part_frame((BattlePartSet*)((void*)((s32)this + 0x1F0))) < 230.0f))
+        if (!(motion_player.get_frame() < 230.0f))
         {
             action_step++;
         }
@@ -262,7 +262,7 @@ void BattleMachine03Actor::update_skill_2()
     switch (step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 68.0f))
+        if (!(motion_player.get_frame() < 68.0f))
         {
             action_step++;
             this->attack.object = ((BattleGeneralAttack*)enemy_create_attack((Battle27BF90Object6*)D_3E1760, 4, (Battle27BF90Object7*)&position,
@@ -286,7 +286,7 @@ void BattleMachine03Actor::update_skill_2()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 129.0f))
+        if (!(motion_player.get_frame() < 129.0f))
         {
             BattleGeneralAttack* attack = this->attack.get();
 
@@ -318,7 +318,7 @@ void BattleMachine03Actor::update_skill_1()
     switch (step)
     {
     case 0:
-        if (!(battle_get_part_frame(&part_set) < 59.0f))
+        if (!(motion_player.get_frame() < 59.0f))
         {
             action_step++;
             this->attack.object =
@@ -345,7 +345,7 @@ void BattleMachine03Actor::update_skill_1()
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 129.0f))
+        if (!(motion_player.get_frame() < 129.0f))
         {
             this->attack.object = 0;
             action_step++;
@@ -377,7 +377,7 @@ void BattleMachine03Actor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 36.0f))
+            if (!(motion_player.get_frame() < 36.0f))
             {
                 action_step++;
                 create_machine03_shock_wave((Battle3580E0Object3*)this, 2);
@@ -396,7 +396,7 @@ void BattleMachine03Actor::update_attack()
             action_step++;
             break;
         case 1:
-            if (!(battle_get_part_frame(&part_set) < 110.0f))
+            if (!(motion_player.get_frame() < 110.0f))
             {
                 action_step++;
                 create_machine03_shock_wave((Battle3580E0Object3*)this, 2);

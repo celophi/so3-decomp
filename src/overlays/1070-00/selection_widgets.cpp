@@ -11,30 +11,60 @@
 #include "overlays/lib/marker.h"
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1070-00/debug_build.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/1067-00/target_shapes.h"
+#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/event_actor.h"
+#include "overlays/1067-00/field_transition.h"
+#include "overlays/1067-00/idle_command_list.h"
+#include "overlays/1067-00/transform_list.h"
+#include "main/decode.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/text_widget.h"
+#include "overlays/1067-00/field_frame.h"
+#include "sdk/main/libm_guess_0013F3E0.h"
+#include "main/sound.h"
+#include "vu0.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/1067-00/item_panel.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/field_change.h"
+#include "overlays/1067-00/height_map_object.h"
+#include "angle.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/link_system.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/lib/light_list.h"
+#include "overlays/lib/scene.h"
+#include "overlays/lib/model.h"
+#include "overlays/lib/transform_owner_inlines.h"
+#include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/named_actor_inlines.h"
+#include "overlays/lib/depth_of_field.h"
+#include "sdk/main/libc_guess_0013C948.h"
+#include "main/entry_table.h"
+#include "main/system.h"
+#include "sdk/main/libc_guess_0013CD50.h"
+#include "overlays/lib/save_data.h"
+#include "overlays/lib/animation_channels.h"
+#include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/camera_motion.h"
+#include "overlays/1067-00/field_camera.h"
+#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/menu_camera.h"
 
-extern const char D_334468[];
-
-extern u8 D_51E050[];
-
-/** Minimal observed prefix containing the byte fields accessed here. */
-struct FieldByteClear60
+inline FieldGsRegisterTransform::~FieldGsRegisterTransform()
 {
-    u8 unk00[0x60];
-    u8 unk60;
-};
+}
 
-/** Minimal observed prefix containing the byte fields accessed here. */
-struct FieldByteCopyA8
-{
-    u8 unk00[0x60];
-    u8 unk60;
-    u8 unk61[0x47];
-    u8 unka8;
-};
+extern u8 g_default_bounding_sphere[];
+
+extern const char g_cselectcur_cpp_name[];
 
 extern FieldMenuRuntime* g_menu_runtime;
-
-void lib_set_move_target(void* point, float x, float y, float scale);
 
 static const float CURSOR_GLIDE_SECONDS = 0.05f;
 
@@ -412,7 +442,7 @@ s32 FieldGridUnderline::init_grid_underline(FieldGridSelector* target, u32 color
 
     if (target == 0)
     {
-        grid = new (618, D_334468) FieldGridSelector;
+        grid = new (618, g_cselectcur_cpp_name) FieldGridSelector;
     }
     else
     {
@@ -534,11 +564,11 @@ void FieldCursorParker::update()
  */
 s32 FieldCursorParker::create_cursor()
 {
-    cursor = new (461, D_334468) LibSelectionCursor;
+    cursor = new (461, g_cselectcur_cpp_name) LibSelectionCursor;
 
     if (cursor == 0)
     {
-        func_115C20(463, D_334468, 0xEA98, 0, 0, 0, 0);
+        debug_report_error(463, g_cselectcur_cpp_name, 0xEA98, 0, 0, 0, 0);
         return 0;
     }
 
@@ -786,8 +816,8 @@ u8 FieldGridSelector::move_selection(s16 direction)
     default:
         if (0 > direction || direction > SELECTION_RIGHT)
         {
-            func_115C20(291, D_334468, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(291, g_cselectcur_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         break;
@@ -865,8 +895,8 @@ u8 FieldGridSelector::move_two_row_selection(s16 direction)
     default:
         if (0 > direction || direction > SELECTION_RIGHT)
         {
-            func_115C20(202, D_334468, 0x57, 0, 0, 0, 0);
-            func_001158F0(0);
+            debug_report_error(202, g_cselectcur_cpp_name, 0x57, 0, 0, 0, 0);
+            debug_show_errors(0);
         }
 
         break;
@@ -1099,42 +1129,77 @@ void FieldGridSelector::init_grid_selector(float x, float y)
     lib_queue_display_object(g_field_runtime, this);
 }
 
-void func_001EDA00(void* object)
+/**
+ * @brief Draw in the main list (bucket zero).
+ * @param owner Owner to update.
+ */
+void transform_owner_set_default_draw_bucket(LibTransformOwner* owner)
 {
-    FieldByteClear60* state = (FieldByteClear60*)object;
-
-    state->unk60 = 0;
+    owner->draw_bucket = 0;
 }
 
-void func_001EDA10(void* object)
+/**
+ * @brief Draw the owner; the base draws nothing.
+ * @param owner Owner; unused.
+ */
+void transform_owner_render(LibTransformOwner* owner)
 {
 }
 
-s32 func_001EDA20(void* object)
+/**
+ * @brief Give the centre for Lib's oriented-box visibility test; the base has none.
+ * @param owner Owner; unused.
+ * @param output Receives the centre; unused.
+ * @return Zero, so the test is skipped.
+ */
+s32 transform_owner_get_box_cull_center(LibTransformOwner* owner, void* output)
 {
     return 0;
 }
 
-bool func_001EDA30(float value)
+/**
+ * @brief Fade the owner as it nears the camera; the base doesn't fade.
+ * @param owner Owner; unused.
+ * @param value Camera-space depth.
+ * @return Whether the depth is negative.
+ */
+bool transform_owner_set_fade_alpha(LibTransformOwner* owner, float value)
 {
     return value < 0.0f;
 }
 
-void* func_001EDA50(void)
+/**
+ * @brief Return the bounding sphere Lib culls against; the base has Lib's shared default.
+ * @return Bounding sphere.
+ */
+const LibVector4* transform_owner_get_bounding_sphere()
 {
-    return D_51E050;
+    return reinterpret_cast<const LibVector4*>(g_default_bounding_sphere);
 }
 
-void func_001EDA60(void* object)
+/**
+ * @brief Default matrix handler; does nothing.
+ * @param owner Owner; unused.
+ */
+void transform_owner_build_packet(LibTransformOwner* owner)
 {
 }
 
-s32 func_001EDA70(void* object)
+/**
+ * @brief Make a linked copy of the owner; the base can't be copied.
+ * @param owner Owner; unused.
+ * @return Null.
+ */
+LibTransformOwner* transform_owner_clone(LibTransformOwner* owner)
 {
     return 0;
 }
 
-void func_001EDA80(void* object)
+/**
+ * @brief Unlink a copy and queue it for release; the base never has copies.
+ * @param owner Owner; unused.
+ */
+void transform_owner_release_clone(LibTransformOwner* owner)
 {
 }
 
@@ -1172,11 +1237,13 @@ void FieldGridUnderline::update_widget()
 {
 }
 
-void func_001EDB20(void* object)
+/**
+ * @brief Draw the transform in its default bucket.
+ * @param transform Transform to update.
+ */
+void callback_transform_set_default_draw_bucket(LibCallbackTransform* transform)
 {
-    FieldByteCopyA8* state = (FieldByteCopyA8*)object;
-
-    state->unk60 = state->unka8;
+    transform->draw_bucket = transform->default_draw_bucket;
 }
 
 /**

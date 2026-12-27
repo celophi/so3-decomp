@@ -1,7 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00294DA0.h"
-#include "overlays/1070-00/text_00284BF0.h"
-#include "overlays/1070-00/text_002B4F20.h"
 #include "ee.h"
 #include "vu0.h"
 #include "overlays/1067-00/scene_particles.h"
@@ -9,82 +6,72 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/lib/particle_history.h"
-#include "overlays/lib/row_fill.h"
 #include "main/resident_data.h"
 #include "overlays/lib/emission_vu0.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/lib/grid_frame.h"
 #include "overlays/lib/particle_grid.h"
-#include "overlays/lib/particle_step.h"
 #include "overlays/lib/particle_step_vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/vector.h"
 #include "overlays/lib/quaternion.h"
-#include "overlays/lib/grid_cells.h"
 #include "overlays/lib/lights.h"
+#include "overlays/lib/link_system.h"
+#include "types.h"
+#include "overlays/lib/counted_list.h"
+#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/field_shapes.h"
+#include "overlays/lib/transform.h"
+#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/text_transform.h"
+#include "overlays/1067-00/button_wait.h"
+#include "overlays/lib/scene.h"
 
-extern float D_001B66B4;
+// TODO: Lib's destructor is out of line elsewhere but inlined here, so it is only inline in this unit.
+/** @brief Destroy the array and release both buffers. */
+inline LibLinkNodeArray::~LibLinkNodeArray()
+{
+    delete[] unk24;
+    delete[] unk28;
+    delete[] unk2c;
+}
 
-void func_428520(void* object);
-
-void func_426AD0(void* object);
-
-FieldClass172170::~FieldClass172170()
+/** @brief Destroy the link list. */
+FieldDelayedLinkList::~FieldDelayedLinkList()
 {
 }
 
-FieldClass173568::~FieldClass173568()
+/** @brief Release the buffer's allocation. */
+inline LibLinkNode::~LibLinkNode()
 {
-    if (unk0c)
+    if (links)
     {
-        func_100CB0(unk0c - 0x10);
+        ::operator delete[](reinterpret_cast<u8*>(links) - 0x10);
     }
 }
 
-s32 func_00296570(void* object)
+/**
+ * @brief Report the list kind.
+ * @return Five.
+ */
+s32 FieldDelayedLinkList::get_default_list_kind()
 {
     return 5;
 }
 
-/**
- * @brief Advance an enabled countdown and report when it reaches zero.
- * @param delay Countdown to advance; a negative value disables it.
- * @return True when the countdown is active and has elapsed.
- */
-static inline bool update_delay(float& delay)
+/** @brief Count the start delay down, then update the links. */
+void FieldDelayedLinkList::update()
 {
-    if (delay < 0.0f)
-    {
-        return false;
-    }
+    float previous = delay;
 
-    if (delay > 0.0f)
-    {
-        delay -= D_001B66B4;
-
-        if (delay > 0.0f)
-        {
-            return false;
-        }
-
-        delay = 0.0f;
-    }
-
-    return true;
-}
-
-void func_00296580(FieldDelayState50* object)
-{
-    float previous = object->delay;
-
-    if (update_delay(object->delay))
+    if (elapsed())
     {
         if (previous > 0.0f)
         {
-            func_428520(object);
+            LibLinkNodeArray::reset_links_from_transforms();
         }
 
-        func_426AD0(object);
+        LibLinkNodeArray::update();
     }
 }

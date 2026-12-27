@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -15,7 +15,7 @@
 void BattleMagicScript::create_southern_cross_attack()
 {
     BattleActor* target_actor = (BattleActor*)targets[0];
-    BattleGeneralAttack* attack = new (120, D_3E8420) BattleGeneralAttack;
+    BattleGeneralAttack* attack = new (120, g_southern_cross_cpp_name) BattleGeneralAttack;
 
     if (attack != 0)
     {
@@ -56,7 +56,7 @@ void BattleMagicScript::create_southern_cross_attack()
 
     if (attack == 0)
     {
-        battle_show_debug_text(new (162, D_3E8420) BattleDebugText, D_3E8440);
+        battle_show_debug_text(new (162, g_southern_cross_cpp_name) BattleDebugText, g_southern_cross_object_text);
     }
 
     if (state.is_file_borrowed == 0)
@@ -65,7 +65,7 @@ void BattleMagicScript::create_southern_cross_attack()
 
         if (sequencer == 0)
         {
-            battle_show_debug_text(new (168, D_3E8420) BattleDebugText, D_3E8460);
+            battle_show_debug_text(new (168, g_southern_cross_cpp_name) BattleDebugText, g_southern_cross_sequencer_text);
         }
     }
 }

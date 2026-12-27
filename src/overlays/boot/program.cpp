@@ -25,7 +25,6 @@
 #include "overlays/lib/vector_inlines.h"
 #include "main/debug.h"
 
-extern LibScreenText* g_screen_text;
 extern BootResidentDisplay* g_display_callbacks;
 extern u8 g_program_running;
 extern BootTrackPool<BootPooledFloatTrack>* g_float_track_pool;

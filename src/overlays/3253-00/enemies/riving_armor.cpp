@@ -1,5 +1,5 @@
 #include "overlays/3253-00/enemies/riving_armor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
@@ -11,8 +11,8 @@ class LibTransform;
 class BattleEnemyActor;
 
 extern u8 D_3E5150[];
-extern const char D_3E7EC0[];
-extern u8 D_3E7EB8[];
+extern const char g_riving_armor_cpp_name[];
+extern const char g_wepon00_text[];
 
 struct Battle35F3B0Object2 : public BattleEnemyActor
 {
@@ -37,11 +37,11 @@ struct Battle35F3B0Object3
 void start_riving_armor_impact(Battle35F3B0Object2* self)
 {
     Battle35F3B0Object3 amplitude;
-    LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, (char*)D_3E7EB8);
+    LibTransform* node = (LibTransform*)lib_find_named_entry((LibEntryManager*)self->model, g_wepon00_text);
 
     if (node == 0)
     {
-        func_115C20(92, D_3E7EC0, 0x18A9A, 0, 0, 0, 0);
+        debug_report_error(92, g_riving_armor_cpp_name, 0x18A9A, 0, 0, 0, 0);
     }
 
     if (!node->matrix_ready)
@@ -77,7 +77,7 @@ void BattleRivingArmorActor::update_skill_1()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[2];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float start_time = (float)(u32)start_frame;
 

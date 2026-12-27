@@ -5,23 +5,87 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
+class LibLight;
+class LibParticleCell;
 struct Battle3C5190Object3;
+
+/** One of the three shots of the blast attack. */
+struct BattleBlastShot
+{
+    FieldVec4A drift_target;
+    FieldVec4A direction;
+    LibLight* light;
+    LibParticleCell* cell;
+    BattleActor* target;
+    float drift_time;
+    float timer;
+    u8 state;
+    u8 is_active;
+    u8 unk36[0xA];
+};
+
+/** One of the five shots of the scatter attack. */
+struct BattleScatterShot
+{
+    FieldVec4A position;
+    FieldVec4A velocity;
+    LibParticleCell* cell;
+    float timer;
+    float trail_timer;
+    float trail_interval;
+    float smoke_timer;
+    u8 state;
+    u8 has_landed;
+    u8 is_active;
+    u8 unk37[0x9];
+};
+
+/** One of the eight shots of the ring attacks. */
+struct BattleRingShot
+{
+    FieldVec4A direction;
+    LibLight* light;
+    LibParticleCell* cell;
+    float timer;
+    float unk1c;
+    s32 tail_index;
+    u8 state;
+    u8 is_active;
+    u8 unk26[0xA];
+};
+
+/** One of the three shots of the homing attack. */
+struct BattleHomingShot
+{
+    FieldVec4A position;
+    FieldVec4A direction;
+    BattleActor* target;
+    LibLight* light;
+    float turn_speed;
+    float max_turn_speed;
+    float timer;
+    u8 state;
+    u8 is_flying;
+    u8 is_active;
+    u8 emission_kind;
+    u8 unk38[0x8];
+};
 
 class LibLight;
 class BattleAddedAttackShot;
 class BattleAddedBlastShots;
 class BattleAddedScatterShots;
 class BattleAddedRingShots;
-struct Battle3BFB60Object16;
+struct BattleBlastShot;
 struct Battle3BFB60Object17;
 class BattleAddedRollingShot;
 struct Battle3C0FB0Object;
 class BattleAddedScatterShots;
-struct Battle3C1200Object11;
+struct BattleScatterShot;
 class BattleAddedScatterShots;
 struct Battle3C2260Object;
-struct Battle3C2310Object10;
-struct Battle3C2740Object12;
+struct BattleRingShot;
+struct BattleRingShot;
 class BattleAddedRingShots;
 struct Battle3C3900Object;
 class BattleAddedHomingShots;
@@ -48,18 +112,9 @@ public:
      * @param shot The shot.
      * @param index Index of the shot.
      */
-    void update_added_blast_shot(Battle3BFB60Object16* shot, u32 index);
+    void update_added_blast_shot(BattleBlastShot* shot, u32 index);
 
-    u8 unk240[0x10];
-    FieldVec4A unk250;
-    void* unk260;
-    void* unk264;
-    void* unk268;
-    float unk26c;
-    float unk270;
-    u8 unk274;
-    u8 unk275;
-    u8 unk276[0x8A];
+    BattleBlastShot shots[3];
 };
 
 /** Battle object with vtable D_16FEE0 in main data. */
@@ -90,35 +145,9 @@ public:
      * @param shot The shot.
      * @param index Index of the shot.
      */
-    void update_added_scatter_shot(Battle3C1200Object11* shot, u32 index);
+    void update_added_scatter_shot(BattleScatterShot* shot, u32 index);
 
-    FieldVec4A unk240;
-    FieldVec4A unk250;
-    void* unk260;
-    float unk264;
-    float unk268;
-    float unk26c;
-    float unk270;
-    u8 unk274;
-    u8 unk275;
-    u8 unk276;
-    u8 unk277[0x29];
-    s32 unk2a0;
-    u8 unk2a4[0x12];
-    s8 unk2b6;
-    u8 unk2b7[0x29];
-    s32 unk2e0;
-    u8 unk2e4[0x12];
-    s8 unk2f6;
-    u8 unk2f7[0x29];
-    s32 unk320;
-    u8 unk324[0x12];
-    s8 unk336;
-    u8 unk337[0x29];
-    s32 unk360;
-    u8 unk364[0x12];
-    s8 unk376;
-    u8 unk377[0x9];
+    BattleScatterShot shots[5];
     LibLight* light;
     u8 unk384[0xC];
 };
@@ -139,24 +168,16 @@ public:
      * @param shot The shot.
      * @param index Index of the shot.
      */
-    void update_added_ring_shot(Battle3C2740Object12* shot, u32 index);
+    void update_added_ring_shot(BattleRingShot* shot, u32 index);
 
     /**
      * @brief Update one shot of a counter attack. It flies straight and hits the first enemy it meets.
      * @param shot The shot.
      * @param index Index of the shot.
      */
-    void update_counter_ring_shot(Battle3C2310Object10* shot, u32 index);
+    void update_counter_ring_shot(BattleRingShot* shot, u32 index);
 
-    FieldVec4A unk240;
-    void* unk250;
-    void* unk254;
-    float unk258;
-    float unk25c;
-    s32 unk260;
-    u8 unk264;
-    u8 unk265;
-    u8 unk266[0x15A];
+    BattleRingShot shots[8];
     s32 shot_count;
     u8 is_counter;
     u8 unk3c5[0xB];
@@ -170,9 +191,7 @@ public:
 
     virtual void update();
 
-    u8 unk240[0x24];
-    void* unk264;
-    u8 unk268[0x98];
+    BattleHomingShot shots[3];
     s32 shot_count;
     u8 unk304[0xC];
 };

@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -56,7 +56,7 @@ void BattleMirageActor::stop_mirage_hammer_of_might()
 void update_mirage_hammer_of_might(BattleMirageActor* self)
 {
     bool has_position;
-    Battle2E0040Object2* running_effect;
+    BattleEffect* running_effect;
     BattleIndexedData* skill_data;
     float ground_height;
 
@@ -81,13 +81,13 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
         effect_settings.parent = self->model;
         effect_settings.attacker = self;
         effect_settings.target = self;
-        Battle2E0040Object2* effect = (Battle2E0040Object2*)create_effect_from_settings(&effect_settings);
+        BattleEffect* effect = (BattleEffect*)create_effect_from_settings(&effect_settings);
 
         if (effect != 0)
         {
-            effect->unk3a5 = 1;
-            effect->unk3a6 = 1;
-            effect->unk3a7 = 0;
+            effect->follows_owner_position = 1;
+            effect->follows_owner_rotation = 1;
+            effect->follows_owner_direction = 0;
             self->skill_effect.pool = effect_settings.pool;
             self->skill_effect.slot = effect_settings.slot;
             self->skill_effect.serial = effect_settings.serial;
@@ -104,13 +104,13 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
             return;
         }
 
-        if (battle_get_part_frame((BattlePartSet*)&self->part_set) < 61.0f)
+        if (self->motion_player.get_frame() < 61.0f)
         {
             return;
         }
 
         self->action_step++;
-        running_effect = (Battle2E0040Object2*)self->skill_effect.object;
+        running_effect = (BattleEffect*)self->skill_effect.object;
         has_position = 0;
 
         FieldVec4A position;
@@ -119,9 +119,9 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
         {
             bool is_loaded = g_battle->app->effects->is_loaded((s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
 
-            if (is_loaded && get_effect_emitter(running_effect->unk290, 2) != 0)
+            if (is_loaded && get_effect_emitter((unsigned char*)&running_effect->pool, 2) != 0)
             {
-                LibTransform* node = (LibTransform*)get_effect_emitter(running_effect->unk290, 2);
+                LibTransform* node = (LibTransform*)get_effect_emitter((unsigned char*)&running_effect->pool, 2);
 
                 if (node->matrix_ready == 0)
                 {
@@ -173,7 +173,7 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
         break;
     }
     default:
-        if (battle_part_is_finished((BattlePartSet*)&self->part_set))
+        if (self->motion_player.is_finished())
         {
             self->ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)self, 0);

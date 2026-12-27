@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_00223F90.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/sprite_grid_effect.h"
@@ -100,8 +98,11 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1070-00/debug_build.h"
+#include "types.h"
 
-extern const char D_334C80[];
+extern const char g_default_camera_text[];
+
+extern const char g_sce_camera_cpp_name[];
 
 /**
  * @brief Return the motion a script camera command acts on.
@@ -134,29 +135,6 @@ static inline FieldMotionCommandList* selected_commands(u32 command_word)
 {
     return selected_motion(command_word)->commands;
 }
-
-extern FieldContextRef* D_001B64B0;
-
-void func_0023BC00(void* object);
-
-void func_001FE900(void* object);
-
-/** Partial receiver with a word cursor at offset 0x540. */
-struct FieldWordCursor540
-{
-    u8 unk00[0x540];
-    u32* cursor;
-};
-
-/** Shared flag byte whose bit two reflects the receiver's cursor value. */
-struct FieldSharedFlag230
-{
-    u8 unk00[0x230];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bits3_7 : 5;
-};
 
 /**
  * @brief Set the depth range of the active camera, or of a named scene camera.
@@ -348,7 +326,7 @@ s32 FieldDisplayScript::set_camera_range(u32 count)
 
         if (!found)
         {
-            func_002BB300(g_field_context_ref->context->debug_state, 0x41, key, 0);
+            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x41, key, 0);
             break;
         }
 
@@ -394,7 +372,7 @@ s32 FieldDisplayScript::queue_display_effect(u32 count)
 
     if (!command)
     {
-        func_115C20(338, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(338, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -457,14 +435,13 @@ s32 FieldDisplayScript::set_aperture(u32 count)
 }
 
 /**
- * @brief Copy the receiver's low bit into bit two of the shared flag byte.
- * @param object Receiver whose word cursor is at offset 0x540.
- * @return One after updating the shared flag.
+ * @brief Set the camera motion's script flag from the operand's bit 0; the field code never reads it.
+ * @param count Argument count (unused).
+ * @return One.
  */
-s32 func_00232550(const FieldWordCursor540* object)
+s32 FieldDisplayScript::set_camera_script_flag(u32 count)
 {
-    FieldSharedFlag230* flags = (FieldSharedFlag230*)D_001B64B0->context->unk14;
-    flags->bit2 = (object->cursor[0] & 1) != 0;
+    g_field_context_ref->context->camera->motion.script_flag = (*current & 1) != 0;
     return 1;
 }
 
@@ -496,7 +473,7 @@ s32 FieldDisplayScript::queue_camera_zoom(u32 count)
 
     if (!command)
     {
-        func_115C20(294, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(294, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -517,7 +494,7 @@ s32 FieldDisplayScript::queue_camera_offset_length(u32 count)
 
     if (!command)
     {
-        func_115C20(278, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(278, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -527,19 +504,17 @@ s32 FieldDisplayScript::queue_camera_offset_length(u32 count)
 }
 
 /**
- * @brief Refresh two embedded context objects and report success.
- * @param object Unused receiver retained by the callback signature.
- * @return One after refreshing both objects.
+ * @brief Reset two parts of the current resident field object.
+ * @param count Argument count (unused).
+ * @return One.
  */
-s32 func_002328D0(void* object)
+s32 FieldDisplayScript::restore_camera_view(u32 count)
 {
-    u8* state = (u8*)D_001B64B0->context->unk14;
-    func_0023BC00(state + 0x240);
-    func_001FE900(state + 0x30);
+    FieldCamera* camera = g_field_context_ref->context->camera;
+    camera->focus.restore_saved_position();
+    camera->motion.restore_saved_view();
     return 1;
 }
-
-extern const char D_31A7E0[];
 
 /**
  * @brief Save the camera view and the focus position, waiting while the default camera is shown.
@@ -550,7 +525,7 @@ s32 FieldDisplayScript::save_camera_view(u32 count)
 {
     FieldCamera* camera = g_field_context_ref->context->camera;
 
-    if (strcmp(camera->camera_name, D_31A7E0) == 0)
+    if (strcmp(camera->camera_name, g_default_camera_text) == 0)
     {
         delay = 1.0f;
         return 0;
@@ -587,7 +562,7 @@ s32 FieldDisplayScript::queue_camera_delay(u32 count)
 
     if (!command)
     {
-        func_115C20(229, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(229, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -607,7 +582,7 @@ s32 FieldDisplayScript::queue_wait_camera_motion(u32 count)
 
     if (!command)
     {
-        func_115C20(214, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(214, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -694,7 +669,7 @@ s32 FieldDisplayScript::queue_start_camera_track(u32 count)
 
     if (!command)
     {
-        func_115C20(147, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(147, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -715,7 +690,7 @@ s32 FieldDisplayScript::queue_camera_distance(u32 count)
 
     if (!command)
     {
-        func_115C20(132, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(132, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -736,7 +711,7 @@ s32 FieldDisplayScript::queue_camera_height(u32 count)
 
     if (!command)
     {
-        func_115C20(116, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(116, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -757,7 +732,7 @@ s32 FieldDisplayScript::queue_camera_roll(u32 count)
 
     if (!command)
     {
-        func_115C20(100, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(100, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -778,7 +753,7 @@ s32 FieldDisplayScript::queue_camera_turn(u32 count)
 
     if (!command)
     {
-        func_115C20(84, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(84, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -798,7 +773,7 @@ s32 FieldDisplayScript::queue_camera_track(u32 count)
 
     if (!command)
     {
-        func_115C20(59, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(59, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }
@@ -856,7 +831,7 @@ s32 FieldDisplayScript::queue_camera_position(u32 count)
 
     if (!command)
     {
-        func_115C20(44, D_334C80, 0xA0F1, 0, 0, 0, 0);
+        debug_report_error(44, g_sce_camera_cpp_name, 0xA0F1, 0, 0, 0, 0);
         delay = 1.0f;
         return 1;
     }

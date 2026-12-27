@@ -1,6 +1,6 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -48,7 +48,7 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, FieldVe
     }
 
     battle_apply_attack_hit(this, target, &point, 2, this->ability, 0, 0x100, 0, 0);
-    BattleEffect* effect = new (199, D_3E2628) BattleEffect;
+    BattleEffect* effect = new (199, g_doqun_blast_cpp_name) BattleEffect;
 
     if (effect != 0)
     {
@@ -96,7 +96,7 @@ void BattlePeppitaActor::hit_actor_with_doqun_blast(BattleActor* target, FieldVe
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (237, D_3E2628) BattleDebugText, D_3E2640);
+        battle_show_debug_text(new (237, g_doqun_blast_cpp_name) BattleDebugText, g_doqun_blast_hit_effect_text);
     }
 }
 
@@ -123,12 +123,12 @@ void BattlePeppitaActor::update_doqun_blast()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (65, D_3E2628) BattleDebugText, D_3E2660);
+            battle_show_debug_text(new (65, g_doqun_blast_cpp_name) BattleDebugText, g_doqun_blast_sequencer_text);
         }
 
         break;
     case 1:
-        if (!(battle_get_part_frame(&part_set) < 40.0f))
+        if (!(motion_player.get_frame() < 40.0f))
         {
             turn_to_actor(target, 0.2f);
             action_step++;
@@ -142,7 +142,7 @@ void BattlePeppitaActor::update_doqun_blast()
             return;
         }
 
-        if (!(battle_get_part_frame(&part_set) < 55.0f))
+        if (!(motion_player.get_frame() < 55.0f))
         {
             action_step++;
             s32 level = get_ability_level(0x67);
@@ -205,7 +205,7 @@ void BattlePeppitaActor::update_doqun_blast()
 
         break;
     default:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

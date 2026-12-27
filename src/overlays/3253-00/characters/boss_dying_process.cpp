@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/boss_dying_effect.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -10,6 +10,7 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
+#include "overlays/lib/quaternion.h"
 
 class BattleActor;
 
@@ -149,7 +150,7 @@ static inline void get_rotation_away_from(FieldVec4A* result, FieldVec4A* direct
     clear_vector((LibVector4*)&rotation);
     direction->x = -direction->x;
     direction->z = -direction->z;
-    func_004E9850(&rotation, direction, 0.0f);
+    lib_direction_angles_xz((LibVector4*)&rotation, (const LibVector4*)direction, 0.0f);
     lib_quaternion_from_euler((FieldVec4B*)result, (const float*)&rotation);
 }
 
@@ -545,7 +546,7 @@ void update_boss_dying_process(Battle26F220Object3* self)
             }
         }
 
-        Battle26F220Object2* new_effect = (Battle26F220Object2*)new (188, D_3E1570) BattleBossDyingEffect;
+        Battle26F220Object2* new_effect = (Battle26F220Object2*)new (188, g_boss_dying_process_cpp_name) BattleBossDyingEffect;
 
         if (new_effect != 0)
         {

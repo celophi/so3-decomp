@@ -32,10 +32,8 @@ public:
      */
     void hit_actor_with_heat_whip(void* origin, void* point, void* hit_actor);
 
-    void* whip_nodes;
-    u8 unk464[0x10];
-    s32 unk474;
-    u8 pad478[0x28];
+    LibTransform* whip_nodes[5];
+    BattleActor* hit_actors[11];
     s32 hit_actor_count;
     u8 unk4a4[0xC];
 };

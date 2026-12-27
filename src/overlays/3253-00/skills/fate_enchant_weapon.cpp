@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
@@ -187,7 +187,7 @@ void BattleEnchantWeaponEffect::update()
 
             break;
         case 1:
-            if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
+            if (self->motion_player.is_held() != 0)
             {
                 self->timer = 0.0f;
                 self->state = 2;
@@ -208,10 +208,10 @@ void BattleEnchantWeaponEffect::update()
                     light->unk22c = 1.0f - 0.25f * (time - 4.0f * (s32)(0.25f * time));
                 }
 
-                if (is_motion_held((BattlePartSet*)&self->part_set) != 0)
+                if (self->motion_player.is_held() != 0)
                 {
-                    resume_motion((BattlePartSet*)&self->part_set);
-                    battle_set_part_frame((BattlePartSet*)&self->part_set, 180.0f);
+                    self->motion_player.resume();
+                    self->motion_player.set_frame(180.0f);
                 }
             }
 
@@ -222,8 +222,8 @@ void BattleEnchantWeaponEffect::update()
             {
                 self->has_ended = 1;
                 self->state = 3;
-                set_motion_hold((BattlePartSet*)&self->part_set, 0);
-                resume_motion((BattlePartSet*)&self->part_set);
+                self->motion_player.set_hold(0);
+                self->motion_player.resume();
                 self->ends_itself = 1;
                 self->waits_for_particles = 1;
             }
@@ -250,7 +250,7 @@ s32 BattleEnchantWeaponEffect::load_enchant_weapon_effect(void* model_data, s32 
         return 0;
     }
 
-    set_motion_hold(&part_set, 1);
+    motion_player.set_hold(1);
     return 1;
 }
 
@@ -258,19 +258,17 @@ class BattleActor;
 class BattleEffect;
 struct BattleIndexedData;
 
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 class Battle2B3610Object;
 struct Battle2B3610Object6;
 extern u8 D_15B140[];
 extern float D_1B60F8[2];
 extern float D_1B6100[2];
-extern const u8 D_3E22A8[];
-extern u8 D_3E2388[];
-extern u8 D_3E2398[];
-extern u8 D_3E23B0[];
-
-float func_004E7600(void* object0, void* object1);
+extern const char g_amp_fate_sw_text[];
+extern const char g_dummy_box00_text[];
+extern const char g_sfx_aura_text[];
+extern const char g_sfx_aura_damari_text[];
 
 /**
  * @brief Create the angel that appears while the divine weapon is cast.
@@ -279,7 +277,7 @@ void BattleFaytActor::create_divine_weapon_angel()
 {
     FieldVec4A position;
     FieldVec4A rotation;
-    BattleDivineWeaponAngel* effect = new (346, D_3E2170) BattleDivineWeaponAngel;
+    BattleDivineWeaponAngel* effect = new (346, g_fate_enchant_weapon_cpp_name) BattleDivineWeaponAngel;
 
     if (effect != 0)
     {
@@ -322,7 +320,7 @@ void BattleFaytActor::create_divine_weapon_angel()
 
     if (effect == 0)
     {
-        battle_show_debug_text(new (385, D_3E2170) BattleDebugText, D_3E2190);
+        battle_show_debug_text(new (385, g_fate_enchant_weapon_cpp_name) BattleDebugText, g_divine_weapon_angel_text);
     }
 }
 
@@ -345,7 +343,7 @@ void BattleFaytActor::emit_enchant_particles(void* position)
         return;
     }
 
-    new_effect = new (315, D_3E2170) BattleRootParticle;
+    new_effect = new (315, g_fate_enchant_weapon_cpp_name) BattleRootParticle;
 
     if (new_effect != 0)
     {
@@ -377,7 +375,7 @@ void BattleFaytActor::emit_enchant_particles(void* position)
 
     if (new_effect == 0)
     {
-        battle_show_debug_text(new (335, D_3E2170) BattleDebugText, D_3E21B0);
+        battle_show_debug_text(new (335, g_fate_enchant_weapon_cpp_name) BattleDebugText, g_icicle_edge_ice_hit_text);
     }
 }
 
@@ -436,8 +434,8 @@ void BattleFaytActor::end_enchant_weapon()
                 enchant_effect->state = 3;
                 enchant_effect->is_active = 1;
                 enchant_effect->has_ended = 1;
-                set_motion_hold((BattlePartSet*)&enchant_effect->part_set, 0);
-                resume_motion((BattlePartSet*)&enchant_effect->part_set);
+                enchant_effect->motion_player.set_hold(0);
+                enchant_effect->motion_player.resume();
                 enchant_effect->ends_itself = 1;
                 enchant_effect->waits_for_particles = 1;
             }
@@ -687,7 +685,7 @@ void BattleFaytActor::update_enchant_weapon()
         ability_active = 1;
         set_motion(find_ability_slot(this->ability) * 8 + 0xB8, 0.0f, 0, 0);
         action_step++;
-        effect = new (61, D_3E2170) BattleEnchantWeaponEffect;
+        effect = new (61, g_fate_enchant_weapon_cpp_name) BattleEnchantWeaponEffect;
 
         if (effect != 0)
         {
@@ -746,7 +744,7 @@ void BattleFaytActor::update_enchant_weapon()
 
             if (sequencer == 0)
             {
-                battle_show_debug_text(new (128, D_3E2170) BattleDebugText, D_3E21D0);
+                battle_show_debug_text(new (128, g_fate_enchant_weapon_cpp_name) BattleDebugText, g_enchant_weapon_sequencer_text);
             }
 
             bool has_failed = 1;
@@ -782,7 +780,7 @@ void BattleFaytActor::update_enchant_weapon()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (151, D_3E2170) BattleDebugText, D_3E21F0);
+            battle_show_debug_text(new (151, g_fate_enchant_weapon_cpp_name) BattleDebugText, g_enchant_weapon_object_text);
         }
 
         break;
@@ -811,7 +809,7 @@ void BattleFaytActor::update_enchant_weapon()
         action_step = step + 1;
         break;
     case 2:
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             action_step++;

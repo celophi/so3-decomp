@@ -9,7 +9,8 @@ class BattleArcDemonActor;
 class BattleGeneralAttack;
 class BattleArcDemonActor;
 struct Battle367A10Object5;
-struct Battle367E00Object;
+class BattleActor;
+
 struct Battle368280Object3;
 class FieldVec4A;
 struct Battle368280Object5;
@@ -58,7 +59,7 @@ public:
      * @param angle Side of the actor, from its front.
      * @return One if the demon was moved.
      */
-    u8 move_arc_demon_beside_actor(Battle367E00Object* actor, float angle);
+    u8 move_arc_demon_beside_actor(BattleActor* actor, float angle);
 
     /**
      * @brief Replace the hit windows of the attack by those of a table that lie in a part of the motion.

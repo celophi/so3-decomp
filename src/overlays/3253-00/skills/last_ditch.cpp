@@ -1,7 +1,7 @@
 #include "overlays/3253-00/skills/last_ditch.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -20,6 +20,7 @@
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/system/battle_setup.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
+#include "overlays/lib/vector.h"
 
 struct Battle2BF390Object
 {
@@ -52,9 +53,7 @@ class BattleActor;
 struct BattleIndexedData;
 class LibTransform;
 
-struct BattlePartSet;
-
-float func_004E7600(void* object0, void* object1);
+struct BattleMotionPlayer;
 
 /**
  * @brief Keep the hit effect in front of the attacker's head, and release it when the motion has passed the frame 245.
@@ -80,7 +79,7 @@ void BattleLastDitchEffect::update()
         position.x += 50.0f * direction.x;
         position.z += 50.0f * direction.z;
         this->position = position;
-        float frame = battle_get_part_frame((BattlePartSet*)part_set.parts);
+        float frame = motion_player.get_frame();
 
         if (!(frame < 245.0f) && frame < 265.0f)
         {
@@ -133,7 +132,7 @@ u8 BattleRogerActor::is_last_ditch_target_held(u8 uses_body)
         {
             BattleActor* hit_actor = effect->hit_actor;
 
-            func_004E7600(&rotation, &forward);
+            ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&forward);
 
             if (uses_body == 0)
             {
@@ -175,9 +174,9 @@ u8 BattleRogerActor::is_last_ditch_target_held(u8 uses_body)
  */
 static inline void let_go_of_last_ditch_target(BattleRogerActor* self)
 {
-    skip_motion_movement(&self->part_set);
-    resume_motion(&self->part_set);
-    battle_set_part_frame(&self->part_set, 126.0f);
+    self->motion_player.skip_movement();
+    self->motion_player.resume();
+    self->motion_player.set_frame(126.0f);
     BattleGeneralAttack* effect = self->ability_effect.object;
 
     if (effect != 0)
@@ -186,7 +185,7 @@ static inline void let_go_of_last_ditch_target(BattleRogerActor* self)
 
         if (is_loaded)
         {
-            battle_set_part_frame(&effect->part_set, 126.0f);
+            effect->motion_player.set_frame(126.0f);
         }
 
         self->ability_effect.clear();
@@ -235,10 +234,10 @@ void BattleRogerActor::update_last_ditch_skill()
 
         if (this->sequencer == 0)
         {
-            battle_show_debug_text(new (80, D_3E29C8) BattleDebugText, D_3E29E0);
+            battle_show_debug_text(new (80, g_last_ditch_cpp_name) BattleDebugText, g_last_ditch_sequencer_text);
         }
 
-        BattleLastDitchEffect* effect = new (83, D_3E29C8) BattleLastDitchEffect;
+        BattleLastDitchEffect* effect = new (83, g_last_ditch_cpp_name) BattleLastDitchEffect;
 
         if (effect != 0)
         {
@@ -288,16 +287,16 @@ void BattleRogerActor::update_last_ditch_skill()
 
         if (effect == 0)
         {
-            battle_show_debug_text(new (131, D_3E29C8) BattleDebugText, D_3E2A00);
+            battle_show_debug_text(new (131, g_last_ditch_cpp_name) BattleDebugText, g_last_ditch_object_text);
         }
 
         break;
     case 1:
-        if (get_motion_marker(&part_set, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            set_motion_hold(&part_set, 1);
+            motion_player.set_hold(1);
             action_step = 2;
-            func_004E7600(&this->rotation, &velocity);
+            ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&velocity);
             velocity.y = 0.0f;
             velocity.x *= 75.0f;
             velocity.z *= 75.0f;
@@ -317,16 +316,16 @@ void BattleRogerActor::update_last_ditch_skill()
             {
                 if (effect2->has_hit != 0)
                 {
-                    skip_motion_movement(&part_set);
-                    resume_motion(&part_set);
-                    battle_set_part_frame(&part_set, 65.0f);
+                    motion_player.skip_movement();
+                    motion_player.resume();
+                    motion_player.set_frame(65.0f);
                     action_step = 3;
                     action_counter2 = 0;
                     clear_vector((LibVector4*)&zero);
                     knock_back_actor((BattleActor*)this, &zero, 0, 1);
-                    battle_set_part_frame(&effect2->part_set, 65.0f);
+                    effect2->motion_player.set_frame(65.0f);
                     turn_to_actor(effect2->hit_actor, 0.0f);
-                    BattleEffect* hit_effect = new (178, D_3E29C8) BattleEffect;
+                    BattleEffect* hit_effect = new (178, g_last_ditch_cpp_name) BattleEffect;
 
                     if (hit_effect != 0)
                     {
@@ -362,7 +361,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
                     if (hit_effect == 0)
                     {
-                        battle_show_debug_text(new (206, D_3E29C8) BattleDebugText, D_3E2A20);
+                        battle_show_debug_text(new (206, g_last_ditch_cpp_name) BattleDebugText, g_last_ditch_hit_effect_text);
                     }
 
                     release_sequencer(20);
@@ -378,11 +377,11 @@ void BattleRogerActor::update_last_ditch_skill()
             }
         }
 
-        if (is_motion_held(&part_set))
+        if (motion_player.is_held())
         {
-            skip_motion_movement(&part_set);
-            resume_motion(&part_set);
-            battle_set_part_frame(&part_set, 265.0f);
+            motion_player.skip_movement();
+            motion_player.resume();
+            motion_player.set_frame(265.0f);
             action_step = 5;
             action_counter2 = 0;
             clear_vector((LibVector4*)&zero2);
@@ -390,7 +389,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
             if (effect2 != 0)
             {
-                battle_set_part_frame(&effect2->part_set, 265.0f);
+                effect2->motion_player.set_frame(265.0f);
                 ability_effect.object = 0;
             }
 
@@ -427,7 +426,7 @@ void BattleRogerActor::update_last_ditch_skill()
             }
         }
 
-        if (battle_get_part_frame(&part_set) < 126.0f)
+        if (motion_player.get_frame() < 126.0f)
         {
             action_step = 4;
             return;
@@ -445,7 +444,7 @@ void BattleRogerActor::update_last_ditch_skill()
             {
                 BattleActor* hit_actor2 = effect5->hit_actor;
 
-                if (battle_get_part_frame(&part_set) < 170.0f)
+                if (motion_player.get_frame() < 170.0f)
                 {
                     if (is_last_ditch_target_held(1))
                     {
@@ -462,7 +461,7 @@ void BattleRogerActor::update_last_ditch_skill()
                 else
                 {
                     ability_effect.object = 0;
-                    func_004E7600(&this->rotation, &throw_velocity);
+                    ((FieldVec4B*)&this->rotation)->lib_quaternion_inverse_z_direction(&throw_velocity);
                     throw_velocity.x *= 18.0f;
                     throw_velocity.y = -15.0f;
                     throw_velocity.z *= 18.0f;
@@ -476,7 +475,7 @@ void BattleRogerActor::update_last_ditch_skill()
             }
         }
 
-        if (is_motion_held(&part_set) != 0)
+        if (motion_player.is_held() != 0)
         {
             battle_actor_set_state((Battle2A0720Object4*)this, 0);
             ability_active = 0;
@@ -494,7 +493,7 @@ void BattleRogerActor::update_last_ditch_skill()
     case 5:
         if (action_counter2 == 0)
         {
-            float frame = battle_get_part_frame(&part_set);
+            float frame = motion_player.get_frame();
 
             if (!(frame < 270.0f))
             {
@@ -507,7 +506,7 @@ void BattleRogerActor::update_last_ditch_skill()
             }
         }
 
-        if (battle_part_is_finished(&part_set))
+        if (motion_player.is_finished())
         {
             ability_active = 0;
             battle_actor_set_state((Battle2A0720Object4*)this, 0);

@@ -6,7 +6,7 @@
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/1067-00/selection_widgets.h"
 
-class FieldGsPacket;
+class LibPacketBuffer;
 class LibPacketBuffer;
 class FieldColorTransition;
 class LibImageCapture;
@@ -157,7 +157,7 @@ public:
 #ifdef SO3_FIELD_1070
     LibPacketBuffer* packet;
 #else
-    FieldGsPacket* packet;
+    LibPacketBuffer* packet;
 #endif
     float angle;
     float offset_y;

@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_actor.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_stage.h"
@@ -15,6 +15,8 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/interface/technique_name.h"
+#include "overlays/lib/quaternion.h"
+#include "overlays/lib/vector.h"
 
 class BattleActor;
 
@@ -28,8 +30,6 @@ struct Battle28DAA0Actor;
 struct Battle28F080Object2;
 
 extern u16 D_1B60C0[4];
-
-float func_004E7600(void* object0, void* object1);
 
 /** @brief Walk an enemy to its target and stop within reach, or give up after too long. */
 void BattleEnemyActor::update_approach()
@@ -196,7 +196,7 @@ void BattleEnemyActor::begin_skill(s32 announces)
         vector.z = -vector.z;
         vector.w = 1.0f;
         clear_vector((LibVector4*)&vector2);
-        func_004E9850(&vector2, &vector, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&vector2, (const LibVector4*)&vector, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&turn_target_rotation, (float*)&vector2);
         turn_ticks = 0.0f;
         rotation = turn_target_rotation;
@@ -248,7 +248,7 @@ void BattleEnemyActor::begin_attack()
         direction.z = -direction.z;
         direction.w = 1.0f;
         clear_vector((LibVector4*)&angles);
-        func_004E9850(&angles, &direction, 0.0f);
+        lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
         lib_quaternion_from_euler((FieldVec4B*)&self->turn_target_rotation, (float*)&angles);
         self->turn_ticks = 0.0f;
         self->rotation = self->turn_target_rotation;
@@ -363,7 +363,7 @@ s32 BattleEnemyActor::start_enemy_special_in_reach()
     }
 
     FieldVec4A direction;
-    func_004E7600(&rotation, &direction);
+    ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
     float angle = atan2f(direction.z, direction.x) - 3.1415927f;
     BattleCharacterManager* manager = g_battle->app->characters;
     float min_distance = skill->min_range * 8;

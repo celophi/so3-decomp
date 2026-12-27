@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
@@ -10,6 +10,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/skills/skill_checks.h"
+#include "overlays/lib/scene.h"
 
 /**
  * @brief Let the blade of air fade and stop it from hitting, the first time it is asked to fade.
@@ -54,7 +55,7 @@ struct KuhazanModelPart
  */
 static inline void stop_kuhazan_blade(BattleKuhazanEffect* self)
 {
-    KuhazanTube* tube = (KuhazanTube*)func_004A1120(self->model, D_3E4768);
+    KuhazanTube* tube = (KuhazanTube*)lib_find_renderable_entry(self->model, g_tube01_text);
 
     if (tube != 0)
     {
@@ -202,9 +203,9 @@ void BattleKuhazanEffect::update()
 
         if (hit_kind == 0)
         {
-            check_attacker(attacker, 276, D_3E4770);
-            check_attack_number(attack_kind, 277, D_3E4770);
-            check_attack_number(attack_index, 278, D_3E4770);
+            check_attacker(attacker, 276, g_ku_ha_zan_object_cpp_name);
+            check_attack_number(attack_kind, 277, g_ku_ha_zan_object_cpp_name);
+            check_attack_number(attack_index, 278, g_ku_ha_zan_object_cpp_name);
             battle_apply_attack_hit(attacker, hit_actor, &hit_point, attack_kind, attack_index, &new_position, 0x100, 0, 0);
             stop_kuhazan_blade(this);
             time = 0.0f;

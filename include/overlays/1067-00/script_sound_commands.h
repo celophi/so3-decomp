@@ -39,42 +39,6 @@ public:
 #endif
 };
 
-/** Partial FieldAnimatedSparkParticleBatch with vtable D_156B70 in main data. */
-class FieldSparkParticles : public FieldAnimatedSparkParticleBatch
-{
-public:
-    virtual ~FieldSparkParticles();
-
-    /**
-     * @brief Copy the live cells into an output batch, grow the vf26/vf27 bounds, move them by their velocity under
-     *        gravity and retire cells that fall below their floor.
-     * @param capacity Output budget, counted in steps of the column count.
-     * @param output FieldParticleOutput records, one per column.
-     * @return Entries used.
-     */
-    virtual s32 fill_batch(s32 capacity, void* output);
-
-    // TODO: Nothing in this class is named for these slots: its vtable points at bodies shared with other classes or
-    // under other names, so they are declared without definitions.
-    virtual void update(void* model);
-
-    virtual s32 func_slot20(s32 index);
-
-    virtual void after_rebuild();
-
-    virtual bool rebuilds_every_frame();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual float get_particle_size();
-
-    virtual void bind_grid_frame_resource(FieldGridFrameHeader* header, FieldGridFrameRecord* records);
-
-    virtual void clear_grid_frame_resource(s32 skip_playback);
-};
-
 /** Field context attachment that shows two panels with a text line each in a Lib container. */
 class FieldDiscNotice : public FieldListObject
 {

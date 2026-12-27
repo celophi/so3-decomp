@@ -24,6 +24,9 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
+    /** @brief Start the particles that surround the target once the light has reached it. */
+    void create_fairy_light_particles();
+
     FieldVec4A middle_point;
     FieldVec4A goal;
     FieldVec4A next_position;
@@ -32,7 +35,7 @@ public:
     void* glow;
     LibLight* light;
     Battle38EF70Object3* unk4a0;
-    Battle38E0A0Object2* hit_effect;
+    BattleModelEffect* hit_effect;
     s32 hit_effect_data;
     float circle_angle;
     u8 is_fading_in;

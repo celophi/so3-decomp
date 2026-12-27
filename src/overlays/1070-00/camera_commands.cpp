@@ -1,6 +1,4 @@
 #include "include_asm.h"
-#include "overlays/1070-00/text_001F2BB0.h"
-#include "overlays/1070-00/text_00284BF0.h"
 #include "overlays/lib/render_channels.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/camera_motion.h"
@@ -88,10 +86,12 @@
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1070-00/debug_build.h"
+#include "main/release_queue.h"
+#include "overlays/lib/counted_list.h"
 
-extern const char D_334510[];
+extern const char g_spline_controller_h_name[];
 
-extern const char D_334530[];
+extern const char g_spline_controller_h_name_2[];
 
 /**
  * @brief Return the field camera.
@@ -102,31 +102,9 @@ static inline FieldCamera* field_camera()
     return g_field_context_ref->context->camera;
 }
 
-extern void* D_001B6620;
-
-extern FieldContextRef* D_001B64B0;
-
-void func_121E80(void* owner, void* object);
-
-void func_001FEC40(FieldFloatTransitions70* object, float target, float duration);
-
-/** Partial receiver containing the two float inputs at offsets 0x1C and 0x20. */
-struct FieldFloatPair1C
-{
-    u8 unk00[0x1C];
-    float first;
-    float second;
-};
-
 /** @brief Destroy the command and detach its inherited node. */
 FieldZoomCurveCommand::~FieldZoomCurveCommand()
 {
-}
-
-void func_001FAC00(void* object)
-{
-    func_4D7EB0(object);
-    func_121E80(D_001B6620, object);
 }
 
 /**
@@ -145,11 +123,11 @@ s32 FieldZoomCurveCommand::execute()
     curve->FieldComponentCurve::count = 0;
     delete[] curve->FieldComponentCurve::points;
     curve->FieldComponentCurve::points = 0;
-    curve->FieldComponentCurve::points = new (37, D_334530) FieldVec4B[count];
+    curve->FieldComponentCurve::points = new (37, g_spline_controller_h_name_2) FieldVec4B[count];
 
     if (!curve->FieldComponentCurve::points)
     {
-        func_115C20(40, D_334510, 0xA11E, 0, 0, 0, 0);
+        debug_report_error(40, g_spline_controller_h_name, 0xA11E, 0, 0, 0, 0);
     }
 
     (&curve->curve())->add_point(0.0f, 0.0f);
@@ -167,35 +145,23 @@ s32 FieldZoomCurveCommand::execute()
     return 1;
 }
 
-FieldVector1FAD90::FieldVector1FAD90()
-{
-}
-
 /**
- * @brief Initialize the shared float transition from the receiver's pair.
- * @param object Receiver containing the target and duration floats.
- * @return One after initializing the transition.
+ * @brief Ease the camera's near fog to the target.
+ * @return Always one.
  */
-s32 func_001FADA0(const FieldFloatPair1C* object)
+s32 FieldSetNearFogCommand::execute()
 {
-    func_001FE6D0(
-        (FieldFloatTransitions70*)((u8*)D_001B64B0->context->unk14 + 0x30),
-        object->first,
-        object->second);
+    field_camera()->motion.set_fog_target(near_fog, duration);
     return 1;
 }
 
 /**
- * @brief Initialize a shared float transition from the receiver's reversed pair.
- * @param object Receiver containing duration and target floats.
- * @return One after initializing the transition.
+ * @brief Ease the camera's zoom to the target, or set it at once for a zero duration.
+ * @return Always one.
  */
-s32 func_001FADE0(const FieldFloatPair1C* object)
+s32 FieldSetZoomCommand::execute()
 {
-    func_001FEBE0(
-        (FieldFloatTransitions70*)((u8*)D_001B64B0->context->unk14 + 0x30),
-        object->second,
-        object->first);
+    field_camera()->motion.set_zoom_target(zoom, duration);
     return 1;
 }
 
@@ -255,21 +221,22 @@ s32 FieldSetHeightCommand::execute()
     return 1;
 }
 
-void func_001FAFC0(void* object)
+/**
+ * @brief Ignore a height target; only the camera and follow motions ease their height.
+ * @param target Height to reach.
+ * @param duration Frames the change takes.
+ */
+void FieldTransformMotion::set_height_target(float target, float duration)
 {
 }
 
 /**
- * @brief Initialize the shared float transition through the alternate helper.
- * @param object Receiver containing duration and target floats.
- * @return One after initializing the transition.
+ * @brief Ease the camera's roll to the target angle.
+ * @return Always one.
  */
-s32 func_001FAFD0(const FieldFloatPair1C* object)
+s32 FieldSetRollCommand::execute()
 {
-    func_001FEC40(
-        (FieldFloatTransitions70*)((u8*)D_001B64B0->context->unk14 + 0x30),
-        object->second,
-        object->first);
+    field_camera()->motion.set_roll_target(roll, duration);
     return 1;
 }
 

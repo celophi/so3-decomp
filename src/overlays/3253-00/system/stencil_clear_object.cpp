@@ -121,13 +121,13 @@ BattleStencilClear::BattleStencilClear()
     build_pass = 0;
     type_id = 0x4028;
     draw_flags = 0x400;
-    packet = new (35, D_3E0710) LibPacketBuffer(0x40);
+    packet = new (35, g_stencil_clear_object_cpp_name) LibPacketBuffer(0x40);
     FlushCache(0);
 
     if (!packet)
     {
-        func_115C20(38, D_3E0710, 0x57, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(38, g_stencil_clear_object_cpp_name, 0x57, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
     frame = 0;

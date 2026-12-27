@@ -2,7 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
@@ -280,11 +280,11 @@ s32 BattleMagicManager::read_settings(s32 spell, BattleMagicSettings* settings)
 
     if (settings == 0)
     {
-        func_115C20(132, D_3E1410, 87, 0, 0, 0, 0);
-        func_001158F0(0);
+        debug_report_error(132, g_magic_manager_cpp_name, 87, 0, 0, 0, 0);
+        debug_show_errors(0);
     }
 
-    set_indexed_data((CachedDescriptorF2520*)&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
+    set_indexed_data(&file, (BattleIndexedDataBlock*)g_battle->status->common_file);
     BattleMagicSettingsEntry* entry = (BattleMagicSettingsEntry*)battle_get_indexed_entry(&file, 14) + (spell - 1);
     settings->sound = entry->sound;
     settings->knockback_forward = entry->knockback_forward;
@@ -334,7 +334,7 @@ BattleMagicManager::BattleMagicManager(BattleDataReadManager* file_reader)
 
     for (s32 i = 0; i < SLOT_COUNT; i++)
     {
-        scripts[i] = new (82, D_3E1410) BattleMagicScript;
+        scripts[i] = new (82, g_magic_manager_cpp_name) BattleMagicScript;
         slot_states[i] = SLOT_FREE;
         slot_spells[i] = SPELL_NONE;
         read_requests[i] = 0;

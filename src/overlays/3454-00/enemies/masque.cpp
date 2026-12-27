@@ -3,7 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
@@ -59,7 +59,7 @@ void BattleMasqueActor::update_skill_6()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             action_step++;
         }
@@ -83,7 +83,7 @@ void BattleMasqueActor::update_skill_5()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             action_step++;
         }
@@ -159,7 +159,7 @@ void BattleMasqueActor::update_skill_4()
         turn_to(&offset, 0.1f);
         break;
     case 2:
-        if (!(battle_get_part_frame(&part_set) <= 0.0f))
+        if (!(motion_player.get_frame() <= 0.0f))
         {
             enemy_update_action();
             return;
@@ -194,7 +194,7 @@ void BattleMasqueActor::update_skill_3()
     switch (action_step)
     {
     case 0:
-        get_motion_marker(&part_set, &marker);
+        motion_player.get_marker(&marker);
 
         if (!(marker < 1.0f) && marker < 2.0f)
         {
@@ -262,7 +262,7 @@ void BattleMasqueActor::update_skill_2()
     case 0:
         Battle31F440Object2* timing = (Battle31F440Object2*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame(&part_set) <= (float)(u32)timing->unk02))
+        if (!(motion_player.get_frame() <= (float)(u32)timing->unk02))
         {
             BattleActor* opponent = this->target;
             offset.x = position.x - opponent->position.x;
@@ -294,7 +294,7 @@ void BattleMasqueActor::update_skill_2()
                         color.unk00 = 1.0f;
                         color.unk04 = 1.0f;
                         color.unk08 = 1.0f;
-                        battle_effect_body_set_color((Battle270810Object6*)replacement.object, (const FieldVec4A*)&color);
+                        battle_effect_body_set_color((BattleModelObject*)replacement.object, (const FieldVec4A*)&color);
                         create_enemy_model_effect((Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&((BattleActor*)this->victim)->position.x, 0, 0,
                                                   0, 0.0f);
                         s32 emitter = (s32)sound_emitter;
@@ -350,12 +350,6 @@ struct Battle31F6D0Object5
     s32 unk2fb4;
 };
 
-struct Battle31F6D0Object
-{
-    u8 unk00[0x2];
-    u16 unk02;
-};
-
 struct Battle31F6D0Object3
 {
     u8 unk00[0x1DF];
@@ -398,9 +392,9 @@ void BattleMasqueActor::update_skill_1()
     switch (self->unk570)
     {
     case 0:
-        Battle31F6D0Object* timing = (Battle31F6D0Object*)(self->unkbf8[self->unk561] + 0x20);
+        BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)self->unk1f0) <= (float)(u32)timing->unk02))
+        if (!(((BattleEffectBody*)self)->motion_player.get_frame() <= (float)(u32)timing->start_frame))
         {
             BattleActor* opponent = self->unkb88;
             offset.x = self->unk60 - opponent->position.x;
@@ -438,7 +432,7 @@ void BattleMasqueActor::update_skill_1()
                         color.unk00 = 1.0f;
                         color.unk04 = 1.0f;
                         color.unk08 = 1.0f;
-                        battle_effect_body_set_color((Battle270810Object6*)self->unk2fa0, (const FieldVec4A*)&color);
+                        battle_effect_body_set_color((BattleModelObject*)self->unk2fa0, (const FieldVec4A*)&color);
                         ((BattleEnemyActor*)self)->create_enemy_model_effect((Battle27BD10Object3*)D_3E2E58, (FieldVec4A*)&self->unk2fa4->position.x, 0,
                                                   0, 0, 0.0f);
                         resident_sound_play_at(g_sound, 0x236, (LibTransform*)self->get_unk58(), 0, 0, 0x7F, 0);
@@ -474,7 +468,7 @@ void BattleMasqueActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (!!battle_part_is_finished(&part_set))
+        if (!!motion_player.is_finished())
         {
             unk545_2 = 1;
             aligns_to_model = 1;
@@ -521,7 +515,7 @@ void BattleMasqueActor::update()
                 {
                     ((BattleMasqueActor*)replacement.object)->position = ((BattleActor*)this->victim)->position;
                     ((BattleMasqueActor*)replacement.object)->rotation = ((BattleActor*)this->victim)->rotation;
-                    func_002AAA10((Battle2AAA10Object*)this->victim);
+                    func_002AAA10((BattleActor*)this->victim);
                     BattleActor* victim = (BattleActor*)this->victim;
                     float excess_fury = 0.0625f * victim->record->scaled_fury;
 
@@ -633,7 +627,7 @@ void BattleMasqueActor::update()
                 color.x = 1.0f;
                 color.y = 1.0f;
                 color.z = 1.0f;
-                battle_effect_body_set_color((Battle270810Object6*)this->victim, &color);
+                battle_effect_body_set_color((BattleModelObject*)this->victim, &color);
 
                 if (is_other_object((BattleMasqueActor*)replacement.get(), 0) != 0)
                 {
@@ -641,7 +635,7 @@ void BattleMasqueActor::update()
                     color2.x = 1.0f;
                     color2.y = 1.0f;
                     color2.z = 1.0f;
-                    battle_effect_body_set_color((Battle270810Object6*)replacement.object, &color2);
+                    battle_effect_body_set_color((BattleModelObject*)replacement.object, &color2);
                 }
             }
         }

@@ -677,9 +677,12 @@ public:
     s8 has_no_target;
     u8 unk1e8[0xC];
     float unk1f4;
-    u8 unk1f8[0xC];
+    u8 unk1f8[0x4];
+    float w;
+    u8 unk200[0x4];
     float unk204;
-    u8 unk208[0x8];
+    u8 unk208[0x4];
+    float unk20c;
     FieldVec4A unk210[2];
     FieldVec4A unk230[1];
     u8 unk240[0xA0];
@@ -691,9 +694,12 @@ public:
     s8 has_no_target;
     u8 unk1ea[0xA];
     float unk1f4;
-    u8 unk1f8[0xC];
+    u8 unk1f8[0x4];
+    float w;
+    u8 unk200[0x4];
     float unk204;
-    u8 unk208[0x8];
+    u8 unk208[0x4];
+    float unk20c;
     FieldVec4A unk210[2];
     FieldVec4A unk230[1];
     u8 unk240[0xA0];
@@ -766,7 +772,9 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
-    u8 unkf0[0x14];
+    s32 unkf0[3];
+    void* unkfc;
+    void* unk100;
     s8 is_closing;
 #ifdef SO3_BATTLE_3253
     u8 unk105;
@@ -834,7 +842,10 @@ public:
     float unk1cc;
     float unk1d0;
     float unk1d4;
-    u8 unk1d8[0x40];
+    u8 unk1d8[16];
+    u8 unk1e8[16];
+    u8 unk1f8[16];
+    u8 unk208[16];
     s32 unk218;
     s32 unk21c;
     s32 unk220;
@@ -861,12 +872,6 @@ struct Battle3DB590Area
     s16 pixel_format;
 };
 
-struct Battle3DB590Display
-{
-    u8 unk00[0x3C60];
-    Battle3DB590Area area;
-};
-
 /** Object that copies a part of the display, scaled to 64 by 96 pixels, into a buffer, with vtable D_170CA0 in main data. */
 class BattleScreenCapture : public LibTransformOwner, public LibDmaCallbacks
 {
@@ -876,7 +881,7 @@ public:
      * @param display Display to copy from.
      * @param delay Frames to wait before the copy.
      */
-    BattleScreenCapture(Battle3DB590Display* display, s32 delay);
+    BattleScreenCapture(LibDisplay* display, s32 delay);
 
     /** @brief Delete the packet and the buffer, then destroy the object. */
     virtual ~BattleScreenCapture();
@@ -897,7 +902,7 @@ public:
      */
     virtual void on_packet_complete(u32 value);
 
-    Battle3DB590Display* display;
+    LibDisplay* display;
     LibPacketBuffer* packet;
     u8 unk9c[0xC];
     s64 unka8;
@@ -924,7 +929,20 @@ struct BattleWordPopup
     {
     }
 
-    u8 unk00[0x40];
+    s32 unk00;
+    s32 unk04;
+    s32 unk08;
+    s16 unk0c;
+    s16 unk0e;
+    u32 unk10;
+    float unk14;
+    float unk18;
+    float unk1c;
+    float unk20;
+    float unk24;
+    float unk28;
+    float unk2c;
+    FieldVec4A unk30;
 };
 
 /** Packet object with vtable D_15E690 in main data. */
@@ -985,7 +1003,7 @@ public:
     u8 unke1;
     u8 slide_step;
     u8 unke3;
-    u8 unke4[0x4];
+    s32 unke4;
     s32 bonus_count;
     u8 unkec[0x4];
     s64 unkf0;
@@ -1029,7 +1047,13 @@ public:
     u8 unke1;
     u8 unke2;
     u8 unke3;
-    u8 unke4[0x2C];
+    u8 unke4[0x14];
+    float unkf8;
+    float unkfc;
+    float unk100;
+    float unk104;
+    float unk108;
+    float unk10c;
     float line_opacity;
     float unk114;
     u8 is_finished;
@@ -1255,7 +1279,7 @@ public:
     float text_width;
     s32 shown_time;
     float slide_offset;
-    u8 unk124[0x4];
+    float unk124;
     u8 closes_after_name;
     u8 is_finished;
 };

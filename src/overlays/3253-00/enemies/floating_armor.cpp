@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_models.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element2.h"
@@ -16,9 +16,9 @@
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
-extern const char D_3E76C0[];
+extern const char g_floating_armor_cpp_name[];
 extern u8 D_3E5CB0[];
 extern u8 D_3E5CD0[];
 
@@ -164,7 +164,7 @@ void BattleFloatingArmorActor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             resident_sound_play_at(g_sound, 0x168, body_joint, 0, 0, 0x7F, -0x2000);
             action_step++;
@@ -174,14 +174,14 @@ void BattleFloatingArmorActor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             action_step++;
             LibTransform* joint = (LibTransform*)control_joint3;
 
             if (joint == 0)
             {
-                func_115C20(0xE3, D_3E76C0, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(0xE3, g_floating_armor_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (!joint->matrix_ready)
@@ -227,7 +227,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             action_step++;
             action_counter2 = 0;
@@ -237,7 +237,7 @@ void BattleFloatingArmorActor::update_special_attack_1()
     case 2:
         BattleActionTiming* timing2 = (BattleActionTiming*)((s32)action_data[action] + 0x20);
 
-        if (battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing2->end_frame)
+        if (motion_player.get_frame() < (float)(u32)timing2->end_frame)
         {
             if (action_counter2 == 0)
             {
@@ -274,7 +274,7 @@ void BattleFloatingArmorActor::update_attack()
     {
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[0];
-        float frame = battle_get_part_frame(&part_set);
+        float frame = motion_player.get_frame();
         u16 start_frame = timing->start_frame;
         float hit_frame = (float)(u32)start_frame;
 
@@ -287,7 +287,7 @@ void BattleFloatingArmorActor::update_attack()
         break;
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[0];
-        float frame2 = battle_get_part_frame(&part_set);
+        float frame2 = motion_player.get_frame();
         u16 end_frame = timing2->end_frame;
         float last_hit_frame = (float)(u32)end_frame;
 
@@ -297,7 +297,7 @@ void BattleFloatingArmorActor::update_attack()
 
             if (joint == 0)
             {
-                func_115C20(0x7C, D_3E76C0, 0x18A9A, 0, 0, 0, 0);
+                debug_report_error(0x7C, g_floating_armor_cpp_name, 0x18A9A, 0, 0, 0, 0);
             }
 
             if (!joint->matrix_ready)

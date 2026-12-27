@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element2.h"
@@ -49,7 +49,7 @@ void BattleFirstLutherActor::update_special_attack_1()
     case 1:
         BattleActionTiming* timing = &this->action_data[action]->timings[0];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             if (is_other_object(this->attack.get(), 0) != 0)
             {
@@ -114,7 +114,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
     case 1:
         BattleActionTiming* timing = this->action_data[action]->timings;
 
-        if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             if (is_other_object(this->attack.get(), 0) != 0)
             {

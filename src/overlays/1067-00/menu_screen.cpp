@@ -256,13 +256,6 @@ u8 FieldMenuDisplay::enter_menu_display()
     return 1;
 }
 
-/** @brief Start without a font, with a 0x2000-quadword text packet. */
-inline FieldPacketDrawer::FieldPacketDrawer() : shared_font(0), font_image(0), packet(new (0) FieldGsPacket(0x2000))
-{
-    unk18 = 0;
-    depth = 0xFFFF;
-}
-
 /** @brief Delete the screen text printer and clear the pointer when there is one. */
 static inline void release_screen_text()
 {
@@ -294,14 +287,12 @@ s32 rebuild_screen_text(void* object, u16 mode)
 
             if (g_screen_text == 0)
             {
-                g_screen_text = new (0) FieldPacketDrawer;
+                g_screen_text = new (0) LibScreenText;
             }
 
-            FieldPacketDrawer* text = g_screen_text;
-            text->shared_font = 1;
-            text->font_image = static_cast<u8*>(font);
+            g_screen_text->set_font(font);
             g_screen_text->depth = g_screen_overlay_depth;
-            g_screen_text->unk18 = 1;
+            g_screen_text->set_unk18(1);
             g_screen_text->load_font();
         }
 

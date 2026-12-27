@@ -18,13 +18,9 @@ extern u8 D_15A6D0[];
 extern u8 D_15A750[];
 extern u8 D_15A774[];
 extern u8 D_15A7B0[];
-extern u8 D_15A7C0[];
-extern u8 D_15A7E0[];
-extern u8 D_15A7EC[];
 extern u8 D_15A940[];
 extern u8 D_15A964[];
 extern u8 D_15A9A0[];
-extern float D_3DD9D0[][3];
 extern u8 D_3DD9C8[];
 extern u8 D_3DD9D8[];
 extern float D_3DD9E8[];
@@ -60,7 +56,7 @@ extern float D_3DDBB0[];
 /** @brief Advance the stage and its rock emitter. */
 void BattleRockyField::update()
 {
-    update_battle_field((Battle2651E0Object3*)this);
+    BattleStage::update();
     ((BattleRockEmitter*)(unk0))->BattleRockEmitter::update();
 }
 
@@ -191,7 +187,7 @@ void set_up_rocky_field(Battle266CC0Object* self)
 
     default:
         reset_rock_emitter((Battle267810Object*)&self->unk200, 0, 0);
-        func_115C20(111, D_3E1490, 0x8000, 0, 0, 0, 0);
+        debug_report_error(111, g_btl_fld_rocky_field_cpp_name, 0x8000, 0, 0, 0, 0);
         break;
     }
 }
@@ -461,7 +457,7 @@ void emit_falling_rock(Battle267990Owner* owner, s32 kind)
 {
     FieldVec4A direction;
     float weights[4];
-    Battle267990Object* shot = (Battle267990Object*)new (130, D_3E14B0) Battle267990NewShot;
+    Battle267990Object* shot = (Battle267990Object*)new (130, g_btl_fld_rock_emitter_cpp_name) Battle267990NewShot;
     Battle267990Entry* entry = &owner->unk20[resident_next_random_word() % owner->unke0];
 
     if (entry->unk50 != 1)

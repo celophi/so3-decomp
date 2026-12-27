@@ -3,7 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -21,10 +21,10 @@ class BattleGeneralAttack;
 class LibTransform;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E5950[];
-extern const char D_3E7820[];
+extern const char g_executioner02_cpp_name[];
 extern u8 D_3E59A0[];
 extern u8 D_3E59B0[];
 extern u8 D_3E59C0[];
@@ -51,7 +51,7 @@ void BattleExecutioner02Actor::update_skill_2()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             enemy_play_voice(battle_random() % 100 < 50 ? 0x1134 : 0x1135);
             sound_handles[0] = resident_sound_play_at(g_sound, 0x1B4, sound_emitter, 0, 0, 0x7F, 0);
@@ -63,7 +63,7 @@ void BattleExecutioner02Actor::update_skill_2()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             s32 sound_handle = sound_handles[0];
 
@@ -86,7 +86,7 @@ void BattleExecutioner02Actor::update_skill_2()
 
                 if (joint == 0)
                 {
-                    func_115C20(386, D_3E7820, 0x18A89, 0, 0, 0, 0);
+                    debug_report_error(386, g_executioner02_cpp_name, 0x18A89, 0, 0, 0, 0);
                 }
 
                 if (!joint->matrix_ready)
@@ -128,7 +128,7 @@ void BattleExecutioner02Actor::update_skill_1()
     case 0:
         BattleActionTiming* timing = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing->start_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing->start_frame))
         {
             clear_vector((LibVector4*)&angles);
             clear_vector((LibVector4*)&angles2);
@@ -156,7 +156,7 @@ void BattleExecutioner02Actor::update_skill_1()
     case 1:
         BattleActionTiming* timing2 = &action_data[action]->timings[1];
 
-        if (!(battle_get_part_frame(&part_set) < (float)(u32)timing2->end_frame))
+        if (!(motion_player.get_frame() < (float)(u32)timing2->end_frame))
         {
             this->attack.object = 0;
             action_step++;
@@ -324,7 +324,7 @@ void BattleExecutioner02Actor::update_attack()
         case 1:
             timing = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing->start_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing->start_frame))
             {
                 sound_handles[1] = resident_sound_play_at(g_sound, 0x1B4, (LibTransform*)((u32)((s32)sound_emitter)), 0, 0, 100, 0);
                 action_timer = 0.0f;
@@ -335,7 +335,7 @@ void BattleExecutioner02Actor::update_attack()
         case 2:
             timing2 = (BattleActionTiming*)((s32)action_data[action] + 40);
 
-            if (!(battle_get_part_frame((BattlePartSet*)part_set.parts) <= (float)(u32)timing2->end_frame))
+            if (!(motion_player.get_frame() <= (float)(u32)timing2->end_frame))
             {
                 marker_effect.object = 0;
                 i2 = 0;

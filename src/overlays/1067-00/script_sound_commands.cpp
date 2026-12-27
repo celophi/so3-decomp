@@ -793,42 +793,6 @@ FieldSparkParticles::~FieldSparkParticles()
 }
 
 /**
- * @brief Report the cell features the emitters may fill in.
- * @return The mask 3.
- */
-u32 FieldSparkParticleBatch::feature_mask()
-{
-    return 3;
-}
-
-/**
- * @brief Restart the batch at the first row.
- * @param model Image model starting the pass; unused.
- */
-void FieldSparkParticleBatch::reset_cursor(FieldScaledImageModel* model)
-{
-    cursor = 0;
-}
-
-/**
- * @brief Report how far the cells reach past their positions; image models add it to their bounds.
- * @return Always 2500.
- */
-float FieldSparkParticleBatch::bounds_padding()
-{
-    return FIELD_PARTICLE_BOUNDS_PADDING;
-}
-
-/**
- * @brief Report whether the cells changed since the last pass.
- * @return Always one.
- */
-s32 FieldSparkParticleBatch::cells_changed()
-{
-    return 1;
-}
-
-/**
  * @brief Copy the live cells into an output batch, grow the vf26/vf27 bounds, move them by their velocity under
  *        gravity and retire cells that fall below their floor.
  * @param capacity Output budget, counted in steps of the column count.
@@ -848,11 +812,11 @@ s32 FieldSparkParticles::fill_batch(s32 capacity, void* output)
             continue;
         }
 
-        FieldSparkParticle* cell = reinterpret_cast<FieldSparkParticle*>(cells + cursor * sizeof(FieldSparkParticle));
+        FieldSparkParticle* cell = &cells[cursor];
         record->position.set(cell->position);
         vu0_load_vf1(&record->position);
-        FieldVec4A* attributes = &cell->colour;
-        record->colour.set(*attributes);
+        FieldVec4A* color = &cell->color;
+        record->color.set(*color);
         record->size.x = 0.0f;
         record->size.y = record->size.z = cell->size;
         record->size.w = 0.0f;
@@ -868,7 +832,7 @@ s32 FieldSparkParticles::fill_batch(s32 capacity, void* output)
 
             if (position->y > floor)
             {
-                live_cells->reset(cursor);
+                live_cells->clear_bit(cursor);
             }
         }
 
@@ -878,13 +842,6 @@ s32 FieldSparkParticles::fill_batch(s32 capacity, void* output)
     }
 
     return processed;
-}
-
-/**
- * @brief Perform no work.
- */
-void FieldSparkParticleBatch::skip_second_stream()
-{
 }
 
 /** @brief Run the base update, then slot 0x20 while bit 2 is set. */

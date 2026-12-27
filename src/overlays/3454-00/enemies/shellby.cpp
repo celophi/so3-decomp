@@ -1,6 +1,6 @@
 #include "overlays/3454-00/enemies/shellby.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/battle_body_parts.h"
+#include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -40,7 +40,7 @@ void BattleShellbyActor::update_skill_2()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             this->effect.object = 0;
         }
@@ -56,7 +56,7 @@ class BattleGeneralAttack;
 struct BattleIndexedData;
 
 class BattleEnemyActor;
-struct BattlePartSet;
+struct BattleMotionPlayer;
 
 extern u8 D_3E17D0[];
 
@@ -71,8 +71,6 @@ struct Battle356000Object3
     u8 unk130[0x3C];
 };
 
-void battle_set_part_frame(BattlePartSet* object, float value);
-
 /**
  * @brief Run skill 1: breathe on the characters. The breath repeats at least twice, then stops with a chance of 75 percent each time.
  */
@@ -82,86 +80,85 @@ void BattleShellbyActor::update_skill_1()
     s32 node;
     s32 marker;
     Battle356000Object3 settings;
-    BattleShellbyActor* self = this;
 
     if (g_battle->status->phase >= 5)
     {
-        BattleBreathObject* target = (BattleBreathObject*)self->breath;
+        BattleBreathObject* target = (BattleBreathObject*)this->breath;
 
         if (target != 0)
         {
             target->stop();
-            self->breath = 0;
+            this->breath = 0;
         }
 
-        set_motion_hold((BattlePartSet*)self->part_set.parts, 0);
-        resume_motion((BattlePartSet*)self->part_set.parts);
-        self->action_step = 100;
+        motion_player.set_hold(0);
+        motion_player.resume();
+        action_step = 100;
     }
 
-    switch (self->action_step)
+    switch (action_step)
     {
     case 0:
-        self->enemy_play_voice(0x159F);
-        self->action_step++;
+        enemy_play_voice(0x159F);
+        action_step++;
         break;
     case 1:
-        if (get_motion_marker((BattlePartSet*)self->part_set.parts, (float*)&marker))
+        if (motion_player.get_marker((float*)&marker))
         {
-            self->action_step++;
-            set_motion_hold((BattlePartSet*)self->part_set.parts, 1);
-            node = (s32)self->control_joint3;
-            records = &self->effect_records;
+            action_step++;
+            motion_player.set_hold(1);
+            node = (s32)control_joint3;
+            records = &effect_records;
             memcpy(&settings, (void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x17), 0x160);
             settings.unkb8 = battle_get_indexed_entry((BattleIndexedData*)records, 0x16);
             settings.unk12c = 0x12;
             settings.unk128 = 1;
-            settings.unk124 = self;
-            self->breath = (BattleBreathObject*)battle_create_breath(self, &settings, node, 1, 1, 300.0f);
+            settings.unk124 = this;
+            this->breath = (BattleBreathObject*)battle_create_breath(this, &settings, node, 1, 1, 300.0f);
 
-            if ((BattleBreathObject*)self->breath != 0)
+            if ((BattleBreathObject*)this->breath != 0)
             {
-                self->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
+                this->breath->start_breath_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1A));
             }
         }
 
         break;
     case 2:
-        if (is_motion_held((BattlePartSet*)self->part_set.parts) != 0)
+        if (motion_player.is_held() != 0)
         {
-            self->action_counter2++;
+            action_counter2++;
             bool repeats = 1;
 
-            if (self->action_counter2 >= 3)
+            if (action_counter2 >= 3)
             {
                 if ((battle_random() & 0xFF) <= 0xBF)
                 {
-                    BattleBreathObject* breath = (BattleBreathObject*)self->breath;
+                    BattleBreathObject* breath = (BattleBreathObject*)this->breath;
 
                     if (breath != 0)
                     {
                         breath->stop();
-                        self->breath = 0;
+                        this->breath = 0;
                     }
 
-                    set_motion_hold((BattlePartSet*)self->part_set.parts, 0);
+                    motion_player.set_hold(0);
                     repeats = 0;
-                    self->action_step++;
+                    action_step++;
                 }
             }
 
             if (repeats)
             {
-                battle_set_part_frame((BattlePartSet*)self->part_set.parts, 67.0f);
+                motion_player.set_frame(67.0f);
             }
 
-            resume_motion((BattlePartSet*)self->part_set.parts);
+            motion_player.resume();
         }
 
         break;
     }
 
-    self->enemy_update_action();
+    enemy_update_action();
 }
 
 /** @brief Run the special attack: make an attack that lasts until the motion ends. */
@@ -181,7 +178,7 @@ void BattleShellbyActor::update_special_attack_1()
         action_step++;
         break;
     default:
-        if (battle_part_is_finished((BattlePartSet*)((void*)((s32)this + 0x1F0))))
+        if (motion_player.is_finished())
         {
             attack.object = 0;
         }
