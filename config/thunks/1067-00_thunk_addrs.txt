@@ -175,7 +175,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @544@complete_dma__9LibCameraFUi = 0x00263690;
 @544@submit_dma__9LibCameraFUi = 0x002636A0;
 
-// FieldIdleCommandList FieldIdleCallback part at 0x7C; kept copies in idle_command_list.
+// FieldIdleCommandList FieldKeyedCallback part at 0x7C; kept copies in idle_command_list.
 @124@on_notify__20FieldIdleCommandListFPv = 0x002006F0;
 @124@animation_key__20FieldIdleCommandListFv = 0x00200700;
 // FieldScaledImageModel (vtable D_155000); kept copies end sprite_grid_effect.

@@ -117,11 +117,11 @@ void FieldPlayerMotionCallback::on_notify(void* arg)
 
     if (next_edge_step != -1)
     {
-        u16 flags = 4;
+        u16 flags = MOTION_REPEAT;
 
         if (is_reversed)
         {
-            flags |= 3;
+            flags |= MOTION_REVERSE | MOTION_JUMP_TO_END;
         }
 
         float frame = *static_cast<float*>(arg);
@@ -132,9 +132,8 @@ void FieldPlayerMotionCallback::on_notify(void* arg)
 }
 
 /**
- * @brief On a slope of 0.3 or more, raise the movement state to 2 (walking) or 3 (running), unless the actor uses the
- *        alternate idle.
- * @param state Movement state word.
+ * @brief Walk or run uphill when the slope is steep enough, unless the actor uses the alternate idle.
+ * @param state MOVE_STATE_ value to change.
  */
 void FieldPlayerActor::update_movement_state(s32* state)
 {
@@ -143,16 +142,16 @@ void FieldPlayerActor::update_movement_state(s32* state)
         return;
     }
 
-    if (*state == 0)
+    if (*state == MOVE_STATE_WALK)
     {
         if (!(slope < 0.3f))
         {
-            *state = 2;
+            *state = MOVE_STATE_WALK_UPHILL;
         }
     }
     else if (!(slope < 0.3f))
     {
-        *state = 3;
+        *state = MOVE_STATE_RUN_UPHILL;
     }
 }
 
@@ -301,7 +300,7 @@ void knock_back(FieldPlayerActor* actor, const FieldVec4A* position, float durat
     actor->play_idle_motion();
     actor->motion_list->set_parameters(actor->motion_set | 0x320000, 0, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
     FieldMotionList* motion = actor->motion_list;
-    motion->loop_count = -2;
+    motion->loop_count = MOTION_LOOPS_HOLD_END;
     motion->callback = 0;
     FieldSoundObject* sound = new (0) FieldSoundObject;
 
@@ -485,7 +484,7 @@ void FieldPlayerActor::resolve_collisions()
 
                 if (local.z > 0.0f)
                 {
-                    this->motion_list->set_parameters(this->motion_set | 0x340000, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                    this->motion_list->set_parameters(this->motion_set | 0x340000, MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
                     this->edge_step = 0;
                     this->edge_backward = 0;
                     // TODO: Taking the temporary's address is what gives the game's stack slot and register-held address
@@ -505,7 +504,7 @@ void FieldPlayerActor::resolve_collisions()
                         return;
                     }
 
-                    this->motion_list->set_parameters(this->motion_set | 0x380000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                    this->motion_list->set_parameters(this->motion_set | 0x380000, MOTION_REPEAT | MOTION_REVERSE | MOTION_JUMP_TO_END, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
                     this->edge_step = 1;
                     this->edge_backward = 1;
                     // TODO: Taking the temporary's address is what gives the game's stack slot and register-held address
@@ -651,8 +650,8 @@ void FieldPlayerActor::reset_state(s32 keep)
     input_delay = 16.0f;
     repel_time = 0.0f;
     root_rotation = rotation;
-    move_state = 0;
-    key_table = g_default_key_table;
+    move_state = MOVE_STATE_WALK;
+    motion_step = g_idle_step;
     always_runs = 0;
     step_sound = -1;
 
@@ -738,8 +737,8 @@ void FieldPlayerActor::reset_state(s32 keep)
             node->callback = 0;
         }
 
-        motion_list->set_parameters(motion_set, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-        bind_motion_target(motion_list, root_entry);
+        motion_list->set_parameters(motion_set, MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        bind_motion_target(motion_list, root_motion_bone);
         motion_list->flags &= ~MOTION_ANIMATE_HIDDEN;
     }
 
@@ -1739,12 +1738,12 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
 
         if ((edge_step >= 3 && edge_step < 5 && height - 4.0f < position.y && !(4.0f + height <= position.y)) || edge_step == -1)
         {
-            move_state = 0;
-            key_table = g_default_key_table;
+            move_state = MOVE_STATE_WALK;
+            motion_step = g_idle_step;
             edge_push_time = 0.0f;
             coast_speed = 0.0f;
             speed = 0.0f;
-            motion_list->set_parameters(motion_set, 4, 0.0f, 0.0f, edge_step == -1 ? 0.0f : 8.0f, 1.0f, -1.0f);
+            motion_list->set_parameters(motion_set, MOTION_REPEAT, 0.0f, 0.0f, edge_step == -1 ? 0.0f : 8.0f, 1.0f, -1.0f);
             actor_flags &= ~(ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_EDGE_CLIMBING);
 
             if (edge_contact.owner)
@@ -1793,11 +1792,11 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                         edge_step = 3;
                         motion_list->restart_current(0);
 
-                        u16 flags = 4;
+                        u16 flags = MOTION_REPEAT;
 
                         if (backward)
                         {
-                            flags |= 3;
+                            flags |= MOTION_REVERSE | MOTION_JUMP_TO_END;
                         }
 
                         motion_list->set_parameters(motion_set | 0x360000, flags, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
@@ -1823,11 +1822,11 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                         edge_step = 5;
                         motion_list->restart_current(0);
 
-                        u16 flags = 4;
+                        u16 flags = MOTION_REPEAT;
 
                         if (backward)
                         {
-                            flags |= 3;
+                            flags |= MOTION_REVERSE | MOTION_JUMP_TO_END;
                         }
 
                         motion_list->set_parameters(motion_set | 0x330000, flags, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
@@ -1848,11 +1847,11 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                 if (edge_backward != backward)
                 {
                     u16 key = g_edge_step_animations[edge_step * 3];
-                    u16 flags = 4;
+                    u16 flags = MOTION_REPEAT;
 
                     if (backward)
                     {
-                        flags |= 2;
+                        flags |= MOTION_REVERSE;
                     }
 
                     float start;
@@ -1910,7 +1909,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
 
                         if (probe.y - 10.0f < ground && !(30.0f + probe.y <= ground) && probe.y != ground)
                         {
-                            motion_list->set_parameters(motion_set | 0x380000, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+                            motion_list->set_parameters(motion_set | 0x380000, MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
                             set_models_visible(0);
                             edge_step = 1;
                             actor_flags |= ACTOR_FLAG_EDGE_CLIMBING;

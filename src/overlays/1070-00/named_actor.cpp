@@ -1259,20 +1259,20 @@ static inline FieldMapObject* current_map_object()
 /**
  * @brief While the current field object is fading in, bind the named scene entry, reset the colour fade and run the
  * base handler; a broken actor is lifted away again.
- * @return Zero when there is no current object or it is not fading in, otherwise one.
+ * @return False when there is no current object or it is not fading in.
  */
-s32 FieldNamedActor::reload()
+bool FieldNamedActor::reload()
 {
     FieldMapObject* current = current_map_object();
 
     if (current == 0)
     {
-        return 0;
+        return false;
     }
 
     if (!(current->activation_delay < 0.0f))
     {
-        return 0;
+        return false;
     }
 
     LibOrientedTransform* entry =
@@ -1282,7 +1282,7 @@ s32 FieldNamedActor::reload()
     if (entry == 0 || record == 0)
     {
         debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NAMED_PIECE_NOT_FOUND, 0, 0);
-        return 1;
+        return true;
     }
 
     bind_source(entry, record, *reinterpret_cast<void**>(current->shape_channel), friction);
@@ -1310,7 +1310,7 @@ s32 FieldNamedActor::reload()
         g_update_list->append_node(lighting_task, -1);
     }
 
-    return 1;
+    return true;
 }
 
 /**

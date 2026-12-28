@@ -519,7 +519,7 @@ rom:0x4E070 reloc:MIPS_HI16 symbol:__vt__16FieldScreenStrip addend:0x74
 rom:0x4E078 reloc:MIPS_LO16 symbol:__vt__16FieldScreenStrip addend:0x74
 // Pixel offset past a texture header, not the low half of an uncached address.
 rom:0x4C9A0 reloc:MIPS_NONE symbol:0x80
-// FieldIdleCommandList's FieldIdleCallback vtable part (+0x40), in its destructor and three inline constructors.
+// FieldIdleCommandList's FieldKeyedCallback vtable part (+0x40), in its destructor and three inline constructors.
 rom:0x232F0 reloc:MIPS_HI16 symbol:__vt__20FieldIdleCommandList addend:0x40
 rom:0x232F8 reloc:MIPS_LO16 symbol:__vt__20FieldIdleCommandList addend:0x40
 rom:0x253DC reloc:MIPS_HI16 symbol:__vt__20FieldIdleCommandList addend:0x40

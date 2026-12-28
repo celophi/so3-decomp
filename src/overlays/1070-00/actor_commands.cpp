@@ -260,20 +260,20 @@ s32 FieldSetBreakScriptCommand::execute()
 }
 
 /**
- * @brief Play the actor's idle animation.
+ * @brief End the actor's talking motion.
  * @return Always one.
  */
-s32 FieldQueueIdleAnimationCommand::execute()
+s32 FieldStopTalkingCommand::execute()
 {
-    queue_idle_animation(static_cast<FieldAnimatedActor*>(command_actor(this)));
+    stop_talking(static_cast<FieldAnimatedActor*>(command_actor(this)));
     return 1;
 }
 
 /**
- * @brief Wait until the actor stops turning, then play its reaction animation.
+ * @brief Once the actor has stopped turning, start its talking motion.
  * @return Zero while waiting, otherwise one.
  */
-s32 FieldWaitThenReactCommand::execute()
+s32 FieldStartTalkingCommand::execute()
 {
     FieldActorCommandList* list = static_cast<FieldActorCommandList*>(owner);
     FieldAnimatedActor* actor = static_cast<FieldAnimatedActor*>(list->actor);
@@ -283,7 +283,7 @@ s32 FieldWaitThenReactCommand::execute()
         return retry_next_frame(list);
     }
 
-    start_selected_reaction(actor);
+    start_talking(actor);
     return 1;
 }
 
@@ -486,7 +486,7 @@ s32 FieldBreakNamedActorCommand::execute()
 }
 
 /**
- * @brief Select the actor's motion set, or its shared one for -1.
+ * @brief Select the actor's motion set, or its default one for -1.
  * @return Always one.
  */
 s32 FieldSelectMotionSetCommand::execute()
@@ -496,7 +496,7 @@ s32 FieldSelectMotionSetCommand::execute()
 
     if (value == -1)
     {
-        value = actor->shared_motion_set;
+        value = actor->default_motion_set;
     }
 
     actor->motion_set = value;
@@ -1025,7 +1025,7 @@ s32 FieldRestartIdleCommandsCommand::execute()
 
     if (actor->type_flags & FIELD_TYPE_CHARACTER)
     {
-        reset_key_table(static_cast<FieldCharacterActor*>(actor), 0);
+        reset_to_idle_step(static_cast<FieldCharacterActor*>(actor), 0);
     }
 
     return 1;
@@ -1064,7 +1064,7 @@ s32 FieldStartIdleCommandsCommand::execute()
     }
 
     start_queued_commands(actor->idle_commands, options);
-    actor->motion_options = options;
+    actor->idle_start_flags = options;
     return 1;
 }
 
@@ -1139,7 +1139,7 @@ s32 FieldStartTrackCommand::execute()
 
     if (track != 0)
     {
-        track->rebuild(&actor->position.x, (flags & TRACK_UPDATE_KEEP_KEY_TABLE) != 0);
+        track->rebuild(&actor->position.x, (flags & TRACK_UPDATE_KEEP_MOTION_STEP) != 0);
         actor->start_track_mode(flags, lean_scale);
         return 1;
     }
@@ -1655,11 +1655,11 @@ FieldSetBreakScriptCommand::~FieldSetBreakScriptCommand()
 {
 }
 
-FieldQueueIdleAnimationCommand::~FieldQueueIdleAnimationCommand()
+FieldStopTalkingCommand::~FieldStopTalkingCommand()
 {
 }
 
-FieldWaitThenReactCommand::~FieldWaitThenReactCommand()
+FieldStartTalkingCommand::~FieldStartTalkingCommand()
 {
 }
 

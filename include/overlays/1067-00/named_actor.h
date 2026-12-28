@@ -271,9 +271,9 @@ public:
     /**
      * @brief While the current field object is fading in, bind the named scene entry, reset the motion and run the
      * base handler.
-     * @return Zero when there is no current object or it is not fading in, otherwise one.
+     * @return False when there is no current object or it is not fading in.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Run the base unload, then clear the breaking bit and unk58c and detach the lighting task.

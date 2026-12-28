@@ -535,13 +535,13 @@ static inline bool field_create_contacts(FieldRigidBody* body)
 
 /**
  * @brief Create the contact table if needed, clear it, and reset the base state.
- * @return 0 when the table cannot be created, otherwise 1.
+ * @return False when the table cannot be created.
  */
-s32 FieldRigidBody::reload()
+bool FieldRigidBody::reload()
 {
     if (!field_create_contacts(this))
     {
-        return 0;
+        return false;
     }
 
     contacts->average_correction = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
@@ -549,7 +549,7 @@ s32 FieldRigidBody::reload()
     push_transform();
     is_unloaded = 0;
     unload_pending = 0;
-    return 1;
+    return true;
 }
 
 /**

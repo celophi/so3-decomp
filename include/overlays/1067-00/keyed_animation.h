@@ -14,7 +14,7 @@ struct LibAnimation;
 class LibTrackRoot;
 
 /** Per-variant animation key family mappings. */
-extern const s16* const g_motion_variant_families[];
+extern const s16* const g_base_motion_variants[];
 
 /** Name of the skeleton's root bone, "Bip01". */
 extern const char g_root_bone_name[];
@@ -25,10 +25,19 @@ enum FieldMotionRequestFlags
     MOTION_JUMP_TO_END = 0x1,
     MOTION_REVERSE = 0x2,
     MOTION_REPEAT = 0x4,
-    MOTION_FLAG_8 = 0x8,
+    MOTION_KEEP_ROOT_OFFSET = 0x8,
     MOTION_ROOT_MOTION = 0x100,
     MOTION_ANIMATE_HIDDEN = 0x200,
     MOTION_SKIP_LISTED = 0x400
+};
+
+/** Loop counts below zero. */
+enum FieldMotionLoops
+{
+    MOTION_LOOPS_FOREVER = -1,
+
+    /** Play once and stay on the last frame. */
+    MOTION_LOOPS_HOLD_END = -2
 };
 
 /** Flag byte of a FieldMotionNode motion node. */
@@ -38,7 +47,7 @@ struct FieldMotionNodeFlags
     u8 owns_animation : 1;
     u8 reverse : 1;
     u8 channels_bound : 1;
-    u8 bit4 : 1;
+    u8 keeps_root_offset : 1;
     u8 completed : 1;
     u8 frame_applied : 1;
     u8 bit7 : 1;
@@ -75,36 +84,6 @@ public:
 
     /** @brief Release the Lib objects of a loaded node, then destroy it. */
     virtual ~FieldMotionNode();
-
-    // TODO: The implicit operator inlines FieldVec4B's assignment even at an inline depth of one, but the game calls
-    // it out of line, so I wrote this one out.
-    /**
-     * @brief Copy every field after the list header, with the list header copied by the base.
-     * @param other Node to copy.
-     * @return This node.
-     */
-    FieldMotionNode& operator=(const FieldMotionNode& other)
-    {
-        FieldListObject::operator=(other);
-        animation = other.animation;
-        animation_target = other.animation_target;
-        actor = other.actor;
-        root_bone = other.root_bone;
-        largest_mesh = other.largest_mesh;
-        channel = other.channel;
-        frame = other.frame;
-        start_frame = other.start_frame;
-        end_frame = other.end_frame;
-        root_motion = other.root_motion;
-        callback = other.callback;
-        key = other.key;
-        play_state = other.play_state;
-        loop_count = other.loop_count;
-        speed = other.speed;
-        unk64 = other.unk64;
-        unk66 = other.unk66;
-        return *this;
-    }
 
 #ifdef SO3_FIELD_1070
     /**
@@ -252,7 +231,7 @@ public:
     FieldMotionNode* current;
     FieldMotionNode* cache[2];
     FieldCallback* callback;
-    u32 channel_key;
+    void* channel_target;
     FieldMotionBlend* blend;
     s32 loop_count;
     u32 key;

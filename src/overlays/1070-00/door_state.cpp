@@ -555,7 +555,7 @@ void FieldDoor::update()
 
         static_cast<FieldAnimatedActor*>(actor)->idle_commands->append_node(command, -1);
         start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_ROOT_MOTION);
-        static_cast<FieldAnimatedActor*>(actor)->motion_options = 2;
+        static_cast<FieldAnimatedActor*>(actor)->idle_start_flags = IDLE_START_ROOT_MOTION;
         break;
     }
     case DOOR_STATE_REACH:
@@ -644,7 +644,7 @@ void FieldDoor::update()
 
         if (motion->current && static_cast<u32>(motion->current->key) >> 16 < DOOR_MOTION_FIRST)
         {
-            bind_motion_target(motion, static_cast<FieldAnimatedActor*>(actor)->root_entry);
+            bind_motion_target(motion, static_cast<FieldAnimatedActor*>(actor)->root_motion_bone);
             actor->actor_flags &= ~ACTOR_FLAG_STOP_TRACK_ON_DEFLECT;
             state = DOOR_STATE_OPEN;
         }
@@ -878,7 +878,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
     object->door_node = reinterpret_cast<u32>(node);
     object->animation = animation;
     object->entries = entries;
-    object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->door_node), 10, 0);
+    object->channel = lib_animation_find_channel(animation, reinterpret_cast<void*>(object->door_node), LIB_ANIMATION_KIND_SWITCH, 0);
 
     if (!object->channel)
     {

@@ -330,22 +330,22 @@ void FieldProxyActor::apply_motion()
 
 /**
  * @brief Bind the named object of the current object's scene again and re-apply the stored color and visibility.
- * @return One when bound, zero when the current object has no scene.
+ * @return False when the current object has no scene.
  */
-s32 FieldProxyActor::reload()
+bool FieldProxyActor::reload()
 {
     FieldObject* current = g_field_context_ref->context->loader->current_object;
 
     if (!current)
     {
-        return 0;
+        return false;
     }
 
     LibScene* scene = current->scene;
 
     if (!scene)
     {
-        return 0;
+        return false;
     }
 
     node_scene = scene;
@@ -353,7 +353,7 @@ s32 FieldProxyActor::reload()
 
     if (!shapes)
     {
-        return 0;
+        return false;
     }
 
     node_animation = shapes->animation;
@@ -363,7 +363,7 @@ s32 FieldProxyActor::reload()
     set_visible(!is_hidden, 0);
     is_unloaded = 0;
     unload_pending = 0;
-    return 1;
+    return true;
 }
 
 /**

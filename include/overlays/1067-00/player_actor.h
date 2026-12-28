@@ -86,9 +86,8 @@ public:
     virtual bool is_active();
 
     /**
-     * @brief On a slope of 0.3 or more, raise the movement state to 2 (walking) or 3 (running), unless the actor uses
-     *        the alternate idle.
-     * @param state Movement state word.
+     * @brief Walk or run uphill when the slope is steep enough, unless the actor uses the alternate idle.
+     * @param state MOVE_STATE_ value to change.
      */
     virtual void update_movement_state(s32* state);
 

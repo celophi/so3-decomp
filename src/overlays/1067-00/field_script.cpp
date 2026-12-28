@@ -842,7 +842,7 @@ s32 FieldScript::queue_change_sound(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_wait_then_react(u32 count)
+s32 FieldScript::queue_start_talking(u32 count)
 {
     return 1;
 }
@@ -852,7 +852,7 @@ s32 FieldScript::queue_wait_then_react(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_idle_animation_command(u32 count)
+s32 FieldScript::queue_stop_talking(u32 count)
 {
     return 1;
 }

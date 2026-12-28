@@ -428,21 +428,21 @@ s32 FieldActor::load_resource(s32 key)
 
 /**
  * @brief Load the base object again and reattach the actor to its parent.
- * @return One on success, zero when the loading or the reattachment fails.
+ * @return False when loading or reattaching fails.
  */
-s32 FieldActor::reload()
+bool FieldActor::reload()
 {
     if (!FieldObject::reload())
     {
-        return 0;
+        return false;
     }
 
     if (parent && !attach_to_parent(parent, parent_entry_name, 1, follows_parent_position))
     {
-        return 0;
+        return false;
     }
 
-    return 1;
+    return true;
 }
 
 /** @brief Release the speed track, then destroy the motion track. */

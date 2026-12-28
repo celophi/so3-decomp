@@ -134,9 +134,9 @@ void FieldLightActor::restore_initial_light(u8 mask)
 
 /**
  * @brief Reattach the light when flagged, run the base handler, then follow the followed object again.
- * @return Zero when the base handler fails, otherwise one.
+ * @return False when the base reload fails.
  */
-s32 FieldLightActor::reload()
+bool FieldLightActor::reload()
 {
     LibTransform* current_light = light;
 
@@ -152,12 +152,12 @@ s32 FieldLightActor::reload()
 
         if (!FieldActor::reload())
         {
-            return 0;
+            return false;
         }
     }
     else if (!FieldProxyActor::reload())
     {
-        return 0;
+        return false;
     }
 
     if (followed_object)
@@ -165,7 +165,7 @@ s32 FieldLightActor::reload()
         light_look_at_object(this, followed_object, &follow_offset);
     }
 
-    return 1;
+    return true;
 }
 
 /**

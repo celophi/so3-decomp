@@ -2218,7 +2218,7 @@ FieldCharacterActor* FieldBoardGame::copy_actor(FieldAnimatedActor* source, s32 
 
     actor->object_id = value;
     actor->motion_set = source->motion_set;
-    actor->shared_motion_set = source->motion_set;
+    actor->default_motion_set = source->motion_set;
     actor->load_resource(source->resource_key);
     actor->actor_flags = source->actor_flags;
     actor->play_idle_motion();

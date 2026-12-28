@@ -609,7 +609,7 @@ void FieldTreasureChest::update()
     case CHEST_STATE_PLAYER_MOTION:
         if (player_animates)
         {
-            player->motion_list->set_parameters(player->motion_set | 0x3A0000, 7, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+            player->motion_list->set_parameters(player->motion_set | 0x3A0000, MOTION_REPEAT | MOTION_REVERSE | MOTION_JUMP_TO_END, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
             FieldChestMotionCallback* callback = new (0) FieldChestMotionCallback;
             callback->owner = this;
             field_set_finish(player->motion_list, callback, 1);
@@ -636,7 +636,7 @@ void FieldTreasureChest::update()
         if (player_animates)
         {
             player->play_idle_motion();
-            player->set_move_state(0);
+            player->set_move_state(MOVE_STATE_WALK);
             FieldSoundObject* sound = new (0) FieldSoundObject;
             setup_object_sound(sound, -1, player, 0, 0x14B, 0x7F, 0, 0);
             g_field_context_ref->context->sounds->append_node(sound, -1);
@@ -792,17 +792,17 @@ bool FieldTreasureChest::is_opened()
 
 /**
  * @brief Run the grandparent handler, then reload the actor resource.
- * @return Zero when the grandparent handler fails, otherwise one.
+ * @return False when the base reload fails.
  */
-s32 FieldTreasureChest::reload()
+bool FieldTreasureChest::reload()
 {
     if (!FieldRigidBody::reload())
     {
-        return 0;
+        return false;
     }
 
     load_resource(resource_key);
-    return 1;
+    return true;
 }
 
 /**

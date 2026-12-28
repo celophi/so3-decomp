@@ -341,7 +341,7 @@ s32 FieldDisplayScript::add_save_point(u32 count)
     actor->object_id = 0x7FFFFFFF;
     actor->resource_key = SAVE_POINT_RESOURCE;
     actor->motion_set = SAVE_POINT_RESOURCE;
-    actor->shared_motion_set = SAVE_POINT_RESOURCE;
+    actor->default_motion_set = SAVE_POINT_RESOURCE;
     actor->actor_flags |= ACTOR_FLAG_NO_COLLISION;
 
     if (!actor->load_resource(SAVE_POINT_RESOURCE))

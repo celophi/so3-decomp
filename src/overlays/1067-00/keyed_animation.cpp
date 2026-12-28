@@ -114,7 +114,7 @@ void FieldMotionNode::init_animation(float start, float end)
     frame = start;
     callback = 0;
     play_state = 2;
-    loop_count = -1;
+    loop_count = MOTION_LOOPS_FOREVER;
     unk64 = 0;
     speed = 1.0f;
     start_frame = start;
@@ -125,7 +125,7 @@ void FieldMotionNode::init_animation(float start, float end)
     root_motion.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     flags.repeat = 0;
     flags.reverse = 0;
-    flags.bit4 = 0;
+    flags.keeps_root_offset = 0;
     flags.completed = 0;
     flags.frame_applied = 0;
 }
@@ -165,7 +165,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool moves_actor, bool animate_hi
     float old_key = this->frame;
     float increment = speed * (step * g_frame_ticks);
 
-    if ((!this->callback || loop_count < 0) && flags.completed && (!flags.repeat || loop_count != -1))
+    if ((!this->callback || loop_count < 0) && flags.completed && (!flags.repeat || loop_count != MOTION_LOOPS_FOREVER))
     {
         increment = 0.0f;
     }
@@ -242,13 +242,13 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool moves_actor, bool animate_hi
         {
             switch (loop_count)
             {
-            case -1:
+            case MOTION_LOOPS_FOREVER:
                 this->frame = start_frame;
                 residual = start_frame;
                 lib_animation_apply(animation, residual, 2);
                 lib_target_add_channel_pose(animation_target);
                 break;
-            case -2:
+            case MOTION_LOOPS_HOLD_END:
                 if (end_frame != -1.0f)
                 {
                     this->frame = end_frame;
@@ -266,7 +266,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool moves_actor, bool animate_hi
         {
             this->frame = old_key;
 
-            if (loop_count != -2)
+            if (loop_count != MOTION_LOOPS_HOLD_END)
             {
                 suppressed = true;
             }
@@ -282,7 +282,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool moves_actor, bool animate_hi
         copy_vector(&position, &animation_target->translation);
         u32 kind = (u32)key >> 16;
 
-        if ((moves_actor && node_value(this) != 0.0f) || (this->frame < zero && !flags.bit4))
+        if ((moves_actor && node_value(this) != 0.0f) || (this->frame < zero && !flags.keeps_root_offset))
         {
             if (kind < 42 || kind > 46)
             {
@@ -390,12 +390,12 @@ FieldMotionNode::FieldMotionNode()
     speed = 1.0f;
     end_frame = -1.0f;
     start_frame = 0.0f;
-    loop_count = -1;
+    loop_count = MOTION_LOOPS_FOREVER;
     flags.repeat = 0;
     flags.owns_animation = 0;
     flags.reverse = 0;
     flags.channels_bound = 0;
-    flags.bit4 = 0;
+    flags.keeps_root_offset = 0;
     flags.completed = 0;
     flags.frame_applied = 0;
 }
@@ -617,13 +617,13 @@ void FieldMotionList::select_animation()
 
             if (!current)
             {
-                for (s32 family = 0; g_motion_families[family] != -2; family++)
+                for (s32 family = 0; g_base_motions[family] != -2; family++)
                 {
-                    if ((this->key >> 16) == g_motion_families[family])
+                    if ((this->key >> 16) == g_base_motions[family])
                     {
                         for (s32 variant = 1; variant < 8; variant++)
                         {
-                            const s16* mapping = g_motion_variant_families[variant];
+                            const s16* mapping = g_base_motion_variants[variant];
 
                             if (mapping[family] != -1)
                             {
@@ -669,13 +669,13 @@ void FieldMotionList::select_animation()
 
                 if (!data)
                 {
-                    for (s32 family = 0; g_motion_families[family] != -2; family++)
+                    for (s32 family = 0; g_base_motions[family] != -2; family++)
                     {
-                        if ((this->key >> 16) == g_motion_families[family])
+                        if ((this->key >> 16) == g_base_motions[family])
                         {
                             for (s32 variant = 1; variant < 8; variant++)
                             {
-                                const s16* mapping = g_motion_variant_families[variant];
+                                const s16* mapping = g_base_motion_variants[variant];
 
                                 if (mapping[family] != -1)
                                 {
@@ -758,7 +758,7 @@ void FieldMotionList::select_animation()
 
         current->speed = speed;
         current->flags.repeat = flags & MOTION_REPEAT ? true : false;
-        current->flags.bit4 = flags & MOTION_FLAG_8 ? true : false;
+        current->flags.keeps_root_offset = flags & MOTION_KEEP_ROOT_OFFSET ? true : false;
         LibEntryManager* target = reinterpret_cast<LibEntryManager*>(actor->scene);
 
         if (!target)
@@ -769,7 +769,7 @@ void FieldMotionList::select_animation()
         {
             current->root_bone = static_cast<LibOrientedTransform*>(lib_find_named_entry(target, g_root_bone_name));
 
-            if (actor->move_state != 0xFF && actor->move_state != 0x10000)
+            if (actor->move_state != MOVE_STATE_SCRIPTED && actor->move_state != MOVE_STATE_TALKING)
             {
                 LibTransformOwner* entry = static_cast<LibTransformOwner*>(lib_find_renderable_entry(target, 0));
                 float greatest = -3.4028235e38f;
@@ -801,15 +801,15 @@ void FieldMotionList::select_animation()
 
         callback = 0;
 
-        if (channel_key)
+        if (channel_target)
         {
             FieldMotionNode* item = current;
             LibAnimation* animation = item->animation;
-            u32 key = channel_key;
+            void* bone = channel_target;
 
-            if (animation && key)
+            if (animation && bone)
             {
-                item->channel = lib_animation_find_channel(animation, reinterpret_cast<const void*>(key), 10, 0);
+                item->channel = lib_animation_find_channel(animation, bone, LIB_ANIMATION_KIND_SWITCH, 0);
             }
             else
             {
@@ -894,12 +894,12 @@ FieldMotionList::~FieldMotionList()
 FieldMotionList::FieldMotionList()
 {
     current = 0;
-    channel_key = 0;
+    channel_target = 0;
     blend = 0;
     cache_slot = 0;
     request_timeout = 0.0f;
     play_state = 2;
-    loop_count = -1;
+    loop_count = MOTION_LOOPS_FOREVER;
     speed = 1.0f;
     end_frame = -1.0f;
     cache[0] = 0;

@@ -96,7 +96,7 @@ enum FieldTrackUpdateFlags
 {
     TRACK_UPDATE_WALK = 0x1,
     TRACK_UPDATE_FACE_MOVE = 0x2,
-    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
+    TRACK_UPDATE_KEEP_MOTION_STEP = 0x4
 };
 
 /** Low byte of a script packet: how the script was started. Returning from an event ends the actors' event. */
@@ -203,9 +203,9 @@ public:
 
     /**
      * @brief Load the base object again, reattach the actor to its parent and restore the motion track's keys.
-     * @return One on success, zero when the loading or the reattachment fails.
+     * @return False when loading or reattaching fails.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Test whether the actor is loaded, past its activation delay and not hidden.

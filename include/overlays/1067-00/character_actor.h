@@ -149,9 +149,9 @@ public:
     /**
      * @brief Start the actor: unless it is held, run the base start, mark it started and set up its motion;
      * a held actor only clears its first two state bits.
-     * @return Zero when the base start fails, otherwise one.
+     * @return False when the base reload fails.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Run the base handler, then give the shadow the actor's colour and pass the argument on to it.
@@ -216,7 +216,7 @@ public:
     virtual void clear_commands();
 #endif
 
-    /** @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0. */
+    /** @brief Stand still, from the first motion step on. */
     virtual void play_idle_motion();
 
     /**
@@ -256,8 +256,8 @@ public:
     void send_face_event(u8 mouth_shape, float weight);
 
     /**
-     * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
-     *        TRACK_UPDATE_KEEP_KEY_TABLE is set.
+     * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and stand still unless
+     *        TRACK_UPDATE_KEEP_MOTION_STEP is set.
      * @param flags TRACK_UPDATE_ bits, stored as update_mode.
      * @param lean_scale How far the character leans into turns.
      */
@@ -396,7 +396,7 @@ public:
     float fade_in_timer;
     float steer_heading;
     float steer_offset;
-    u32 head_entry;
+    void* head_entry;
     FieldFootPlacement* left_foot;
     FieldFootPlacement* right_foot;
     FieldActorEyes* eyes;

@@ -36,6 +36,9 @@ enum
     LIB_ANIMATION_KIND_ROTATION_AXIS = 4,
     LIB_ANIMATION_KIND_SCALE_AXIS = 5,
 
+    /** Turns something on or off, such as root motion or a planted foot. */
+    LIB_ANIMATION_KIND_SWITCH = 10,
+
     /** First kind an entry may keep without a target. */
     LIB_ANIMATION_KIND_UNBOUND_FIRST = 0xE0,
 

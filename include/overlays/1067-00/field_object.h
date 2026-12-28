@@ -179,9 +179,9 @@ public:
 
     /**
      * @brief Load the object again, from its copy source or its resource key, and re-apply its settings.
-     * @return One on success, zero when the object isn't ready to reload yet.
+     * @return False when the object isn't ready to reload yet.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Store a blend mode and apply it and the object's colour to its scene's renderable entries.

@@ -711,9 +711,9 @@ void FieldCharacterActor::set_visible(u8 enable, s32 update)
  * @param target Animation target.
  * @param root_motion Whether the animation moves the actor.
  */
-static inline void bind_target(FieldMotionList* motion, u32 target, bool root_motion)
+static inline void bind_target(FieldMotionList* motion, void* target, bool root_motion)
 {
-    motion->channel_key = target;
+    motion->channel_target = target;
 
     if (root_motion)
     {
@@ -726,11 +726,11 @@ static inline void bind_target(FieldMotionList* motion, u32 target, bool root_mo
 
     FieldMotionNode* node = motion->current;
 
-    if (node && motion->channel_key)
+    if (node && motion->channel_target)
     {
-        if (node->animation && motion->channel_key)
+        if (node->animation && motion->channel_target)
         {
-            node->channel = lib_animation_find_channel(node->animation, reinterpret_cast<const void*>(motion->channel_key), 10, 0);
+            node->channel = lib_animation_find_channel(node->animation, motion->channel_target, LIB_ANIMATION_KIND_SWITCH, 0);
         }
         else
         {
@@ -812,8 +812,8 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
         motion_list->flags |= MOTION_SKIP_LISTED;
     }
 
-    root_entry = reinterpret_cast<u32>(lib_find_named_entry(scene, g_character_motion_root_name));
-    bind_target(motion_list, root_entry, (motion_list->flags & MOTION_ROOT_MOTION) != 0);
+    root_motion_bone = lib_find_named_entry(scene, g_character_motion_root_name);
+    bind_target(motion_list, root_motion_bone, (motion_list->flags & MOTION_ROOT_MOTION) != 0);
 }
 
 /**
@@ -922,23 +922,22 @@ void load_alternative_model(FieldCharacterActor* actor, u32 key)
 }
 
 /**
- * @brief Unless TRACK_UPDATE_KEEP_KEY_TABLE is set, go back to the default (or alternate idle) key table and movement
- *        state 0.
+ * @brief Unless TRACK_UPDATE_KEEP_MOTION_STEP is set, go back to standing still.
  * @param object Actor to reset.
  * @param flags TRACK_UPDATE_ bits.
  */
-void reset_key_table(FieldCharacterActor* object, u8 flags)
+void reset_to_idle_step(FieldCharacterActor* object, u8 flags)
 {
-    if ((flags & TRACK_UPDATE_KEEP_KEY_TABLE) == 0)
+    if ((flags & TRACK_UPDATE_KEEP_MOTION_STEP) == 0)
     {
-        object->key_table = object->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
-        object->move_state = 0;
+        object->motion_step = object->idle_step();
+        object->move_state = MOVE_STATE_WALK;
     }
 }
 
 /**
- * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
- *        TRACK_UPDATE_KEEP_KEY_TABLE is set.
+ * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and stand still unless
+ *        TRACK_UPDATE_KEEP_MOTION_STEP is set.
  * @param flags TRACK_UPDATE_ bits, stored as update_mode.
  * @param lean_scale How far the character leans into turns.
  */
@@ -954,10 +953,10 @@ void FieldCharacterActor::start_track_mode(u8 flags, float lean_scale)
     this->update_mode = flags;
     this->lean_scale = lean_scale;
 
-    if ((flags & TRACK_UPDATE_KEEP_KEY_TABLE) == 0)
+    if ((flags & TRACK_UPDATE_KEEP_MOTION_STEP) == 0)
     {
-        key_table = uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
-        move_state = 0;
+        motion_step = idle_step();
+        move_state = MOVE_STATE_WALK;
     }
 }
 
@@ -977,58 +976,60 @@ FieldExtraMatrixTransform* get_look_at_head(FieldCharacterActor* object)
 }
 
 /**
- * @brief Play the actor's idle animation with its root motion, and go back to its idle key table.
+ * @brief Play the end of the talking motion and go back to standing still.
  * @param actor Actor to update.
  */
-void queue_idle_animation(FieldAnimatedActor* actor)
+void stop_talking(FieldAnimatedActor* actor)
 {
-    FieldStartAnimationCommand* command = new FieldStartAnimationCommand(actor->motion_set | 0x2E0000, 1, 1.0f, 0.0f, -1.0f, 15.0f, 1);
+    FieldStartAnimationCommand* command = new FieldStartAnimationCommand(actor->motion_set | (MOTION_TALK_END << 16), 1, 1.0f, 0.0f, -1.0f, 15.0f,
+                                                                          STEP_REQUEST_STOP);
     actor->idle_commands->append_node(command, -1);
 
     start_queued_commands(actor->idle_commands, IDLE_START_ROOT_MOTION);
-    actor->motion_options = MOTION_OPTION_ROOT_MOTION;
-    actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+    actor->idle_start_flags = IDLE_START_ROOT_MOTION;
+    actor->motion_step = actor->idle_step();
 
     if (actor->motion_list->current)
     {
         actor->motion_list->current->loop_count = 1;
     }
 
-    actor->move_state = 0;
+    actor->move_state = MOVE_STATE_WALK;
     actor->motion_list->flags |= MOTION_ROOT_MOTION;
 }
 
-extern u8 g_reaction_key_table[];
+/** Starting to talk. */
+extern const FieldMotionStep g_talk_step[];
 
 /**
- * @brief Start the actor's selected reaction.
+ * @brief Drop the actor's idle commands and start talking.
  * @param actor Actor to update.
  */
-void start_selected_reaction(FieldAnimatedActor* actor)
+void start_talking(FieldAnimatedActor* actor)
 {
     if (actor->idle_commands)
     {
         actor->idle_commands->release_nodes();
     }
 
-    actor->move_state = MOVE_STATE_REACTION;
-    actor->motion_list->set_parameters(actor->motion_set | 0x2A0000, 12, 0.0f, 0.0f, 10.0f, 1.0f, -1.0f);
+    actor->move_state = MOVE_STATE_TALKING;
+    actor->motion_list->set_parameters(actor->motion_set | (MOTION_TALK_START << 16), MOTION_KEEP_ROOT_OFFSET | MOTION_REPEAT, 0.0f, 0.0f, 10.0f, 1.0f, -1.0f);
     actor->motion_list->flags &= ~MOTION_ROOT_MOTION;
-    actor->key_table = g_reaction_key_table;
+    actor->motion_step = g_talk_step;
 }
 
 /**
  * @brief Start the actor: unless it is held, run the base start, mark it started and set up its motion; a held
  * actor only clears its first two state bits.
- * @return Zero when the base start fails, otherwise one.
+ * @return False when the base reload fails.
  */
-s32 FieldCharacterActor::reload()
+bool FieldCharacterActor::reload()
 {
     if (!is_streamed)
     {
-        if (!start())
+        if (!FieldAnimatedActor::reload())
         {
-            return 0;
+            return false;
         }
 
         fill_slots_from_scene(0);
@@ -1039,7 +1040,7 @@ s32 FieldCharacterActor::reload()
         unload_pending = 0;
     }
 
-    return 1;
+    return true;
 }
 
 /**
@@ -1438,12 +1439,12 @@ void field_character_release_reflection(void* object)
     }
 }
 
-/** @brief Play the actor's idle motion, then go back to its default (or alternate idle) key table and movement state 0. */
+/** @brief Stand still, from the first motion step on. */
 void FieldCharacterActor::play_idle_motion()
 {
     FieldAnimatedActor::play_idle_motion();
-    key_table = uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
-    move_state = 0;
+    motion_step = idle_step();
+    move_state = MOVE_STATE_WALK;
 }
 
 /**
@@ -1566,7 +1567,7 @@ bool FieldCharacterActor::update_footsteps()
         return false;
     }
 
-    s32 planted = move_state != MOVE_STATE_REACTION;
+    s32 planted = move_state != MOVE_STATE_TALKING;
     left_foot->update(planted);
     right_foot->update(planted);
 
@@ -1612,7 +1613,7 @@ bool FieldCharacterActor::update_footsteps()
             id = step * 18 + (u8)(kind - 1) * 2 + 0x32;
         }
 
-        if (move_state != 0 && move_state != 2)
+        if (move_state != MOVE_STATE_WALK && move_state != MOVE_STATE_WALK_UPHILL)
         {
             id++;
         }
@@ -2014,7 +2015,7 @@ void setup_actor_helpers(void* object)
     }
 
     field_character_create_reflection(actor);
-    actor->head_entry = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_head_entry_name)) : 0;
+    actor->head_entry = actor->scene ? lib_find_named_entry(actor->scene, g_head_entry_name) : 0;
 
     if (!actor->map_effect)
     {

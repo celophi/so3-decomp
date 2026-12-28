@@ -52,7 +52,7 @@ s32 FieldStartAnimationCommand::execute()
     motion_key = (motion_key & 0xFFFF) == 0xFFFF ? (motion_key & 0xFFFF0000) | actor->motion_set : motion_key;
 
     list->current_key = motion_key;
-    list->move_flags = move_flags;
+    list->step_request = step_request;
 
     if (!player->find_by_key(motion_key)
         && !g_field_context_ref->context->archives->find_entry_data('ANIM', motion_key, 0))
@@ -75,9 +75,9 @@ s32 FieldStartAnimationCommand::execute()
         blend = -start_frame;
     }
 
-    u16 flags = MOTION_FLAG_8;
+    u16 flags = MOTION_KEEP_ROOT_OFFSET;
 
-    if (loop_count != -2)
+    if (loop_count != MOTION_LOOPS_HOLD_END)
     {
         flags |= MOTION_REPEAT;
     }
@@ -153,19 +153,18 @@ void FieldIdleCommandList::update_nodes()
 }
 
 /**
- * @brief Put the actor back in its walking state: pick its idle key table and loop its idle animation with no
- * callback.
+ * @brief Put the actor back to standing still.
  * @param list Command list whose actor to reset.
  */
 static inline void field_restart_idle(FieldIdleCommandList* list)
 {
-    list->actor->set_move_state(0);
+    list->actor->set_move_state(MOVE_STATE_WALK);
     FieldAnimatedActor* actor = list->actor;
-    actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+    actor->motion_step = actor->idle_step();
     actor = list->actor;
     FieldMotionList* restart = actor->motion_list;
-    restart->set_parameters(actor->motion_set | ((actor->uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), MOTION_FLAG_8 | MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-    restart->loop_count = -1;
+    restart->set_parameters(actor->idle_motion_key(), MOTION_KEEP_ROOT_OFFSET | MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+    restart->loop_count = MOTION_LOOPS_FOREVER;
     restart->callback = 0;
 }
 
@@ -179,7 +178,7 @@ void FieldIdleCommandList::restart_idle_animation()
 
 /**
  * @brief Set the movement state.
- * @param value Movement state (MOVE_STATE_SCRIPTED hands the actor to its current animation).
+ * @param value MOVE_STATE_ value.
  */
 void FieldAnimatedActor::set_move_state(u32 value)
 {

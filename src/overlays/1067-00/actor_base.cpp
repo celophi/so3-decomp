@@ -392,18 +392,18 @@ s32 FieldActor::load_resource(s32 key)
 
 /**
  * @brief Load the base object again, reattach the actor to its parent and restore the motion track's keys.
- * @return One on success, zero when the loading or the reattachment fails.
+ * @return False when loading or reattaching fails.
  */
-s32 FieldActor::reload()
+bool FieldActor::reload()
 {
     if (!FieldObject::reload())
     {
-        return 0;
+        return false;
     }
 
     if (parent && !attach_to_parent(parent, parent_entry_name, 1, follows_parent_position))
     {
-        return 0;
+        return false;
     }
 
     if (motion_track)
@@ -411,7 +411,7 @@ s32 FieldActor::reload()
         static_cast<FieldActorMotionTrack*>(motion_track)->restore_keys();
     }
 
-    return 1;
+    return true;
 }
 
 /**
