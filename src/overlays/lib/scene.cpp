@@ -654,7 +654,7 @@ void LibScene::func_0046C090(void* handle)
 
     for (index = 0; index < header->count; index++)
     {
-        if (entries[index].unk00 == 0 && entries[index].metadata->kind == 10 && entries[index].handle == handle)
+        if (entries[index].holds_model_entry == 0 && entries[index].metadata->kind == 10 && entries[index].handle == handle)
         {
             entries[index].handle = 0;
 
@@ -1890,7 +1890,7 @@ bool lib_scene_copy(LibScene* scene, LibScene* source, u8 with_transforms)
                 for (s32 i = 0; i < scene->header->count; i++)
                 {
                     LibEntryMetadata* metadata = reinterpret_cast<LibEntryMetadata*>(cursor);
-                    scene->entries[i].unk00 = 0;
+                    scene->entries[i].holds_model_entry = 0;
                     scene->entries[i].handle = 0;
                     scene->entries[i].unk04 = 0;
                     scene->entries[i].metadata = metadata;
@@ -2886,7 +2886,7 @@ void LibScene::lib_collect_entry_tree(s32 index, LibEntryHandleCollection* colle
 {
     LibManagedEntry* entry = &entries[index];
 
-    if (entry->unk00 == 0)
+    if (entry->holds_model_entry == 0)
     {
         static_cast<LibTransformOwner*>(entry->handle)->draw_flags |= LIB_DRAW_FLAG_0008;
         collection->lib_append_entry_handle(entries[index].handle);
@@ -2899,7 +2899,7 @@ void LibScene::lib_collect_entry_tree(s32 index, LibEntryHandleCollection* colle
         {
             s32 child = children[i];
 
-            if (entries[child].unk00 == 0)
+            if (entries[child].holds_model_entry == 0)
             {
                 lib_object_add_flags(entries[child].handle, LIB_DRAW_FLAG_0008);
                 collection->lib_append_entry_handle(entries[child].handle);
@@ -2948,7 +2948,7 @@ void LibScene::lib_update_renderable_entries()
         LibManagedEntry* entry = &entries[index];
         void* handle = entry->handle;
 
-        if (handle != 0 && entry->unk00 == 0)
+        if (handle != 0 && entry->holds_model_entry == 0)
         {
             LibEntryMetadata* metadata = entry->metadata;
 
@@ -2976,7 +2976,7 @@ void lib_scene_set_part_markers(LibEntryManager* manager)
         LibManagedEntry* entry = &manager->entries[index];
         void* handle = entry->handle;
 
-        if (handle != 0 && entry->unk00 == 0)
+        if (handle != 0 && entry->holds_model_entry == 0)
         {
             LibEntryMetadata* metadata = entry->metadata;
 
@@ -3013,7 +3013,7 @@ void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check)
             entry = &manager->entries[index];
             handle = (LibRenderableEntryObject*)entry->handle;
 
-            if (handle != 0 && entry->unk00 == 0)
+            if (handle != 0 && entry->holds_model_entry == 0)
             {
                 LibEntryMetadata* metadata = entry->metadata;
 
@@ -3038,7 +3038,7 @@ void lib_scene_enable_box_cull(LibEntryManager* manager, s32 check)
             entry = &manager->entries[index];
             handle = (LibRenderableEntryObject*)entry->handle;
 
-            if (handle != 0 && entry->unk00 == 0)
+            if (handle != 0 && entry->holds_model_entry == 0)
             {
                 LibEntryMetadata* metadata = entry->metadata;
 
@@ -3075,7 +3075,7 @@ void LibScene::skip_static_model_updates(s32 enable)
             entry = &entries[index];
             handle = (LibRenderableEntryObject*)entry->handle;
 
-            if (handle != 0 && entry->unk00 == 0)
+            if (handle != 0 && entry->holds_model_entry == 0)
             {
                 LibEntryMetadata* metadata = entry->metadata;
 
@@ -3095,7 +3095,7 @@ void LibScene::skip_static_model_updates(s32 enable)
             entry = &entries[index];
             handle = (LibRenderableEntryObject*)entry->handle;
 
-            if (handle != 0 && entry->unk00 == 0)
+            if (handle != 0 && entry->holds_model_entry == 0)
             {
                 LibEntryMetadata* metadata = entry->metadata;
 
@@ -3126,7 +3126,7 @@ void lib_scene_set_fog(LibEntryManager* manager, u8 enabled, s32 check)
         LibManagedEntry* entry = &manager->entries[index];
         void* handle = entry->handle;
 
-        if (handle != 0 && entry->unk00 == 0)
+        if (handle != 0 && entry->holds_model_entry == 0)
         {
             LibEntryMetadata* metadata = entry->metadata;
 
@@ -3224,7 +3224,7 @@ void lib_scene_set_hidden(LibEntryManager* scene, bool hidden)
 
         handle = entry->handle;
 
-        if (handle != 0 && entry->unk00 == 0)
+        if (handle != 0 && entry->holds_model_entry == 0)
         {
             LibEntryMetadata* metadata = entry->metadata;
 
@@ -3852,7 +3852,7 @@ void lib_scene_release_entries(LibEntryManager* scene)
     {
         LibManagedEntry* entry = &scene->entries[index];
 
-        switch (entry->unk00)
+        switch (entry->holds_model_entry)
         {
         case 1:
             if (entry->handle)
@@ -3868,7 +3868,7 @@ void lib_scene_release_entries(LibEntryManager* scene)
     {
         LibManagedEntry* entry = &scene->entries[index];
 
-        switch (entry->unk00)
+        switch (entry->holds_model_entry)
         {
         case 0:
             u8 kind = entry->metadata->kind;
@@ -3961,7 +3961,7 @@ void LibScene::func_00473E20()
         {
             LibManagedEntry* entry = &this->entries[index];
 
-            if (entry->unk00 == 0)
+            if (entry->holds_model_entry == 0)
             {
                 s32 link = entry->metadata->link;
 
@@ -4640,7 +4640,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                 for (s32 i = 0; i < scene->header->count; i++)
                 {
                     LibEntryMetadata* metadata = reinterpret_cast<LibEntryMetadata*>(cursor);
-                    scene->entries[i].unk00 = 0;
+                    scene->entries[i].holds_model_entry = 0;
                     scene->entries[i].handle = 0;
                     scene->entries[i].unk04 = 0;
                     scene->entries[i].metadata = metadata;
@@ -5793,7 +5793,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -5828,7 +5828,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -5862,7 +5862,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -5896,7 +5896,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -5930,7 +5930,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -5964,7 +5964,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -5998,7 +5998,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);
@@ -6032,7 +6032,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         return 0;
                                     }
 
-                                    scene->entries[i].unk00 = 1;
+                                    scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
                                     object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
                                                               metadata->data_position);

@@ -166,7 +166,7 @@ void LibUpdateList::update_nodes()
             if (kind & 2)
             {
                 static_cast<LibTransformOwner*>(node)->matrix_ready = 0;
-                static_cast<LibTransformOwner*>(node)->unk51 = 0;
+                static_cast<LibTransformOwner*>(node)->matrix_changed = 0;
             }
 
             if (kind & 1)

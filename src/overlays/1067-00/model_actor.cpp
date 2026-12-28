@@ -145,7 +145,7 @@ void FieldProxyActor::set_node_tree_visible(LibTransform* node, u8 enable)
 {
     s32 index = lib_find_entry_index(node_scene, node);
 
-    if (!node_scene->entries[index].unk00)
+    if (!node_scene->entries[index].holds_model_entry)
     {
         switch (node->type_id)
         {
@@ -321,7 +321,7 @@ void FieldProxyActor::apply_node_tree_color(LibTransform* node)
 {
     s32 index = lib_find_entry_index(node_scene, node);
 
-    if (!node_scene->entries[index].unk00)
+    if (!node_scene->entries[index].holds_model_entry)
     {
         switch (node->type_id)
         {

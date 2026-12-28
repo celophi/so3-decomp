@@ -1996,7 +1996,7 @@ void FieldMapWindow::update()
                 {
                     LibManagedEntry* entry = &objects->entries[i];
 
-                    if (!entry->unk00 && entry->metadata->kind == 1)
+                    if (!entry->holds_model_entry && entry->metadata->kind == 1)
                     {
                         LibModelBase* model = static_cast<LibModelBase*>(entry->handle);
                         model->display_manager = reinterpret_cast<LibDisplayManager*>(draw_list);

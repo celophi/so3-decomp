@@ -789,7 +789,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 model->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
@@ -802,7 +802,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 if (model->get_draw_flags() & LIB_DRAW_CULLED)
                 {
@@ -822,7 +822,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 LibVector4* bounds = &model->bounding_sphere;
                 FieldVec4B offset;

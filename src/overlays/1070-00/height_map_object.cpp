@@ -1435,7 +1435,7 @@ void FieldMapObject::load_scene_and_heights()
             bounds[found] = box;
             grid->transform_dirty = 1;
             grid->matrix_ready = 0;
-            grid->unk51 = 0;
+            grid->matrix_changed = 0;
             found++;
             grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
         }

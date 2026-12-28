@@ -501,7 +501,7 @@ void FieldCamera::update()
         {
             view->transform_dirty = 1;
             view->matrix_ready = 0;
-            view->unk51 = 0;
+            view->matrix_changed = 0;
             g_field_context_ref->context->object_manager->list_head()->submit_character_entries();
         }
     }

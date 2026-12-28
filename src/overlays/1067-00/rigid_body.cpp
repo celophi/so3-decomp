@@ -45,12 +45,6 @@ static const float FIELD_FRICTION = 0.9f;
 static const float WATER_DAMPING = 6000.0f;
 static const float AIR_DAMPING = 30.0f;
 
-/** Shape mask that lets a shape test meet every shape. */
-enum
-{
-    SHAPE_MASK_ALL = 0xFF
-};
-
 /**
  * @brief Do nothing; a plain rigid body has no reaction to a contact.
  * @param position Point on the other surface.

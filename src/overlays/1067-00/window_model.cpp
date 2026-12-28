@@ -85,7 +85,7 @@ void FieldStatusModelWindow::orbit_camera(float distance, float pitch, float yaw
         look_at_target.set_translation(offset_x, offset_y, offset_z);
         look_at_target.transform_dirty = 1;
         look_at_target.matrix_ready = 0;
-        look_at_target.unk51 = 0;
+        look_at_target.matrix_changed = 0;
         ((LibCamera*)display)->set_translation_vector(&position);
     }
 }

@@ -131,7 +131,7 @@ void BattleLoveWitchAttack::update()
             {
                 parent->update_transform_matrix();
 
-                if (((LibTransform*)facing_node2->parent_transform)->unk51 != 0)
+                if (((LibTransform*)facing_node2->parent_transform)->matrix_changed != 0)
                 {
                     facing_node2->transform_dirty = 1;
                 }

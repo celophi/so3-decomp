@@ -33,6 +33,7 @@ typedef LibScene LibEntryManager;
 enum
 {
     LIB_ENTRY_HAS_NAMES = 1,
+    LIB_ENTRY_KIND_MODEL = 1,
     LIB_ENTRY_KIND_LIGHT = 2,
     LIB_ENTRY_KIND_CAMERA = 3,
     LIB_ENTRY_NAME_COMPARE_LENGTH = 16
@@ -96,7 +97,7 @@ enum LibSceneEntryKind
 /** Runtime handle and source metadata for one resource entry. */
 struct LibManagedEntry
 {
-    u8 unk00;
+    u8 holds_model_entry;
     u8 unk01[3];
     u32 unk04;
     void* handle;

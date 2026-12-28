@@ -3868,12 +3868,6 @@ void FieldRigidBody::push_with_water_grid(const FieldVec4A* position, LibWaterGr
     apply_force(&force, &offset, &normal, 0.0f);
 }
 
-/** Shape mask that lets a shape test meet every shape. */
-enum
-{
-    SHAPE_MASK_ALL = 0xFF
-};
-
 /**
  * @brief Float the body on the water under it: push each submerged shape up by the displaced volume, splash and
  * drag at the corners and sphere edges, and count the time spent in the water.

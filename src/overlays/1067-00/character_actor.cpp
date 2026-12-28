@@ -260,7 +260,7 @@ void FieldDanglingSlot::swing_under_gravity()
     LibTransform* rotated = this->entry;
     rotated->transform_dirty = 1;
     rotated->matrix_ready = 0;
-    rotated->unk51 = 0;
+    rotated->matrix_changed = 0;
     this->entry->update_transform_matrix();
 }
 

@@ -808,7 +808,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
     {
         void* child = lib_get_entry_child(entries, index, i);
 
-        if (entries->entries[lib_find_entry_index(entries, child)].unk00 == 0)
+        if (entries->entries[lib_find_entry_index(entries, child)].holds_model_entry == 0)
         {
             lib_copy_handle_entry_name(entries, child, name);
 

@@ -1186,7 +1186,7 @@ void FieldReflectionObject::build_items(FieldObject* source)
             LibModel* model = static_cast<LibModel*>(items[i].target);
             model->transform_dirty = 1;
             model->matrix_ready = 0;
-            model->unk51 = 0;
+            model->matrix_changed = 0;
 
             if (i == 0)
             {

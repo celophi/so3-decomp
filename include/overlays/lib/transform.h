@@ -226,7 +226,7 @@ static inline const LibMatrix44Value* lib_get_parent_matrix(LibTransform* object
     {
         object->parent_transform->update_transform_matrix();
 
-        if (object->parent_transform->unk51)
+        if (object->parent_transform->matrix_changed)
         {
             object->transform_dirty = 1;
         }

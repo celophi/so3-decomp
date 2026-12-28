@@ -71,6 +71,27 @@ enum FieldActorKinds
     ACTOR_KIND_ENEMY = 2
 };
 
+/** Bits of a shape's masks, which pick who it blocks; shapes start with both. */
+enum FieldShapeMasks
+{
+    SHAPE_MASK_NON_PLAYER = 0x1,
+    SHAPE_MASK_PLAYER = 0x2,
+    SHAPE_MASK_ALL = 0xFF
+};
+
+/** Low byte of a script packet: how the script was started. Returning from an event ends the actors' event. */
+enum FieldScriptPacketModes
+{
+    SCRIPT_PACKET_EVENT = 3,
+    SCRIPT_PACKET_TOUCH = 4
+};
+
+/** Second byte of a script packet: what the high halfword is the id of. */
+enum FieldScriptPacketKinds
+{
+    SCRIPT_PACKET_OBJECT = 2
+};
+
 // TODO: The first 0x34 bytes are a LibShapeTestResult, but deriving from it or holding one turns the game's
 // member-by-member copies of a contact into block copies.
 /**

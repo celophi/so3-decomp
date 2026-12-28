@@ -30,9 +30,15 @@
 
 #define PARENT_NAME_LENGTH 16
 #define GRAVITY_CM_PER_S2 980.665f
-
-// TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
-#pragma inline_depth(6)
+#define TURN_PHYSICS_DELAY 2.0f
+#define AIRBORNE_PROBE_DROP 25.0f
+#define MAX_GROUND_STEP 100.0f
+#define SHORT_STEP_LENGTH 10.0f
+#define MIN_STEP_LENGTH 5.0f
+#define ESCAPE_SPEED 5.0f
+#define ESCAPE_RADIUS 60.0f
+#define WIDE_ESCAPE_RADIUS 200.0f
+#define ESCAPE_ANGLE_STEP (PI / 12.0f)
 
 /**
  * @brief Run the base handler.
@@ -85,12 +91,12 @@ void FieldActor::set_entry_draw_layer(u32 layer_bits, u8 layer, s32 index, LibSc
 {
     LibManagedEntry* entry = &entries->entries[index];
 
-    if (entry->unk00)
+    if (entry->holds_model_entry)
     {
         return;
     }
 
-    if (entry->metadata->kind == 1)
+    if (entry->metadata->kind == LIB_ENTRY_KIND_MODEL)
     {
         LibTransformOwner* model = static_cast<LibTransformOwner*>(entry->handle);
 
@@ -304,7 +310,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
             LibTransform* transform = this->transform;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
-            transform->unk51 = 0;
+            transform->matrix_changed = 0;
             this->transform->update_transform_matrix();
         }
     }
@@ -336,14 +342,13 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
 /** @brief Run the actor's touch script. */
 void FieldActor::run_touch_script()
 {
-    g_field_context_ref->context->script->select_packet(touch_script, (object_id << 16) | 0x204);
+    g_field_context_ref->context->script->select_packet(touch_script, (object_id << 16) | (SCRIPT_PACKET_OBJECT << 8) | SCRIPT_PACKET_TOUCH);
 }
 
 /** @brief Run the actor's talk script, then set the in-event flag. */
 void FieldActor::run_event_script()
 {
-    g_field_context_ref->context->script
-        ->select_packet(talk_script, (object_id << 16) | 0x203);
+    g_field_context_ref->context->script->select_packet(talk_script, (object_id << 16) | (SCRIPT_PACKET_OBJECT << 8) | SCRIPT_PACKET_EVENT);
     actor_flags |= ACTOR_FLAG_IN_EVENT;
 }
 
@@ -477,7 +482,7 @@ static inline void start_turn(FieldActor* actor, float duration)
     {
         actor->turn_duration = 0.0f;
         actor->rotation = actor->turn_target;
-        set_physics_delay(actor, 2.0f);
+        set_physics_delay(actor, TURN_PHYSICS_DELAY);
     }
     else
     {
@@ -570,8 +575,8 @@ void FieldActor::face_direction(const FieldVec4B* direction, float duration)
  */
 static inline void select_blocking_shapes(const FieldActor* actor)
 {
-    g_shape_test_mask = actor->actor_kind == ACTOR_KIND_PLAYER ? 2 : 1;
-    g_second_shape_test_mask = 0xFF;
+    g_shape_test_mask = actor->actor_kind == ACTOR_KIND_PLAYER ? SHAPE_MASK_PLAYER : SHAPE_MASK_NON_PLAYER;
+    g_second_shape_test_mask = SHAPE_MASK_ALL;
 }
 
 /**
@@ -587,7 +592,7 @@ float FieldActor::query_ground_height()
 
     if (has_actor_flags(ACTOR_FLAG_AIRBORNE))
     {
-        probe.y += 25.0f;
+        probe.y += AIRBORNE_PROBE_DROP;
         return scene->ground_height_at(&probe, 0);
     }
     else
@@ -778,7 +783,7 @@ static inline void step_around_obstacle(FieldActor* actor, FieldShapeChannel* ma
     {
         float turn = 0.0f;
         float heading = atan2f(actor->displacement.z, actor->displacement.x);
-        float radius = ring == 0 ? 60.0f : 200.0f;
+        float radius = ring == 0 ? ESCAPE_RADIUS : WIDE_ESCAPE_RADIUS;
 
         while (!(turn <= -TWO_PI))
         {
@@ -804,13 +809,58 @@ static inline void step_around_obstacle(FieldActor* actor, FieldShapeChannel* ma
                 }
             }
 
-            turn -= PI / 12.0f;
+            turn -= ESCAPE_ANGLE_STEP;
         }
 
         if (!blocked)
         {
             break;
         }
+    }
+}
+
+/**
+ * @brief Make a step follow the ground, unless the ground is too far up or down.
+ * @param destination Where the step leads.
+ * @param start Where the step starts.
+ * @param motion Step; its y is set to reach the ground, or to zero.
+ */
+static inline void follow_ground(const FieldVec4B& destination, const FieldVec4B& start, FieldVec4B& motion)
+{
+    ResidentContextRef* ref = g_field_context_ref;
+    motion.y = ref->context->loader->ground_height_at(&destination, 0) - start.y;
+
+    if (!(ee_abs(motion.y) <= MAX_GROUND_STEP))
+    {
+        motion.y = 0.0f;
+    }
+}
+
+/**
+ * @brief Check whether what blocks the actor is there to stay: the player (id 0) waits for a moving actor to pass, and
+ *        everyone else waits for the player.
+ * @param actor Blocked actor.
+ * @param obstacle Actor in the way, or null for the map.
+ * @param stays Receives true when the actor has to find another way.
+ */
+static inline void check_obstacle_stays(const FieldActor* actor, FieldActor* const& obstacle, bool& stays)
+{
+    stays = false;
+
+    if (actor->object_id)
+    {
+        if (!obstacle)
+        {
+            stays = true;
+        }
+        else if (obstacle->object_id)
+        {
+            stays = true;
+        }
+    }
+    else if (!obstacle || (obstacle && !has_velocity(obstacle)))
+    {
+        stays = true;
     }
 }
 
@@ -854,13 +904,7 @@ void FieldActor::resolve_collisions()
         if (field_length_squared(motion))
         {
             FieldVec4B probe = trial_position + motion;
-            ResidentContextRef* ref = g_field_context_ref;
-            motion.y = ref->context->loader->ground_height_at(&probe, 0) - trial_position.y;
-
-            if (!(ee_abs(motion.y) <= 100.0f))
-            {
-                motion.y = 0.0f;
-            }
+            follow_ground(probe, trial_position, motion);
         }
         else
         {
@@ -961,7 +1005,7 @@ void FieldActor::resolve_collisions()
                 motion *= 0.5f;
                 length = field_vector_length(motion);
 
-                if (length < 10.0f && !blocked && !stepped)
+                if (length < SHORT_STEP_LENGTH && !blocked && !stepped)
                 {
                     break;
                 }
@@ -971,7 +1015,7 @@ void FieldActor::resolve_collisions()
                     break;
                 }
 
-                if (length <= 5.0f)
+                if (length <= MIN_STEP_LENGTH)
                 {
                     step.set(zero_vector());
                     motion.set(step);
@@ -1010,24 +1054,8 @@ void FieldActor::resolve_collisions()
                 vu0_restore_vf1_vf9(saved_registers);
             }
 
-            // The player (id 0) waits for a moving actor to pass, and everyone else waits for the player.
-            bool obstacle_stays = false;
-
-            if (object_id)
-            {
-                if (!obstacle)
-                {
-                    obstacle_stays = true;
-                }
-                else if (obstacle->object_id)
-                {
-                    obstacle_stays = true;
-                }
-            }
-            else if (!obstacle || (obstacle && !has_velocity(obstacle)))
-            {
-                obstacle_stays = true;
-            }
+            bool obstacle_stays;
+            check_obstacle_stays(this, obstacle, obstacle_stays);
 
             bool stuck = stepped;
 
@@ -1058,7 +1086,7 @@ void FieldActor::resolve_collisions()
 
                 displacement.w = 1.0f;
                 lib_normalize4(&displacement.x);
-                displacement *= 5.0f;
+                displacement *= ESCAPE_SPEED;
             }
             else if (stepped)
             {

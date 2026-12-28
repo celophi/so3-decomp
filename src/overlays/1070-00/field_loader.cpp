@@ -319,7 +319,7 @@ void FieldLoaderStart::update()
             {
                 LibManagedEntry* entry = &scene->entries[i];
 
-                if (!entry->unk00 && entry->metadata->kind == 10)
+                if (!entry->holds_model_entry && entry->metadata->kind == 10)
                 {
                     LibImageModel* image = static_cast<FieldSceneImageEntry*>(entry->handle)->image;
 
@@ -343,7 +343,7 @@ void FieldLoaderStart::update()
                 {
                     LibManagedEntry* entry = &scene->entries[j];
 
-                    if (!entry->unk00 && entry->metadata->kind == 10)
+                    if (!entry->holds_model_entry && entry->metadata->kind == 10)
                     {
                         FieldSceneImageEntry* model = static_cast<FieldSceneImageEntry*>(entry->handle);
 

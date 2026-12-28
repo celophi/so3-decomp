@@ -518,7 +518,7 @@ void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, 
         {
             LibManagedEntry* entry = &((LibManagedEntry*)model->entries)[i];
 
-            if (entry->unk00 == 0)
+            if (entry->holds_model_entry == 0)
             {
                 u8 kind = entry->metadata->kind;
 

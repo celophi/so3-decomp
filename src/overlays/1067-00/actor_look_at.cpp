@@ -87,7 +87,7 @@ static inline void field_mark_moved(LibTransform* transform)
 {
     transform->transform_dirty = 1;
     transform->matrix_ready = 0;
-    transform->unk51 = 0;
+    transform->matrix_changed = 0;
 }
 
 /**

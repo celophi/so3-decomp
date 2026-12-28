@@ -417,7 +417,7 @@ void LibTransform::update_transform_matrix()
             parent->update_transform_matrix();
             transform_dirty = 1;
         }
-        else if (parent->unk51)
+        else if (parent->matrix_changed)
         {
             transform_dirty = 1;
         }
@@ -451,7 +451,7 @@ void LibTransform::update_transform_matrix()
         vu0_start_microprogram_ae8();
         max_scale_current = 0;
         transform_dirty = 0;
-        unk51 = 1;
+        matrix_changed = 1;
 
         if (!(unk20c & LIB_TRANSFORM_FLAGS_01C0))
         {
@@ -470,7 +470,7 @@ void LibTransform::update_transform_matrix()
     {
         max_scale_current = 0;
         transform_dirty = 0;
-        unk51 = 1;
+        matrix_changed = 1;
         vu0_scale_rotation_rows();
         LibMatrix44Value* result = &transform;
         const LibMatrix44Value* offset = &offset_transform;

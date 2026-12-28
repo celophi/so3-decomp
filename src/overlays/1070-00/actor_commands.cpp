@@ -701,7 +701,7 @@ s32 FieldSetActorFeaturesCommand::execute()
                 LibManagedEntry* entries = table->entries;
                 LibTransformOwner* model = static_cast<LibTransformOwner*>(entries[index].handle);
 
-                if (entries[index].unk00 == 0 && entries[index].metadata->kind == 1)
+                if (entries[index].holds_model_entry == 0 && entries[index].metadata->kind == 1)
                 {
                     if (enable)
                     {
