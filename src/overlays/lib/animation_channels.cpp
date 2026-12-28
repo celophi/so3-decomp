@@ -627,7 +627,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         lib_copy_orientation(static_cast<LibOrientedTransform*>(target), track->sample(frame));
         break;
     }
-    case 4:
+    case LIB_ANIMATION_TYPE_SLERP:
     {
         LibVectorTrackBase* track = static_cast<LibVectorTrackBase*>(entry->channel);
         FieldVec4B value;
@@ -668,7 +668,7 @@ s32 LibAnimation::func_004B4840(LibAnimationEntry14* entry, float frame, s32 mod
         static_cast<LibOrientedTransform*>(target)->set_orientation(reinterpret_cast<const LibVector4*>(&value));
         break;
     }
-    case 6:
+    case LIB_ANIMATION_TYPE_ROTATION_CURVE:
     {
         LibVectorTrackBase* track = static_cast<LibVectorTrackBase*>(entry->channel);
         FieldVec4A value = track->sample(frame);

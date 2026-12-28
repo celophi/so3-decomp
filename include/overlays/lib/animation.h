@@ -46,6 +46,16 @@ enum
     LIB_ANIMATION_KIND_SLOT = 0xF0
 };
 
+/** Entry types, which say what track an entry has; only these two have names so far. */
+enum
+{
+    /** LibPooledSlerpQuaternionTrack. */
+    LIB_ANIMATION_TYPE_SLERP = 4,
+
+    /** LibPooledQuaternionCurveTrack. */
+    LIB_ANIMATION_TYPE_ROTATION_CURVE = 6
+};
+
 enum
 {
     LIB_ANIMATION_AXIS_COUNT = 3,

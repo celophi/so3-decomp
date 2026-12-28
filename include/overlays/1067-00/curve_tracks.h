@@ -11,12 +11,6 @@ struct FieldVec4B;
 class LibTrackRoot;
 
 /**
- * @brief Release a vector channel's owned entry array and clear its array pointer.
- * @param channel Vector channel.
- */
-void free_channel_keys(LibTrackRoot* channel);
-
-/**
  * FieldHermiteTrack allocated from g_float_curve_track_pool, with Lib's vtable D_177C70 (LibPooledFloatCurveTrack's).
  * Its other slots are Lib functions and aren't declared.
  */
@@ -1225,12 +1219,16 @@ public:
     // Slots 0x5C-0x64 in vtable order; only their positions are known.
     virtual void* get_keys();
 
-    /** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
+    /** @brief Forget the keys, and repeat past both ends. */
     virtual void reset();
 
     // The older Field build (1070-00) has no key capacity slot.
 #ifndef SO3_FIELD_1070
 #ifndef SO3_BATTLE_3253
+    /**
+     * @brief Get how many keys the track has room for.
+     * @return Number of keys.
+     */
     virtual s16 get_key_capacity();
 #endif
 #endif
@@ -1278,6 +1276,9 @@ public:
 
     // Pure virtual slot 0x84; only its position is known.
     virtual void return_to_pool() = 0;
+
+    /** @brief Delete the keys unless someone else owns them. */
+    void free_keys();
 
     void* keys;
     u8 unk08[8];

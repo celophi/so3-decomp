@@ -2,52 +2,33 @@
 #include "overlays/1067-00/animation_channels.h"
 #include "overlays/3253-00/characters/debug_reports.h"
 
-enum
-{
-    MAX_SAVED_CHANNELS = 1024
-};
-
 /**
- * @brief Take a free track from a pool.
- * @param pool Pool to take from; may be null.
- * @return The track with its state reset, or null when there is no pool or every slot is used.
+ * @brief Swap the animation's rotation curves for slerp tracks.
+ * @param animation Animation to blend into.
+ * @param duration Unused.
+ * @param model Unused.
  */
-LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
-
-/**
- * @brief Save type-6 animation entries and replace their channels with pooled channels.
- * @param animation Animation whose entries are updated.
- * @param duration Duration argument; unused.
- * @param owner Owner argument; unused.
- */
-FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* owner)
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* model)
 {
     this->animation = animation;
     saved_entries = 0;
-    FieldSavedChannelEntry* temporary = new (12, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
-    FieldSavedChannelEntry* saved = temporary;
+    FieldSavedChannelEntry* scratch = new (12, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* saved = scratch;
     s32 count = 0;
-    s32 total = animation->entry_count;
+    s32 entry_count = animation->entry_count;
 
-    for (s32 index = 0; index < total; index++)
+    for (s32 index = 0; index < entry_count; index++)
     {
-        LibTrackRoot* original = lib_animation_channel_at(animation, index, 0);
-        LibTrackRoot* replacement;
+        LibTrackRoot* curve = lib_animation_channel_at(animation, index, 0);
+        LibPooledSlerpQuaternionTrack* replacement;
         LibAnimationEntry14* entry = animation->cached_entry;
 
-        if (entry && entry->type == 6)
+        if (entry && entry->type == LIB_ANIMATION_TYPE_ROTATION_CURVE)
         {
-            saved->index = index;
-            saved->type = entry->type;
-            saved->kind = entry->kind;
-            saved->flags = entry->flags;
-            saved->channel = original;
+            saved->save(index, entry, curve);
             replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
-            replacement->allocate_keys(1);
-            LibVector4 value;
-            original->evaluate(0.0f, &value);
-            replacement->append_key(&value, 0, 0, 0.0f);
-            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, 4, entry->flags);
+            set_first_pose(replacement, curve);
+            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
             saved++;
             count++;
         }
@@ -64,11 +45,11 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
 
         if (saved_entries)
         {
-            memcpy(saved_entries, temporary, size);
+            memcpy(saved_entries, scratch, size);
         }
     }
 
-    operator delete(temporary);
+    operator delete(scratch);
 }
 
 /**

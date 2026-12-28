@@ -2,12 +2,17 @@
 #define SO3_OVERLAYS_1067_00_ANIMATION_CHANNELS_H
 
 #include "types.h"
+#include "overlays/lib/animation.h"
 #include "overlays/lib/tracks.h"
+#include "overlays/1067-00/curve_tracks.h"
 
-struct LibAnimation;
-class LibTrackRoot;
+enum
+{
+    /** Most tracks a blend replaces. */
+    MAX_SAVED_CHANNELS = 1024
+};
 
-/** Saved 12-byte animation entry descriptor used while its channel is replaced. */
+/** Animation entry as it was before the blend. */
 struct FieldSavedChannelEntry
 {
     s32 index;
@@ -15,12 +20,24 @@ struct FieldSavedChannelEntry
     u8 kind;
     u8 flags;
     LibTrackRoot* channel;
+
+    /**
+     * @brief Remember an entry.
+     * @param position Index of the entry in its animation.
+     * @param entry Entry to remember.
+     * @param track Track of the entry.
+     */
+    void save(s32 position, const LibAnimationEntry14* entry, LibTrackRoot* track)
+    {
+        index = position;
+        type = entry->type;
+        kind = entry->kind;
+        flags = entry->flags;
+        channel = track;
+    }
 };
 
-/**
- * Blend from a FieldMotionList's previous animation, with vtable D_150320 in main data: it swaps the new animation's
- * type-6 channels for pooled one-key slerp tracks and saves the originals so it can put them back.
- */
+/** Blend into an animation: until it's over, slerp tracks holding the first pose stand in for the rotation curves. */
 class FieldMotionBlend
 {
 public:
@@ -29,37 +46,63 @@ public:
     s32 saved_count;
 
     /**
-     * @brief Save animation entries and substitute channels from the shared pool.
-     * @param animation Animation object.
-     * @param duration Duration argument; unused.
-     * @param owner Owner argument; unused.
+     * @brief Swap the animation's rotation curves for slerp tracks.
+     * @param animation Animation to blend into.
+     * @param duration Unused.
+     * @param model Unused.
      */
-    FieldMotionBlend(LibAnimation* animation, float duration, void* owner);
+    FieldMotionBlend(LibAnimation* animation, float duration, void* model);
 
-    /** @brief Restore the saved entries, then destroy the object. */
+    /** @brief Destroy the blend. */
     virtual ~FieldMotionBlend();
 
 #ifdef SO3_FIELD_1070
     /**
-     * @brief Release the replacement channels, then delete the saved entry array.
-     * @param animation Animation being released: the saved entries go back into it when it's the blend's own; otherwise
-     * the saved channels are released too.
+     * @brief Put the rotation curves back, or free them when another animation is playing.
+     * @param playing Animation that is playing.
      */
-    void restore_saved_entries(LibAnimation* animation);
+    void restore_saved_entries(LibAnimation* playing);
 #else
-    /** @brief Release replacement channels, restore the saved animation entries, then delete the saved entry array. */
+    /** @brief Put the rotation curves back and release the slerp tracks. */
     void restore_saved_entries();
 #endif
 };
 
-/** Shared animation channel pool. */
+/**
+ * @brief Free a slerp track's keys and give it back to its pool.
+ * @param track Track to release.
+ */
+static inline void release_slerp_track(LibTrackRoot* track)
+{
+    reinterpret_cast<FieldSlerpQuaternionTrackBase*>(track)->free_keys();
+    track->release();
+}
+
+/**
+ * @brief Give a new slerp track one key: a rotation curve's first pose.
+ * @param track Track to fill.
+ * @param curve Rotation curve.
+ */
+static inline void set_first_pose(LibPooledSlerpQuaternionTrack* track, LibTrackRoot* curve)
+{
+#ifdef SO3_FIELD_1070
+    track->allocate_keys(1);
+#else
+    track->allocate_keys(curve->get_key_capacity() + 1);
+#endif
+    LibVector4 pose;
+    curve->evaluate(0.0f, &pose);
+    track->append_key(&pose, 0, 0, 0.0f);
+}
+
+/** Tracks for rotations that turn straight from one key to the next. */
 extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
 
 /**
- * @brief Acquire and reset the next available channel in the pool.
- * @param pool Channel pool.
- * @return Acquired channel, or null when none is available.
+ * @brief Take a free track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
+LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
 
 #endif

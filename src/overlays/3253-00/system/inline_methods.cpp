@@ -2146,7 +2146,7 @@ void* func_0021E860(s32* self, s16 delete_flag)
             debug_report_error(312, g_controller_h_name, 0x42, 0, 0, 0, 0);
         }
 
-        free_channel_keys((LibTrackRoot*)self);
+        ((FieldSlerpQuaternionTrackBase*)self)->free_keys();
 
         if (self != 0)
         {
@@ -2264,15 +2264,15 @@ u32 get_slerp_quaternion_track_keys(const void* track)
 
 #pragma push
 #pragma optimization_level 4
-/** @brief Delete the key storage unless it is external, and clear the key pointer. */
-void LibFloatQuaternionTrackBase::free_keys()
+/** @brief Delete the keys unless someone else owns them. */
+void FieldSlerpQuaternionTrackBase::free_keys()
 {
     if (!state.external_keys)
     {
-        delete[] key_array;
+        delete[] static_cast<FieldSlerpQuaternionKey*>(keys);
     }
 
-    key_array = 0;
+    keys = 0;
 }
 #pragma pop
 

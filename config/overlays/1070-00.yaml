@@ -124,7 +124,7 @@ segments:
       - [0x798E0, cpp, field_map]
       - [0x7E9E0, cpp, idle_command_list]
       - [0x7F500, cpp, keyed_animation]
-      - [0x81070, cpp, animation_channels]
+      - [0x81230, cpp, animation_channels]
       - [0x817A0, cpp, particle_effects]
       - [0x8A930, cpp, script_sound_commands]
       - [0x8BC70, cpp, script_sound_commands_disc_notice]

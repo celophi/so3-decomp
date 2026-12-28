@@ -3604,8 +3604,7 @@ FieldSlerpQuaternionTrackBase::~FieldSlerpQuaternionTrackBase()
         debug_report_error(312, g_controller_h_name_2, 0x42, 0, 0, 0, 0);
     }
 
-    // TODO: the key release lives in another unit and is typed for Lib's slerp track, which this class mirrors.
-    free_channel_keys(reinterpret_cast<LibTrackRoot*>(this));
+    free_keys();
 }
 
 void FieldSlerpQuaternionTrackBase::set_before_mode(s32 mode)
