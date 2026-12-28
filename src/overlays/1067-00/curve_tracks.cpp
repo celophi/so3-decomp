@@ -1099,8 +1099,7 @@ void FieldQuaternionCurveTrackBase::free_keys()
 /** @brief Release the track storage. */
 FieldSlerpQuaternionTrackBase::~FieldSlerpQuaternionTrackBase()
 {
-    // TODO: the key release lives in another unit and is typed for Lib's slerp track, which this class mirrors.
-    free_channel_keys(reinterpret_cast<LibTrackRoot*>(this));
+    free_keys();
 }
 
 void FieldSlerpQuaternionTrackBase::set_before_mode(s32 mode)

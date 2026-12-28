@@ -301,7 +301,7 @@ s32 LibAnimation::func_004BD4F0(LibAnimationEntry14* entry, float frame, s32 mod
         target->set_translation_vector(reinterpret_cast<const LibVector4*>(&value));
         break;
     }
-    case 4:
+    case LIB_ANIMATION_TYPE_SLERP:
     {
         LibPooledSlerpQuaternionTrack* track = static_cast<LibPooledSlerpQuaternionTrack*>(entry->channel);
         FieldVec4B value;
@@ -384,7 +384,7 @@ s32 LibAnimation::func_004BD4F0(LibAnimationEntry14* entry, float frame, s32 mod
         target->set_scale_vector(reinterpret_cast<const LibVector4*>(&value));
         break;
     }
-    case 6:
+    case LIB_ANIMATION_TYPE_ROTATION_CURVE:
     {
         LibPooledQuaternionCurveTrack* track = static_cast<LibPooledQuaternionCurveTrack*>(entry->channel);
         FieldVec4A value = track->sample_once(frame);
@@ -844,7 +844,7 @@ float lib_animation_prepare_transition(LibAnimation* object, void* target, LibAn
             break;
         }
         case 3:
-        case 4:
+        case LIB_ANIMATION_TYPE_SLERP:
             channel->set_single_key(&bound->orientation, 0, 0, -duration);
             break;
         case 5:
@@ -885,7 +885,7 @@ float lib_animation_prepare_transition(LibAnimation* object, void* target, LibAn
 
             break;
         }
-        case 6:
+        case LIB_ANIMATION_TYPE_ROTATION_CURVE:
         {
             if (!previous)
             {
@@ -1696,10 +1696,10 @@ static inline LibTrackRoot* create_channel(s16 type)
     case 0x5:
         channel = float_quaternion_track_pool_allocate(g_float_quaternion_track_pool);
         break;
-    case 0x6:
+    case LIB_ANIMATION_TYPE_ROTATION_CURVE:
         channel = quaternion_curve_track_pool_allocate(g_quaternion_curve_track_pool);
         break;
-    case 0x4:
+    case LIB_ANIMATION_TYPE_SLERP:
         channel = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
         break;
     case 0xA:

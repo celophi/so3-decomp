@@ -1,8 +1,6 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_motion_inlines.h"
 
-void free_channel_keys(LibTrackRoot* channel);
-
 /** @brief Advance the current motion with the outputs and the speed stored for it. */
 void BattleMotionPlayer::advance_now()
 {
@@ -201,7 +199,7 @@ void BattleMotionPlayer::release()
     index = 0;
 }
 
-/** @brief Release the replacement channels, restore the saved animation entries, then delete the saved entry array. */
+/** @brief Put the rotation curves back and release the slerp tracks. */
 void FieldMotionBlend::restore_saved_entries()
 {
     FieldSavedChannelEntry* entry = saved_entries;
@@ -214,8 +212,7 @@ void FieldMotionBlend::restore_saved_entries()
 
             if (channel)
             {
-                free_channel_keys(channel);
-                channel->release();
+                release_slerp_track(channel);
             }
 
             lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
@@ -226,7 +223,7 @@ void FieldMotionBlend::restore_saved_entries()
     }
 }
 
-/** @brief Restore the saved entries, then destroy the object. */
+/** @brief Put the rotation curves back. */
 FieldMotionBlend::~FieldMotionBlend()
 {
     restore_saved_entries();

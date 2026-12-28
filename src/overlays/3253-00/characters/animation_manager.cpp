@@ -2,8 +2,6 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_motion_inlines.h"
 
-void free_channel_keys(LibTrackRoot* channel);
-
 /** @brief Advance the current motion with the outputs and the speed stored for it. */
 void BattleMotionPlayer::advance_now()
 {
@@ -230,38 +228,35 @@ void BattleMotionPlayer::release()
 }
 
 /**
- * @brief Put the saved entries back into the blend's animation, or release the saved channels when another animation
- * is being released, then delete the saved entry array.
- * @param animation Animation being released.
+ * @brief Put the rotation curves back, or free them when another animation is playing.
+ * @param playing Animation that is playing.
  */
-void FieldMotionBlend::restore_saved_entries(LibAnimation* animation)
+void FieldMotionBlend::restore_saved_entries(LibAnimation* playing)
 {
     FieldSavedChannelEntry* entry = saved_entries;
 
     if (entry)
     {
-        if (animation == this->animation)
+        if (playing == animation)
         {
             for (s32 i = 0; i < saved_count; i++, entry++)
             {
-                LibTrackRoot* channel = lib_animation_channel_at(this->animation, entry->index, 0);
+                LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
 
                 if (channel)
                 {
-                    free_channel_keys(channel);
-                    channel->release();
+                    release_slerp_track(channel);
                 }
 
-                lib_animation_set_entry_channel(this->animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+                lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
             }
         }
         else
         {
             for (s32 i = 0; i < saved_count; i++, entry++)
             {
-                LibTrackRoot* channel = entry->channel;
-                free_channel_keys(channel);
-                channel->release();
+                // A bug in this build: these are rotation curves, and their keys belong to the animation file.
+                release_slerp_track(entry->channel);
             }
         }
 
@@ -270,7 +265,7 @@ void FieldMotionBlend::restore_saved_entries(LibAnimation* animation)
     }
 }
 
-/** @brief Destroy the object; the owner restores the saved entries first. */
+/** @brief Destroy the blend; its owner restores the curves first. */
 FieldMotionBlend::~FieldMotionBlend()
 {
 }

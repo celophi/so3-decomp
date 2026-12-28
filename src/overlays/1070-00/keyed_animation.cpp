@@ -1031,3 +1031,55 @@ void FieldMotionList::set_parameters(u32 key, u16 flags, float start_frame, floa
     this->flags = (this->flags & ~0xFF) | flags;
     this->end_frame = end_frame;
 }
+
+/** @brief Delete the owned objects and every listed object, then destroy the list. */
+FieldMotionList::~FieldMotionList()
+{
+    if (blend)
+    {
+        LibAnimation* animation = 0;
+
+        if (current)
+        {
+            animation = current->animation;
+        }
+
+        blend->restore_saved_entries(animation);
+
+        if (blend)
+        {
+            delete blend;
+            blend = 0;
+        }
+    }
+
+    current = 0;
+
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (cache[i])
+        {
+            cache[i]->release();
+            cache[i] = 0;
+        }
+    }
+
+    release_nodes();
+}
+
+FieldMotionList::FieldMotionList()
+{
+    current = 0;
+    channel_target = 0;
+    blend = 0;
+    cache_slot = 0;
+    request_timeout = 0.0f;
+    play_state = 2;
+    loop_count = MOTION_LOOPS_FOREVER;
+    speed = 1.0f;
+    end_frame = -1.0f;
+    cache[0] = 0;
+    cache[1] = 0;
+    callback = 0;
+    flags = MOTION_ROOT_MOTION;
+}

@@ -1,10 +1,9 @@
 #include "include_asm.h"
 #include "overlays/1067-00/animation_channels.h"
-#include "overlays/1067-00/curve_tracks.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/tracks.h"
 
-/** @brief Release the replacement channels, restore the saved animation entries, then delete the saved entry array. */
+/** @brief Put the rotation curves back and release the slerp tracks. */
 void FieldMotionBlend::restore_saved_entries()
 {
     FieldSavedChannelEntry* entry = saved_entries;
@@ -17,8 +16,7 @@ void FieldMotionBlend::restore_saved_entries()
 
             if (channel)
             {
-                free_channel_keys(channel);
-                channel->release();
+                release_slerp_track(channel);
             }
 
             lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
@@ -29,51 +27,39 @@ void FieldMotionBlend::restore_saved_entries()
     }
 }
 
-/** @brief Restore the saved entries, then destroy the object. */
+/** @brief Put the rotation curves back. */
 FieldMotionBlend::~FieldMotionBlend()
 {
     restore_saved_entries();
 }
 
-enum
-{
-    MAX_SAVED_CHANNELS = 1024
-};
-
 /**
- * @brief Save type-6 animation entries and replace their channels with pooled channels.
- * @param animation Animation whose entries are updated.
- * @param duration Duration argument; unused.
- * @param owner Owner argument; unused.
+ * @brief Swap the animation's rotation curves for slerp tracks.
+ * @param animation Animation to blend into.
+ * @param duration Unused.
+ * @param model Unused.
  */
-FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* owner)
+FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void* model)
 {
     this->animation = animation;
     saved_entries = 0;
-    FieldSavedChannelEntry* temporary = new(0) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
-    FieldSavedChannelEntry* saved = temporary;
+    FieldSavedChannelEntry* scratch = new(0) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* saved = scratch;
     s32 count = 0;
-    s32 total = animation->entry_count;
+    s32 entry_count = animation->entry_count;
 
-    for (s32 index = 0; index < total; index++)
+    for (s32 index = 0; index < entry_count; index++)
     {
-        LibTrackRoot* original = lib_animation_channel_at(animation, index, 0);
-        LibTrackRoot* replacement;
+        LibTrackRoot* curve = lib_animation_channel_at(animation, index, 0);
+        LibPooledSlerpQuaternionTrack* replacement;
         LibAnimationEntry14* entry = animation->cached_entry;
 
-        if (entry && entry->type == 6)
+        if (entry && entry->type == LIB_ANIMATION_TYPE_ROTATION_CURVE)
         {
-            saved->index = index;
-            saved->type = entry->type;
-            saved->kind = entry->kind;
-            saved->flags = entry->flags;
-            saved->channel = original;
-            replacement = allocate_pooled_channel(g_slerp_quaternion_track_pool);
-            replacement->allocate_keys(original->get_key_capacity() + 1);
-            LibVector4 value;
-            original->evaluate(0.0f, &value);
-            replacement->append_key(&value, 0, 0, 0.0f);
-            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, 4, entry->flags);
+            saved->save(index, entry, curve);
+            replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
+            set_first_pose(replacement, curve);
+            lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
             count++;
             saved++;
 
@@ -95,40 +81,39 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
 
         if (saved_entries)
         {
-            memcpy(saved_entries, temporary, size);
+            memcpy(saved_entries, scratch, size);
         }
     }
 
-    operator delete(temporary);
+    operator delete(scratch);
 }
 
+/**
+ * @brief Get how many keys the track has room for.
+ * @return Number of keys.
+ */
 s16 FieldSlerpQuaternionTrackBase::get_key_capacity()
 {
     return state.key_capacity;
 }
 
-/**
- * @brief Release the vector channel's owned entry array and clear its array pointer.
- * @param channel Vector channel whose entry array is released.
- */
-void free_channel_keys(LibTrackRoot* channel)
+/** @brief Delete the keys unless someone else owns them. */
+void FieldSlerpQuaternionTrackBase::free_keys()
 {
-    LibSlerpQuaternionTrackBase* vector = static_cast<LibSlerpQuaternionTrackBase*>(channel);
-
-    if (!vector->state.external_keys)
+    if (!state.external_keys)
     {
-        delete[] vector->key_array;
+        delete[] static_cast<FieldSlerpQuaternionKey*>(keys);
     }
 
-    vector->key_array = 0;
+    keys = 0;
 }
 
 /**
- * @brief Acquire and reset the next available channel in the pool.
- * @param pool Channel pool; may be null.
- * @return Acquired channel, or null when there is no pool or none is available.
+ * @brief Take a free track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
+LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool)
 {
     if (pool == 0)
     {
@@ -138,7 +123,7 @@ LibPooledSlerpQuaternionTrack* allocate_pooled_channel(LibTrackPool<LibPooledSle
     return pool->allocate();
 }
 
-/** @brief Reset the sequence: no keys, both end modes cycling, the search indices cleared. */
+/** @brief Forget the keys, and repeat past both ends. */
 void FieldSlerpQuaternionTrackBase::reset()
 {
     keys = 0;
