@@ -1779,7 +1779,7 @@ void FieldChangeMovie::update()
         }
 
         get_controller_list(g_field_context_ref)->release_nodes();
-        get_object_manager(g_field_context_ref)->release_character_shadows();
+        get_object_manager(g_field_context_ref)->release_character_reflections();
         reinterpret_cast<FieldListLinks*>(get_object_manager(g_field_context_ref))->release_objects(1);
         get_effect_list(g_field_context_ref)->release_nodes();
         set_change_callback(change, this);

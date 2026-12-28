@@ -974,7 +974,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         context->camera->motion.track->clear();
         context->camera->focus.track->clear();
         lib_object_detach_owner(context->effects);
-        context->object_manager->release_character_shadows();
+        context->object_manager->release_character_reflections();
         lib_object_detach_owner(&static_cast<FieldListObject&>(*context->object_manager));
         lib_object_detach_owner(context->controllers);
         field_detach_release_context_object(context->display_blend_node);

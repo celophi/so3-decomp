@@ -80,17 +80,16 @@ void schedule_shadow_switch(void* object, s32 flag);
 u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject* excluded);
 
 /**
- * @brief Release the character's shadow, if it has one.
+ * @brief Release the character's reflection, if it has one.
  * @param object Character actor.
  */
-void field_character_release_shadow(void* object);
+void field_character_release_reflection(void* object);
 
 /**
- * @brief Give the character a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has
- * shadow shapes.
+ * @brief Give the character a reflection when it has a scene, the map is outside 699 to 801 and has mirrors.
  * @param object Character actor.
  */
-void field_character_create_shadow(void* object);
+void field_character_create_reflection(void* object);
 
 /**
  * @brief Queue a request to unload a streamed actor whose load was requested: a loaded actor is unloaded first, one
@@ -454,11 +453,11 @@ public:
      */
     FieldObject* find_object_by_id(s32 key, u32 mask);
 
-    /** @brief Create the shadow of every listed character. */
-    void create_character_shadows();
+    /** @brief Create the reflection of every listed character. */
+    void create_character_reflections();
 
-    /** @brief Release the shadow of every listed character. */
-    void release_character_shadows();
+    /** @brief Release the reflection of every listed character. */
+    void release_character_reflections();
 
     /**
      * @brief Find the first listed shaped object whose shape overlaps the target's shape (collisions_touch).

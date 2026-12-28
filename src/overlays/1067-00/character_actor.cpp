@@ -1345,11 +1345,11 @@ u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, 
 /**
  * @brief Launch an actor into the air unless it is already airborne.
  * @param object Actor to launch.
- * @param heading Heading it moves along.
+ * @param angle Angle from the way the actor faces, in radians; zero launches it straight ahead.
  * @param fall_speed Starting vertical speed.
- * @param forward_speed Speed along the heading.
+ * @param forward_speed Speed along that angle. The player ignores both outside events, where the pad moves it.
  */
-void launch_actor(FieldActor* object, float heading, float fall_speed, float forward_speed)
+void launch_actor(FieldActor* object, float angle, float fall_speed, float forward_speed)
 {
     s32 airborne = (object->actor_flags & ACTOR_FLAG_AIRBORNE) ? 1 : 0;
 
@@ -1357,7 +1357,7 @@ void launch_actor(FieldActor* object, float heading, float fall_speed, float for
     {
         object->fall_speed = fall_speed;
         object->forward_speed = forward_speed;
-        object->move_heading = heading;
+        object->launch_angle = angle;
         object->actor_flags |= ACTOR_FLAG_AIRBORNE;
     }
 }
@@ -1415,10 +1415,10 @@ void FieldCharacterActor::run_event_script()
 }
 
 /**
- * @brief Release the character's shadow, if it has one.
+ * @brief Release the character's reflection, if it has one.
  * @param object Character actor.
  */
-void field_character_release_shadow(void* object)
+void field_character_release_reflection(void* object)
 {
     FieldCharacterActor* owner = static_cast<FieldCharacterActor*>(object);
     FieldReflectionObject* attached = owner->reflection;
@@ -1660,11 +1660,10 @@ bool FieldCharacterActor::update_footsteps()
 }
 
 /**
- * @brief Give the actor a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has shadow
- * shapes.
+ * @brief Give the actor a reflection when it has a scene, the map is outside 699 to 801 and has mirrors.
  * @param object Character actor.
  */
-void field_character_create_shadow(void* object)
+void field_character_create_reflection(void* object)
 {
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
     FieldLoader* field = g_field_context_ref->context->loader;
@@ -1997,7 +1996,7 @@ void setup_actor_helpers(void* object)
         }
     }
 
-    field_character_create_shadow(actor);
+    field_character_create_reflection(actor);
     actor->head_entry = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_head_entry_name)) : 0;
 
     if (!actor->map_effect)
@@ -2496,11 +2495,11 @@ void FieldCharacterActor::step_motion()
     {
         FieldVec4B forward(0.0f, 0.0f, 0.0f, 0.0f);
         forward.z = forward_speed;
-        float cosine = lib_cosine(move_heading);
-        float sine = lib_sine(move_heading);
-        FieldVec4B heading(-sine, 0.0f, cosine, 1.0f);
+        float cosine = lib_cosine(launch_angle);
+        float sine = lib_sine(launch_angle);
+        FieldVec4B launch_direction(-sine, 0.0f, cosine, 1.0f);
         FieldVec4B angles(0.0f, 0.0f, 0.0f, 0.0f);
-        lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&heading), 0.0f);
+        lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&launch_direction), 0.0f);
         FieldVec4B quaternion;
         lib_quaternion_from_euler(&quaternion, &angles.x);
         LibMatrix44Value matrix = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(rotation)) * lib_quaternion_to_matrix(quaternion);

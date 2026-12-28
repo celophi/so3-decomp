@@ -29,7 +29,10 @@ extern struct FieldShapeRecord* g_shape_test_records;
 
 extern FieldShapeRecord* g_hit_shape_records;
 
-/** Bits of FieldActor::actor_flags. */
+/**
+ * Bits of FieldActor::actor_flags. Nothing tests ACTOR_FLAG_NO_REFLECTION: the command that sets it hides the reflection
+ * itself, and the reflection comes back the next time the actor steps onto a mirror.
+ */
 enum FieldActorFlags
 {
     ACTOR_FLAG_ALPHA_FADING = 0x1,
@@ -130,6 +133,9 @@ class FieldObject;
 /**
  * Field object that moves: it keeps its motion step, its turn toward a target rotation, its parent attachment and the
  * shape contacts of its last collision test. Its vtable is D_152430 in main data.
+ *
+ * The velocity is the move it is trying to make, so it stays nonzero while a wall holds the actor back. The facing is the
+ * last direction it turned to or moved in, and is zero until something sets it.
  */
 class FieldActor : public FieldShapedObject
 {
@@ -245,7 +251,7 @@ public:
      */
     virtual void set_motion_state(u8 setting, float value);
 
-    /** @brief Keep the current position, clear the displacement, correction, turn and flag bit 0, then the commands. */
+    /** @brief Keep the current position, clear the displacement, correction, turn and alpha fade, then the commands. */
     virtual void stop_motion();
 
     /**
@@ -404,10 +410,10 @@ public:
     u32 footprint_flags;
     float fall_speed;
     float forward_speed;
-    float move_heading;
+    float launch_angle;
     u8 unk218[8];
     FieldActorContact map_contact;
-    FieldActorContact wall_contact;
+    FieldActorContact stuck_contact;
     u8 actor_kind;
     s8 owns_shape_resource;
     u8 parent_stored_only : 1;

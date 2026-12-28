@@ -140,7 +140,7 @@ public:
 
     /**
      * @brief Under the field heap, re-add the animation list, replay the map animation and recreate the doors, bind the
-     *        shapes and character shadows, and add the light flickers.
+     *        shapes and character reflections, and add the light flickers.
      */
     virtual void restore_visibility();
 

@@ -722,7 +722,7 @@ static inline float field_vector_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Test whether the actor's velocity is nonzero.
+ * @brief Test whether the actor is trying to move, even if something holds it back.
  * @param actor Actor to test.
  * @return True when x, y or z is nonzero.
  */
@@ -838,8 +838,8 @@ static inline void follow_ground(const FieldVec4B& destination, const FieldVec4B
 }
 
 /**
- * @brief Check whether what blocks the actor is there to stay: the player (id 0) waits for a moving actor to pass, and
- *        everyone else waits for the player.
+ * @brief Check whether what blocks the actor is there to stay: the player (id 0) waits for an actor that is trying to
+ *        move, and everyone else waits for the player.
  * @param actor Blocked actor.
  * @param obstacle Actor in the way, or null for the map.
  * @param stays Receives true when the actor has to find another way.
@@ -868,7 +868,7 @@ static inline void check_obstacle_stays(const FieldActor* actor, FieldActor* con
 /** @brief Test this frame's motion against the field and the other actors, and keep the part of it that is free. */
 void FieldActor::resolve_collisions()
 {
-    memset(&wall_contact, 0, sizeof(wall_contact));
+    memset(&stuck_contact, 0, sizeof(stuck_contact));
 
     if (actor_flags & ACTOR_FLAG_ON_EDGE)
     {
@@ -1067,7 +1067,7 @@ void FieldActor::resolve_collisions()
 
             if (obstacle_stays && blocked && stuck)
             {
-                wall_contact = last_contact();
+                stuck_contact = last_contact();
 
                 if (obstacle && !(obstacle->type_flags & FIELD_TYPE_TREASURE_CHEST))
                 {
@@ -1131,7 +1131,7 @@ void FieldActor::update()
     }
 }
 
-/** @brief Keep the current position, clear the displacement, correction, turn and flag bit 0, then the commands. */
+/** @brief Keep the current position, clear the displacement, correction, turn and alpha fade, then the commands. */
 void FieldActor::stop_motion()
 {
     previous_position = position;
@@ -1147,7 +1147,7 @@ inline FieldActorCommandList::~FieldActorCommandList()
 {
 }
 
-/** @brief Release the shadow, the owned buffer and the camera's hold on this actor, then destroy the command list. */
+/** @brief Release the motion track, the owned shape resource and the camera's hold on this actor, then destroy the command list. */
 FieldActor::~FieldActor()
 {
     delete motion_track;

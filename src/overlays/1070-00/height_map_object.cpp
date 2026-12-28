@@ -1209,7 +1209,7 @@ inline FieldGroundGrid::FieldGroundGrid()
 
 /**
  * @brief Under the field heap, re-add the animation list, create the ground grid, replay the map animation and recreate the doors, bind the
- *        shapes and character shadows, and add the light flickers.
+ *        shapes and character reflections, and add the light flickers.
  */
 void FieldMapObject::restore_visibility()
 {
@@ -1240,7 +1240,7 @@ void FieldMapObject::restore_visibility()
 
     if (shape_channel)
     {
-        g_field_context_ref->context->object_manager->create_character_shadows();
+        g_field_context_ref->context->object_manager->create_character_reflections();
     }
 
     add_light_flickers(this);

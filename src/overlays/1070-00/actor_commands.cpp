@@ -920,12 +920,12 @@ s32 FieldWaitLandingCommand::execute()
 }
 
 /**
- * @brief Launch the actor with the heading, fall speed and forward speed unless it is already airborne.
+ * @brief Launch the actor with the angle, fall speed and forward speed unless it is already airborne.
  * @return Always one.
  */
 s32 FieldJumpCommand::execute()
 {
-    launch_actor(static_cast<FieldActorCommandList*>(owner)->actor, heading, fall_speed, forward_speed);
+    launch_actor(static_cast<FieldActorCommandList*>(owner)->actor, angle, fall_speed, forward_speed);
     return 1;
 }
 

@@ -448,7 +448,8 @@ public:
     virtual s32 queue_set_actor_features(u32 count);
 
     /**
-     * @brief Queue a jump with a heading in degrees, a fall speed and a forward speed on the selected actor.
+     * @brief Queue a jump on the selected actor: an angle in degrees from the way it faces, a fall speed and a forward
+     *        speed.
      * @param count Argument count (unused).
      * @return Always one.
      */

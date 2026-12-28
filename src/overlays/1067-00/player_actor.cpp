@@ -2494,7 +2494,7 @@ FieldPlayerActor::FieldPlayerActor()
     step_sound_kind = 1;
     unk600 = 0;
     memset(&edge_contact, 0, sizeof(edge_contact));
-    memset(&wall_contact, 0, sizeof(wall_contact));
+    memset(&stuck_contact, 0, sizeof(stuck_contact));
     extra_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     always_runs = 0;
     shadow_copies_shown = 0;

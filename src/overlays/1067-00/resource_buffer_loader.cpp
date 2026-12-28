@@ -46,7 +46,7 @@ void FieldProgramExit::update()
     case 0:
         context->object_manager->list_head()->release_objects(0);
         g_field_context_ref->context->sounds->stop_or_suspend_sounds();
-        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->release_character_reflections();
         stage++;
         break;
 

@@ -213,7 +213,7 @@ FieldMapReload::FieldMapReload()
         reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
     storage->reset();
     storage->state = 5;
-    g_field_context_ref->context->object_manager->release_character_shadows();
+    g_field_context_ref->context->object_manager->release_character_reflections();
     g_field_context_ref->context->object_manager->list_head()->release_objects(1);
     g_field_context_ref->context->effects->release_nodes();
     g_field_context_ref->context->sounds->stop_sounds();

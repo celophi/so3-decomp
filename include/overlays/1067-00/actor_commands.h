@@ -186,11 +186,11 @@ void set_character_reflection_visible(FieldCharacterActor* object, bool value);
 /**
  * @brief Launch an actor into the air unless it is already airborne.
  * @param object Actor to launch.
- * @param heading Heading it moves along.
+ * @param angle Angle from the way the actor faces, in radians; zero launches it straight ahead.
  * @param fall_speed Starting vertical speed.
- * @param forward_speed Speed along the heading.
+ * @param forward_speed Speed along that angle. The player ignores both outside events, where the pad moves it.
  */
-void launch_actor(FieldActor* object, float heading, float fall_speed, float forward_speed);
+void launch_actor(FieldActor* object, float angle, float fall_speed, float forward_speed);
 
 /**
  * @brief Unless flags bit 0x4 (keep the key table) is set, go back to the default (or alternate idle) key table and
@@ -1392,14 +1392,14 @@ class FieldJumpCommand : public FieldCommandNode
 public:
     /**
      * @brief Store the angle and the two scalars.
-     * @param heading Heading in radians.
+     * @param angle Angle from the way the actor faces, in radians.
      * @param fall_speed Starting fall speed.
      * @param forward_speed Forward speed.
      */
-    FieldJumpCommand(float heading, float fall_speed, float forward_speed)
+    FieldJumpCommand(float angle, float fall_speed, float forward_speed)
     {
         code = 0x1002D;
-        this->heading = heading;
+        this->angle = angle;
         this->fall_speed = fall_speed;
         this->forward_speed = forward_speed;
     }
@@ -1412,7 +1412,7 @@ public:
      */
     virtual s32 execute();
 
-    float heading;
+    float angle;
     float fall_speed;
     float forward_speed;
 };

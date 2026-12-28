@@ -972,8 +972,8 @@ FieldObject* FieldObjectManager::find_object_by_id(s32 key, u32 mask)
     return 0;
 }
 
-/** @brief Create the shadow of every listed character. */
-void FieldObjectManager::create_character_shadows()
+/** @brief Create the reflection of every listed character. */
+void FieldObjectManager::create_character_reflections()
 {
     FieldListLinks* node = list_head();
 
@@ -990,13 +990,13 @@ void FieldObjectManager::create_character_shadows()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            field_character_create_shadow(object);
+            field_character_create_reflection(object);
         }
     }
 }
 
-/** @brief Release the shadow of every listed character. */
-void FieldObjectManager::release_character_shadows()
+/** @brief Release the reflection of every listed character. */
+void FieldObjectManager::release_character_reflections()
 {
     FieldListLinks* node = list_head();
 
@@ -1013,7 +1013,7 @@ void FieldObjectManager::release_character_shadows()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            field_character_release_shadow(object);
+            field_character_release_reflection(object);
         }
     }
 }
