@@ -2447,7 +2447,7 @@ void FieldLoader::step_scene_load()
                 else if (load_options & LOAD_OPTION_RESTORED)
                 {
                     u32 flags = player->actor_flags;
-                    player->actor_flags = flags | 2;
+                    player->actor_flags = flags | ACTOR_FLAG_FLYING;
                     player->set_position(&saved->player_position);
                     player->actor_flags = flags;
                     memcpy(player->shape_contacts, saved->player_shape_contacts, 0x40);

@@ -803,7 +803,7 @@ void FieldDisplayScript::update()
 
     if (ctx->object_manager)
     {
-        ctx->object_manager->clear_actor_tint_flags();
+        ctx->object_manager->clear_actor_footprint_flags();
     }
     else
     {

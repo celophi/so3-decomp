@@ -255,8 +255,8 @@ void FieldListLinks::submit_character_entries()
     }
 }
 
-/** @brief Clear the tint flags of every listed actor. */
-void FieldObjectManager::clear_actor_tint_flags()
+/** @brief Clear the footprint flags of every listed actor. */
+void FieldObjectManager::clear_actor_footprint_flags()
 {
     FieldListLinks* node = list_head();
 
@@ -273,7 +273,7 @@ void FieldObjectManager::clear_actor_tint_flags()
 
         if (object->type_flags & FIELD_TYPE_ACTOR)
         {
-            static_cast<FieldActor*>(object)->tint_flags = 0;
+            static_cast<FieldActor*>(object)->footprint_flags = 0;
         }
     }
 }

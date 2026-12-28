@@ -39,7 +39,7 @@ void FieldFootprintController::update()
             continue;
         }
 
-        if (!(object->tint_flags & 1))
+        if (!(object->footprint_flags & FOOTPRINT_FLAG_ENABLED))
         {
             continue;
         }

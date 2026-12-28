@@ -615,9 +615,9 @@ s32 FieldSetActorFeaturesCommand::execute()
         actor->set_visible(enable, 1);
     }
 
-    if ((features & 0x10000000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
+    if ((features & ACTOR_FLAG_NO_REFLECTION) && (actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        set_shadow_target_flags(static_cast<FieldCharacterActor*>(actor), !enable);
+        set_character_reflection_visible(static_cast<FieldCharacterActor*>(actor), !enable);
     }
 
     if ((features & ACTOR_FEATURE_PROXY_ANIMATION) && (actor->type_flags & FIELD_TYPE_PROXY))

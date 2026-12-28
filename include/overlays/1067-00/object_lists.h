@@ -424,8 +424,8 @@ public:
     /** @brief Ask every listed character to unload. */
     void request_character_unloads();
 
-    /** @brief Clear the tint flags of every listed actor. */
-    void clear_actor_tint_flags();
+    /** @brief Clear the footprint flags of every listed actor. */
+    void clear_actor_footprint_flags();
 
     /**
      * @brief Find a listed object, not a copy, that has a resource's scene loaded.

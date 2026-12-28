@@ -316,7 +316,7 @@ void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldAct
         play_open_sound(object);
     }
 
-    actor->actor_flags |= 0x10000;
+    actor->actor_flags |= ACTOR_FLAG_STOP_TRACK_ON_DEFLECT;
 }
 
 enum DoorSounds
@@ -645,7 +645,7 @@ void FieldDoor::update()
         if (motion->current && static_cast<u32>(motion->current->key) >> 16 < DOOR_MOTION_FIRST)
         {
             bind_motion_target(motion, static_cast<FieldAnimatedActor*>(actor)->root_entry);
-            actor->actor_flags &= ~0x10000;
+            actor->actor_flags &= ~ACTOR_FLAG_STOP_TRACK_ON_DEFLECT;
             state = DOOR_STATE_OPEN;
         }
     }

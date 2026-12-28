@@ -664,9 +664,9 @@ s32 FieldSetActorFeaturesCommand::execute()
         actor->set_visible(enable, 1);
     }
 
-    if ((features & 0x10000000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
+    if ((features & ACTOR_FLAG_NO_REFLECTION) && (actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        set_shadow_target_flags(static_cast<FieldCharacterActor*>(actor), !enable);
+        set_character_reflection_visible(static_cast<FieldCharacterActor*>(actor), !enable);
     }
 
     if ((features & ACTOR_FEATURE_PROXY_ANIMATION) && (actor->type_flags & FIELD_TYPE_PROXY))
@@ -1326,7 +1326,7 @@ s32 FieldTurnCommand::execute()
 
     if (use_direction)
     {
-        if (!actor->has_actor_flags(2))
+        if (!actor->has_actor_flags(ACTOR_FLAG_FLYING))
         {
             direction.y = 0.0f;
         }
@@ -1448,7 +1448,7 @@ s32 FieldWaitMovementCommand::execute()
 
         if (!started)
         {
-            if (mover->has_actor_flags(0x40))
+            if (mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
             {
                 started_in_event = 1;
             }
@@ -1458,7 +1458,7 @@ s32 FieldWaitMovementCommand::execute()
             }
         }
 
-        if (!started_in_event && mover->has_actor_flags(0x40))
+        if (!started_in_event && mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
         {
             list->delay = 10.0f;
             return 0;
@@ -1481,7 +1481,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 2;
 
-            if (mover->move_mode == 2 && mover->has_actor_flags(0x8000))
+            if (mover->move_mode == 2 && mover->has_actor_flags(ACTOR_FLAG_STEERING))
             {
                 busy |= 2;
             }
@@ -1491,7 +1491,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 4;
 
-            if (!mover->has_actor_flags(0x20003000))
+            if (!mover->has_actor_flags(ACTOR_FLAG_PUSHED_OUT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_HIT_OBJECT))
             {
                 busy |= 4;
             }
@@ -1501,7 +1501,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 8;
 
-            if (!mover->has_actor_flags(0x4000))
+            if (!mover->has_actor_flags(ACTOR_FLAG_DEFLECTED))
             {
                 busy |= 8;
             }

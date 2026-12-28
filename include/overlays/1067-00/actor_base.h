@@ -59,8 +59,15 @@ enum FieldActorFlags
     ACTOR_FLAG_NO_TURN_BACK = 0x2000000,
     ACTOR_FLAG_TALK_LINE_OF_SIGHT = 0x4000000,
     ACTOR_FLAG_IGNORE_GROUND = 0x8000000,
+    ACTOR_FLAG_NO_REFLECTION = 0x10000000,
     ACTOR_FLAG_PUSHED_OUT = 0x20000000,
     ACTOR_FLAG_INSTANT_STATE_CHANGE = 0x40000000
+};
+
+/** Bits of FieldActor::footprint_flags; the top byte is the footprints' alpha, or zero for the default. */
+enum FieldFootprintFlags
+{
+    FOOTPRINT_FLAG_ENABLED = 0x1
 };
 
 /** Values of FieldActor::actor_kind, which picks the shapes that block the actor. */
@@ -394,12 +401,12 @@ public:
     u32 talk_script;
     u32 touch_script;
     u32 actor_flags;
-    u32 tint_flags;
+    u32 footprint_flags;
     float fall_speed;
     float forward_speed;
     float move_heading;
     u8 unk218[8];
-    FieldActorContact ground_contact;
+    FieldActorContact map_contact;
     FieldActorContact wall_contact;
     u8 actor_kind;
     s8 owns_shape_resource;

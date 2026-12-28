@@ -614,7 +614,8 @@ static inline float field_length_squared(const FieldVec4B& v)
 }
 
 /**
- * @brief Speed up an airborne actor's fall and move it down, or bounce it off the ground until it rests there.
+ * @brief Speed up an airborne actor's fall and move it down, or land it when it reaches the ground. The bounce's
+ *        speed is negative after any fall, so it always counts as slow enough to land.
  * @param actor Actor to move.
  * @param height In: ground height. Out: height to put the actor at. The y axis points down.
  */
@@ -959,7 +960,7 @@ void FieldActor::resolve_collisions()
     }
     else
     {
-        ground_contact = last_contact();
+        map_contact = last_contact();
     }
 
     if (blocked)
@@ -1193,14 +1194,14 @@ FieldActor::FieldActor()
     actor_kind = ACTOR_KIND_PLAYER;
     facing = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
-    tint_flags = 0;
+    footprint_flags = 0;
     parent = 0;
     saved_parent_transform = 0;
     parent_stored_only = 0;
     turn_duration_scale = 1.0f;
     shape_data = 0;
     owns_shape_resource = 0;
-    memset(&ground_contact, 0, sizeof(ground_contact));
+    memset(&map_contact, 0, sizeof(map_contact));
     memset(parent_entry_name, 0, PARENT_NAME_LENGTH + 1);
     type_flags |= FIELD_TYPE_ACTOR;
 }

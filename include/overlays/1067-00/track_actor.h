@@ -30,7 +30,7 @@ public:
     FieldTrackActor()
     {
         type_flags |= FIELD_TYPE_TRACK;
-        actor_flags |= ACTOR_FLAG_FLYING | 0x4 | ACTOR_FLAG_NO_COLLISION;
+        actor_flags |= ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION;
 #ifdef SO3_FIELD_1070
         motion_track = ::new (19, g_dummy_character_h_name) FieldActorMotionTrack;
 #else

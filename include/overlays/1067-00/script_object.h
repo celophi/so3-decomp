@@ -518,11 +518,11 @@ public:
     virtual s32 queue_follow_object(u32 count);
 
     /**
-     * @brief Set or clear the mask in the selected actor's tint flags, as the second operand's bit 0 says.
+     * @brief Set or clear the mask in the selected actor's footprint flags, as the second operand's bit 0 says.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 set_tint_flags(u32 count);
+    virtual s32 set_footprint_flags(u32 count);
 
     /**
      * @brief Queue two scalars for one of the selected actor's face morphs.

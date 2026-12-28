@@ -1245,7 +1245,7 @@ s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other
 /** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
 void FieldActor::end_event()
 {
-    actor_flags &= ~0x40u;
+    actor_flags &= ~ACTOR_FLAG_IN_EVENT;
 }
 
 /**

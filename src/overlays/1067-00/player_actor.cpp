@@ -449,19 +449,19 @@ void FieldPlayerActor::resolve_collisions()
         }
     }
 
-    memset(&this->ground_contact, 0, sizeof(this->ground_contact));
+    memset(&this->map_contact, 0, sizeof(this->map_contact));
     this->FieldActor::resolve_collisions();
 
-    if (this->ground_contact.owner && !is_moving() && is_nonzero_xyz(facing) &&
-        this->ground_contact.owner->kind == 3 && !this->ground_contact.record->info.shape_type)
+    if (this->map_contact.owner && !is_moving() && is_nonzero_xyz(facing) &&
+        this->map_contact.owner->kind == 3 && !this->map_contact.record->info.shape_type)
     {
         float ticks = g_frame_ticks;
         this->edge_push_time += ticks;
 
         if (this->edge_push_time >= 30.0f && this->waist_transform)
         {
-            FieldShapeRecord* record = this->ground_contact.record;
-            LibTransform* transform = reinterpret_cast<LibTransform*>(this->ground_contact.owner->transform);
+            FieldShapeRecord* record = this->map_contact.record;
+            LibTransform* transform = reinterpret_cast<LibTransform*>(this->map_contact.owner->transform);
 
             if (!transform->matrix_ready)
             {
@@ -497,7 +497,7 @@ void FieldPlayerActor::resolve_collisions()
                     set_vector(&sphere, 0.0f, 80.0f, 30.0f, 30.0f);
 
                     u8 touching =
-                        sphere_touches_record(this, &sphere, reinterpret_cast<const LibShapeTestResult*>(&this->ground_contact));
+                        sphere_touches_record(this, &sphere, reinterpret_cast<const LibShapeTestResult*>(&this->map_contact));
 
                     if (!touching)
                     {
@@ -537,7 +537,7 @@ void FieldPlayerActor::resolve_collisions()
                     this->edge_root_height = 0.0f;
                 }
 
-                this->edge_contact = this->ground_contact;
+                this->edge_contact = this->map_contact;
                 FieldShapeDescriptor* owner = this->edge_contact.owner;
                 owner->shape_masks[0] = owner->shape_masks[0] & ~2;
                 this->unk6d2_1 = 0;
@@ -717,7 +717,7 @@ void FieldPlayerActor::reset_state(s32 keep)
     apply_blend_mode(0);
     actor_flags &= ~(ACTOR_FLAG_ALPHA_FADING | ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_IN_EVENT | ACTOR_FLAG_AIRBORNE |
                      ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_NO_FOOT_EFFECTS | ACTOR_FLAG_EDGE_CLIMBING | ACTOR_FLAG_FALL_THROUGH |
-                     ACTOR_FLAG_IGNORE_GROUND | 0x10000000);
+                     ACTOR_FLAG_IGNORE_GROUND | ACTOR_FLAG_NO_REFLECTION);
     set_physics_delay(this, 0.0f);
 
     if (motion_track)

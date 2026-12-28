@@ -4221,7 +4221,7 @@ void FieldRigidBody::resolve_collisions()
     g_second_shape_test_mask = 1;
     collide_with_map_shapes();
 
-    if (!(actor_flags & 0x8000000))
+    if (!(actor_flags & ACTOR_FLAG_IGNORE_GROUND))
     {
         transform_shapes();
     }
@@ -4559,7 +4559,7 @@ void FieldRigidBody::wake_nearby_bodies()
 /** @brief Update the node list, then apply gravity and update the children while the body is active. */
 void FieldRigidBody::update()
 {
-    tint_flags = 0;
+    footprint_flags = 0;
     reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
     this->time_step = g_frame_seconds;
     collided = 0;

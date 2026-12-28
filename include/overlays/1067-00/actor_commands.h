@@ -181,7 +181,7 @@ void queue_idle_animation(FieldAnimatedActor* actor);
  */
 void set_move_speed(FieldCharacterActor* object, float value);
 
-void set_shadow_target_flags(FieldCharacterActor* object, bool value);
+void set_character_reflection_visible(FieldCharacterActor* object, bool value);
 
 /**
  * @brief Launch an actor into the air unless it is already airborne.

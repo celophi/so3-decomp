@@ -672,11 +672,11 @@ void set_dangling_slot_count(FieldCharacterActor* object, s8 value)
 }
 
 /**
- * @brief Pass a value on to the marked entries of the actor's shadow, if it has one.
+ * @brief Show or hide the actor's reflection, if it has one.
  * @param object Character actor.
- * @param value Selects whether to clear or set the entries' target flag.
+ * @param value Whether to show it.
  */
-void set_shadow_target_flags(FieldCharacterActor* object, bool value)
+void set_character_reflection_visible(FieldCharacterActor* object, bool value)
 {
     if (object->reflection != 0)
     {
@@ -685,7 +685,7 @@ void set_shadow_target_flags(FieldCharacterActor* object, bool value)
 }
 
 /**
- * @brief Show or hide the actor, then its shadow's marked entries.
+ * @brief Show or hide the actor, then its reflection.
  * @param enable Nonzero to show the actor.
  * @param update Nonzero to store the setting on the actor.
  */
