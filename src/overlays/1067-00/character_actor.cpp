@@ -1883,7 +1883,7 @@ void setup_actor_helpers(void* object)
                     FieldMorphFade** fade = &actor->mouth_morphs[index - FACE_MORPH_FIRST_MOUTH];
                     delete *fade;
                     *fade = 0;
-                    *fade = new (0) FieldLatchedMorphFade;
+                    *fade = new (0) FieldMouthMorphFade;
                     (*fade)->target = morph;
                     break;
                 }

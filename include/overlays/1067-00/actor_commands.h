@@ -17,6 +17,7 @@ class FieldRigidBody;
 class FieldProxyActor;
 class FieldLightActor;
 struct FieldActorEyes;
+struct FieldMouthCells;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTextureScrollChannel;
@@ -2077,27 +2078,6 @@ public:
     u8 started : 1;
     u8 started_in_event : 1;
     u8 unk20_2_7 : 6;
-};
-
-/** Mouth of an actor without mouth morphs: picks the picture its texture shows from a row and a shape. */
-struct FieldMouthCells
-{
-    /**
-     * @brief Pick the mouth's cell from its row and shape and show it: one kind flaps between two
-     * cells while a shape is set, another steps toward the shape a few frames at a time and back.
-     */
-    void apply_mouth_cell();
-
-    LibImageSequenceChannel* channel;
-    float timer;
-    u8 mode;
-    u8 row;
-    u8 shape;
-    u8 stage;
-    u8 shown_shape;
-    u8 holding : 1;
-    u8 close_fully : 1;
-    u8 unk0d_2_7 : 6;
 };
 
 #endif
