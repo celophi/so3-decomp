@@ -41,16 +41,16 @@
 #define ESCAPE_ANGLE_STEP (PI / 12.0f)
 
 /**
- * @brief Run the base handler.
- * @param other Other object.
- * @return Status result.
+ * @brief Copy another object's scene and shape channel.
+ * @param other FieldShapedObject to copy.
+ * @return One on success, zero if either copy fails.
  */
 s32 FieldActor::copy_from(void* other)
 {
     return FieldShapedObject::copy_from(other);
 }
 
-/** @brief Detach the actor and every actor attached to it, then run the base handler. */
+/** @brief Detach the actor and every actor attached to it, then stop its sounds and queue it for release. */
 void FieldActor::release()
 {
     attach_to_parent(0, 0, 0, false);
@@ -126,7 +126,7 @@ void FieldActor::set_entry_draw_layer(u32 layer_bits, u8 layer, s32 index, LibSc
 /**
  * @brief Put a scene entry and its descendants in the draw layer that a flag word selects.
  * @param actor Actor that shows the entry.
- * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 31.
  * @param index Entry index.
  * @param entries Scene entries.
  */
@@ -162,7 +162,7 @@ static inline void select_entry_draw_layer(FieldActor* actor, u32 flags, s32 ind
 
 /**
  * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
- * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 31.
  * @param index Entry index.
  * @param entries Scene entries.
  */
@@ -173,7 +173,7 @@ void FieldActor::set_entry_draw_layers(u32 flags, s32 index, LibScene* entries)
 
 /**
  * @brief Put the actor's scene entry and its descendants in a draw layer.
- * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+ * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 31.
  */
 void FieldActor::set_draw_layers(u32 flags)
 {
@@ -224,10 +224,10 @@ static inline void push_placement(FieldActor* actor)
  * @param parent New parent, or null to detach.
  * @param name Name of the parent's entry to attach to, or null or empty for its own transform.
  * @param force Nonzero to attach again to the same parent, without converting the placement to the parent's space.
- * @param store_only Nonzero to store the parent only, leaving the transform alone.
+ * @param follow_position Nonzero to follow the parent's position each frame instead of attaching the transform.
  * @return 1 when done, 0 when the actor has no transform or the parent has no such entry.
  */
-s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 store_only)
+s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 follow_position)
 {
     FieldObject* previous = this->parent;
 
@@ -236,7 +236,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
         return 1;
     }
 
-    if (parent && !store_only && !this->transform)
+    if (parent && !follow_position && !this->transform)
     {
         return 0;
     }
@@ -245,9 +245,9 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
     {
         this->parent = parent;
 
-        if (store_only)
+        if (follow_position)
         {
-            parent_stored_only = 1;
+            follows_parent_position = 1;
         }
         else
         {
@@ -257,7 +257,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
                 position.w = 1.0f;
             }
 
-            parent_stored_only = 0;
+            follows_parent_position = 0;
             LibTransform* point;
 
             if (!name || !name[0])
@@ -316,7 +316,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
     }
     else
     {
-        if (previous && !parent_stored_only && this->transform)
+        if (previous && !follows_parent_position && this->transform)
         {
             if (!this->transform->matrix_ready)
             {
@@ -333,7 +333,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
 
         saved_parent_transform = 0;
         this->parent = 0;
-        parent_stored_only = 0;
+        follows_parent_position = 0;
     }
 
     return 1;
@@ -345,7 +345,7 @@ void FieldActor::run_touch_script()
     g_field_context_ref->context->script->select_packet(touch_script, (object_id << 16) | (SCRIPT_PACKET_OBJECT << 8) | SCRIPT_PACKET_TOUCH);
 }
 
-/** @brief Run the actor's talk script, then set the in-event flag. */
+/** @brief Run the actor's talk script, then set ACTOR_FLAG_IN_EVENT. */
 void FieldActor::run_event_script()
 {
     g_field_context_ref->context->script->select_packet(talk_script, (object_id << 16) | (SCRIPT_PACKET_OBJECT << 8) | SCRIPT_PACKET_EVENT);
@@ -359,7 +359,7 @@ void FieldActor::reload_resource()
 }
 
 /**
- * @brief Load the actor resource through the base, make sure the motion list exists and apply the actor's 'ATRC'
+ * @brief Load the actor resource through the base, make sure the motion track exists and apply the actor's 'ATRC'
  *        resource.
  * @param key Resource key, or -1.
  * @return One on success, zero otherwise.
@@ -387,8 +387,8 @@ s32 FieldActor::load_resource(s32 key)
 }
 
 /**
- * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
- * @return One on success, zero when the base handler or the reattachment fails.
+ * @brief Load the base object again, reattach the actor to its parent and restore the motion track's keys.
+ * @return One on success, zero when the loading or the reattachment fails.
  */
 s32 FieldActor::reload()
 {
@@ -397,7 +397,7 @@ s32 FieldActor::reload()
         return 0;
     }
 
-    if (parent && !attach_to_parent(parent, parent_entry_name, 1, parent_stored_only))
+    if (parent && !attach_to_parent(parent, parent_entry_name, 1, follows_parent_position))
     {
         return 0;
     }
@@ -411,8 +411,9 @@ s32 FieldActor::reload()
 }
 
 /**
- * @brief Restore the saved parent transform, run the base handler, save the motion tracks and free the owned buffer.
- * @param mode Release mode; the release ring passes zero, and only then are the tracks saved.
+ * @brief Restore the saved parent transform, unload the base object, save the motion track's keys and free the owned
+ *        shape resource.
+ * @param mode Release mode; the release ring passes zero, and only then are the keys saved.
  */
 void FieldActor::unload(s32 mode)
 {
@@ -451,7 +452,8 @@ float FieldActor::get_heading()
 }
 
 /**
- * @brief Copy the position, drop it to the ground unless held, then reset the previous position and the motion.
+ * @brief Copy the position, drop it to the ground unless the actor flies or is on an edge, then
+ *        reset the previous position and the motion.
  * @param new_position New position, or null to keep the current one.
  */
 void FieldActor::set_position(const FieldVec4A* new_position)
@@ -474,7 +476,7 @@ void FieldActor::set_position(const FieldVec4A* new_position)
 /**
  * @brief Start the turn to turn_target.
  * @param actor Actor to turn.
- * @param duration Turn duration before turn_duration_scale; zero turns immediately.
+ * @param duration Turn duration in seconds before turn_duration_scale; zero turns immediately.
  */
 static inline void start_turn(FieldActor* actor, float duration)
 {
@@ -580,7 +582,7 @@ static inline void select_blocking_shapes(const FieldActor* actor)
 }
 
 /**
- * @brief Select the shape layer for the actor's kind and query the scene's ground height at the actor's position.
+ * @brief Query the scene's ground height under the actor, from 25 units lower (the y axis points down) while it is airborne.
  * @return Ground height.
  */
 float FieldActor::query_ground_height()
@@ -687,7 +689,7 @@ void FieldActor::apply_motion()
             }
         }
     }
-    else if (parent_stored_only)
+    else if (follows_parent_position)
     {
         FieldObject* carrier = parent;
         const LibTransform* transform = carrier->transform;
@@ -875,7 +877,7 @@ void FieldActor::resolve_collisions()
         return;
     }
 
-    actor_flags &= ~(ACTOR_FLAG_PUSHED_OUT | ACTOR_FLAG_DEFLECTED | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_HIT_OBJECT);
+    actor_flags &= ~(ACTOR_FLAG_MOVED_BY_MAP | ACTOR_FLAG_DEFLECTED | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_HIT_OBJECT);
     FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
     if (!shape_channel || !scene || field_motion_flag(this, ACTOR_FLAG_NO_COLLISION))
@@ -913,7 +915,7 @@ void FieldActor::resolve_collisions()
         }
     }
 
-    blocked = test_transform_attachments(static_cast<FieldMapShapeChannel*>(map_channel), shape, reinterpret_cast<FieldVec4A*>(&trial_position));
+    blocked = carry_point_with_map_shape(static_cast<FieldMapShapeChannel*>(map_channel), shape, reinterpret_cast<FieldVec4A*>(&trial_position));
 
     if (blocked)
     {
@@ -931,7 +933,7 @@ void FieldActor::resolve_collisions()
             trial_correction = trial_position - position;
         }
 
-        actor_flags |= ACTOR_FLAG_PUSHED_OUT;
+        actor_flags |= ACTOR_FLAG_MOVED_BY_MAP;
     }
 
     FieldVec4B moved = trial_position + motion;
@@ -1110,7 +1112,7 @@ void FieldActor::resolve_collisions()
     }
 }
 
-/** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
+/** @brief Update the base object and run the queued commands, then advance the turn toward the target rotation. */
 void FieldActor::update()
 {
     FieldShapedObject::update();
@@ -1167,7 +1169,7 @@ FieldActor::~FieldActor()
     }
 }
 
-/** @brief Release the scalar track and record array, then destroy the list. */
+/** @brief Release the speed track and the saved keys, then destroy the motion track. */
 FieldActorMotionTrack::~FieldActorMotionTrack()
 {
     if (speed_track)
@@ -1197,7 +1199,7 @@ FieldActor::FieldActor()
     footprint_flags = 0;
     parent = 0;
     saved_parent_transform = 0;
-    parent_stored_only = 0;
+    follows_parent_position = 0;
     turn_duration_scale = 1.0f;
     shape_data = 0;
     owns_shape_resource = 0;

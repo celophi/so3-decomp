@@ -150,10 +150,10 @@ FieldTrackActor::~FieldTrackActor()
 
 /**
  * @brief Start moving along the motion track.
- * @param setting Unused.
+ * @param flags Unused.
  * @param value Unused.
  */
-void FieldTrackActor::set_motion_state(u8 setting, float value)
+void FieldTrackActor::start_track_mode(u8 flags, float value)
 {
     moving_on_track = 1;
 }

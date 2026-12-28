@@ -823,7 +823,7 @@ s32 FieldScript::queue_set_face_cell(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_restore_transform(u32 count)
+s32 FieldScript::queue_restore_light(u32 count)
 {
     return 1;
 }

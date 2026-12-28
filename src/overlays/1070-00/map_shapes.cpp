@@ -597,13 +597,13 @@ FieldShapeResource* FieldMapShapeChannel::get_shape()
 }
 
 /**
- * @brief Test transform attachments against another shape resource.
- * @param object Attachment list and resource owner.
- * @param other Resource supplying the other shape descriptor.
- * @param point Point transformed in place when an attachment passes the test.
- * @return One when a test passes, otherwise zero.
+ * @brief Move a point along with the first animated map shape that touches another shape.
+ * @param object Map shapes.
+ * @param other Shape that may be touched, usually an actor's.
+ * @param point Point to move by the map shape's motion since its last update.
+ * @return One when a map shape touches it, otherwise zero.
  */
-u8 test_transform_attachments(FieldMapShapeChannel* object, FieldShapeResource* other,
+u8 carry_point_with_map_shape(FieldMapShapeChannel* object, FieldShapeResource* other,
     FieldVec4A* point)
 {
     set_shape_test_records(object->get_shape(), other);

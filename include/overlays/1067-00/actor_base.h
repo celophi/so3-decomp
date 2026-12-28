@@ -16,22 +16,24 @@ class LibScene;
 class LibTransform;
 
 /**
- * @brief Test transform attachments against another shape resource.
- * @param object Attachment list and resource owner.
- * @param other Resource supplying the other shape descriptor.
- * @param point Point transformed in place when an attachment passes the test.
- * @return One when a test passes, otherwise zero.
+ * @brief Move a point along with the first animated map shape that touches another shape.
+ * @param object Map shapes.
+ * @param other Shape that may be touched, usually an actor's.
+ * @param point Point to move by the map shape's motion since its last update.
+ * @return One when a map shape touches it, otherwise zero.
  */
-u8 test_transform_attachments(struct FieldMapShapeChannel* object, struct FieldShapeResource* other, struct FieldVec4A* point);
+u8 carry_point_with_map_shape(struct FieldMapShapeChannel* object, struct FieldShapeResource* other, struct FieldVec4A* point);
 
-/** Shape record currently selected by the attribute predicate. */
+/** Shape records of the first shape in the current shape test. */
 extern struct FieldShapeRecord* g_shape_test_records;
 
 extern FieldShapeRecord* g_hit_shape_records;
 
 /**
  * Bits of FieldActor::actor_flags. Nothing tests ACTOR_FLAG_NO_REFLECTION: the command that sets it hides the reflection
- * itself, and the reflection comes back the next time the actor steps onto a mirror.
+ * itself, and the reflection comes back the next time the actor steps onto a mirror. ACTOR_FLAG_NO_TURN_ANIMATION stops the
+ * stepping motion of a turn in place, not the turn. An actor with ACTOR_FLAG_PASS_THROUGH_OBJECTS isn't stopped by others,
+ * but still stops them.
  */
 enum FieldActorFlags
 {
@@ -54,16 +56,16 @@ enum FieldActorFlags
     ACTOR_FLAG_PUSHABLE = 0x20000,
     ACTOR_FLAG_PLAYER_PUSHABLE = 0x40000,
     ACTOR_FLAG_NO_FOOT_EFFECTS = 0x80000,
-    ACTOR_FLAG_NO_TURN_IN_PLACE = 0x100000,
+    ACTOR_FLAG_NO_TURN_ANIMATION = 0x100000,
     ACTOR_FLAG_EDGE_CLIMBING = 0x200000,
-    ACTOR_FLAG_INVINCIBLE = 0x400000,
+    ACTOR_FLAG_PASS_THROUGH_OBJECTS = 0x400000,
     ACTOR_FLAG_LEVEL_FACING = 0x800000,
     ACTOR_FLAG_FALL_THROUGH = 0x1000000,
     ACTOR_FLAG_NO_TURN_BACK = 0x2000000,
     ACTOR_FLAG_TALK_LINE_OF_SIGHT = 0x4000000,
     ACTOR_FLAG_IGNORE_GROUND = 0x8000000,
     ACTOR_FLAG_NO_REFLECTION = 0x10000000,
-    ACTOR_FLAG_PUSHED_OUT = 0x20000000,
+    ACTOR_FLAG_MOVED_BY_MAP = 0x20000000,
     ACTOR_FLAG_INSTANT_STATE_CHANGE = 0x40000000
 };
 
@@ -73,7 +75,7 @@ enum FieldFootprintFlags
     FOOTPRINT_FLAG_ENABLED = 0x1
 };
 
-/** Values of FieldActor::actor_kind, which picks the shapes that block the actor. */
+/** Values of FieldActor::actor_kind, which picks the shapes that block the actor. The player is a character during events. */
 enum FieldActorKinds
 {
     ACTOR_KIND_PLAYER = 0,
@@ -87,6 +89,14 @@ enum FieldShapeMasks
     SHAPE_MASK_NON_PLAYER = 0x1,
     SHAPE_MASK_PLAYER = 0x2,
     SHAPE_MASK_ALL = 0xFF
+};
+
+/** How start_track_mode makes the actor follow its motion track. */
+enum FieldTrackUpdateFlags
+{
+    TRACK_UPDATE_WALK = 0x1,
+    TRACK_UPDATE_FACE_MOVE = 0x2,
+    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
 };
 
 /** Low byte of a script packet: how the script was started. Returning from an event ends the actors' event. */
@@ -107,7 +117,7 @@ enum FieldScriptPacketKinds
 /**
  * Shape contact kept by an actor: a 0x60-byte copy of the Lib shape test's last result (the test kind, the shapes,
  * records and transforms that met, the probe), followed by the segment test's clip fractions and the sphere or box
- * test's matrix that the Lib keeps right after it.
+ * test's matrix (its first word only) that the Lib keeps right after it.
  */
 struct FieldActorContact
 {
@@ -149,7 +159,7 @@ public:
     /** @brief Initialize the actor fields and its embedded command list. */
     FieldActor();
 
-    /** @brief Keep the current position as the previous one and clear the velocity. */
+    /** @brief Keep the current position as the previous one and clear the correction. */
     void begin_motion_frame()
     {
         previous_position = position;
@@ -159,14 +169,14 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldActor();
 
-    /** @brief Detach the actor and every actor attached to it, then run the base handler. */
+    /** @brief Detach the actor and every actor attached to it, then stop its sounds and queue it for release. */
     virtual void release();
 
-    /** @brief Update the base actor and its node list, then advance the turn toward the target rotation. */
+    /** @brief Update the base object and run the queued commands, then advance the turn toward the target rotation. */
     virtual void update();
 
     /**
-     * @brief Load the actor resource through the base, make sure the motion list exists and apply the actor's
+     * @brief Load the actor resource through the base, make sure the motion track exists and apply the actor's
      *        'ATRC' resource.
      * @param key Resource key, or -1.
      * @return One on success, zero otherwise.
@@ -174,32 +184,34 @@ public:
     virtual s32 load_resource(s32 key);
 
     /**
-     * @brief Run the base handler.
-     * @param other Other object.
-     * @return Status result.
+     * @brief Copy another object's scene and shape channel.
+     * @param other FieldShapedObject to copy.
+     * @return One on success, zero if either copy fails.
      */
     virtual s32 copy_from(void* other);
 
     /**
-     * @brief Restore the saved parent transform, run the base handler, save the motion tracks and free the owned buffer.
-     * @param mode Release mode; the release ring passes zero, and only then are the tracks saved.
+     * @brief Restore the saved parent transform, unload the base object, save the motion track's keys and free the owned
+     *        shape resource.
+     * @param mode Release mode; the release ring passes zero, and only then are the keys saved.
      */
     virtual void unload(s32 mode);
 
     /**
-     * @brief Run the base handler, reattach the actor to its parent and rebuild the saved motion tracks.
-     * @return One on success, zero when the base handler or the reattachment fails.
+     * @brief Load the base object again, reattach the actor to its parent and restore the motion track's keys.
+     * @return One on success, zero when the loading or the reattachment fails.
      */
     virtual s32 reload();
 
     /**
-     * @brief Test the inherited gate while the actor is not hidden.
-     * @return True when both conditions pass.
+     * @brief Test whether the actor is loaded, past its activation delay and not hidden.
+     * @return True when it is.
      */
     virtual bool is_active();
 
     /**
-     * @brief Copy the position, drop it to the ground unless held, then reset the previous position and the motion.
+     * @brief Copy the position, drop it to the ground unless the actor flies or is on an edge, then
+     *        reset the previous position and the motion.
      * @param new_position New position, or null to keep the current one.
      */
     virtual void set_position(const FieldVec4A* new_position);
@@ -208,10 +220,10 @@ public:
     virtual void apply_motion();
 
     /**
-     * @brief Default contact handler.
+     * @brief Run the event a button press starts where the actor stands. Only the player has any.
      * @return Always zero.
      */
-    virtual s32 run_contact_handler();
+    virtual s32 run_button_event();
 
     /**
      * @brief Query the scene's ground height under the actor, from 25 units lower (the y axis points down) while it is airborne.
@@ -245,18 +257,18 @@ public:
     virtual void end_event();
 
     /**
-     * @brief Default scalar-setting handler.
-     * @param setting Setting to ignore.
-     * @param value Scalar to ignore.
+     * @brief Start following the motion track. This class can't, so it does nothing.
+     * @param flags TRACK_UPDATE_ bits.
+     * @param value Lean scale, for characters.
      */
-    virtual void set_motion_state(u8 setting, float value);
+    virtual void start_track_mode(u8 flags, float value);
 
     /** @brief Keep the current position, clear the displacement, correction, turn and alpha fade, then the commands. */
     virtual void stop_motion();
 
     /**
      * @brief Put the actor's scene entry and its descendants in a draw layer.
-     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 31.
      */
     virtual void set_draw_layers(u32 flags);
 
@@ -272,24 +284,18 @@ public:
     virtual void clear_commands();
 #endif
 
-    /** @brief Run the actor's talk script, then set the in-event flag. */
+    /** @brief Run the actor's talk script, then set ACTOR_FLAG_IN_EVENT. */
     virtual void run_event_script();
-
-    /**
-     * @brief Restore the actor's saved transform parts selected by the mask.
-     * @param mask Bits selecting the parts to restore.
-     */
-    void restore_saved_transform(u8 mask);
 
     /**
      * @brief Attach the actor to a parent, or detach it, keeping its position, rotation and scale.
      * @param parent New parent, or null to detach.
      * @param name Name of the parent's entry to attach to, or null or empty for its own transform.
      * @param force Nonzero to attach again to the same parent, without converting the placement to the parent's space.
-     * @param store_only Nonzero to store the parent only, leaving the transform alone.
+     * @param follow_position Nonzero to follow the parent's position each frame instead of attaching the transform.
      * @return 1 when done, 0 when the actor has no transform or the parent has no such entry.
      */
-    s32 attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 store_only);
+    s32 attach_to_parent(FieldObject* parent, const char* name, s32 force, s32 follow_position);
 
     /**
      * @brief Put a scene entry's model and every descendant's model in a draw layer.
@@ -302,7 +308,7 @@ public:
 
     /**
      * @brief Put a scene entry's model and every descendant's model in the draw layer that a flag word selects.
-     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 32.
+     * @param flags Bit 0 clears the layer; otherwise the lowest set bit above it selects layer 1 to 31.
      * @param index Entry index.
      * @param entries Scene entries.
      */
@@ -380,7 +386,7 @@ public:
 
     /**
      * @brief Check whether the actor is still turning.
-     * @return Non-zero while the turn time is set.
+     * @return Nonzero while the turn duration is set.
      */
     u8 is_turning() const
     {
@@ -397,7 +403,7 @@ public:
     FieldVec4A displacement;
     FieldVec4A correction;
     FieldVec4A facing;
-    FieldVec4A event_rotation;
+    FieldVec4A rotation_before_event;
     FieldVec4A velocity;
     FieldVec4B turn_target;
     FieldVec4B turn_start;
@@ -416,7 +422,7 @@ public:
     FieldActorContact stuck_contact;
     u8 actor_kind;
     s8 owns_shape_resource;
-    u8 parent_stored_only : 1;
+    u8 follows_parent_position : 1;
     u8 unk2e2_1_7 : 7;
 };
 

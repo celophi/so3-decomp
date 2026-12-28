@@ -1217,10 +1217,10 @@ void FieldNamedActor::set_asleep(u8 value)
 }
 
 /**
- * @brief Default contact handler.
+ * @brief Run the event a button press starts where the actor stands. Only the player has any.
  * @return Always zero.
  */
-s32 FieldActor::run_contact_handler()
+s32 FieldActor::run_button_event()
 {
     return 0;
 }
@@ -1249,11 +1249,11 @@ void FieldActor::end_event()
 }
 
 /**
- * @brief Default scalar-setting handler.
- * @param setting Setting to ignore.
- * @param value Scalar to ignore.
+ * @brief Start following the motion track. This class can't, so it does nothing.
+ * @param flags TRACK_UPDATE_ bits.
+ * @param value Lean scale, for characters.
  */
-void FieldActor::set_motion_state(u8 setting, float value)
+void FieldActor::start_track_mode(u8 flags, float value)
 {
 }
 

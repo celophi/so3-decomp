@@ -966,7 +966,7 @@ void FieldCameraMotion::update_motion()
         FieldVec4B point = this->offset;
         lib_transform_vector(&yaw_matrix, &point, &point);
         g_shape_test_mask = 0x80;
-        g_second_shape_test_mask = 0xFF;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
         if (scene && focus)

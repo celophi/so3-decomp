@@ -261,7 +261,7 @@ public:
      * @param flags TRACK_UPDATE_ bits, stored as update_mode.
      * @param value Lean scale.
      */
-    void start_track_mode(u8 flags, float value);
+    virtual void start_track_mode(u8 flags, float value);
 
     /**
      * @brief End the actor's event: go back to the movement mode it had before the event, turn back to its pre-event
@@ -409,7 +409,7 @@ public:
     s32 step_sound;
     u8 move_mode;
     u8 paused_move_mode;
-    u8 event_move_mode;
+    u8 move_mode_before_event;
     u8 pushed_move_mode;
     u8 step_sound_kind;
     u8 step_ground_kind;

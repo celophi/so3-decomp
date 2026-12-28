@@ -490,24 +490,25 @@ public:
     u8 unk274[0xC];
 };
 
-/** Queued command rebuilding the actor's motion track and starting it with set_motion_state. */
+/** Queued command rebuilding the actor's motion track and starting it with start_track_mode. */
 class FieldStartTrackCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the motion state and remember whether an event is running.
-     * @param setting Motion state passed to set_motion_state; bit 2 also asks the rebuild to reuse the track.
-     * @param value Scalar passed to set_motion_state.
+     * @brief Store the track flags and remember whether an event is running.
+     * @param flags TRACK_UPDATE_ bits passed to start_track_mode; TRACK_UPDATE_KEEP_KEY_TABLE also makes the rebuild
+     *        reuse the track.
+     * @param value Lean scale, for characters.
      */
 #ifdef SO3_FIELD_1070
-    FieldStartTrackCommand(u8 setting, float value)
+    FieldStartTrackCommand(u8 flags, float value)
     {
         code = 0x10018;
-        this->setting = setting;
+        this->flags = flags;
         this->value = value;
     }
 #else
-    FieldStartTrackCommand(u8 setting, float value);
+    FieldStartTrackCommand(u8 flags, float value);
 #endif
 
     virtual ~FieldStartTrackCommand();
@@ -518,7 +519,7 @@ public:
      */
     virtual s32 execute();
 
-    u8 setting;
+    u8 flags;
     u8 unk1d[3];
     float value;
 #ifndef SO3_FIELD_1070
@@ -740,24 +741,24 @@ public:
     s32 break_flag;
 };
 
-/** Queued command restoring the actor's saved transform parts. */
-class FieldRestoreTransformCommand : public FieldCommandNode
+/** Queued command putting a light actor back to its first position, rotation, intensity and colour. */
+class FieldRestoreLightCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the restore mask.
-     * @param mask Bits selecting the transform parts to restore.
+     * @param mask Bits selecting what to restore.
      */
-    FieldRestoreTransformCommand(u32 mask)
+    FieldRestoreLightCommand(u32 mask)
     {
         code = 0x100BF;
         this->mask = mask;
     }
 
-    virtual ~FieldRestoreTransformCommand();
+    virtual ~FieldRestoreLightCommand();
 
     /**
-     * @brief Restore the selected transform parts.
+     * @brief Put the selected parts of the light actor back to their first values.
      * @return Always one.
      */
     virtual s32 execute();

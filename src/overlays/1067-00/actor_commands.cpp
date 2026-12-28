@@ -189,12 +189,12 @@ s32 FieldSetBreakFlagCommand::execute()
 }
 
 /**
- * @brief Restore the selected transform parts.
+ * @brief Put the selected parts of the light actor back to their first values.
  * @return Always one.
  */
-s32 FieldRestoreTransformCommand::execute()
+s32 FieldRestoreLightCommand::execute()
 {
-    (static_cast<FieldActorCommandList*>(owner)->actor)->restore_saved_transform(mask);
+    static_cast<FieldLightActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->restore_initial_light(mask);
     return 1;
 }
 
@@ -256,8 +256,8 @@ s32 FieldAttachActorCommand::execute()
         parent = g_field_context_ref->context->object_manager->find_object_by_id(key & 0x7FFFFFFF, 0xFFFFFFFF);
     }
 
-    s32 keep_offset = (key & 0x80000000) != 0;
-    actor->attach_to_parent(parent, name[0] ? name : 0, 0, keep_offset);
+    s32 follow_position = (key & 0x80000000) != 0;
+    actor->attach_to_parent(parent, name[0] ? name : 0, 0, follow_position);
     return 1;
 }
 
@@ -601,7 +601,7 @@ s32 FieldSetActorFeaturesCommand::execute()
 
     if ((features & ACTOR_FLAG_NO_COLLISION) && enable)
     {
-        actor->actor_flags &= ~(ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_PUSHED_OUT);
+        actor->actor_flags &= ~(ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_MOVED_BY_MAP);
     }
 
     if (features & ACTOR_FEATURE_VISIBLE)
@@ -1131,7 +1131,7 @@ s32 FieldAppendTrackKeysCommand::execute()
 }
 
 /**
- * @brief Reset the actor's track and apply the setting once the actor allows it.
+ * @brief Rebuild the actor's motion track and start following it, once the actor has one and isn't held by an event.
  * @return One on completion, zero while waiting.
  */
 s32 FieldStartTrackCommand::execute()
@@ -1146,8 +1146,8 @@ s32 FieldStartTrackCommand::execute()
 
         if (!busy || (busy && during_event))
         {
-            track->rebuild(&actor->position.x, (setting & 4) != 0);
-            actor->set_motion_state(setting, value);
+            track->rebuild(&actor->position.x, (flags & TRACK_UPDATE_KEEP_KEY_TABLE) != 0);
+            actor->start_track_mode(flags, value);
             return 1;
         }
     }
@@ -1157,14 +1157,14 @@ s32 FieldStartTrackCommand::execute()
 }
 
 /**
- * @brief Initialize the actor setting command.
- * @param setting Byte setting to apply.
- * @param value Scalar passed to the actor.
+ * @brief Store the track flags and remember whether an event is running.
+ * @param flags TRACK_UPDATE_ bits passed to start_track_mode.
+ * @param value Lean scale, for characters.
  */
-FieldStartTrackCommand::FieldStartTrackCommand(u8 setting, float value)
+FieldStartTrackCommand::FieldStartTrackCommand(u8 flags, float value)
 {
     code = 0x10018;
-    this->setting = setting;
+    this->flags = flags;
     this->value = value;
     during_event = g_field_context_ref->context->script->event_active != 0;
 }
@@ -1435,7 +1435,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 4;
 
-            if (!mover->has_actor_flags((ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_PUSHED_OUT)))
+            if (!mover->has_actor_flags((ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_MOVED_BY_MAP)))
             {
                 busy |= 4;
             }
@@ -1659,7 +1659,7 @@ FieldSetBreakFlagCommand::~FieldSetBreakFlagCommand()
 {
 }
 
-FieldRestoreTransformCommand::~FieldRestoreTransformCommand()
+FieldRestoreLightCommand::~FieldRestoreLightCommand()
 {
 }
 

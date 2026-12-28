@@ -488,7 +488,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     {
         if (target_speed == 0.0f)
         {
-            if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_IN_PLACE) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
+            if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_ANIMATION) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
                 LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
                 LibMatrix44Value target_rotation = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(turn_target));

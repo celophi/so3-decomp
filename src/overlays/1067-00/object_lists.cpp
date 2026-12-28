@@ -334,14 +334,14 @@ void FieldObjectManager::on_notify(void* arg)
  *
  * Named actor bases without type bit 0x200, inactive actors, actors without
  * collision and actors without a shape channel are skipped.
- * @param self Object to skip; nothing is tested while it is invincible.
+ * @param self Object to skip; nothing is tested while it passes through objects.
  * @param arg0 First argument passed to collision_hits_segment.
  * @param arg1 Second argument passed to collision_hits_segment.
  * @return 1 when a test succeeds, otherwise 0.
  */
 bool FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
 {
-    if (self->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
+    if (self->has_actor_flags(ACTOR_FLAG_PASS_THROUGH_OBJECTS))
     {
         return 0;
     }
@@ -405,8 +405,8 @@ FieldShapeResource* FieldShapeChannel::get_shape()
 }
 
 /**
- * @brief Test the actor gate and require its disable flag to be clear.
- * @return Whether the actor passes both tests.
+ * @brief Test whether the actor is loaded, past its activation delay and not hidden.
+ * @return True when it is.
  */
 bool FieldActor::is_active()
 {
@@ -426,12 +426,12 @@ bool FieldActor::is_active()
  * shape channel are skipped. When the target is an enemy that ignores player
  * contact, players are skipped; enemies are skipped when they ignore player
  * contact themselves or the target is a player still repelling.
- * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
+ * @param target In: object whose shape is tested; nothing is tested while it passes through objects. Out: the object found.
  * @return True when an object is found; it is also stored in last_match.
  */
 bool FieldObjectManager::find_overlapping_object(FieldActor** target)
 {
-    if ((*target)->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
+    if ((*target)->has_actor_flags(ACTOR_FLAG_PASS_THROUGH_OBJECTS))
     {
         return false;
     }
@@ -656,7 +656,7 @@ void FieldActor::step_physics()
 {
 }
 
-/** @brief Keep the current position as the previous one and clear the velocity. */
+/** @brief Keep the current position as the previous one and clear the correction. */
 void FieldActor::step_motion()
 {
     begin_motion_frame();

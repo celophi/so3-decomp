@@ -85,6 +85,12 @@ public:
      */
     void set_intensity(float target, float duration);
 
+    /**
+     * @brief Restore the light actor's first position, rotation, intensity or colour.
+     * @param mask Bit 0 restores the position, bit 1 the rotation, bit 2 the intensity and bit 3 the colour.
+     */
+    void restore_initial_light(u8 mask);
+
     float intensity;
     float intensity_step;
     float intensity_time;

@@ -191,7 +191,7 @@ public:
     void save_keys(const FieldVec4A* position);
 #endif
 
-    /** @brief Clear the scalar track and record array and start at move speed 1. */
+    /** @brief Start with no speed track or saved keys, at move speed 1. */
     FieldActorMotionTrack()
     {
         speed_track = 0;
@@ -217,7 +217,7 @@ public:
     u8 unk9f;
 #endif
 
-    /** @brief Release the scalar track and record array, then destroy the list. */
+    /** @brief Release the speed track and the saved keys, then destroy the motion track. */
     virtual ~FieldActorMotionTrack();
 
     /** @brief Clear the listed nodes and release both owned tracks. */

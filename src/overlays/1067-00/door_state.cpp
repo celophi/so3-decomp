@@ -191,7 +191,7 @@ void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldAct
         FieldVec4A one(1.0f);
         track->append(&point, &one, &one, 2.0f);
         track->rebuild(&actor->position.x, 0);
-        actor->set_motion_state(0, 0.0f);
+        actor->start_track_mode(0, 0.0f);
         object->state = DOOR_STATE_APPROACH;
     }
     else

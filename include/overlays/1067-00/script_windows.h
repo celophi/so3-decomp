@@ -904,7 +904,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_restore_transform(u32 count);
+    virtual s32 queue_restore_light(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.

@@ -1700,7 +1700,7 @@ void FieldBoardSquare::return_actor(s32 keep_height, s32 snap)
     append_key(list, position, FieldVec4A(1.0f), FieldVec4A(1.0f), 0.25f);
     list->rebuild(&actor->position.x, 0);
     list->move_speed = 0.5f;
-    actor->set_motion_state(1, 0.0f);
+    actor->start_track_mode(1, 0.0f);
 }
 
 void func_3303A0(FieldBoardSquare* square);

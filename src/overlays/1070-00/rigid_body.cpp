@@ -4062,7 +4062,7 @@ void FieldRigidBody::collide_with_map_shapes()
 
     flags->shape_masks[0] = 1;
     shape_root->shape_masks[1] = 1;
-    g_shape_test_mask = 1;
+    g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
     g_second_shape_test_mask = SHAPE_MASK_ALL;
     shapes = reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(current)->shape_channel);
 
@@ -4256,8 +4256,8 @@ void FieldRigidBody::step_physics()
         return;
     }
 
-    g_shape_test_mask = 1;
-    g_second_shape_test_mask = 1;
+    g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
+    g_second_shape_test_mask = SHAPE_MASK_NON_PLAYER;
 
     if (asleep || time_step == 0.0f)
     {
@@ -4293,8 +4293,8 @@ void FieldRigidBody::resolve_collisions()
     previous_world_centre.set(*&world_centre);
     lib_transform_vector(transform_matrix, &local_centre, &world_centre);
     reinterpret_cast<s32*>(&contacts->average_correction)[3] = 0;
-    g_shape_test_mask = 1;
-    g_second_shape_test_mask = 1;
+    g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
+    g_second_shape_test_mask = SHAPE_MASK_NON_PLAYER;
     collide_with_map_shapes();
 
     if (!(actor_flags & ACTOR_FLAG_IGNORE_GROUND))

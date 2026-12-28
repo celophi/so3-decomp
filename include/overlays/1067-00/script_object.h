@@ -356,7 +356,7 @@ public:
     virtual s32 queue_wait_alpha_fade(u32 count);
 
     /**
-     * @brief Queue a restart of the selected actor's motion track with an optional setting byte and scalar.
+     * @brief Queue a restart of the selected actor's motion track with optional TRACK_UPDATE_ flags and lean scale.
      * @param count Operand count.
      * @return Always one.
      */
@@ -610,11 +610,11 @@ public:
     virtual s32 queue_set_face_cell(u32 count);
 
     /**
-     * @brief Queue a transform restore on the selected object's command list.
+     * @brief Queue putting the selected light actor back to its first values.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_restore_transform(u32 count);
+    virtual s32 queue_restore_light(u32 count);
 
     /**
      * @brief Queue giving the selected named actor the operand break flag.

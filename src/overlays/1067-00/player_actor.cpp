@@ -437,8 +437,8 @@ void FieldPlayerActor::resolve_collisions()
 
     if (shape && shape->get_shape()->data)
     {
-        g_shape_test_mask = 0xFF;
-        g_second_shape_test_mask = 0xFF;
+        g_shape_test_mask = SHAPE_MASK_ALL;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         FieldVec4A query = position;
         query.y -= 30.0f;
         void* entry = find_camera_entry(shape, &query);
@@ -696,7 +696,7 @@ void FieldPlayerActor::reset_state(s32 keep)
     {
         step_ground_kind = 0;
         step_sound_bank = 0;
-        event_move_mode = MOVE_MODE_NONE;
+        move_mode_before_event = MOVE_MODE_NONE;
         paused_move_mode = MOVE_MODE_NONE;
         move_mode = MOVE_MODE_NONE;
     }
@@ -801,7 +801,7 @@ static inline s32 player_can_push(const FieldActor* actor)
 }
 
 /**
- * @brief Push a character along the player's facing when it is player-pushable or following someone.
+ * @brief Push a character along the player's velocity when it is player-pushable or following someone.
  * @param player Player doing the push.
  * @param actor Actor to push.
  */
@@ -1012,10 +1012,10 @@ static inline float planar_length(FieldVec4A offset)
 }
 
 /**
- * @brief Find the first live actor touching the player and fire its contact handler.
+ * @brief Find the first live actor touching the player and run its touch script.
  * @return 1 when an actor was touched, otherwise 0.
  */
-s32 FieldPlayerActor::fire_contact_handler()
+s32 FieldPlayerActor::run_touch_event()
 {
     FieldObjectManager* manager = g_field_context_ref->context->object_manager;
     FieldListLinks* list = manager->list_head();
@@ -1095,8 +1095,8 @@ s32 FieldPlayerActor::fire_contact_handler()
                 continue;
             }
 
-            g_shape_test_mask = 0xFF;
-            g_second_shape_test_mask = 0xFF;
+            g_shape_test_mask = SHAPE_MASK_ALL;
+            g_second_shape_test_mask = SHAPE_MASK_ALL;
             FieldShapeChannel* shape = actor->shape_channel;
 
             if (!collisions_touch(shape_channel->get_shape(), shape))
@@ -1297,8 +1297,8 @@ void FieldPlayerActor::handle_action_button()
             {
                 if (!prepared)
                 {
-                    g_shape_test_mask = 0xFF;
-                    g_second_shape_test_mask = 0xFF;
+                    g_shape_test_mask = SHAPE_MASK_ALL;
+                    g_second_shape_test_mask = SHAPE_MASK_ALL;
                     prepared = true;
                     player_matrix.set(*this->transform->get_transform_matrix());
                     vu0_start_microprogram_2d0_vf1_vf4(&player_matrix);
@@ -1424,7 +1424,7 @@ void FieldPlayerActor::handle_action_button()
         face_direction(&direction, 0.25f);
         const FieldVec4A* still = &FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
         velocity = *still;
-        event_move_mode = move_mode;
+        move_mode_before_event = move_mode;
     }
 }
 
@@ -1612,7 +1612,7 @@ void FieldPlayerActor::load_scene_with_shadows()
  * @brief Unless the actor is on an edge, test the field's conditional shapes with the buttons pressed this frame.
  * @return One when a shape dispatched its event, otherwise zero.
  */
-s32 FieldPlayerActor::run_contact_handler()
+s32 FieldPlayerActor::run_button_event()
 {
     ResidentContext* context;
     u32 buttons;
@@ -1730,8 +1730,8 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
     if (actor_flags_set(this, ACTOR_FLAG_ON_EDGE))
     {
         velocity = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
-        g_shape_test_mask = 2;
-        g_second_shape_test_mask = 0xFF;
+        g_shape_test_mask = SHAPE_MASK_PLAYER;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         position.w = 1.0f;
         float height = g_field_context_ref->context->loader
                            ->ground_height_at(reinterpret_cast<FieldVec4B*>(&position), 0);
@@ -2218,14 +2218,14 @@ void FieldPlayerActor::update()
         return;
     }
 
-    if (actor_flags_set(this, ACTOR_FLAG_INVINCIBLE) && invincible_time > 0.0f)
+    if (actor_flags_set(this, ACTOR_FLAG_PASS_THROUGH_OBJECTS) && pass_through_time > 0.0f)
     {
-        invincible_time -= g_frame_ticks;
+        pass_through_time -= g_frame_ticks;
 
-        if (invincible_time <= 0.0f)
+        if (pass_through_time <= 0.0f)
         {
-            invincible_time = 0.0f;
-            actor_flags &= ~ACTOR_FLAG_INVINCIBLE;
+            pass_through_time = 0.0f;
+            actor_flags &= ~ACTOR_FLAG_PASS_THROUGH_OBJECTS;
         }
     }
 
@@ -2319,9 +2319,9 @@ void FieldPlayerActor::update()
             break;
 
         default:
-            actor_kind = 1;
+            actor_kind = ACTOR_KIND_CHARACTER;
             FieldCharacterActor::update();
-            actor_kind = 0;
+            actor_kind = ACTOR_KIND_PLAYER;
             break;
         }
 
@@ -2334,7 +2334,7 @@ void FieldPlayerActor::update()
     }
 
     if (!g_field_context_ref->context->state_flags.battle_starting && input_delay <= 0.0f && !(update_overlapping_shapes(0) & 2) &&
-        !fire_contact_handler() && !can_act(0) &&
+        !run_touch_event() && !can_act(0) &&
         buttons_pressed(g_field_context_ref->settings_record->confirm_buttons))
     {
         handle_action_button();
@@ -2488,7 +2488,7 @@ FieldPlayerActor::FieldPlayerActor()
 {
     motion_callback.motion_key = 0;
     object_id = 0;
-    actor_kind = 0;
+    actor_kind = ACTOR_KIND_PLAYER;
     resource_key = 0;
     edge_push_time = 0;
     step_sound_kind = 1;

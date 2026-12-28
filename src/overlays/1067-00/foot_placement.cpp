@@ -125,8 +125,8 @@ s32 FieldFootPlacement::update(s32 probe_ground)
         holding_step = 0;
         FieldVec4B probe = FieldVec4A(foot_position.x, ground_height, foot_position.z, 1.0f);
         FieldLoader* scene = g_field_context_ref->context->loader;
-        g_shape_test_mask = actor->actor_kind == 0 ? 2 : 1;
-        g_second_shape_test_mask = 0xFF;
+        g_shape_test_mask = actor->actor_kind == ACTOR_KIND_PLAYER ? SHAPE_MASK_PLAYER : SHAPE_MASK_NON_PLAYER;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         ground_height = scene->nearest_ground_height(reinterpret_cast<const FieldVec4A*>(&probe));
 
         if (field_surface_flag(actor, 4) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)

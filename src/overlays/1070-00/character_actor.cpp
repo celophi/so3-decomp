@@ -69,14 +69,6 @@
 
 extern const char g_npccharacter_cpp_name[];
 
-/** Bits of FieldCharacterActor::update_mode, how MOVE_MODE_TRACK moves the actor. */
-enum
-{
-    TRACK_UPDATE_WALK = 0x1,
-    TRACK_UPDATE_FACE_MOVE = 0x2,
-    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
-};
-
 /** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
 class FieldAlternateModelNode : public FieldListObject
 {
@@ -1385,11 +1377,11 @@ void launch_actor(FieldActor* object, float angle, float fall_speed, float forwa
 void FieldCharacterActor::end_event()
 {
     actor_flags &= ~ACTOR_FLAG_IN_EVENT;
-    move_mode = event_move_mode;
+    move_mode = move_mode_before_event;
 
     if ((actor_flags & ACTOR_FLAG_NO_EVENT_TURN) == 0 && (actor_flags & ACTOR_FLAG_NO_TURN_BACK) == 0)
     {
-        set_rotation_and_facing(&event_rotation, 0.25f);
+        set_rotation_and_facing(&rotation_before_event, 0.25f);
     }
 
     event_face_timer = 15.0f;
@@ -1405,16 +1397,16 @@ void FieldCharacterActor::run_event_script()
 
     if (event_face_timer == 0.0f)
     {
-        event_rotation = rotation;
+        rotation_before_event = rotation;
     }
 
     if (move_mode == MOVE_MODE_PUSHED)
     {
-        event_move_mode = pushed_move_mode;
+        move_mode_before_event = pushed_move_mode;
     }
     else
     {
-        event_move_mode = move_mode;
+        move_mode_before_event = move_mode;
     }
 
     move_mode = MOVE_MODE_NONE;
@@ -2241,8 +2233,8 @@ float FieldCharacterActor::query_ground_height()
         ahead.z += position.z;
         ahead.y = ground_height;
         FieldLoader* scene = g_field_context_ref->context->loader;
-        g_shape_test_mask = actor_kind == 0 ? 2 : 1;
-        g_second_shape_test_mask = 0xFF;
+        g_shape_test_mask = actor_kind == ACTOR_KIND_PLAYER ? SHAPE_MASK_PLAYER : SHAPE_MASK_NON_PLAYER;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         ground_ahead = scene->ground_height_at(&ahead, 0);
         previous_slope = slope;
         slope = atan2f(ground_height - ground_ahead, 5.0f);
@@ -2313,8 +2305,8 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
                 steer_hold = 3;
             }
 
-            g_shape_test_mask = 1;
-            g_second_shape_test_mask = 0xFF;
+            g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
+            g_second_shape_test_mask = SHAPE_MASK_ALL;
             FieldVec4B side(0.0f, 0.0f, 0.0f, 0.0f);
             FieldVec4B ahead(0.0f, 0.0f, 0.0f, 0.0f);
             float angle = steer_heading + steer_offset;
@@ -2954,7 +2946,7 @@ u8 FieldCharacterActor::update_overlapping_shapes(u8 kind)
     {
         context = g_field_context_ref->context;
 
-        if (!context->script->event_active && !context->action_prompt_active && run_contact_handler())
+        if (!context->script->event_active && !context->action_prompt_active && run_button_event())
         {
             result |= 2;
         }
@@ -3476,7 +3468,7 @@ FieldCharacterActor::FieldCharacterActor()
     smoothed_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     formation_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     wander_target.w = 0.0f;
-    actor_kind = 1;
+    actor_kind = ACTOR_KIND_CHARACTER;
     ground_height = 0.0f;
     step_sound_kind = 0;
     step_ground_kind = 0;

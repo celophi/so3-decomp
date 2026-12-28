@@ -37,7 +37,7 @@ public:
         motion_track = new FieldActorMotionTrack;
 #endif
         moving_on_track = 0;
-        actor_kind = 1;
+        actor_kind = ACTOR_KIND_CHARACTER;
     }
 
     virtual ~FieldTrackActor();
@@ -50,10 +50,10 @@ public:
 
     /**
      * @brief Start moving along the motion track.
-     * @param setting Unused.
+     * @param flags Unused.
      * @param value Unused.
      */
-    virtual void set_motion_state(u8 setting, float value);
+    virtual void start_track_mode(u8 flags, float value);
 
     /**
      * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.

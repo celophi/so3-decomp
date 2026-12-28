@@ -1033,14 +1033,14 @@ inline LibLookAtTransform::~LibLookAtTransform()
 }
 
 /**
- * @brief Queue a transform restore on the selected object's command list.
+ * @brief Queue putting the selected light actor back to its first values.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_restore_transform(u32 count)
+s32 FieldDisplayScript::queue_restore_light(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldRestoreTransformCommand* command = new FieldRestoreTransformCommand(*current);
+    FieldRestoreLightCommand* command = new FieldRestoreLightCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -2088,19 +2088,19 @@ s32 FieldDisplayScript::queue_append_track_keys(u32 count)
 }
 
 /**
- * @brief Queue a restart of the selected actor's motion track with an optional setting byte and scalar.
+ * @brief Queue a restart of the selected actor's motion track with optional TRACK_UPDATE_ flags and lean scale.
  * @param count Number of supplied operands.
  * @return Always one.
  */
 s32 FieldDisplayScript::queue_start_track(u32 count)
 {
     FieldActor* actor = static_cast<FieldActor*>(find_owner());
-    u8 setting = 0;
+    u8 flags = 0;
     float value = 0.0f;
 
     if (count)
     {
-        setting = (u8)*current++;
+        flags = (u8)*current++;
     }
 
     if (count > 1)
@@ -2108,7 +2108,7 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
         value = *(const float*)current++;
     }
 
-    FieldStartTrackCommand* command = new FieldStartTrackCommand(setting, value);
+    FieldStartTrackCommand* command = new FieldStartTrackCommand(flags, value);
     actor->commands.append_node(command, -1);
     return 1;
 }
