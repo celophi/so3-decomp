@@ -34,60 +34,6 @@ class LibOccluder;
 struct ResidentContext;
 class FieldSoundList;
 
-/** Partial 0x70-byte look-at helper an actor keeps at offset 0x588. */
-struct FieldLookAtState
-{
-    /**
-     * @brief Turn the actor's head (and spine) toward the look-at target, adding any nod or shake gesture.
-     */
-    void turn_head();
-
-    /**
-     * @brief Set what the actor looks at and how: the target, the look kind and gesture, and the speeds.
-     * @param index Object ID to look at, or the camera position to use with the camera flag; -1 keeps the current one.
-     * @param mode Look kind in the low nibble and gesture in the high nibble; a kind of 0xF only starts the gesture.
-     * @param flags Look-at flags; switching the spine on or off resets the look angles.
-     * @param reach Farthest distance the actor turns to its target from.
-     * @param turn_rate Speed the head turns at.
-     * @param gesture_rate Speed of the nod or shake gesture.
-     */
-    void apply_look_at_settings(s32 index, u8 mode, u8 flags, float reach, float turn_rate, float gesture_rate);
-
-    /**
-     * @brief Bind the look-at helper to an actor and find the actor's head and spine entries.
-     * @param actor Actor whose entries to find; falls back to the neck when there is no spine entry.
-     */
-    void bind_to_actor(FieldAnimatedActor* actor);
-
-    /**
-     * @brief Reset the look-at helper to its defaults, with no target and no head or spine entry.
-     */
-    void reset_look_at();
-
-    u8 unk00[0x10];
-    FieldVec4B head_angles;
-    FieldVec4B look_angles;
-    FieldVec4B look_direction;
-    FieldObject* target_object;
-    FieldAnimatedActor* actor;
-    class FieldExtraMatrixTransform* head;
-    class FieldExtraMatrixTransform* spine;
-    float max_distance;
-    s32 index;
-    float gesture_time;
-    float gesture_angle;
-    float turn_speed;
-    float gesture_speed;
-    float target_height;
-    u8 mode;
-    u8 flags;
-    u8 tracking : 1;
-    u8 nod_rising : 1;
-    u8 nod_falling : 1;
-    u8 unk6e_3_7 : 5;
-    u8 unk6f;
-};
-
 /** Delayed fade of a scalar: after delay_remaining ticks it steps the value by value_step for update_remaining ticks. */
 struct FieldTimedValueState
 {
