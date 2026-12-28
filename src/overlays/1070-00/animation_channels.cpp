@@ -149,12 +149,12 @@ FieldMotionList::~FieldMotionList()
 FieldMotionList::FieldMotionList()
 {
     current = 0;
-    channel_key = 0;
+    channel_target = 0;
     blend = 0;
     cache_slot = 0;
     request_timeout = 0.0f;
     play_state = 2;
-    loop_count = -1;
+    loop_count = MOTION_LOOPS_FOREVER;
     speed = 1.0f;
     end_frame = -1.0f;
     cache[0] = 0;

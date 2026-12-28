@@ -59,9 +59,9 @@ public:
 
     /**
      * @brief Bind the named node of the current object's scene again and re-apply the stored colour and visibility.
-     * @return One when bound, zero when the current object has no scene.
+     * @return False when the current object has no scene.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Store a new blend mode unless it is BLEND_MODE_KEEP, then apply the blend mode and colour to the node.

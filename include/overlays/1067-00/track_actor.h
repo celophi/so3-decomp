@@ -57,9 +57,9 @@ public:
 
     /**
      * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
-     * @return Always one.
+     * @return Always true.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /** @brief Save the position and, while moving, take the motion track's next step as the correction. */
     virtual void step_motion();

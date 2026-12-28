@@ -12,39 +12,82 @@ struct FieldVec4B;
 
 typedef unsigned __int128 FieldLocalQword;
 
-/** FieldAnimatedActor::move_state values beyond the walk and run levels. */
+/** What an actor is doing; the walking states each use their own set of eight motions. */
 enum FieldMoveState
 {
+    MOVE_STATE_WALK = 0,
+    MOVE_STATE_RUN = 1,
+    MOVE_STATE_WALK_UPHILL = 2,
+    MOVE_STATE_RUN_UPHILL = 3,
+
+    /** The idle commands own the animation. */
     MOVE_STATE_SCRIPTED = 0xFF,
-    MOVE_STATE_REACTION = 0x10000
+    MOVE_STATE_TALKING = 0x10000
 };
 
-/** Bits of FieldAnimatedActor::motion_options. */
-enum
+/** Motion set in the motions of both running states. */
+static const u8 MOTION_RUN_BIT = 0x8;
+
+/** Ways out of a motion step. */
+enum FieldStepRequest
 {
-    /** Move a scripted actor by its animation's root step, turned by the actor's rotation. */
-    MOTION_OPTION_ROOT_MOTION = 0x2
+    STEP_REQUEST_STOP = 0x1,
+    STEP_REQUEST_START = 0x2,
+    STEP_REQUEST_TALK_A = 0x4,
+    STEP_REQUEST_TALK_B = 0x8,
+
+    /** No step lists this one, so it takes the step that normally follows. */
+    STEP_REQUEST_CONTINUE = 0x4000
 };
 
-/** Animation id (motion key bits 16 and up) of the alternate idle, played when uses_alternate_idle is set. */
+/** Flags of a FieldMotionStep entry. */
+enum FieldMotionStepFlags
+{
+    /** Cut the current motion short. */
+    STEP_STARTS_NOW = 0x1,
+    STEP_BLENDS = 0x2,
+
+    /** On a step's own entry: its motion moves the legs. */
+    STEP_MOVES = 0x4,
+
+    /** Loop the current motion 4 to 9 times first. */
+    STEP_LINGERS = 0x8
+};
+
+/** Entry of a motion step: the first is its own motion and what follows it, the rest are ways out by request. */
+struct FieldMotionStep
+{
+    u16 id;
+    u16 flags;
+    const FieldMotionStep* next;
+};
+
+/** Id that ends a step's entries. */
+static const u16 MOTION_STEP_END = 0xFFFF;
+
+/** Motions, the high half of an animation key; walking takes 0 to 0x21. */
 static const u32 MOTION_ALTERNATE_IDLE = 0x20;
+static const u32 MOTION_TALK_START = 0x2A;
+static const u32 MOTION_TALK_END = 0x2E;
 
-/** -2-terminated animation ids every animated actor loads. */
-extern const s16 g_motion_families[];
+/** Motions every animated actor loads, ended by BASE_MOTIONS_END. */
+extern const s16 g_base_motions[];
 
-/** Key table used instead of g_default_key_table when the actor has the alternate idle. */
-extern u8 g_alternate_key_table[];
+static const s16 BASE_MOTIONS_END = -2;
 
-/** Default key table of a walking actor. */
-extern u8 g_default_key_table[];
+/** Standing still, for an actor with the alternate idle. */
+extern const FieldMotionStep g_alternate_idle_step[];
 
-/** FieldCallback part with vtable D_150E90 in main data: adds one pure slot and a word. */
-class FieldIdleCallback : public FieldCallback
+/** Standing still. */
+extern const FieldMotionStep g_idle_step[];
+
+/** Callback that knows which animation it stands for. */
+class FieldKeyedCallback : public FieldCallback
 {
 public:
-    FieldIdleCallback()
+    FieldKeyedCallback()
     {
-        move_flags = 0;
+        step_request = 0;
     }
 
     /**
@@ -53,46 +96,56 @@ public:
      */
     virtual u32 animation_key() = 0;
 
-    u32 move_flags;
+    u32 step_request;
 };
 
-/**
- * FieldIdleCallback part with vtable D_150E70 in main data: starts the actor's next walking animation, packed from the
- * movement state, the key table's animation id and the motion set.
- */
-class FieldMotionKeyCallback : public FieldIdleCallback
+/** Starts an actor's next motion step when the current motion ends. */
+class FieldMotionStepCallback : public FieldKeyedCallback
 {
 public:
-    /** @brief Start with no actor and no key table. */
-    FieldMotionKeyCallback()
+    /** @brief Start with no actor and no step. */
+    FieldMotionStepCallback()
     {
         actor = 0;
-        next_table = 0;
+        next_step = 0;
     }
 
     /**
-     * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
-     * @param arg Start time, or null for zero.
+     * @brief Start the next step's motion and make it the actor's current step.
+     * @param arg Frame to start at, or null for the first.
      */
     virtual void on_notify(void* arg);
 
     /**
-     * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from
-     *        bit 16 and the actor's motion set below.
+     * @brief Get the key of the next step's motion.
      * @return Animation key.
      */
     virtual u32 animation_key();
 
+    /**
+     * @brief Choose the step to start.
+     * @param owner Actor to animate.
+     * @param step Step to start.
+     * @param request STEP_REQUEST_ value that led to it.
+     * @param blend Time to blend from the current motion.
+     * @param state MOVE_STATE_ value.
+     */
+    void set(FieldAnimatedActor* owner, const FieldMotionStep* step, u32 request, float blend, s32 state)
+    {
+        actor = owner;
+        next_step = step;
+        step_request = request;
+        blend_time = blend;
+        move_state = state;
+    }
+
     FieldAnimatedActor* actor;
-    u16* next_table;
+    const FieldMotionStep* next_step;
     float blend_time;
     u32 move_state;
 };
 
-/**
- * FieldActor that plays keyed animations through a motion list and walks with key tables, with vtable D_150EB0 in main
- * data. Its constructor sets FIELD_TYPE_ANIMATED.
- */
+/** Actor with animations, which walks, runs and talks by going from one motion step to the next. */
 class FieldAnimatedActor : public FieldActor
 {
 public:
@@ -108,85 +161,60 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldAnimatedActor();
 
-    /** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
+    /** @brief Update the actor, its idle commands and its animation. */
     virtual void update();
 
     /**
-     * @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists.
+     * @brief Unload the actor, remembering its current animation for the reload.
      * @param value Release mode; the release ring passes zero.
      */
     virtual void unload(s32 value);
 
     /**
-     * @brief Move the actor by a velocity for this frame.
-     * @param velocity Requested velocity.
-     * @param mode Movement mode; the player's input passes one.
-     * @return The velocity actually applied.
+     * @brief Play the walking animation for a velocity and get how far it moves the actor.
+     * @param velocity Direction to walk in, with length 1 for walking and 2 for running.
+     * @param mode Unused; the player's input passes one.
+     * @return Distance the animation covers this frame.
      */
     virtual FieldVec4B move_by_velocity(const FieldVec4B& velocity, s32 mode);
 
     /**
-     * @brief Update the movement state word; the base actor leaves it unchanged.
-     * @param state Movement state word.
+     * @brief Adjust the movement state for the ground; only the player does.
+     * @param state MOVE_STATE_ value to change.
      */
     virtual void update_movement_state(s32* state);
 
     /**
-     * @brief Load the actor resource through the base, then make sure the motion and command lists exist and bind the
-     *        motion to 'POS'.
+     * @brief Load the actor's model and set up its animation.
      * @param key Resource key, or -1.
-     * @return One on success, zero when the base load fails.
+     * @return One on success, otherwise zero.
      */
     virtual s32 load_resource(s32 key);
 
     /**
-     * @brief Run the list handler, then make sure the motion and command lists exist and bind the motion to 'POS'.
-     * @param other Other object.
-     * @return One on success, zero when the list handler fails.
+     * @brief Copy another object and set up the animation.
+     * @param other Object to copy.
+     * @return One on success, otherwise zero.
      */
     virtual s32 copy_from(void* other);
 
-    /** @brief Reset actor state using its selected resource key. */
+    /** @brief Stand still, playing the idle motion. */
     virtual void play_idle_motion();
 
     /**
      * @brief Set the movement state.
-     * @param value Movement state (MOVE_STATE_SCRIPTED hands the actor to its current animation).
+     * @param value MOVE_STATE_ value.
      */
     virtual void set_move_state(u32 value);
 
-    /** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
+    /** @brief Stop moving. */
     virtual void stop_motion();
 
     /**
-     * @brief Run the base reload, then mark the actor started with its reload state cleared.
-     * @return Zero when the base reload fails, otherwise one.
+     * @brief Reload the actor and load its motions again.
+     * @return True on success.
      */
-    virtual s32 reload();
-
-    /**
-     * @brief Look a key up in the actor's current key table.
-     * @param key Key to find.
-     * @param value Receives the entry's value.
-     * @param unused Unused.
-     * @param fallback Nonzero to use the table's first entry when the key is missing.
-     * @return The table the entry leads to, or null when it is missing or leads back to the current table.
-     */
-    void* find_key(s32 key, u16* value, s32 unused, s32 fallback);
-
-    /**
-     * @brief Take the player off the edge: clear ACTOR_FLAG_ON_EDGE and ACTOR_FLAG_EDGE_CLIMBING, set bit 1 of the edge
-     *        shape's flags and show the models again.
-     */
-    void leave_edge();
-
-    // TODO: FieldCharacterActor::reload has reload()'s body inlined, but neither calling FieldAnimatedActor::reload()
-    // there nor making reload() an inline virtual matches, so this inline copy stays for it.
-    /**
-     * @brief Run the base reload, then mark the actor started with its reload state cleared.
-     * @return False when the base reload fails.
-     */
-    bool start()
+    virtual bool reload()
     {
         if (!FieldActor::reload())
         {
@@ -199,53 +227,79 @@ public:
     }
 
     /**
-     * @brief Load the actor's next batch of up to four animations from the -2-terminated key table, then, once the table
-     *        is done, start the kept animation node or the idle animation.
-     * @return One once every animation is loaded, zero while some remain or when the actor has no motion list.
+     * @brief Find the step a request leads to from the current one.
+     * @param request STEP_REQUEST_ value.
+     * @param flags Receives the STEP_ flags of the way there.
+     * @param unused Unused.
+     * @param use_default Nonzero to take the step that normally follows when the request isn't listed.
+     * @return The step, or null when there is none or it's the current one.
+     */
+    const FieldMotionStep* find_next_step(s32 request, u16* flags, s32 unused, s32 use_default);
+
+    /** @brief Take the player off the edge it hangs on or climbs. */
+    void leave_edge();
+
+    /**
+     * @brief Load up to four more base motions, and start animating after the last one.
+     * @return One once all are loaded, otherwise zero.
      */
     s32 load_next_animations();
 
-    FieldMotionKeyCallback key_callback;
-    u8 motion_options;
-    u8 unk309[7];
+    /**
+     * @brief Get the key of the idle motion.
+     * @return Animation key.
+     */
+    u32 idle_motion_key() const
+    {
+        return motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16);
+    }
+
+    /**
+     * @brief Get the step for standing still.
+     * @return Motion step.
+     */
+    const FieldMotionStep* idle_step() const
+    {
+        return uses_alternate_idle ? g_alternate_idle_step : g_idle_step;
+    }
+
+    FieldMotionStepCallback step_callback;
+    u8 idle_start_flags;
     FieldMotionNode saved_motion;
-    u32 root_entry;
+    void* root_motion_bone;
     FieldIdleCommandList* idle_commands;
-    void* key_table;
-    u8 unk38c[4];
+    const FieldMotionStep* motion_step;
     FieldVec4B root_rotation;
     FieldMotionList* motion_list;
     float speed;
     float coast_speed;
     u32 motion_set;
-    s32 shared_motion_set;
+    s32 default_motion_set;
     u32 move_state;
     u16 saved_motion_flags;
     u8 next_load_index;
     u8 motions_pending : 1;
     u8 base_motions_loaded : 1;
     u8 uses_alternate_idle : 1;
-    u8 unk3bb_3_7 : 5;
-    u8 unk3bc[4];
 };
 
 /**
- * @brief Point a motion list at its animation target, let the animation move the actor, and rebind the current node's channel.
- * @param motion Motion list to update.
- * @param target Animation target.
+ * @brief Let a motion list move its actor by the channel of a root bone.
+ * @param motion Motion list.
+ * @param target Bone whose channel says when to move.
  */
-static inline void bind_motion_target(FieldMotionList* motion, u32 target)
+static inline void bind_motion_target(FieldMotionList* motion, void* target)
 {
-    motion->channel_key = target;
+    motion->channel_target = target;
     motion->flags |= MOTION_ROOT_MOTION;
 
     FieldMotionNode* node = motion->current;
 
-    if (node && motion->channel_key)
+    if (node && motion->channel_target)
     {
-        if (node->animation && motion->channel_key)
+        if (node->animation && motion->channel_target)
         {
-            node->channel = lib_animation_find_channel(node->animation, reinterpret_cast<const void*>(motion->channel_key), 10, 0);
+            node->channel = lib_animation_find_channel(node->animation, motion->channel_target, LIB_ANIMATION_KIND_SWITCH, 0);
         }
         else
         {
@@ -265,8 +319,7 @@ static inline u8 actor_flags_set(FieldAnimatedActor* actor, u32 mask)
     return (actor->actor_flags & mask) ? 1 : 0;
 }
 
-// TODO: Guessed. The identity is copied into the result through a register, and the temporary still sits below every
-// named local; binding it to a reference local or casting it gives one or the other, not both.
+// TODO: I guessed this helper; copying the vector without it changes the code in every way I tried.
 /**
  * @brief Pass a vector through by reference.
  * @param v Vector.

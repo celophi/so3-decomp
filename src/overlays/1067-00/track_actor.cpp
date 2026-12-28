@@ -97,9 +97,9 @@ void FieldTrackActor::start_track_mode(u8 flags, float lean_scale)
 
 /**
  * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
- * @return Always one.
+ * @return Always true.
  */
-s32 FieldTrackActor::reload()
+bool FieldTrackActor::reload()
 {
     if (!motion_track)
     {
@@ -108,7 +108,7 @@ s32 FieldTrackActor::reload()
 
     is_unloaded = 0;
     unload_pending = 0;
-    return 1;
+    return true;
 }
 
 /** @brief Save the position and, while moving, take the motion track's next step as the correction. */

@@ -21,15 +21,15 @@ static inline float field_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Test a flag in the actor's surface record.
+ * @brief Test a flag of the actor's current motion step.
  * @param actor Actor to test.
- * @param mask Flag bits.
- * @return Whether the actor has a surface record with any of the bits set.
+ * @param mask STEP_ flags.
+ * @return Whether the actor has a step with any of the flags.
  */
-static inline bool field_surface_flag(const FieldCharacterActor* actor, u16 mask)
+static inline bool motion_step_flag(const FieldCharacterActor* actor, u16 mask)
 {
-    const u16* surface = static_cast<const u16*>(actor->key_table);
-    return surface ? (surface[1] & mask) != 0 : 0;
+    const FieldMotionStep* step = actor->motion_step;
+    return step ? (step->flags & mask) != 0 : 0;
 }
 
 /**
@@ -129,7 +129,7 @@ s32 FieldFootPlacement::update(s32 probe_ground)
         g_second_shape_test_mask = SHAPE_MASK_ALL;
         ground_height = scene->nearest_ground_height(reinterpret_cast<const FieldVec4A*>(&probe));
 
-        if (field_surface_flag(actor, 4) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)
+        if (motion_step_flag(actor, STEP_MOVES) && actor->slope < -0.3f && ground_height < foot_position.y - 8.0f)
         {
             probe.y -= step_distance - 2.0f;
             lib_solve_ik_chain(foot, reinterpret_cast<const LibVector4*>(&probe), 2, 5, 0, 0.4f);
@@ -157,7 +157,7 @@ s32 FieldFootPlacement::update(s32 probe_ground)
             if (channel_key != node->key || !holding_step)
             {
                 channel_key = node->key;
-                channel = lib_animation_find_channel(animation, step, 10, 0);
+                channel = lib_animation_find_channel(animation, step, LIB_ANIMATION_KIND_SWITCH, 0);
             }
 
             if (channel)

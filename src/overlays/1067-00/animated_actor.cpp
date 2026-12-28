@@ -11,47 +11,74 @@
 #include "overlays/1067-00/animated_actor.h"
 
 /**
- * @brief Pack the key of the animation the callback plays: the state from bit 19, the table's animation id from bit
- *        16 and the actor's motion set below.
+ * @brief Build the animation key of a step's motion.
+ * @param actor Actor to animate.
+ * @param state MOVE_STATE_ value, which picks the set of eight motions.
+ * @param step Motion step.
  * @return Animation key.
  */
-u32 FieldMotionKeyCallback::animation_key()
+static inline u32 step_motion_key(const FieldAnimatedActor* actor, u32 state, const FieldMotionStep* step)
 {
-    return (move_state << 19) | (((u32)*next_table << 16) | actor->motion_set);
+    return (state << 19) | (((u32)step->id << 16) | actor->motion_set);
 }
 
 /**
- * @brief Start the actor's keyed animation from an optional start time, then store the key's parts on the actor.
- * @param arg Start time, or null for zero.
+ * @brief Get the key of the next step's motion.
+ * @return Animation key.
  */
-void FieldMotionKeyCallback::on_notify(void* arg)
+u32 FieldMotionStepCallback::animation_key()
+{
+    return step_motion_key(actor, move_state, next_step);
+}
+
+/**
+ * @brief Start the next step's motion and make it the actor's current step.
+ * @param arg Frame to start at, or null for the first.
+ */
+void FieldMotionStepCallback::on_notify(void* arg)
 {
     const float* start = static_cast<const float*>(arg);
-    float time = 0.0f;
+    float frame = 0.0f;
 
     if (start)
     {
-        time = *start;
+        frame = *start;
     }
 
-    actor->motion_list->set_parameters((move_state << 19) | (((u32)*next_table << 16) | actor->motion_set), 4,
-                                         0.0f, time, blend_time, 1.0f, -1.0f);
-    actor->key_table = next_table;
+    actor->motion_list->set_parameters(step_motion_key(actor, move_state, next_step), MOTION_REPEAT,
+                                       0.0f, frame, blend_time, 1.0f, -1.0f);
+    actor->motion_step = next_step;
     actor->set_move_state(move_state);
 }
 
+/** "POS", the bone that carries the root motion channel. */
 extern const char g_motion_root_name[];
 
+#define MOTIONS_PER_FRAME 4
+#define TURN_STEP_ANGLE 0.7853982f
+#define MAX_WALK_SPEED 1.25f
+#define MIN_RUN_PLAYBACK_SPEED 0.5f
+#define STEP_BLEND_TIME 8.0f
+#define COAST_TIME 8.0f
+#define MIN_STEP_LENGTH 0.001f
+
 /**
- * @brief Restart the animation node kept by unload once its 'ANIM' resource is loaded.
+ * @brief Go on with the animation from before the unload, once it's loaded again.
  * @param actor Actor to update.
- * @param key Key of the kept animation.
  */
-static inline void resume_saved_motion(FieldAnimatedActor* actor, s32 key)
+static inline void resume_saved_motion(FieldAnimatedActor* actor)
 {
+    s32 key = actor->saved_motion.key;
+
+    if (key == -1)
+    {
+        return;
+    }
+
     void* resource = g_field_context_ref->context->archives->find_entry_data('ANIM', key, 0);
-    u16 flags = actor->saved_motion_flags & ~0xC;
-    flags |= (u16)((actor->saved_motion.flags.repeat ? 4 : 0) | (actor->saved_motion.flags.bit4 ? 8 : 0));
+    u16 flags = actor->saved_motion_flags & ~(MOTION_REPEAT | MOTION_KEEP_ROOT_OFFSET);
+    flags |= (u16)((actor->saved_motion.flags.repeat ? MOTION_REPEAT : 0) |
+                   (actor->saved_motion.flags.keeps_root_offset ? MOTION_KEEP_ROOT_OFFSET : 0));
 
     if (resource)
     {
@@ -69,9 +96,8 @@ static inline void resume_saved_motion(FieldAnimatedActor* actor, s32 key)
 }
 
 /**
- * @brief Load the actor's next batch of up to four animations from the -2-terminated key table, then, once the table
- *        is done, start the kept animation node or the idle animation.
- * @return One once every animation is loaded, zero while some remain or when the actor has no motion list.
+ * @brief Load up to four more base motions, and start animating after the last one.
+ * @return One once all are loaded, otherwise zero.
  */
 s32 FieldAnimatedActor::load_next_animations()
 {
@@ -82,9 +108,9 @@ s32 FieldAnimatedActor::load_next_animations()
 
     s32 index = next_load_index;
     s32 count = 0;
-    const s16* entry = &g_motion_families[index];
+    const s16* entry = &g_base_motions[index];
 
-    for (; *entry != -2 && count < 4; entry++, index++)
+    for (; *entry != BASE_MOTIONS_END && count < MOTIONS_PER_FRAME; entry++, index++)
     {
         if (motion_list->load_animation(motion_set | ((s16)*entry << 16)))
         {
@@ -94,26 +120,25 @@ s32 FieldAnimatedActor::load_next_animations()
 
     next_load_index = index;
 
-    if (g_motion_families[index] == -2)
+    if (g_base_motions[index] == BASE_MOTIONS_END)
     {
         motions_pending = 0;
         base_motions_loaded = 1;
-        s32 key = saved_motion.key;
 
-        if (key == -1)
+        if (saved_motion.key == -1)
         {
             if (motion_list->find_by_key(motion_set | (MOTION_ALTERNATE_IDLE << 16)))
             {
                 uses_alternate_idle = 1;
-                key_table = g_alternate_key_table;
+                motion_step = g_alternate_idle_step;
             }
 
-            motion_list->set_parameters(motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), 4, 0.0f, 0.0f, 0.0f,
+            motion_list->set_parameters(idle_motion_key(), MOTION_REPEAT, 0.0f, 0.0f, 0.0f,
                                          1.0f, -1.0f);
         }
-        else if (key != -1)
+        else
         {
-            resume_saved_motion(this, key);
+            resume_saved_motion(this);
         }
 
         return 1;
@@ -123,10 +148,10 @@ s32 FieldAnimatedActor::load_next_animations()
 }
 
 /**
- * @brief Make sure the actor has its motion and command lists, and bind the motion to the 'POS' entry.
+ * @brief Make sure the actor has a motion list, moved by its root motion bone.
  * @param actor Actor to set up.
  */
-static inline void attach_motion_lists(FieldAnimatedActor* actor)
+static inline void attach_motion_list(FieldAnimatedActor* actor)
 {
     if (!actor->motion_list)
     {
@@ -134,10 +159,17 @@ static inline void attach_motion_lists(FieldAnimatedActor* actor)
     }
 
     actor->motion_list->actor = actor;
-    actor->root_entry = reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_motion_root_name));
-    bind_motion_target(actor->motion_list, actor->root_entry);
+    actor->root_motion_bone = lib_find_named_entry(actor->scene, g_motion_root_name);
+    bind_motion_target(actor->motion_list, actor->root_motion_bone);
     actor->motion_list->flags = actor->saved_motion_flags;
+}
 
+/**
+ * @brief Make sure the actor has an idle command list.
+ * @param actor Actor to set up.
+ */
+static inline void attach_idle_commands(FieldAnimatedActor* actor)
+{
     if (!actor->idle_commands)
     {
         actor->idle_commands = new (0) FieldIdleCommandList;
@@ -145,25 +177,25 @@ static inline void attach_motion_lists(FieldAnimatedActor* actor)
     }
 }
 
-/** @brief Reset actor state using its selected resource key. */
+/** @brief Stand still, playing the idle motion. */
 void FieldAnimatedActor::play_idle_motion()
 {
     speed = 0.0f;
 
     if (motion_list)
     {
-        motion_list->set_parameters(motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16), 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        motion_list->set_parameters(idle_motion_key(), MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
         FieldMotionList* list = motion_list;
-        list->loop_count = -1;
+        list->loop_count = MOTION_LOOPS_FOREVER;
         list->callback = 0;
         motion_list->flags |= MOTION_ROOT_MOTION;
     }
 }
 
 /**
- * @brief Run the list handler, then make sure the motion and command lists exist and bind the motion to 'POS'.
- * @param other Other object.
- * @return One on success, zero when the list handler fails.
+ * @brief Copy another object and set up the animation.
+ * @param other Object to copy.
+ * @return One on success, otherwise zero.
  */
 s32 FieldAnimatedActor::copy_from(void* other)
 {
@@ -172,16 +204,13 @@ s32 FieldAnimatedActor::copy_from(void* other)
         return 0;
     }
 
-    attach_motion_lists(this);
+    attach_motion_list(this);
+    attach_idle_commands(this);
     return 1;
 }
 
-// TODO: The game calls FieldVec4B's assignment out of line inside the inlined node copy, which only an inline depth
-// of one reproduces; I don't know what the original did here.
-#pragma push
-#pragma inline_depth(1)
 /**
- * @brief Mark the actor unloaded, keep its current animation node for the reload and delete its lists.
+ * @brief Unload the actor, remembering its current animation for the reload.
  * @param value Release mode; the release ring passes zero.
  */
 void FieldAnimatedActor::unload(s32 value)
@@ -208,15 +237,13 @@ void FieldAnimatedActor::unload(s32 value)
     idle_commands = 0;
     delete motion_list;
     motion_list = 0;
-    root_entry = 0;
+    root_motion_bone = 0;
 }
-#pragma pop
 
 /**
- * @brief Load the actor resource through the base, then make sure the motion and command lists exist and bind the
- *        motion to 'POS'.
+ * @brief Load the actor's model and set up its animation.
  * @param key Resource key, or -1.
- * @return One on success, zero when the base load fails.
+ * @return One on success, otherwise zero.
  */
 s32 FieldAnimatedActor::load_resource(s32 key)
 {
@@ -225,11 +252,12 @@ s32 FieldAnimatedActor::load_resource(s32 key)
         return 0;
     }
 
-    attach_motion_lists(this);
+    attach_motion_list(this);
+    attach_idle_commands(this);
     return 1;
 }
 
-/** @brief Stop the actor through FieldActor, then reset the facing and velocity and zero both speeds. */
+/** @brief Stop moving. */
 void FieldAnimatedActor::stop_motion()
 {
     FieldActor::stop_motion();
@@ -239,38 +267,30 @@ void FieldAnimatedActor::stop_motion()
     speed = 0;
 }
 
-/** Entry of an actor's key table: a key, its value and the table it leads to. */
-struct FieldKeyTableEntry
-{
-    u16 key;
-    u16 value;
-    void* next;
-};
-
 /**
- * @brief Look a key up in the actor's current key table.
- * @param key Key to find.
- * @param value Receives the entry's value.
+ * @brief Find the step a request leads to from the current one.
+ * @param request STEP_REQUEST_ value.
+ * @param flags Receives the STEP_ flags of the way there.
  * @param unused Unused.
- * @param fallback Nonzero to use the table's first entry when the key is missing.
- * @return The table the entry leads to, or null when it is missing or leads back to the current table.
+ * @param use_default Nonzero to take the step that normally follows when the request isn't listed.
+ * @return The step, or null when there is none or it's the current one.
  */
-void* FieldAnimatedActor::find_key(s32 key, u16* value, s32 unused, s32 fallback)
+const FieldMotionStep* FieldAnimatedActor::find_next_step(s32 request, u16* flags, s32 unused, s32 use_default)
 {
-    FieldKeyTableEntry* table = static_cast<FieldKeyTableEntry*>(key_table);
+    const FieldMotionStep* entries = motion_step;
     s32 i;
 
-    for (i = 1; table[i].key != 0xFFFF; i++)
+    for (i = 1; entries[i].id != MOTION_STEP_END; i++)
     {
-        if (key == table[i].key)
+        if (request == entries[i].id)
         {
             break;
         }
     }
 
-    if (table[i].key == 0xFFFF)
+    if (entries[i].id == MOTION_STEP_END)
     {
-        if (fallback)
+        if (use_default)
         {
             i = 0;
         }
@@ -280,10 +300,10 @@ void* FieldAnimatedActor::find_key(s32 key, u16* value, s32 unused, s32 fallback
         }
     }
 
-    void* next = table[i].next;
-    *value = table[i].value;
+    const FieldMotionStep* next = entries[i].next;
+    *flags = entries[i].flags;
 
-    if (key_table == next)
+    if (motion_step == next)
     {
         return 0;
     }
@@ -291,42 +311,11 @@ void* FieldAnimatedActor::find_key(s32 key, u16* value, s32 unused, s32 fallback
     return next;
 }
 
-// TODO: Guessed. The compares put the component before a zero held in a register, which only a zero that comes in as
-// a parameter gives; the component has to stay a plain load.
 /**
- * @brief Test a float in memory against zero passed as a value.
- * @param value Value to test.
- * @param zero Zero.
- * @return True when the value is nonzero.
+ * @brief Get the running field script.
+ * @return Field script.
  */
-static inline bool component_differs(const float& value, float zero)
-{
-    return value != zero;
-}
-
-/**
- * @brief Point an actor's animation key at a key table.
- * @param key Key to set up.
- * @param actor Actor that owns the key.
- * @param table Key table to use.
- * @param flags Movement flags.
- * @param turn Turn amount.
- * @param state Movement state word.
- */
-static inline void set_key(FieldMotionKeyCallback& key, FieldAnimatedActor* actor, u16* table, u32 flags, float turn, s32 state)
-{
-    key.actor = actor;
-    key.next_table = table;
-    key.move_flags = flags;
-    key.blend_time = turn;
-    key.move_state = state;
-}
-
-/**
- * @brief Return the field object that owns the screen effects.
- * @return Field display object.
- */
-static inline FieldDisplayScript* field_display()
+static inline FieldDisplayScript* field_script()
 {
     return g_field_context_ref->context->script;
 }
@@ -344,23 +333,77 @@ static inline float vector_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Move the actor by a velocity for this frame.
- * @param velocity Requested velocity.
- * @param mode Movement mode; the player's input passes one.
- * @return The velocity actually applied.
+ * @brief Pick one of two things at random.
+ * @return Zero or one.
+ */
+static inline s32 coin_toss()
+{
+    return resident_random_range(0, 0xFFF6) & 1;
+}
+
+/**
+ * @brief Start the callback's step once the current motion has looped.
+ * @param actor Actor to animate.
+ * @param loops Loops to play first.
+ */
+static inline void queue_next_step(FieldAnimatedActor* actor, s32 loops)
+{
+    FieldMotionNode* node = actor->motion_list->current;
+
+    if (node)
+    {
+        node->loop_count = loops;
+        node->callback = &actor->step_callback;
+    }
+}
+
+/**
+ * @brief Get how fast to play the current motion; running motions are drawn for a speed of 2.
+ * @param actor Actor to animate.
+ * @param speed Walking speed, or zero when standing.
+ * @return Frames per tick.
+ */
+static inline float playback_speed(const FieldAnimatedActor* actor, float speed)
+{
+    if (speed == 0.0f)
+    {
+        return 1.0f;
+    }
+
+    s32 motion_key = actor->motion_list->current ? actor->motion_list->current->key : -1;
+    u8 motion = (u32)motion_key >> 16;
+
+    if (motion != 0xFF && (motion & MOTION_RUN_BIT))
+    {
+        speed -= 1.0f;
+
+        if (speed < MIN_RUN_PLAYBACK_SPEED)
+        {
+            speed = MIN_RUN_PLAYBACK_SPEED;
+        }
+    }
+
+    return speed;
+}
+
+/**
+ * @brief Play the walking animation for a velocity and get how far it moves the actor.
+ * @param velocity Direction to walk in, with length 1 for walking and 2 for running.
+ * @param mode Unused; the player's input passes one.
+ * @return Distance the animation covers this frame.
  */
 FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 mode)
 {
-    u16 value;
+    u16 way_flags;
     s32 state;
-    float turn;
+    float blend_time;
 
     if (!motion_list)
     {
         return FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
-    if (component_differs(velocity.x, 0.0f) || component_differs(velocity.y, 0.0f) || component_differs(velocity.z, 0.0f))
+    if (velocity.x || velocity.y || velocity.z)
     {
         rotation_facing_direction(&velocity, &root_rotation, 0.0f);
     }
@@ -370,7 +413,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         FieldVec4B step = motion_list->advance_selected(0, 1.0f);
         FieldVec4B moved(0.0f, 0.0f, 0.0f, 0.0f);
 
-        if (motion_options & MOTION_OPTION_ROOT_MOTION)
+        if (idle_start_flags & IDLE_START_ROOT_MOTION)
         {
             LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
             lib_transform_vector(&rotation_matrix, &step, &moved);
@@ -380,20 +423,20 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     }
 
     float target_speed = vector_length(velocity);
-    u16 flags = 0;
+    u16 request = 0;
     state = move_state;
-    void* home_next = static_cast<FieldKeyTableEntry*>(key_table)->next;
-    bool turned = false;
-    u8* home = uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
+    const FieldMotionStep* following = motion_step->next;
+    bool turns = false;
+    const FieldMotionStep* idle = idle_step();
 
-    if (move_state != MOVE_STATE_REACTION)
+    if (move_state != MOVE_STATE_TALKING)
     {
         if (target_speed == 0.0f)
         {
             if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_ANIMATION) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
                 LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
-                LibMatrix44Value target_rotation = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(turn_target));
+                LibMatrix44Value target_rotation = lib_quaternion_to_matrix(turn_target);
                 FieldVec4B forward(0.0f, 0.0f, 1.0f, 1.0f);
                 FieldVec4B target_forward(0.0f, 0.0f, 1.0f, 1.0f);
                 lib_transform_vector(&rotation_matrix, &forward, &forward);
@@ -402,41 +445,41 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
                 float difference = heading - atan2f(target_forward.z, target_forward.x);
                 difference = __s_abs(difference);
 
-                if (difference < 0.7853982f)
+                if (difference < TURN_STEP_ANGLE)
                 {
-                    flags |= 1;
+                    request |= STEP_REQUEST_STOP;
                 }
                 else
                 {
-                    state = 0;
+                    state = MOVE_STATE_WALK;
 
-                    if (home_next == home)
+                    if (following == idle)
                     {
-                        flags |= 2;
+                        request |= STEP_REQUEST_START;
                     }
 
-                    turned = true;
+                    turns = true;
                 }
             }
             else
             {
-                flags |= 1;
+                request |= STEP_REQUEST_STOP;
             }
         }
         else
         {
-            if (target_speed > 1.25f)
+            if (target_speed > MAX_WALK_SPEED)
             {
-                state = 1;
+                state = MOVE_STATE_RUN;
             }
             else
             {
-                state = 0;
+                state = MOVE_STATE_WALK;
             }
 
-            if (component_differs(target_speed, 0.0f) && home_next == home)
+            if (target_speed && following == idle)
             {
-                flags |= 2;
+                request |= STEP_REQUEST_START;
             }
 
             update_movement_state(&state);
@@ -444,146 +487,113 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     }
     else
     {
-        state = MOVE_STATE_REACTION;
+        state = MOVE_STATE_TALKING;
 
-        if (resident_random_range(0, 0xFFF6) & 1)
+        if (coin_toss())
         {
-            flags |= 4;
+            request |= STEP_REQUEST_TALK_A;
         }
         else
         {
-            flags |= 8;
+            request |= STEP_REQUEST_TALK_B;
         }
     }
 
-    if (!flags)
+    if (!request)
     {
-        flags |= 0x4000;
+        request |= STEP_REQUEST_CONTINUE;
     }
 
-    FieldIdleCallback* animation = motion_list->current ? static_cast<FieldIdleCallback*>(motion_list->current->callback) : 0;
-    u32 current = 0xFFFF;
-    u16 animation_flags;
+    FieldKeyedCallback* pending = motion_list->current ? static_cast<FieldKeyedCallback*>(motion_list->current->callback) : 0;
+    u32 current_key = 0xFFFF;
+    u16 pending_request;
 
-    if (animation)
+    if (pending)
     {
-        current = animation->animation_key();
-        animation_flags = animation->move_flags;
+        current_key = pending->animation_key();
+        pending_request = pending->step_request;
     }
 
-    if (transform && (!home_next || !animation || (animation_flags & 0x4001)))
+    if (transform && (!following || !pending || (pending_request & (STEP_REQUEST_STOP | STEP_REQUEST_CONTINUE))))
     {
-        u16* next = static_cast<u16*>(find_key(flags, &value, state, 1));
+        const FieldMotionStep* next = find_next_step(request, &way_flags, state, 1);
 
         if (next)
         {
-            u32 key = (state << 19) | (motion_set | (*next << 16));
+            u32 key = (state << 19) | (motion_set | (next->id << 16));
 
-            if (key != current)
+            if (key != current_key)
             {
                 if (motion_list->current)
                 {
                     motion_list->current->flags.repeat = 0;
                 }
 
-                turn = 0.0f;
+                blend_time = 0.0f;
 
-                // TODO: The target tests unk2e0 twice in a row, which is what this redundant form compiles to.
-                if ((value & 2) || turned ||
-                    (*static_cast<u16*>(home_next) && move_state != state && (actor_kind || !(actor_kind || field_display()->event_active)) &&
+                if ((way_flags & STEP_BLENDS) || turns ||
+                    (following->id && move_state != state &&
+                     (actor_kind != ACTOR_KIND_PLAYER || (actor_kind == ACTOR_KIND_PLAYER && !field_script()->event_active)) &&
                      !(actor_flags & ACTOR_FLAG_INSTANT_STATE_CHANGE)) ||
-                    ((static_cast<FieldKeyTableEntry*>(key_table)->value & 4) && !(next[1] & 4)))
+                    ((motion_step->flags & STEP_MOVES) && !(next->flags & STEP_MOVES)))
                 {
-                    turn = 8.0f;
+                    blend_time = STEP_BLEND_TIME;
                 }
 
-                if (*next == *reinterpret_cast<u16*>(home))
+                if (next->id == idle->id)
                 {
-                    state = 0;
+                    state = MOVE_STATE_WALK;
                 }
 
-                set_key(key_callback, this, next, flags, turn, state);
+                step_callback.set(this, next, request, blend_time, state);
 
-                if (value & 1)
+                if (way_flags & STEP_STARTS_NOW)
                 {
-                    // TODO: Guessed. The call sets up the turn's address before its this pointer, which a pointer local
-                    // gives.
-                    float* amount = &turn;
-                    turn = -turn;
-                    key_callback.on_notify(amount);
-
-                    FieldMotionNode* node = motion_list->current;
-
-                    if (node)
-                    {
-                        node->loop_count = 1;
-                        node->callback = 0;
-                    }
+                    // TODO: I guessed this pointer; passing the address directly swaps two instructions.
+                    float* start_frame = &blend_time;
+                    blend_time = -blend_time;
+                    step_callback.on_notify(start_frame);
+                    motion_list->restart_current(0);
                 }
                 else
                 {
-                    s32 delay = 1;
+                    s32 loops = 1;
 
-                    if (value & 8)
+                    if (way_flags & STEP_LINGERS)
                     {
-                        delay = resident_random_range(4, 10);
+                        loops = resident_random_range(4, 10);
                     }
 
-                    FieldMotionNode* node = motion_list->current;
-
-                    if (node)
-                    {
-                        node->loop_count = delay;
-                        node->callback = &key_callback;
-                    }
+                    queue_next_step(this, loops);
                 }
             }
         }
     }
-    else if (flags & 2)
+    else if (request & STEP_REQUEST_START)
     {
         target_speed = 0.0f;
     }
 
     speed = target_speed;
     FieldVec4B moved = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
-
-    if (target_speed == 0.0f)
-    {
-        target_speed = 1.0f;
-    }
-    else
-    {
-        s32 motion_key = motion_list->current ? motion_list->current->key : -1;
-        u8 kind = (u32)motion_key >> 16;
-
-        if (kind != 0xFF && (kind & 8))
-        {
-            target_speed -= 1.0f;
-
-            if (target_speed < 0.5f)
-            {
-                target_speed = 0.5f;
-            }
-        }
-    }
-
+    target_speed = playback_speed(this, target_speed);
     FieldVec4B step = motion_list->advance_selected(0, target_speed);
 
-    if (!(__s_abs(step.z) < 0.001f))
+    if (!(__s_abs(step.z) < MIN_STEP_LENGTH))
     {
         if (speed == 0.0f)
         {
+            // Nothing in the game sets coast_speed, so an actor stops at once instead of gliding.
             float ticks = g_frame_ticks;
-            step.z = coast_speed = coast_speed - coast_speed / 8.0f * ticks;
+            step.z = coast_speed = coast_speed - coast_speed / COAST_TIME * ticks;
 
-            if (coast_speed < 0.001f)
+            if (coast_speed < MIN_STEP_LENGTH)
             {
                 coast_speed = 0.0f;
             }
         }
 
-        LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(root_rotation));
+        LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(root_rotation);
         step.w = 1.0f;
         step.y = 0.0f;
         step.x = 0.0f;
@@ -594,7 +604,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         {
             facing = reinterpret_cast<const FieldVec4A&>(velocity);
         }
-        else if (!(step.z < 0.001f))
+        else if (!(step.z < MIN_STEP_LENGTH))
         {
             facing = reinterpret_cast<FieldVec4A&>(moved);
         }
@@ -608,14 +618,14 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 }
 
 /**
- * @brief Leave the movement state unchanged; the base actor has no state rules.
- * @param state Movement state word.
+ * @brief Adjust the movement state for the ground; only the player does.
+ * @param state MOVE_STATE_ value to change.
  */
 void FieldAnimatedActor::update_movement_state(s32* state)
 {
 }
 
-/** @brief Advance the actor and its lists, then start the pending animation once its resource is loaded. */
+/** @brief Update the actor, its idle commands and its animation. */
 void FieldAnimatedActor::update()
 {
     FieldActor::update();
@@ -630,12 +640,7 @@ void FieldAnimatedActor::update()
         motion_list->select_animation();
     }
 
-    s32 key = saved_motion.key;
-
-    if (key != -1)
-    {
-        resume_saved_motion(this, key);
-    }
+    resume_saved_motion(this);
 }
 
 FieldAnimatedActor::~FieldAnimatedActor()
@@ -654,39 +659,19 @@ FieldAnimatedActor::FieldAnimatedActor()
     speed = 0.0f;
     coast_speed = 0;
     root_rotation = FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f);
-    key_table = g_default_key_table;
-    move_state = 0;
-    root_entry = 0;
+    motion_step = g_idle_step;
+    move_state = MOVE_STATE_WALK;
+    root_motion_bone = 0;
     uses_alternate_idle = 0;
     motions_pending = 1;
     base_motions_loaded = 0;
-    motion_options = 0;
+    idle_start_flags = 0;
     next_load_index = 0;
-    saved_motion_flags = 0x100;
+    saved_motion_flags = MOTION_ROOT_MOTION;
 
-    if (!idle_commands)
-    {
-        idle_commands = new (0) FieldIdleCommandList;
-        idle_commands->actor = this;
-    }
+    attach_idle_commands(this);
 
     set_type_bits(FIELD_TYPE_ANIMATED);
-}
-
-/**
- * @brief Run the base start, then mark the actor started with its reload state cleared.
- * @return False when the base start fails.
- */
-s32 FieldAnimatedActor::reload()
-{
-    if (!FieldActor::reload())
-    {
-        return 0;
-    }
-
-    motions_pending = 1;
-    next_load_index = 0;
-    return 1;
 }
 
 /**

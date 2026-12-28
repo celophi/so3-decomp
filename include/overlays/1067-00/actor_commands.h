@@ -129,14 +129,14 @@ void refresh_command_list_state(FieldIdleCommandList* list);
 void start_queued_commands(FieldIdleCommandList* list, u32 flags);
 
 /**
- * @brief Drop the actor's idle commands and play its reaction animation.
+ * @brief Drop the actor's idle commands and start talking.
  * @param actor Actor to update.
  * @return One when it plays, zero while the actor has no motion or idle command list yet.
  */
 #ifdef SO3_FIELD_1070
-void start_selected_reaction(FieldAnimatedActor* actor);
+void start_talking(FieldAnimatedActor* actor);
 #else
-s32 start_selected_reaction(FieldAnimatedActor* actor);
+s32 start_talking(FieldAnimatedActor* actor);
 #endif
 
 /**
@@ -179,10 +179,10 @@ void set_enemy_ignores_player(FieldEnemyActor* actor, u32 enabled);
 void select_model(struct FieldCharacterActor* actor, u32 key);
 
 /**
- * @brief Play the actor's idle animation with its root motion, and go back to its idle key table.
+ * @brief Play the end of the talking motion and go back to standing still.
  * @param actor Actor to update.
  */
-void queue_idle_animation(FieldAnimatedActor* actor);
+void stop_talking(FieldAnimatedActor* actor);
 
 /**
  * @brief Set the actor's move speed, and its reflection's.
@@ -208,12 +208,11 @@ void set_character_reflection_visible(FieldCharacterActor* object, bool value);
 void launch_actor(FieldActor* object, float angle, float fall_speed, float forward_speed);
 
 /**
- * @brief Unless flags bit 0x4 (keep the key table) is set, go back to the default (or alternate idle) key table and
- *        movement state 0.
+ * @brief Unless TRACK_UPDATE_KEEP_MOTION_STEP is set, go back to standing still.
  * @param object Actor to reset.
  * @param flags TRACK_UPDATE_ bits.
  */
-void reset_key_table(FieldCharacterActor* object, u8 flags);
+void reset_to_idle_step(FieldCharacterActor* object, u8 flags);
 
 /**
  * @brief Give a named actor a break flag: break it at once when the flag is already set, otherwise put it back intact.
@@ -531,7 +530,7 @@ class FieldStartTrackCommand : public FieldCommandNode
 public:
     /**
      * @brief Store the track flags and remember whether an event is running.
-     * @param flags TRACK_UPDATE_ bits passed to start_track_mode; TRACK_UPDATE_KEEP_KEY_TABLE also makes the rebuild
+     * @param flags TRACK_UPDATE_ bits passed to start_track_mode; TRACK_UPDATE_KEEP_MOTION_STEP also makes the rebuild
      *        reuse the track.
      * @param lean_scale How far a character leans into turns.
      */
@@ -948,38 +947,38 @@ public:
     u32 script_offset;
 };
 
-/** Queued command queueing the actor's idle animation. */
-class FieldQueueIdleAnimationCommand : public FieldCommandNode
+/** Queued command that ends the actor's talking motion. */
+class FieldStopTalkingCommand : public FieldCommandNode
 {
 public:
-    FieldQueueIdleAnimationCommand()
+    FieldStopTalkingCommand()
     {
-        code = FIELD_COMMAND_QUEUE_IDLE_ANIMATION;
+        code = FIELD_COMMAND_STOP_TALKING;
     }
 
-    virtual ~FieldQueueIdleAnimationCommand();
+    virtual ~FieldStopTalkingCommand();
 
     /**
-     * @brief Queue the actor's idle animation.
+     * @brief End the actor's talking motion.
      * @return Always one.
      */
     virtual s32 execute();
 };
 
-/** Queued command waiting for the actor to stop turning, then playing its reaction animation. */
-class FieldWaitThenReactCommand : public FieldCommandNode
+/** Queued command that starts the talking motion once the actor has stopped turning. */
+class FieldStartTalkingCommand : public FieldCommandNode
 {
 public:
     /** @brief Set the command kind. */
-    FieldWaitThenReactCommand()
+    FieldStartTalkingCommand()
     {
-        code = FIELD_COMMAND_WAIT_THEN_REACT;
+        code = FIELD_COMMAND_START_TALKING;
     }
 
-    virtual ~FieldWaitThenReactCommand();
+    virtual ~FieldStartTalkingCommand();
 
     /**
-     * @brief Wait until the actor stops turning, then start its reaction.
+     * @brief Once the actor has stopped turning, start its talking motion.
      * @return Zero while waiting, otherwise one.
      */
     virtual s32 execute();
@@ -1265,7 +1264,7 @@ class FieldSelectMotionSetCommand : public FieldCommandNode
 public:
     /**
      * @brief Store the setting.
-     * @param motion_set Motion set, or -1 for the shared one.
+     * @param motion_set Motion set, or -1 for the default one.
      */
     FieldSelectMotionSetCommand(u32 motion_set)
     {
@@ -1276,7 +1275,7 @@ public:
     virtual ~FieldSelectMotionSetCommand();
 
     /**
-     * @brief Select the motion set, or the shared one for -1.
+     * @brief Select the motion set, or the default one for -1.
      * @return Always one.
      */
     virtual s32 execute();

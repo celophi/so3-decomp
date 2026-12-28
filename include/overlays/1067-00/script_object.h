@@ -561,18 +561,18 @@ public:
     virtual s32 queue_change_sound(u32 count);
 
     /**
-     * @brief Queue a FieldWaitThenReactCommand reaction command on the selected object.
+     * @brief Make the selected actor start talking after its queued commands.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_wait_then_react(u32 count);
+    virtual s32 queue_start_talking(u32 count);
 
     /**
-     * @brief Queue the selected actor's idle animation.
+     * @brief Make the selected actor stop talking after its queued commands.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_idle_animation_command(u32 count);
+    virtual s32 queue_stop_talking(u32 count);
 
     /**
      * @brief Queue setting the script the selected named actor runs when it breaks.

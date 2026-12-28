@@ -1365,21 +1365,21 @@ s32 FieldDisplayScript::restart_idle_motion(u32 count)
 }
 
 /**
- * @brief Queue the selected actor's idle animation.
+ * @brief Make the selected actor stop talking after its queued commands.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_idle_animation_command(u32 count)
+s32 FieldDisplayScript::queue_stop_talking(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
 
     if (!owner)
     {
-        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_ACTOR_IDLE_ANIMATION, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_ACTOR_STOP_TALKING, 0, 0);
         return 1;
     }
 
-    FieldQueueIdleAnimationCommand* command = new FieldQueueIdleAnimationCommand;
+    FieldStopTalkingCommand* command = new FieldStopTalkingCommand;
 
     if (!command)
     {
@@ -1392,21 +1392,21 @@ s32 FieldDisplayScript::queue_idle_animation_command(u32 count)
 }
 
 /**
- * @brief Queue a FieldWaitThenReactCommand reaction command on the selected object.
+ * @brief Make the selected actor start talking after its queued commands.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_wait_then_react(u32 count)
+s32 FieldDisplayScript::queue_start_talking(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
 
     if (!owner)
     {
-        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_ACTOR_WAIT_THEN_REACT, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_ACTOR_START_TALKING, 0, 0);
         return 1;
     }
 
-    FieldWaitThenReactCommand* command = new FieldWaitThenReactCommand;
+    FieldStartTalkingCommand* command = new FieldStartTalkingCommand;
 
     if (!command)
     {
@@ -3422,7 +3422,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
     float heading = (3.1415927f * (2.0f * (float)*current++)) / 360.0f;
     s32 selected = count > 6 ? *current++ : key;
     actor->motion_set = selected;
-    actor->shared_motion_set = selected;
+    actor->default_motion_set = selected;
     u32 flags;
 
     if (count > 7)

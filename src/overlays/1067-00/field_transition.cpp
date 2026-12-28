@@ -96,8 +96,8 @@ void FieldReturnTransition::update()
         }
 
         actor->play_idle_motion();
-        actor->motion_list->set_parameters(actor->motion_set, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
-        actor->set_move_state(0);
+        actor->motion_list->set_parameters(actor->motion_set, MOTION_REPEAT, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
+        actor->set_move_state(MOVE_STATE_WALK);
         actor->fall_speed = 0.0f;
 
         FieldCamera* camera = g_field_context_ref->context->camera;

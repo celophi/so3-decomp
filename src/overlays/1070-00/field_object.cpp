@@ -1215,25 +1215,25 @@ void FieldObject::push_transform()
 /**
  * @brief Load the object again, from its copy source when it is a copy or from its resource key otherwise, then
  *        re-apply the stored blend mode and visibility settings.
- * @return One on success, zero when the source is not ready or loading fails.
+ * @return False when the source is not ready or loading fails.
  */
-s32 FieldObject::reload()
+bool FieldObject::reload()
 {
     if (is_copy)
     {
         if (!(copy_source->activation_delay <= 0.0f))
         {
-            return 0;
+            return false;
         }
 
         if (!copy_from(copy_source))
         {
-            return 0;
+            return false;
         }
     }
     else if (!load_resource(resource_key))
     {
-        return 0;
+        return false;
     }
 
     apply_blend_mode(blend_mode);
@@ -1253,7 +1253,7 @@ s32 FieldObject::reload()
         set_physics_delay(this, -1.0f);
     }
 
-    return 1;
+    return true;
 }
 
 /**

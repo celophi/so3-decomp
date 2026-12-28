@@ -68,9 +68,9 @@ public:
 
     /**
      * @brief Reattach the light when flagged, run the base handler, then follow the followed object again.
-     * @return Zero when the base handler fails, otherwise one.
+     * @return False when the base reload fails.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Copy the actor's colour to the light.

@@ -203,9 +203,9 @@ public:
 
     /**
      * @brief Create the contact table if needed, clear it, and reset the base state.
-     * @return Zero when the table cannot be created, otherwise one.
+     * @return False when the table cannot be created.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Advance the body by one frame: damp the momenta, move the centre, then turn the rotation by a Runge-Kutta

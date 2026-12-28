@@ -101,9 +101,9 @@ public:
 
     /**
      * @brief Run the grandparent handler, then reload the actor resource.
-     * @return Zero when the grandparent handler fails, otherwise one.
+     * @return False when the base reload fails.
      */
-    virtual s32 reload();
+    virtual bool reload();
 
     /**
      * @brief Run the base handler.

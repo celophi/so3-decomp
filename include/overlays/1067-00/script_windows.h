@@ -855,14 +855,14 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_wait_then_react(u32 count);
+    virtual s32 queue_start_talking(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_idle_animation_command(u32 count);
+    virtual s32 queue_stop_talking(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.

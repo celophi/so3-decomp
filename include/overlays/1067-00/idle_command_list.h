@@ -38,15 +38,15 @@ public:
     /**
      * @brief Store the animation key and its playback settings.
      * @param anim_key Animation key; a low half of 0xFFFF takes the actor's motion set.
-     * @param loops Loop count the finished animation reports to the list; -2 plays it without repeating.
+     * @param loops Loop count the finished animation reports to the list; MOTION_LOOPS_HOLD_END plays it once.
      * @param play_speed Playback speed.
      * @param first_frame Start frame; a negative value plays from zero and blends over that many frames.
      * @param last_frame Last frame, or -1 to play to the end.
      * @param blend Time to blend from the previous animation.
-     * @param flags Move flags the list reports while the animation plays.
+     * @param request STEP_REQUEST_ value the list reports while the animation plays.
      */
     FieldStartAnimationCommand(u32 anim_key, s32 loops, float play_speed, float first_frame, float last_frame, float blend,
-                               u32 flags)
+                               u32 request)
     {
         code = 0x20001;
         loop_count = loops;
@@ -55,7 +55,7 @@ public:
         start_frame = first_frame;
         end_frame = last_frame;
         blend_time = blend;
-        move_flags = flags;
+        step_request = request;
     }
 
     // TODO: FieldDoor::update shifts the motion number at the key's store, after the mode, which only building the key
@@ -64,15 +64,15 @@ public:
      * @brief Store an animation key built from a motion number and a motion set, and its playback settings.
      * @param motion Motion number, stored in the key's high half.
      * @param motion_set Motion set, stored in the key's low half.
-     * @param loops Loop count the finished animation reports to the list; -2 plays it without repeating.
+     * @param loops Loop count the finished animation reports to the list; MOTION_LOOPS_HOLD_END plays it once.
      * @param play_speed Playback speed.
      * @param first_frame Start frame; a negative value plays from zero and blends over that many frames.
      * @param last_frame Last frame, or -1 to play to the end.
      * @param blend Time to blend from the previous animation.
-     * @param flags Move flags the list reports while the animation plays.
+     * @param request STEP_REQUEST_ value the list reports while the animation plays.
      */
     FieldStartAnimationCommand(s32 motion, u32 motion_set, s32 loops, float play_speed, float first_frame,
-                               float last_frame, float blend, u32 flags)
+                               float last_frame, float blend, u32 request)
     {
         code = 0x20001;
         loop_count = loops;
@@ -81,7 +81,7 @@ public:
         start_frame = first_frame;
         end_frame = last_frame;
         blend_time = blend;
-        move_flags = flags;
+        step_request = request;
     }
 
     virtual ~FieldStartAnimationCommand();
@@ -94,7 +94,7 @@ public:
     virtual s32 execute();
 
     u32 key;
-    u32 move_flags;
+    u32 step_request;
     s32 loop_count;
     float speed;
     float start_frame;
@@ -104,9 +104,9 @@ public:
 
 /**
  * An actor's idle_commands: animation commands played in turn while the actor is MOVE_STATE_SCRIPTED, then the actor
- * goes back to its idle animation. Vtable D_150D50 in main data, with a FieldIdleCallback part at offset 0x7C.
+ * goes back to its idle animation. Vtable D_150D50 in main data, with a FieldKeyedCallback part at offset 0x7C.
  */
-class FieldIdleCommandList : public FieldCommandList, public FieldIdleCallback
+class FieldIdleCommandList : public FieldCommandList, public FieldKeyedCallback
 {
 public:
     /** @brief Start stopped, with no wait frames. */

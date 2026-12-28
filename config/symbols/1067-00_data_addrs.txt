@@ -1,11 +1,11 @@
 // The names Field (1067-00) already uses for its data and rodata. Field's data
 // is part of its code segment now, so splat would name these with eight hex digits
-// (D_003013A0 instead of g_default_key_table). Listing them here keeps the old names.
-g_motion_families = 0x00301100;
-g_motion_variant_families = 0x00301380;
-g_default_key_table = 0x003013A0;
-g_alternate_key_table = 0x003014A0;
-g_reaction_key_table = 0x00301500;
+// (D_003013A0 instead of g_idle_step). Listing them here keeps the old names.
+g_base_motions = 0x00301100;
+g_base_motion_variants = 0x00301380;
+g_idle_step = 0x003013A0;
+g_alternate_idle_step = 0x003014A0;
+g_talk_step = 0x00301500;
 g_script_handler_constants = 0x003015A0; // size:0xF80
 g_edge_step_animations = 0x00302520;
 g_edge_step_next_forward = 0x00302522;
