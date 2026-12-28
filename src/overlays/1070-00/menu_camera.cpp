@@ -184,7 +184,7 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
 
             if (!add_position(storage, position))
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x71, 0, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_POSITION_STORAGE_FULL, 0, 0);
                 break;
             }
         }

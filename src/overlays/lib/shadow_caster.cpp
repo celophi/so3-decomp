@@ -495,17 +495,16 @@ void lib_shadow_finish_packet(LibShadowModel* model, const void* matrix)
         return;
     }
 
-    if (model->unk638)
+    if (model->skin)
     {
         cursor[0] = DMA_TAG(1, DMA_TAG_ID_CNT, 0);
-        s32 count = reinterpret_cast<LibModelMatrixSource*>(model->unk638)->unk34[1];
+        s32 count = model->skin->header->matrix_count;
         s32 size = count * 4;
         cursor += 2;
         *(unsigned __int128*)cursor = 0;
         reinterpret_cast<u32*>(cursor)[3] = VIF_UNPACK(VIF_UNPACK_V4_32, size, 0x290);
         cursor += 2;
-        LibModelMatrixSource* matrices = reinterpret_cast<LibModelMatrixSource*>(model->unk638);
-        u32 address = matrices->unk4c + ((matrices->unk34[1] * matrices->unk50) << 6) + 0x40;
+        u32 address = reinterpret_cast<u32>(model->skin->second_matrices) + ((model->skin->header->matrix_count * model->skin->matrix_set) << 6) + 0x40;
         cursor[0] = DMA_TAG(size, DMA_TAG_ID_REF, address);
         cursor += 2;
     }
@@ -626,7 +625,7 @@ void lib_shadow_finish_packet(LibShadowModel* model, const void* matrix)
         tail[0] = 0;
         tail[1] = GS_REGISTER_TEXFLUSH;
         tail += 2;
-        u32 offset = model->unk638 ? 0x98 : 0xE0;
+        u32 offset = model->skin ? 0x98 : 0xE0;
 
         if (model->unk796 != 2 && (model->unk796 != 0 || model->unk797_5 || (mesh->unk54 & 1)))
         {
@@ -1557,7 +1556,7 @@ LibShadowModel::LibShadowModel()
     set_type_id(LIB_SHADOW_MODEL_TYPE);
     shown_for_children = 0;
     caster = 0;
-    ground_offset = 10.0f;
+    ground_offset = LIB_SHADOW_DEFAULT_GROUND_OFFSET;
     shadow_plane.x = 0.0f;
     shadow_plane.y = 1.0f;
     shadow_plane.z = 0.0f;
@@ -1586,7 +1585,7 @@ LibShadowModel::LibShadowModel()
     in_fog = 0;
     steep_light_limit = 0.2f;
     plane_distance = 480.0f;
-    default_draw_bucket = 4;
+    default_draw_bucket = LIB_SHADOW_DEFAULT_DRAW_BUCKET;
     writes_shadow_alpha = 0;
     unk839 = 0;
 }

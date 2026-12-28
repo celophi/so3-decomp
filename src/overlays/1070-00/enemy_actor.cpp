@@ -245,7 +245,7 @@ s32 FieldEnemyActor::load_resource(s32 key)
 
         if (count)
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x75, key, reinterpret_cast<void*>(count));
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_ENEMY_MATRIX_ENTRIES, key, count);
         }
     }
 
@@ -537,8 +537,8 @@ void FieldEnemyActor::step_motion()
 }
 
 /**
- * @brief Update the actor, then while it can act: write its pending key and level back to its script record
- * once, and mark its animation.
+ * @brief Update the actor, then while it can act: write its battle back to its touch script once, and
+ * keep its animation running even when it isn\'t drawn.
  */
 void FieldEnemyActor::update()
 {
@@ -550,18 +550,19 @@ void FieldEnemyActor::update()
         {
             record_write_pending = 0;
 
-            u32* record = const_cast<u32*>(g_field_context_ref->context->script->find_next_record(touch_script, 0x38));
+            FieldEncounterRecord* record = reinterpret_cast<FieldEncounterRecord*>(const_cast<u32*>(
+                g_field_context_ref->context->script->find_next_record(touch_script, SCRIPT_OPCODE_START_ENCOUNTER)));
 
             if (record != 0)
             {
-                record[1] = (record[1] & 0xFFFF0000) | (u16)battle_group;
-                record[2] = (record[2] & 0xFFFFFF) | (battle_kind << 24);
+                record->set_battle_id(battle_id);
+                record->set_formation(battle_formation);
             }
         }
 
         if (motion_list != 0)
         {
-            motion_list->flags |= 0x200;
+            motion_list->flags |= MOTION_ANIMATE_HIDDEN;
         }
     }
 }

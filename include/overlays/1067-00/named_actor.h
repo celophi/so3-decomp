@@ -221,7 +221,7 @@ public:
     /**
      * @brief Burst sparks, then play a sound placed at the point unless one with that ID is already playing.
      * @param position Impact point.
-     * @param impulse Impact impulse; its length picks the pitch and volume.
+     * @param impulse Impact impulse; its length picks the sound and volume.
      * @param sound_id Sound ID.
      */
     virtual void on_splash(const FieldVec4A* position, const FieldVec4A* impulse, u32 sound_id);
@@ -244,9 +244,9 @@ public:
 
     /**
      * @brief Store a new blend mode and apply it down the model tree.
-     * @param arg Blend mode, or -1 to keep the current one.
+     * @param mode Blend mode, or BLEND_MODE_KEEP to keep the current one.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /**
      * @brief Set the base colour factor of every model in a scene entry tree.

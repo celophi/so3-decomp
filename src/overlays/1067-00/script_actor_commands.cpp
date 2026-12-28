@@ -49,7 +49,7 @@ static inline bool field_actor_commands_pending()
         {
             FieldCharacterActor* state = static_cast<FieldCharacterActor*>(actor);
 
-            if (state->is_resident() && state->commands.is_finished())
+            if (state->is_resident() && state->commands.is_busy())
             {
                 return true;
             }
@@ -200,14 +200,14 @@ s32 FieldDisplayScript::set_enemies_visible(u32 count)
 }
 
 /**
- * @brief Queue enabling or disabling a named scene entry of the selected actor.
+ * @brief Queue showing or hiding a named scene entry of the selected actor.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_enable_scene_entry(u32 count)
+s32 FieldDisplayScript::queue_show_scene_entry(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldEnableSceneEntryCommand* object = new FieldEnableSceneEntryCommand((*current & 1) != 0, current + 1);
+    FieldShowSceneEntryCommand* object = new FieldShowSceneEntryCommand((*current & 1) != 0, current + 1);
 
     if (object == 0)
     {
@@ -536,14 +536,14 @@ s32 FieldDisplayScript::set_actor_dangling_slots(u32 count)
 }
 
 /**
- * @brief Queue a change of the selected actor's current model node.
+ * @brief Queue switching the selected actor to an alternate model, or back to its own.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_select_model_node(u32 count)
+s32 FieldDisplayScript::queue_select_model(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldSelectModelNodeCommand* command = new FieldSelectModelNodeCommand(*current);
+    FieldSelectModelCommand* command = new FieldSelectModelCommand(*current);
 
     if (command == 0)
     {
@@ -609,22 +609,22 @@ s32 FieldDisplayScript::load_alternative_models(u32 count)
 }
 
 /**
- * @brief Queue a packed byte command on the selected object.
- * @param count Number of operand words; the mask defaults to 3 without a second word.
+ * @brief Queue setting the eye, mouth and eyelid pictures the mask picks on the selected actor.
+ * @param count Number of operand words; the mask defaults to both rows without a second word.
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_packed_bytes(u32 count)
+s32 FieldDisplayScript::queue_set_face_parts(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
     u32 value = *current++;
-    u32 mask = 3;
+    u32 mask = FACE_PART_EYE_ROW | FACE_PART_MOUTH_ROW;
 
     if (count > 1)
     {
         mask = *current;
     }
 
-    FieldPackedBytesCommand* command = new FieldPackedBytesCommand(value, mask);
+    FieldSetFacePartsCommand* command = new FieldSetFacePartsCommand(value, mask);
 
     if (command == 0)
     {
@@ -1046,33 +1046,33 @@ s32 FieldDisplayScript::queue_restore_light(u32 count)
 }
 
 /**
- * @brief Queue a change of the cell the selected actor's eye blend shows.
+ * @brief Queue a change of the picture on the selected actor's eye textures.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_set_face_cell(u32 count)
+s32 FieldDisplayScript::queue_set_gaze_cell(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldSetFaceCellCommand* command = new FieldSetFaceCellCommand(*current);
+    FieldSetGazeCellCommand* command = new FieldSetGazeCellCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue an eye blend coordinate move with four goals and a frame count on the selected actor.
+ * @brief Queue a move of the selected actor's gaze: a goal for each eye and a frame count.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_move_face_coordinates(u32 count)
+s32 FieldDisplayScript::queue_move_gaze(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    float second_x = *(const float*)current++;
-    float second_y = *(const float*)current++;
-    float first_x = *(const float*)current++;
-    float first_y = *(const float*)current++;
+    float left_x = *(const float*)current++;
+    float left_y = *(const float*)current++;
+    float right_x = *(const float*)current++;
+    float right_y = *(const float*)current++;
     float frames = *current;
-    FieldMoveFaceCoordinatesCommand* command =
-        new FieldMoveFaceCoordinatesCommand(second_x, second_y, first_x, first_y, frames);
+    FieldMoveGazeCommand* command =
+        new FieldMoveGazeCommand(left_x, left_y, right_x, right_y, frames);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1089,7 +1089,7 @@ s32 FieldDisplayScript::queue_attach_actor(u32 count)
 
     if (owner->type_flags & FIELD_TYPE_TRACK)
     {
-        key |= 0x80000000;
+        key |= ATTACH_KEY_FOLLOW_POSITION;
     }
 
     FieldAttachActorCommand* command = new FieldAttachActorCommand(key, count > 1 ? (const char*)current : 0);
@@ -1098,27 +1098,27 @@ s32 FieldDisplayScript::queue_attach_actor(u32 count)
 }
 
 /**
- * @brief Queue storing the operand word as the selected character's right foot.
+ * @brief Queue setting the script the selected named actor runs when it wakes up.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_set_right_foot(u32 count)
+s32 FieldDisplayScript::queue_set_wake_script(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldSetRightFootCommand* command = new FieldSetRightFootCommand(*current);
+    FieldSetWakeScriptCommand* command = new FieldSetWakeScriptCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue storing the operand word as the selected character's left foot.
+ * @brief Queue setting the script the selected named actor runs when it breaks.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_set_left_foot(u32 count)
+s32 FieldDisplayScript::queue_set_break_script(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldSetLeftFootCommand* command = new FieldSetLeftFootCommand(*current);
+    FieldSetBreakScriptCommand* command = new FieldSetBreakScriptCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1178,9 +1178,9 @@ s32 FieldDisplayScript::queue_change_sound(u32 count)
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
     u32 id = *current++;
     u32 volume = *current++;
-    u32 command5 = *current++;
-    u32 argument = *current++;
-    FieldChangeSoundCommand* command = new FieldChangeSoundCommand(id, volume, command5, argument);
+    u32 pitch = *current++;
+    u32 frames = *current++;
+    FieldChangeSoundCommand* command = new FieldChangeSoundCommand(id, volume, pitch, frames);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1194,8 +1194,8 @@ s32 FieldDisplayScript::queue_stop_sound(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
     u32 id = *current++;
-    u32 mode = *current++;
-    FieldStopSoundCommand* command = new FieldStopSoundCommand(id, mode);
+    u32 fade_out = *current++;
+    FieldStopSoundCommand* command = new FieldStopSoundCommand(id, fade_out);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1211,8 +1211,8 @@ s32 FieldDisplayScript::queue_play_sound(u32 count)
     u32 id = *current++;
     u32 sound = *current++;
     u32 volume = *current++;
-    u32 low = *current++;
-    u32 value = *current++;
+    u32 pitch = *current++;
+    u32 fade_in = *current++;
     const char* name = 0;
 
     if (count > 5)
@@ -1220,23 +1220,23 @@ s32 FieldDisplayScript::queue_play_sound(u32 count)
         name = (const char*)current;
     }
 
-    FieldPlaySoundCommand* command = new FieldPlaySoundCommand(id, sound, volume, low, value, name);
+    FieldPlaySoundCommand* command = new FieldPlaySoundCommand(id, sound, volume, pitch, fade_in, name);
     owner->commands.append_node(command, -1);
     return 1;
 }
 
 /**
- * @brief Queue an eye blend mode and rate change on the selected actor.
+ * @brief Queue a change of the selected actor's eye mode.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_set_eye_blend_mode(u32 count)
+s32 FieldDisplayScript::queue_set_eye_mode(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
     float rate = *(const float*)current++;
     s32 mode = *current++;
     float target = count > 2 ? *(const float*)current : 0.0f;
-    FieldSetEyeBlendModeCommand* command = new FieldSetEyeBlendModeCommand(rate, mode, target);
+    FieldSetEyeModeCommand* command = new FieldSetEyeModeCommand(rate, mode, target);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1344,11 +1344,11 @@ s32 FieldDisplayScript::set_footprint_flags(u32 count)
 }
 
 /**
- * @brief Queue a follow of the object with a key, at an offset, on the selected actor.
+ * @brief Queue aiming the selected actor's light at an object plus an offset.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_follow_object(u32 count)
+s32 FieldDisplayScript::queue_aim_light(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
     u32 key = *current++;
@@ -1356,7 +1356,7 @@ s32 FieldDisplayScript::queue_follow_object(u32 count)
     offset.x = *(const float*)current++;
     offset.y = *(const float*)current++;
     offset.z = *(const float*)current;
-    FieldFollowObjectCommand* command = new FieldFollowObjectCommand(key, offset);
+    FieldAimLightCommand* command = new FieldAimLightCommand(key, offset);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1409,7 +1409,7 @@ s32 FieldDisplayScript::store_selected_position(u32 count)
  */
 inline FieldHoldBodyCommand::FieldHoldBodyCommand(bool flag, float amount, const FieldVec4A& direction)
 {
-    code = 0x100A6;
+    code = FIELD_COMMAND_HOLD_BODY;
     this->hold = flag;
     this->amount = amount;
     this->direction = direction;
@@ -1599,21 +1599,21 @@ s32 FieldDisplayScript::queue_wait_door(u32 count)
 }
 
 /**
- * @brief Queue having the selected actor drive the nearest free door.
+ * @brief Queue having the selected actor open the nearest free door.
  * @param count Number of operand words.
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_drive_nearest_door(u32 count)
+s32 FieldDisplayScript::queue_open_nearest_door(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    u32 value = 0;
+    u32 sound = 0;
 
     if (count)
     {
-        value = *current;
+        sound = *current;
     }
 
-    FieldDriveNearestDoorCommand* command = new FieldDriveNearestDoorCommand(value);
+    FieldOpenNearestDoorCommand* command = new FieldOpenNearestDoorCommand(sound);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -1694,7 +1694,7 @@ s32 FieldDisplayScript::queue_restart_idle_commands(u32 count)
 s32 FieldDisplayScript::queue_idle_delay(u32 count)
 {
     FieldAnimatedActor* owner = static_cast<FieldAnimatedActor*>(find_owner());
-    FieldSetTimerCommand* command = new FieldSetTimerCommand(*current);
+    FieldDelayCommand* command = new FieldDelayCommand(*current);
     owner->idle_commands->append_node(command, -1);
     return 1;
 }
@@ -1765,7 +1765,7 @@ s32 FieldDisplayScript::queue_start_animation(u32 count)
         float start = *(const float*)current++;
         float blend = *(const float*)current++;
         FieldStartAnimationCommand* animation = new FieldStartAnimationCommand(key, mode, speed, start, blend, 0.0f, 0);
-        FieldHandToUpdateListCommand* command = new FieldHandToUpdateListCommand(animation);
+        FieldAppendIdleCommandCommand* command = new FieldAppendIdleCommandCommand(animation);
 
         if (!command)
         {
@@ -1946,14 +1946,14 @@ s32 FieldDisplayScript::queue_set_position(u32 count)
 }
 
 /**
- * @brief Queue a FieldSelectEventCommand command with the operand offset on the selected object.
+ * @brief Queue starting the script at the operand offset for the selected actor.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_select_event(u32 count)
+s32 FieldDisplayScript::queue_run_script(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
-    FieldSelectEventCommand* command = new FieldSelectEventCommand(*current);
+    FieldRunScriptCommand* command = new FieldRunScriptCommand(*current);
     owner->commands.append_node(command, -1);
     return 1;
 }
@@ -2096,7 +2096,7 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
 {
     FieldActor* actor = static_cast<FieldActor*>(find_owner());
     u8 flags = 0;
-    float value = 0.0f;
+    float lean_scale = 0.0f;
 
     if (count)
     {
@@ -2105,10 +2105,10 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
 
     if (count > 1)
     {
-        value = *(const float*)current++;
+        lean_scale = *(const float*)current++;
     }
 
-    FieldStartTrackCommand* command = new FieldStartTrackCommand(flags, value);
+    FieldStartTrackCommand* command = new FieldStartTrackCommand(flags, lean_scale);
     actor->commands.append_node(command, -1);
     return 1;
 }
@@ -2194,7 +2194,7 @@ s32 FieldDisplayScript::wait_for_actor(u32 count)
         return 1;
     }
 
-    if (actor->is_resident() && actor->commands.is_finished())
+    if (actor->is_resident() && actor->commands.is_busy())
     {
         delay = 1.0f;
         return 0;
@@ -2237,9 +2237,9 @@ s32 FieldDisplayScript::queue_alpha_fade(u32 count)
 {
     FieldActor* actor = static_cast<FieldActor*>(find_owner());
     float alpha = *(const float*)current++;
-    u32 blend_arg = *current++;
+    u32 blend_mode = *current++;
     float duration = *current;
-    FieldAlphaFadeCommand* command = new FieldAlphaFadeCommand(alpha, blend_arg, duration);
+    FieldAlphaFadeCommand* command = new FieldAlphaFadeCommand(alpha, blend_mode, duration);
     actor->commands.append_node(command, -1);
     return 1;
 }
@@ -2266,7 +2266,7 @@ s32 FieldDisplayScript::queue_remove_actor(u32 count)
 s32 FieldDisplayScript::queue_delay(u32 count)
 {
     FieldActor* actor = static_cast<FieldActor*>(find_owner());
-    FieldSetTimerCommand* command = new FieldSetTimerCommand((float)*current);
+    FieldDelayCommand* command = new FieldDelayCommand((float)*current);
     actor->commands.append_node(command, -1);
     return 1;
 }

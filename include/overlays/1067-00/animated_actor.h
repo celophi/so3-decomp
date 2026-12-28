@@ -230,14 +230,14 @@ public:
 };
 
 /**
- * @brief Point a motion list at its animation target, loop it, and rebind the current node's channel.
+ * @brief Point a motion list at its animation target, let the animation move the actor, and rebind the current node's channel.
  * @param motion Motion list to update.
  * @param target Animation target.
  */
 static inline void bind_motion_target(FieldMotionList* motion, u32 target)
 {
     motion->channel_key = target;
-    motion->flags |= MOTION_FLAG_100;
+    motion->flags |= MOTION_ROOT_MOTION;
 
     FieldMotionNode* node = motion->current;
 

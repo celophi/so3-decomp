@@ -34,9 +34,9 @@ public:
 
     /**
      * @brief Store a blend mode and apply it and the object's colour to the model parts.
-     * @param arg Blend mode, or -1 to keep the stored one.
+     * @param mode Blend mode, or BLEND_MODE_KEEP to keep the stored one.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /**
      * @brief Show or hide the model parts that copy shadow models.

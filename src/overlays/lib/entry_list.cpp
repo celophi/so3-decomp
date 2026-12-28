@@ -599,7 +599,7 @@ void LibModelEntryList::update()
     volatile u32 address;
     volatile u32 tag;
     LibModelEntry* entries[16];
-    LibClass177A80* skin = reinterpret_cast<LibClass177A80*>(model->unk638);
+    LibClass177A80* skin = model->skin;
 
     if (skin != 0 && !lib_payload_child_active(skin))
     {
@@ -748,18 +748,18 @@ void LibModelEntryList::update()
         model->select_payload(payloads[payload_set], payload_set);
     }
 
-    if (reinterpret_cast<u32>(unk58) != changed || unk8d_1 || (merged && !unk8d_2) ||
+    if (reinterpret_cast<u32>(unk58) != changed || payloads_dirty || (merged && !unk8d_2) ||
         (!merged && lib_bitset_differs(&unk2c, &unk40)))
     {
-        unk8c = 3;
+        stale_payload_sets = 3;
         unk58 = reinterpret_cast<void*>(changed);
-        unk8d_1 = 0;
+        payloads_dirty = 0;
         unk8d_2 = merged;
 
         lib_bitset_copy(&unk2c, &unk40);
     }
 
-    if (unk8c)
+    if (stale_payload_sets)
     {
         func_004AA420(count);
     }
@@ -934,16 +934,16 @@ void LibModelEntryList::func_004AA420(s32 count)
 
     if (!payload_set)
     {
-        unk8c &= ~1;
+        stale_payload_sets &= ~1;
     }
     else
     {
-        unk8c &= ~2;
+        stale_payload_sets &= ~2;
     }
 
     if (single_payload)
     {
-        unk8c = 0;
+        stale_payload_sets = 0;
     }
 
     s32 batch_count = 0;
@@ -1451,8 +1451,8 @@ LibModelEntryList::LibModelEntryList()
     unk6c = 0;
     unk70 = 0;
     unk84 = 0;
-    unk8d_1 = 1;
-    unk8c = 0;
+    payloads_dirty = 1;
+    stale_payload_sets = 0;
     single_payload = g_single_payload_lists;
     unk89 = 0;
     payload_set = 0;

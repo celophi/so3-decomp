@@ -88,9 +88,9 @@ FieldTrackActor::~FieldTrackActor()
 /**
  * @brief Start moving along the motion track.
  * @param flags Unused.
- * @param value Unused.
+ * @param lean_scale Unused.
  */
-void FieldTrackActor::start_track_mode(u8 flags, float value)
+void FieldTrackActor::start_track_mode(u8 flags, float lean_scale)
 {
     moving_on_track = 1;
 }

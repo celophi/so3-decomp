@@ -529,7 +529,7 @@ void FieldLoader::replace_packet_batch(void* buffer)
 
     if (!map_window)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x37, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_MAP_WINDOW_MEMORY, 0, 0);
         return;
     }
 
@@ -1430,7 +1430,7 @@ static inline u8* allocate_decode_buffer(ResidentResourceHeader* source, s32 ind
  */
 static inline void report_no_memory(const u32* kind)
 {
-    debug_record_missing_name(g_field_context_ref->context->debug_state, 0x69, reinterpret_cast<const char*>(kind));
+    debug_warn_named(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_BLOCK_MEMORY, reinterpret_cast<const char*>(kind));
 }
 
 /**
@@ -1527,7 +1527,7 @@ s32 FieldLoader::allocate_block_loaders(FieldSceneResourceRequest* record, bool 
         {
             if (!map_objects[0])
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 12, archive->entries[i].key, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_MAP_FOR_ANIMATION, archive->entries[i].key, 0);
                 break;
             }
 
@@ -2096,7 +2096,7 @@ void FieldLoader::step_scene_load()
 
             if (!map_window)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 55, 0, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_MAP_WINDOW_MEMORY, 0, 0);
             }
             else
             {

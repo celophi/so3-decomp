@@ -602,7 +602,7 @@ s32 FieldScript::queue_movement_mode(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_select_event(u32 count)
+s32 FieldScript::queue_run_script(u32 count)
 {
     return 1;
 }
@@ -772,7 +772,7 @@ s32 FieldScript::queue_fade_light_intensity(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_follow_object(u32 count)
+s32 FieldScript::queue_aim_light(u32 count)
 {
     return 1;
 }
@@ -802,7 +802,7 @@ s32 FieldScript::queue_set_face_morph(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_set_eye_blend_mode(u32 count)
+s32 FieldScript::queue_set_eye_mode(u32 count)
 {
     return 1;
 }
@@ -862,7 +862,7 @@ s32 FieldScript::queue_idle_animation_command(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_set_left_foot(u32 count)
+s32 FieldScript::queue_set_break_script(u32 count)
 {
     return 1;
 }
@@ -872,7 +872,7 @@ s32 FieldScript::queue_set_left_foot(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_set_right_foot(u32 count)
+s32 FieldScript::queue_set_wake_script(u32 count)
 {
     return 1;
 }
@@ -892,7 +892,7 @@ s32 FieldScript::queue_attach_actor(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_move_face_coordinates(u32 count)
+s32 FieldScript::queue_move_gaze(u32 count)
 {
     return 1;
 }
@@ -902,7 +902,7 @@ s32 FieldScript::queue_move_face_coordinates(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_set_face_cell(u32 count)
+s32 FieldScript::queue_set_gaze_cell(u32 count)
 {
     return 1;
 }
@@ -932,7 +932,7 @@ s32 FieldScript::queue_set_break_flag(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_packed_bytes(u32 count)
+s32 FieldScript::queue_set_face_parts(u32 count)
 {
     return 1;
 }
@@ -962,7 +962,7 @@ s32 FieldScript::snap_to_object(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_select_model_node(u32 count)
+s32 FieldScript::queue_select_model(u32 count)
 {
     return 1;
 }
@@ -1002,7 +1002,7 @@ s32 FieldScript::queue_set_light_mask(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_enable_scene_entry(u32 count)
+s32 FieldScript::queue_show_scene_entry(u32 count)
 {
     return 1;
 }
@@ -1282,7 +1282,7 @@ s32 FieldScript::set_foot_height_offset(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::queue_drive_nearest_door(u32 count)
+s32 FieldScript::queue_open_nearest_door(u32 count)
 {
     return 1;
 }

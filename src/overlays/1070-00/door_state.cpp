@@ -554,7 +554,7 @@ void FieldDoor::update()
         }
 
         static_cast<FieldAnimatedActor*>(actor)->idle_commands->append_node(command, -1);
-        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_MOTION_FLAG_100);
+        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_ROOT_MOTION);
         static_cast<FieldAnimatedActor*>(actor)->motion_options = 2;
         break;
     }
@@ -882,7 +882,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
 
     if (!object->channel)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 10, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_DOOR_CHANNEL_NOT_FOUND, 0, 0);
     }
 
     lib_copy_handle_entry_name(entries, node, name);
@@ -903,7 +903,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
     }
     else
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 8, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_UNKNOWN_DOOR_NAME, 0, 0);
     }
 
     s32 index = lib_find_entry_index(entries, node);

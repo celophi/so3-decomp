@@ -158,7 +158,7 @@ s32 FieldDisplayScript::show_script_label(u32 count)
 
     if (resource_slot == 0)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x53, key, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_LABEL_HAS_NO_MESSAGES, key, 0);
         return 1;
     }
 

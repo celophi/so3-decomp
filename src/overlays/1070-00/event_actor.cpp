@@ -1251,9 +1251,9 @@ void FieldActor::end_event()
 /**
  * @brief Start following the motion track. This class can't, so it does nothing.
  * @param flags TRACK_UPDATE_ bits.
- * @param value Lean scale, for characters.
+ * @param lean_scale How far a character leans into turns.
  */
-void FieldActor::start_track_mode(u8 flags, float value)
+void FieldActor::start_track_mode(u8 flags, float lean_scale)
 {
 }
 

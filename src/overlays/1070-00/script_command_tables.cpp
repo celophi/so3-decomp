@@ -547,7 +547,7 @@ s32 FieldScript::set_owner_lit()
 
     if (!actor || !(actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x56, 0x2710, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_COMMAND_WITHOUT_ACTOR, 0x2710, 0);
         return 1;
     }
 

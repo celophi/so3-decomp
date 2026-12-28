@@ -46,26 +46,26 @@ void FieldLightActor::release()
 
 /**
  * @brief Restore the light actor's first position, rotation, intensity or colour.
- * @param mask Bit 0 restores the position, bit 1 the rotation, bit 2 the intensity and bit 3 the colour.
+ * @param mask FieldLightParts to restore.
  */
 void FieldLightActor::restore_initial_light(u8 mask)
 {
-    if (mask & 1)
+    if (mask & LIGHT_PART_POSITION)
     {
         position = initial_position;
     }
 
-    if (mask & 2)
+    if (mask & LIGHT_PART_ROTATION)
     {
         rotation = initial_rotation;
     }
 
-    if (mask & 4)
+    if (mask & LIGHT_PART_INTENSITY)
     {
         intensity = intensity_target = initial_intensity;
     }
 
-    if (mask & 8)
+    if (mask & LIGHT_PART_COLOR)
     {
         color = reinterpret_cast<const FieldVec4A&>(initial_red);
         apply_blend_mode(0);
@@ -185,9 +185,9 @@ s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldV
 
 /**
  * @brief Copy the actor's colour to the light.
- * @param arg Unused.
+ * @param mode Unused.
  */
-void FieldLightActor::apply_blend_mode(void* arg)
+void FieldLightActor::apply_blend_mode(s32 mode)
 {
     // TODO: The game copies the colour through a FieldVec4B temporary on the stack; a plain LibVectorEntry copy
     // drops it, and I haven't found another way to write it.

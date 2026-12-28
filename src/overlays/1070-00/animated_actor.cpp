@@ -185,7 +185,7 @@ void FieldAnimatedActor::play_idle_motion()
         FieldMotionList* list = motion_list;
         list->loop_count = -1;
         list->callback = 0;
-        motion_list->flags |= MOTION_FLAG_100;
+        motion_list->flags |= MOTION_ROOT_MOTION;
     }
 }
 
@@ -429,16 +429,16 @@ static inline float vector_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Pass a debug message two float values as integers.
- * @param message Message number.
+ * @brief Add a debug warning with two float values, cut to whole numbers.
+ * @param warning FIELD_WARNING_ value.
  * @param first First value.
  * @param second Second value.
  */
-static inline void report_values(u32 message, const float& first, const float& second)
+static inline void warn_values(u32 warning, const float& first, const float& second)
 {
     FieldDebugState* debug = g_field_context_ref->context->debug_state;
 
-    debug_record_missing_number(debug, message, (u32)first, (void*)(u32)second);
+    debug_warn(debug, warning, (u32)first, (u32)second);
 }
 
 /**
@@ -689,8 +689,8 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
         if (vector_length(moved) > 100.0f)
         {
-            report_values(0x5C, moved.z, step.z);
-            report_values(0x5D, moved.x, moved.y);
+            warn_values(FIELD_WARNING_MOVED_TOO_FAR_Z_AND_STEP, moved.z, step.z);
+            warn_values(FIELD_WARNING_MOVED_TOO_FAR_X_AND_Y, moved.x, moved.y);
         }
 
         if (!(speed <= 0.0f))

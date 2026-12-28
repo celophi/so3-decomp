@@ -121,9 +121,9 @@ public:
 
     /**
      * @brief Run the base handler, then give both attached models the actor's blend mode and color modulation.
-     * @param arg Argument passed to the base handler.
+     * @param mode Argument passed to the base handler.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /**
      * @brief Show or hide the player, then refresh the attached models and list.

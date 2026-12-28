@@ -350,7 +350,7 @@ s32 FieldDisplayScript::set_camera_script_flag(u32 count)
  */
 s32 FieldDisplayScript::wait_camera_commands(u32 count)
 {
-    if (selected_commands(active_packet)->is_finished())
+    if (selected_commands(active_packet)->is_busy())
     {
         delay = 1.0f;
         return 0;

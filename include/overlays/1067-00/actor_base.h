@@ -102,6 +102,7 @@ enum FieldTrackUpdateFlags
 /** Low byte of a script packet: how the script was started. Returning from an event ends the actors' event. */
 enum FieldScriptPacketModes
 {
+    SCRIPT_PACKET_PLAIN = 1,
     SCRIPT_PACKET_EVENT = 3,
     SCRIPT_PACKET_TOUCH = 4
 };
@@ -111,6 +112,9 @@ enum FieldScriptPacketKinds
 {
     SCRIPT_PACKET_OBJECT = 2
 };
+
+/** The packet that runs a script for an object, started the way a FieldScriptPacketModes value says. */
+#define OBJECT_SCRIPT_PACKET(object_id, mode) (((object_id) << 16) | (SCRIPT_PACKET_OBJECT << 8) | (mode))
 
 // TODO: The first 0x34 bytes are a LibShapeTestResult, but deriving from it or holding one turns the game's
 // member-by-member copies of a contact into block copies.
@@ -259,9 +263,9 @@ public:
     /**
      * @brief Start following the motion track. This class can't, so it does nothing.
      * @param flags TRACK_UPDATE_ bits.
-     * @param value Lean scale, for characters.
+     * @param lean_scale How far a character leans into turns.
      */
-    virtual void start_track_mode(u8 flags, float value);
+    virtual void start_track_mode(u8 flags, float lean_scale);
 
     /** @brief Keep the current position, clear the displacement, correction, turn and alpha fade, then the commands. */
     virtual void stop_motion();
@@ -417,7 +421,6 @@ public:
     float fall_speed;
     float forward_speed;
     float launch_angle;
-    u8 unk218[8];
     FieldActorContact map_contact;
     FieldActorContact stuck_contact;
     u8 actor_kind;

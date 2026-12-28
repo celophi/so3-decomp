@@ -12,6 +12,7 @@
 #include "overlays/lib/heap_probe.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/animation_channels.h"
+#include "overlays/lib/model_entries.h"
 
 enum LookAtFlags
 {
@@ -443,37 +444,41 @@ void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
 }
 
 /**
- * @brief Move both coordinate pairs toward new goals over a number of frames, or apply them at once.
- * @param second_x Second pair's x goal.
- * @param second_y Second pair's y goal.
- * @param first_x First pair's x goal.
- * @param first_y First pair's y goal.
+ * @brief Move both eyes' gaze toward new goals over a number of frames, or apply them at once.
+ *
+ * Applied at once, eye1_scroll takes the right eye's goal and eye2_scroll the left eye's, the other way round from
+ * advance_frame, which corrects it the next frame. That never shows: these channels move by whole texels, and the
+ * scripts' goals are either smaller than one or the same for both eyes.
+ * @param left_x Left eye's x goal.
+ * @param left_y Left eye's y goal.
+ * @param right_x Right eye's x goal.
+ * @param right_y Right eye's y goal.
  * @param frames Frames to take, or zero to apply the goals at once.
  */
-void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float first_x, float first_y, float frames)
+void FieldActorEyes::move_gaze(float left_x, float left_y, float right_x, float right_y, float frames)
 {
-    coordinates[1].w = frames;
-    coordinates[0].w = frames;
-    coordinate_rates[0].z = first_x;
-    coordinate_rates[0].w = first_y;
-    coordinate_rates[1].z = second_x;
-    coordinate_rates[1].w = second_y;
+    gaze[EYE_LEFT].w = frames;
+    gaze[EYE_RIGHT].w = frames;
+    gaze_rates[EYE_RIGHT].z = right_x;
+    gaze_rates[EYE_RIGHT].w = right_y;
+    gaze_rates[EYE_LEFT].z = left_x;
+    gaze_rates[EYE_LEFT].w = left_y;
 
     if (frames == 0.0f)
     {
-        coordinates[0].x = first_x;
-        coordinates[0].y = first_y;
-        coordinates[1].x = second_x;
-        coordinates[1].y = second_y;
+        gaze[EYE_RIGHT].x = right_x;
+        gaze[EYE_RIGHT].y = right_y;
+        gaze[EYE_LEFT].x = left_x;
+        gaze[EYE_LEFT].y = left_y;
 
         if (this->model)
         {
-            for (s32 i = 0; i < 2; i++)
+            for (s32 i = 0; i < EYE_COUNT; i++)
             {
-                float x = coordinates[i].x;
+                float x = gaze[i].x;
                 LibModel* model = this->model;
 
-                if (i)
+                if (i != EYE_RIGHT)
                 {
                     model->uv_offsets[4] = x;
                 }
@@ -482,10 +487,10 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
                     model->uv_offsets[2] = x;
                 }
 
-                float y = coordinates[i].y;
+                float y = gaze[i].y;
                 model = this->model;
 
-                if (i)
+                if (i != EYE_RIGHT)
                 {
                     model->uv_offsets[5] = y;
                 }
@@ -495,54 +500,35 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
                 }
             }
         }
-        else if (offset_node)
+        else if (uv_offset)
         {
-            FieldFaceOffsetNode* target = offset_node;
-            target->offset = coordinates[0];
-
-            if (target->offset.x != 0.0f || target->offset.y != 0.0f)
-            {
-                if (target->hide_state == 0)
-                {
-                    if (target->shown != 1 && target->object)
-                    {
-                        target->object->keep_unloaded = 1;
-                    }
-
-                    target->shown = 1;
-                    target->hide_state = 0;
-                }
-            }
-            else if (target->shown)
-            {
-                target->hide_state = 2;
-            }
+            uv_offset->set_offset(gaze[EYE_RIGHT]);
         }
         else
         {
-            LibTextureScrollChannel* first = first_pair_target;
+            LibTextureScrollChannel* eye1 = eye1_scroll;
 
-            if (first)
+            if (eye1)
             {
-                first->x_offset = first_x;
-                first->y_offset = first_y;
+                eye1->x_offset = right_x;
+                eye1->y_offset = right_y;
             }
 
-            LibTextureScrollChannel* second = second_pair_target;
+            LibTextureScrollChannel* eye2 = eye2_scroll;
 
-            if (second)
+            if (eye2)
             {
-                second->x_offset = second_x;
-                second->y_offset = second_y;
+                eye2->x_offset = left_x;
+                eye2->y_offset = left_y;
             }
         }
     }
     else
     {
-        coordinate_rates[0].x = (first_x - coordinates[0].x) / frames;
-        coordinate_rates[0].y = (first_y - coordinates[0].y) / frames;
-        coordinate_rates[1].x = (second_x - coordinates[1].x) / frames;
-        coordinate_rates[1].y = (second_y - coordinates[1].y) / frames;
+        gaze_rates[EYE_RIGHT].x = (right_x - gaze[EYE_RIGHT].x) / frames;
+        gaze_rates[EYE_RIGHT].y = (right_y - gaze[EYE_RIGHT].y) / frames;
+        gaze_rates[EYE_LEFT].x = (left_x - gaze[EYE_LEFT].x) / frames;
+        gaze_rates[EYE_LEFT].y = (left_y - gaze[EYE_LEFT].y) / frames;
     }
 }
 
@@ -552,7 +538,7 @@ void FieldFaceBlendState::move_coordinates(float second_x, float second_y, float
  * @param target Eyelid weight (and cell) the manual mode holds.
  * @param mode New eye mode.
  */
-void FieldFaceBlendState::set_mode_and_rates(float rate, float target, s32 mode)
+void FieldActorEyes::set_mode(float rate, float target, s32 mode)
 {
     blink_rate = rate == 0.0f ? 1.0f : rate;
     eyelid_goal = target;
@@ -586,41 +572,41 @@ static inline void field_set_offset(LibTextureScrollChannel* target, s32 x, s32 
 }
 
 /**
- * @brief Advance the blend state by a frame: move both coordinate pairs and apply them, pass the stored value to the
- * child, run the blink weight and pick the eye cell.
+ * @brief Advance the eyes by a frame: move the gaze and apply it, show gaze_cell, run the blink and pick the eyelid
+ * cell.
  */
-void FieldFaceBlendState::advance_frame()
+void FieldActorEyes::advance_frame()
 {
-    for (s32 i = 0; i < 2; i++)
+    for (s32 i = 0; i < EYE_COUNT; i++)
     {
-        if (coordinates[i].w > 0.0f)
+        if (gaze[i].w > 0.0f)
         {
-            coordinates[i].w -= g_frame_ticks;
+            gaze[i].w -= g_frame_ticks;
 
-            if (coordinates[i].w <= 0.0f)
+            if (gaze[i].w <= 0.0f)
             {
-                coordinates[i].w = 0.0f;
-                coordinates[i].x = coordinate_rates[i].z;
-                coordinates[i].y = coordinate_rates[i].w;
+                gaze[i].w = 0.0f;
+                gaze[i].x = gaze_rates[i].z;
+                gaze[i].y = gaze_rates[i].w;
             }
             else
             {
-                coordinates[i].x += coordinate_rates[i].x * g_frame_ticks;
-                coordinates[i].y += coordinate_rates[i].y * g_frame_ticks;
+                gaze[i].x += gaze_rates[i].x * g_frame_ticks;
+                gaze[i].y += gaze_rates[i].y * g_frame_ticks;
             }
         }
 
-        if (coordinates[i].x == 0.0f && coordinates[i].y == 0.0f)
+        if (gaze[i].x == 0.0f && gaze[i].y == 0.0f)
         {
             continue;
         }
 
         if (this->model)
         {
-            float x = coordinates[i].x;
+            float x = gaze[i].x;
             LibModel* model = this->model;
 
-            if (i)
+            if (i != EYE_RIGHT)
             {
                 model->uv_offsets[4] = x;
             }
@@ -629,10 +615,10 @@ void FieldFaceBlendState::advance_frame()
                 model->uv_offsets[2] = x;
             }
 
-            float y = coordinates[i].y;
+            float y = gaze[i].y;
             model = this->model;
 
-            if (i)
+            if (i != EYE_RIGHT)
             {
                 model->uv_offsets[5] = y;
             }
@@ -641,51 +627,32 @@ void FieldFaceBlendState::advance_frame()
                 model->uv_offsets[3] = y;
             }
         }
-        else if (offset_node)
+        else if (uv_offset)
         {
-            if (i == 0)
+            if (i == EYE_RIGHT)
             {
-                FieldFaceOffsetNode* target = offset_node;
-                target->offset = coordinates[i];
-
-                if (target->offset.x != 0.0f || target->offset.y != 0.0f)
-                {
-                    if (target->hide_state == 0)
-                    {
-                        if (target->shown != 1 && target->object)
-                        {
-                            target->object->keep_unloaded = 1;
-                        }
-
-                        target->shown = 1;
-                        target->hide_state = 0;
-                    }
-                }
-                else if (target->shown)
-                {
-                    target->hide_state = 2;
-                }
+                uv_offset->set_offset(gaze[i]);
             }
         }
         else
         {
-            if (second_pair_target && i == 0)
+            if (eye2_scroll && i == EYE_RIGHT)
             {
-                field_set_offset(second_pair_target, coordinates[i].x, coordinates[i].y);
+                field_set_offset(eye2_scroll, gaze[i].x, gaze[i].y);
             }
 
-            if (first_pair_target && i == 1)
+            if (eye1_scroll && i == EYE_LEFT)
             {
-                field_set_offset(first_pair_target, coordinates[i].x, coordinates[i].y);
+                field_set_offset(eye1_scroll, gaze[i].x, gaze[i].y);
             }
         }
     }
 
-    LibImageSequenceChannel* child = this->child;
+    LibImageSequenceChannel* channel = gaze_cells;
 
-    if (child && value && value < child->sequence->entry_count)
+    if (channel && gaze_cell && gaze_cell < channel->sequence->entry_count)
     {
-        child->frame = value;
+        channel->frame = gaze_cell;
     }
 
     if (morph && mode != 10)
@@ -836,32 +803,32 @@ void FieldFaceBlendState::advance_frame()
 }
 
 /**
- * @brief Construct the blend state for an actor.
+ * @brief Start with the eyes blinking and the gaze centred.
  * @param actor Owning actor.
  * @return The constructed state.
  */
-FieldFaceBlendState* FieldFaceBlendState::init_for_actor(FieldAnimatedActor* actor)
+FieldActorEyes* FieldActorEyes::init_for_actor(FieldAnimatedActor* actor)
 {
     this->actor = actor;
     morph = 0;
     cells = 0;
-    offset_node = 0;
+    uv_offset = 0;
     model = 0;
-    second_pair_target = 0;
-    first_pair_target = 0;
-    child = 0;
+    eye2_scroll = 0;
+    eye1_scroll = 0;
+    gaze_cells = 0;
     blink_rate = 1.0f;
     blink_timer = -200.0f;
     eyelid_goal = 0.0f;
-    mode = 4;
+    mode = EYE_MODE_BLINK_NORMAL;
     blink_frame = 0;
     eye_channel_kind = 0;
     eye_row = 0;
 
-    for (s32 i = 0; i < 2; i++)
+    for (s32 i = 0; i < EYE_COUNT; i++)
     {
-        coordinates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-        coordinate_rates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        gaze[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+        gaze_rates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
     return this;

@@ -573,7 +573,7 @@ void FieldRigidBody::unload(s32 value)
  * @param direction Direction of the push.
  * @param amount Push strength.
  */
-void add_scaled_direction(FieldRigidBody* actor, const FieldVec4A* direction, float amount)
+void push_body(FieldRigidBody* actor, const FieldVec4A* direction, float amount)
 {
     float step = 0.016666668f * (amount * actor->mass);
     float x = direction->x * step;
@@ -4843,7 +4843,7 @@ void FieldRigidBody::bind_source(void* transform_owner, void* root, void* data, 
 
     if (this->mass == 0.0f && !(type_flags & FIELD_TYPE_TREASURE_CHEST))
     {
-        debug_record_missing_name(g_field_context_ref->context->debug_state, 0x58,
+        debug_warn_named(g_field_context_ref->context->debug_state, FIELD_WARNING_BODY_HAS_NO_MASS,
                       shape_entry_name(shape_root, reinterpret_cast<FieldShapeHeader*>(static_cast<FieldActor*>(
                           g_field_context_ref->context->loader->current_object)->shape_channel->data)->entries));
     }

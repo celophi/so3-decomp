@@ -119,14 +119,14 @@ const void* func_004BD370(const void* object)
 }
 
 /**
- * @brief Set an entry's unk18 byte; when it changes, flag the entry's list (unk8d_1).
+ * @brief Set an entry's unk18 byte; when it changes, make the entry's list build its payloads again.
  * @param value New value.
  */
 void LibModelEntry::func_004BD380(u8 value)
 {
     if (unk18 != value && list != 0)
     {
-        list->unk8d_1 = 1;
+        list->payloads_dirty = 1;
     }
 
     unk18 = value;

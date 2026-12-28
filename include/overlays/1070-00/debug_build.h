@@ -6,6 +6,7 @@
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/transform_list.h"
+#include "overlays/1070-00/debug_warnings.h"
 
 class FieldDebugResourceTask;
 class FieldDebugSetting;
@@ -99,7 +100,7 @@ public:
     LibPacketBuffer* packet;
     u32 options;
     u8 unkb0[4];
-    FieldUpdateList missing_records;
+    FieldUpdateList warnings;
     float start_delay;
     s32 unk130;
     float peak_delay;
@@ -330,21 +331,21 @@ static inline bool field_debug_locked(const FieldDebugState* state)
 }
 
 /**
- * @brief Record that something was looked up by name and not found, once per kind and name.
+ * @brief Add a warning with a name to the debug screen's list, unless the list has it already or is full.
  * @param state Debug state.
- * @param kind What was looked up.
- * @param name Name that was not found.
+ * @param warning FIELD_WARNING_ value.
+ * @param name Name to show with it.
  */
-void debug_record_missing_name(FieldDebugState* state, u32 kind, const char* name);
+void debug_warn_named(FieldDebugState* state, u32 warning, const char* name);
 
 /**
- * @brief Record that something was looked up by number and not found, once per kind and numbers.
+ * @brief Add a warning with two numbers to the debug screen's list, unless the list has it already or is full.
  * @param state Debug state.
- * @param first What was looked up.
- * @param second First number.
- * @param object Second number.
+ * @param warning FIELD_WARNING_ value.
+ * @param first First number to show with it.
+ * @param second Second number to show with it.
  */
-void debug_record_missing_number(FieldDebugState* state, u32 first, u32 second, void* object);
+void debug_warn(FieldDebugState* state, u32 warning, u32 first, u32 second);
 
 /**
  * @brief Find the size of the largest free block of the library heap.

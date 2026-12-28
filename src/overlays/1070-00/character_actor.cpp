@@ -431,17 +431,17 @@ void FieldCharacterUnloadRequest::update()
 
 /**
  * @brief Run the base handler, then copy the position to the attached object and pass the argument on to it.
- * @param arg Argument passed through.
+ * @param mode Argument passed through.
  */
-void FieldCharacterActor::apply_blend_mode(void* arg)
+void FieldCharacterActor::apply_blend_mode(s32 mode)
 {
-    FieldAnimatedActor::apply_blend_mode(arg);
+    FieldAnimatedActor::apply_blend_mode(mode);
 
     if (reflection)
     {
         FieldObject* attached = reflection;
         reinterpret_cast<FieldVec4B&>(attached->color) = reinterpret_cast<const FieldVec4B&>(color);
-        reflection->apply_blend_mode(arg);
+        reflection->apply_blend_mode(mode);
     }
 }
 
@@ -491,7 +491,7 @@ void FieldCharacterActor::apply_lit_colour()
                 {
                     if (link->unk18 != 1 && link->list)
                     {
-                        link->list->unk8d_1 = true;
+                        link->list->payloads_dirty = true;
                     }
 
                     link->unk18 = 1;
@@ -705,22 +705,22 @@ void FieldCharacterActor::set_visible(u8 enable, s32 update)
 }
 
 /**
- * @brief Set the motion list's animation target and loop flag, and rebind the current node's channel to it.
+ * @brief Set the motion list's animation target and whether the animation moves the actor, and rebind the current node's channel to it.
  * @param motion Motion list to update.
  * @param target Animation target.
- * @param loop Whether to set MOTION_FLAG_100.
+ * @param root_motion Whether the animation moves the actor.
  */
-static inline void bind_target(FieldMotionList* motion, u32 target, bool loop)
+static inline void bind_target(FieldMotionList* motion, u32 target, bool root_motion)
 {
     motion->channel_key = target;
 
-    if (loop)
+    if (root_motion)
     {
-        motion->flags |= MOTION_FLAG_100;
+        motion->flags |= MOTION_ROOT_MOTION;
     }
     else
     {
-        motion->flags &= ~0x100;
+        motion->flags &= ~MOTION_ROOT_MOTION;
     }
 
     FieldMotionNode* node = motion->current;
@@ -812,15 +812,15 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
     }
 
     root_entry = reinterpret_cast<u32>(lib_find_named_entry(scene, g_character_motion_root_name));
-    bind_target(motion_list, root_entry, (motion_list->flags & MOTION_FLAG_100) != 0);
+    bind_target(motion_list, root_entry, (motion_list->flags & MOTION_ROOT_MOTION) != 0);
 }
 
 /**
- * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
+ * @brief Switch the actor to one of its alternate models, or with key -1 back to its own.
  * @param actor Actor to update.
- * @param key Node key, or -1.
+ * @param key Key of the alternate model, or -1.
  */
-void select_model_node(FieldCharacterActor* actor, u32 key)
+void select_model(FieldCharacterActor* actor, u32 key)
 {
     LibListSentinel* node = &actor->alternate_models.sentinel;
     FieldAlternateModelNode* found = 0;
@@ -909,7 +909,7 @@ void load_alternative_model(FieldCharacterActor* actor, u32 key)
 
         if (resource == 0)
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x5F, key, 0);
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_ALTERNATIVE_MODEL_NOT_FOUND, key, 0);
             return;
         }
 
@@ -939,9 +939,9 @@ void reset_key_table(FieldCharacterActor* object, u8 flags)
  * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
  *        TRACK_UPDATE_KEEP_KEY_TABLE is set.
  * @param flags TRACK_UPDATE_ bits, stored as update_mode.
- * @param value Lean scale.
+ * @param lean_scale How far the character leans into turns.
  */
-void FieldCharacterActor::start_track_mode(u8 flags, float value)
+void FieldCharacterActor::start_track_mode(u8 flags, float lean_scale)
 {
     if (move_mode != MOVE_MODE_TRACK)
     {
@@ -951,7 +951,7 @@ void FieldCharacterActor::start_track_mode(u8 flags, float value)
     move_mode = MOVE_MODE_TRACK;
     follows_track = 0;
     this->update_mode = flags;
-    this->lean_scale = value;
+    this->lean_scale = lean_scale;
 
     if ((flags & TRACK_UPDATE_KEEP_KEY_TABLE) == 0)
     {
@@ -976,8 +976,7 @@ FieldExtraMatrixTransform* get_look_at_head(FieldCharacterActor* object)
 }
 
 /**
- * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
- * table and mark its player.
+ * @brief Play the actor's idle animation with its root motion, and go back to its idle key table.
  * @param actor Actor to update.
  */
 void queue_idle_animation(FieldAnimatedActor* actor)
@@ -985,7 +984,7 @@ void queue_idle_animation(FieldAnimatedActor* actor)
     FieldStartAnimationCommand* command = new FieldStartAnimationCommand(actor->motion_set | 0x2E0000, 1, 1.0f, 0.0f, -1.0f, 15.0f, 1);
     actor->idle_commands->append_node(command, -1);
 
-    start_queued_commands(actor->idle_commands, 2);
+    start_queued_commands(actor->idle_commands, IDLE_START_ROOT_MOTION);
     actor->motion_options = MOTION_OPTION_ROOT_MOTION;
     actor->key_table = actor->uses_alternate_idle ? g_alternate_key_table : g_default_key_table;
 
@@ -995,7 +994,7 @@ void queue_idle_animation(FieldAnimatedActor* actor)
     }
 
     actor->move_state = 0;
-    actor->motion_list->flags |= MOTION_FLAG_100;
+    actor->motion_list->flags |= MOTION_ROOT_MOTION;
 }
 
 extern u8 g_reaction_key_table[];
@@ -1013,7 +1012,7 @@ void start_selected_reaction(FieldAnimatedActor* actor)
 
     actor->move_state = MOVE_STATE_REACTION;
     actor->motion_list->set_parameters(actor->motion_set | 0x2A0000, 12, 0.0f, 0.0f, 10.0f, 1.0f, -1.0f);
-    actor->motion_list->flags &= ~0x100;
+    actor->motion_list->flags &= ~MOTION_ROOT_MOTION;
     actor->key_table = g_reaction_key_table;
 }
 
@@ -1447,7 +1446,7 @@ void FieldCharacterActor::play_idle_motion()
 }
 
 /**
- * @brief Set the movement state; MOVE_STATE_SCRIPTED also clears the eye blend's morph weight and value.
+ * @brief Set the movement state; MOVE_STATE_SCRIPTED also opens the eyes.
  * @param state Movement state.
  */
 void FieldCharacterActor::set_character_move_state(s32 state)
@@ -1456,28 +1455,28 @@ void FieldCharacterActor::set_character_move_state(s32 state)
 
     if (state == MOVE_STATE_SCRIPTED)
     {
-        FieldFaceBlendState* blend = this->eye_blend;
+        FieldActorEyes* eyes = this->eyes;
 
-        if (blend != 0)
+        if (eyes != 0)
         {
-            if (blend->morph != 0)
+            if (eyes->morph != 0)
             {
-                lib_morph_target_set_weight(blend->morph, 0.0f);
+                lib_morph_target_set_weight(eyes->morph, 0.0f);
             }
 
-            if (blend->cells != 0)
+            if (eyes->cells != 0)
             {
-                blend->cells->frame = 0;
+                eyes->cells->frame = 0;
             }
         }
     }
 }
 
 /**
- * @brief Pass a mouth shape to the actor's face cells, or to its four mouth morphs when it has none.
+ * @brief Pass a mouth shape to the actor's mouth cells, or to its four mouth morphs when it has none.
  *
- * When the mouth opens or closes, or the face's hold timer has run out, the face takes the shape and the timer
- * restarts at a random 5 to 14. Without face cells, shape zero fades every mouth morph with a goal back to
+ * When the mouth opens or closes, or the hold timer has run out, the mouth takes the shape and the timer
+ * restarts at a random 5 to 14. Without mouth cells, shape zero fades every mouth morph with a goal back to
  * zero; otherwise the morph numbered by the shape fades to the weight and the others fade out, over 5 frames.
  * @param mouth_shape Mouth shape, or zero for closed; nonzero also sets blink_timer to 5.
  * @param weight Weight from 0 to 1 for the morph numbered by the shape.
@@ -1489,16 +1488,16 @@ void FieldCharacterActor::send_face_event(u8 mouth_shape, float weight)
         blink_timer = 5.0f;
     }
 
-    if (face)
+    if (mouth_cells)
     {
-        if ((mouth_shape == 0 && face->expression) || (mouth_shape != 0 && !face->expression))
+        if ((mouth_shape == 0 && mouth_cells->shape) || (mouth_shape != 0 && !mouth_cells->shape))
         {
             face_hold_timer = 0.0f;
         }
 
         if (face_hold_timer <= 0.0f)
         {
-            face->expression = mouth_shape;
+            mouth_cells->shape = mouth_shape;
             face_hold_timer = field_random_spread(10) + 5;
         }
     }
@@ -1702,17 +1701,17 @@ extern const char g_scroll_model_name_i[];
 
 extern const char g_head_entry_name[];
 
-/** Face state an actor allocates for its face. */
-class FieldFaceState : public FieldFaceCells
+/** Mouth cells an actor allocates for itself. */
+class FieldMouthState : public FieldMouthCells
 {
     public:
-        /** @brief Start with no target, a zero timer and every counter clear. */
-        FieldFaceState()
+        /** @brief Start with no channel, a zero timer and every counter clear. */
+        FieldMouthState()
         {
-            target = 0;
-            expression = 0;
+            channel = 0;
+            shape = 0;
             row = 0;
-            shown_expression = 0;
+            shown_shape = 0;
             stage = 0;
             timer = 0.0f;
             holding = 0;
@@ -1808,7 +1807,7 @@ extern const char g_left_toe_name[];
 #pragma inline_depth(2)
 #pragma optimization_level 4
 /**
- * @brief Set up an actor's feet, look-at helper, blend state, morph fades, face state and map effect from its
+ * @brief Set up an actor's feet, look-at helper, eyes, morph fades, mouth cells and map effect from its
  * models.
  * @param object Actor to set up.
  */
@@ -1858,16 +1857,16 @@ void setup_actor_helpers(void* object)
         static_cast<FieldLookAtState*>(actor->look_at)->bind_to_actor(actor);
     }
 
-    FieldFaceBlendState* blend = static_cast<FieldFaceBlendState*>(operator new(0x80, 985, g_npccharacter_cpp_name));
+    FieldActorEyes* eyes = static_cast<FieldActorEyes*>(operator new(0x80, 985, g_npccharacter_cpp_name));
 
-    if (blend)
+    if (eyes)
     {
-        blend = blend->init_for_actor(actor);
+        eyes = eyes->init_for_actor(actor);
     }
 
-    actor->eye_blend = blend;
+    actor->eyes = eyes;
 
-    if (!actor->eye_blend)
+    if (!actor->eyes)
     {
         return;
     }
@@ -1901,21 +1900,21 @@ void setup_actor_helpers(void* object)
 
                 switch (index)
                 {
-                case 0:
-                    actor->eye_blend->morph = morph;
+                case FACE_MORPH_EYELIDS:
+                    actor->eyes->morph = morph;
                     break;
-                case 1 ... 4:
+                case FACE_MORPH_FIRST_MOUTH ... FACE_MORPH_LAST_MOUTH:
                 {
-                    FieldMorphFade** fade = &actor->mouth_morphs[index - 1];
+                    FieldMorphFade** fade = &actor->mouth_morphs[index - FACE_MORPH_FIRST_MOUTH];
                     delete *fade;
                     *fade = 0;
                     *fade = new (1015, g_npccharacter_cpp_name) FieldLatchedMorphFade;
                     (*fade)->target = morph;
                     break;
                 }
-                case 5 ... 10:
+                case FACE_MORPH_FIRST_EXPRESSION ... FACE_MORPH_LAST_EXPRESSION:
                 {
-                    FieldMorphFade** fade = &actor->expression_morphs[index - 5];
+                    FieldMorphFade** fade = &actor->expression_morphs[index - FACE_MORPH_FIRST_EXPRESSION];
                     delete *fade;
                     *fade = 0;
                     *fade = new (1023, g_npccharacter_cpp_name) FieldMorphFade;
@@ -1927,89 +1926,89 @@ void setup_actor_helpers(void* object)
                 break;
             }
             case 5:
-                actor->eye_blend->offset_node = reinterpret_cast<FieldFaceOffsetNode*>(node);
+                actor->eyes->uv_offset = static_cast<LibUvOffsetEntry*>(node);
                 break;
             }
         }
     }
 
-    if (!actor->eye_blend->morph)
+    if (!actor->eyes->morph)
     {
-        LibRenderChannel* cells = find_actor_channel(actor, 4, 1);
+        LibRenderChannel* cells = find_actor_channel(actor, FACE_CHANNEL_EYELIDS, 1);
 
         if (cells)
         {
-            FieldFaceBlendState* state = actor->eye_blend;
+            FieldActorEyes* state = actor->eyes;
             state->cells = static_cast<LibImageSequenceChannel*>(cells);
             state->blink_timer = 10.0f;
-            state->eye_channel_kind = 4;
+            state->eye_channel_kind = FACE_CHANNEL_EYELIDS;
             state->eye_row = 0;
         }
         else
         {
-            cells = find_actor_channel(actor, 2, 1);
+            cells = find_actor_channel(actor, FACE_CHANNEL_EYE_2, 1);
 
             if (cells)
             {
-                FieldFaceBlendState* state = actor->eye_blend;
+                FieldActorEyes* state = actor->eyes;
                 state->cells = static_cast<LibImageSequenceChannel*>(cells);
                 state->blink_timer = 10.0f;
-                state->eye_channel_kind = 2;
+                state->eye_channel_kind = FACE_CHANNEL_EYE_2;
                 state->eye_row = 0;
             }
         }
     }
 
-    LibRenderChannel* child = find_actor_channel(actor, 1, 1);
-    FieldFaceBlendState* state = actor->eye_blend;
-    state->child = static_cast<LibImageSequenceChannel*>(child);
-    state->value = 0;
+    LibRenderChannel* gaze_cells = find_actor_channel(actor, FACE_CHANNEL_EYE_1, 1);
+    FieldActorEyes* state = actor->eyes;
+    state->gaze_cells = static_cast<LibImageSequenceChannel*>(gaze_cells);
+    state->gaze_cell = 0;
 
-    if (!actor->eye_blend->offset_node)
+    if (!actor->eyes->uv_offset)
     {
-        LibRenderChannel* second = find_actor_channel(actor, 1, 0);
-        LibRenderChannel* first = find_actor_channel(actor, 2, 0);
-        state = actor->eye_blend;
-        state->second_pair_target = static_cast<LibTextureScrollChannel*>(first);
-        state->first_pair_target = static_cast<LibTextureScrollChannel*>(second);
+        LibRenderChannel* eye1 = find_actor_channel(actor, FACE_CHANNEL_EYE_1, 0);
+        LibRenderChannel* eye2 = find_actor_channel(actor, FACE_CHANNEL_EYE_2, 0);
+        state = actor->eyes;
+        state->eye2_scroll = static_cast<LibTextureScrollChannel*>(eye2);
+        state->eye1_scroll = static_cast<LibTextureScrollChannel*>(eye1);
     }
 
-    actor->eye_blend->model = face_model;
+    actor->eyes->model = face_model;
 
     if (!actor->mouth_morphs[0] && !actor->mouth_morphs[1] && !actor->mouth_morphs[2] && !actor->mouth_morphs[3])
     {
-        actor->face = new (1060, g_npccharacter_cpp_name) FieldFaceState;
+        actor->mouth_cells = new (1060, g_npccharacter_cpp_name) FieldMouthState;
 
-        if (!actor->face)
+        if (!actor->mouth_cells)
         {
             return;
         }
 
         LibRenderChannel* cells;
 
-        if ((cells = find_actor_channel(actor, 5, 1)))
+        if ((cells = find_actor_channel(actor, FACE_CHANNEL_MOUTH_FLAP, 1)))
         {
-            FieldFaceCells* face = actor->face;
-            face->target = static_cast<LibImageSequenceChannel*>(cells);
-            face->mode = 5;
+            FieldMouthCells* mouth = actor->mouth_cells;
+            mouth->channel = static_cast<LibImageSequenceChannel*>(cells);
+            mouth->mode = FACE_CHANNEL_MOUTH_FLAP;
         }
-        else if ((cells = find_actor_channel(actor, 3, 1)))
+        else if ((cells = find_actor_channel(actor, FACE_CHANNEL_MOUTH_4_SHAPES, 1)))
         {
-            FieldFaceCells* face = actor->face;
-            face->target = static_cast<LibImageSequenceChannel*>(cells);
-            face->mode = 3;
+            FieldMouthCells* mouth = actor->mouth_cells;
+            mouth->channel = static_cast<LibImageSequenceChannel*>(cells);
+            mouth->mode = FACE_CHANNEL_MOUTH_4_SHAPES;
         }
-        else if ((cells = find_actor_channel(actor, 7, 1)))
+        else if ((cells = find_actor_channel(actor, FACE_CHANNEL_MOUTH_5_SHAPES, 1)))
         {
-            FieldFaceCells* face = actor->face;
-            face->target = static_cast<LibImageSequenceChannel*>(cells);
-            face->mode = 7;
+            FieldMouthCells* mouth = actor->mouth_cells;
+            mouth->channel = static_cast<LibImageSequenceChannel*>(cells);
+            mouth->mode = FACE_CHANNEL_MOUTH_5_SHAPES;
         }
-        else if ((cells = find_actor_channel(actor, 6, 1)))
+        else if ((cells = find_actor_channel(actor, FACE_CHANNEL_MOUTH_STEPPED, 1)))
         {
-            FieldFaceCells* face = actor->face;
-            face->target = static_cast<LibImageSequenceChannel*>(cells);
-            face->mode = 6;
+            FieldMouthCells* mouth = actor->mouth_cells;
+            mouth->channel = static_cast<LibImageSequenceChannel*>(cells);
+            mouth->mode = FACE_CHANNEL_MOUTH_STEPPED;
         }
     }
 
@@ -2786,9 +2785,9 @@ void FieldCharacterActor::step_motion()
         }
     }
 
-    if (eye_blend)
+    if (eyes)
     {
-        eye_blend->advance_frame();
+        eyes->advance_frame();
     }
 
     for (s32 i = 0; i < 6; i++)
@@ -2807,9 +2806,9 @@ void FieldCharacterActor::step_motion()
         }
     }
 
-    if (face)
+    if (mouth_cells)
     {
-        face->apply_face_cell();
+        mouth_cells->apply_mouth_cell();
     }
 
     apply_lit_colour();
@@ -3153,7 +3152,7 @@ void FieldCharacterActor::update()
                 {
                     if (g_field_context_ref->context->loader->map_ready)
                     {
-                        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x59, resource_key, reinterpret_cast<void*>(motion_set));
+                        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_CHARACTER_NOT_LOADING, resource_key, motion_set);
                     }
 
                     return;
@@ -3193,15 +3192,15 @@ void FieldCharacterActor::update()
         {
             if (fade_in_timer > 0.0f && fade_in_timer < STREAM_FADE_TICKS)
             {
-                reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(0x10013);
-                reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(0x10014);
+                reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(FIELD_COMMAND_ALPHA_FADE);
+                reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(FIELD_COMMAND_WAIT_ALPHA_FADE);
                 commands.append_node(new FieldAlphaFadeCommand(0.0f, 2, STREAM_FADE_TICKS), -1);
                 fades_in = 1;
             }
         }
         else if (fade_in_timer == STREAM_FADE_TICKS && load_finished && !is_hidden)
         {
-            reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(0x10013);
+            reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(FIELD_COMMAND_ALPHA_FADE);
 
             if (fade_in_timer == STREAM_FADE_TICKS)
             {
@@ -3370,7 +3369,7 @@ void FieldCharacterActor::unload(s32 mode)
 }
 
 /**
- * @brief Free the helpers setup_actor_helpers creates (feet, eye blend, morphs, face state, map effect) and clear
+ * @brief Free the helpers setup_actor_helpers creates (feet, eyes, morphs, mouth cells, map effect) and clear
  * the look-at helper's two counters.
  * @param actor Actor to update.
  * @param mode Release mode; the actor's own release passes zero.
@@ -3389,8 +3388,8 @@ void release_actor_helpers(FieldCharacterActor* actor, s32 mode)
     actor->left_foot = 0;
     operator delete(actor->right_foot);
     actor->right_foot = 0;
-    operator delete(actor->eye_blend);
-    actor->eye_blend = 0;
+    operator delete(actor->eyes);
+    actor->eyes = 0;
 
     for (s32 i = 0; i < 4; i++)
     {
@@ -3404,8 +3403,8 @@ void release_actor_helpers(FieldCharacterActor* actor, s32 mode)
         actor->expression_morphs[i] = 0;
     }
 
-    operator delete(actor->face);
-    actor->face = 0;
+    operator delete(actor->mouth_cells);
+    actor->mouth_cells = 0;
     operator delete(actor->map_effect);
     actor->map_effect = 0;
 }
@@ -3485,7 +3484,7 @@ FieldCharacterActor::FieldCharacterActor()
     left_foot = 0;
     right_foot = 0;
     reflection = 0;
-    eye_blend = 0;
+    eyes = 0;
     look_at = 0;
     map_effect = 0;
 
@@ -3494,7 +3493,7 @@ FieldCharacterActor::FieldCharacterActor()
         mouth_morphs[i] = 0;
     }
 
-    face = 0;
+    mouth_cells = 0;
 
     for (s32 i = 0; i < 6; i++)
     {

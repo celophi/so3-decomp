@@ -363,7 +363,7 @@ void FieldPieceShatter::update()
                     normal = direction;
                     normal.w = 1.0f;
                     lib_normalize4(&normal.x);
-                    add_scaled_direction(part, &normal, resident_random_range(15000, 20000));
+                    push_body(part, &normal, resident_random_range(15000, 20000));
                 }
             }
 
@@ -932,7 +932,7 @@ void FieldBoardPiece::start_appearing()
     FieldVec4B color = reinterpret_cast<FieldVec4B&>(actor->color);
     color.w = 0.0f;
     reinterpret_cast<FieldVec4B&>(actor->color) = color;
-    actor->apply_blend_mode(reinterpret_cast<void*>(2));
+    actor->apply_blend_mode(2);
     state.appearing = 1;
     appear_step = 0;
 
@@ -1493,7 +1493,7 @@ void FieldBoardPiece::update()
                 FieldVec4B velocity = actor->color;
                 velocity.w = 0.0f;
                 set_velocity(actor, velocity);
-                actor->apply_blend_mode((void*)2);
+                actor->apply_blend_mode(2);
                 timer = 110.0f;
 
                 if (attachment)
@@ -1700,7 +1700,7 @@ void FieldBoardSquare::return_actor(s32 keep_height, s32 snap)
     append_key(list, position, FieldVec4A(1.0f), FieldVec4A(1.0f), 0.25f);
     list->rebuild(&actor->position.x, 0);
     list->move_speed = 0.5f;
-    actor->start_track_mode(1, 0.0f);
+    actor->start_track_mode(TRACK_UPDATE_WALK, 0.0f);
 }
 
 void func_3303A0(FieldBoardSquare* square);

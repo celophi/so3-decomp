@@ -341,7 +341,7 @@ void FieldShapedObject::set_shape_resource(void* resource)
 
     if (*reinterpret_cast<const u8*>(chunk + 1) != 2)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x60, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_WRONG_SHAPE_VERSION, 0, 0);
         return;
     }
 }

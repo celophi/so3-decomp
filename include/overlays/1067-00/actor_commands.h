@@ -16,49 +16,142 @@ class FieldEnemyActor;
 class FieldRigidBody;
 class FieldProxyActor;
 class FieldLightActor;
-struct FieldFaceBlendState;
+struct FieldActorEyes;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibTextureScrollChannel;
 class LibImageSequenceChannel;
 class LibModel;
+class LibUvOffsetEntry;
 struct LibMorphTarget;
 
-/** Partial target whose vector at offset 0x40 FieldFaceBlendState::move_coordinates sets. */
-struct FieldFaceOffsetNode
-{
-    u8 unk00[0x10];
-    FieldObject* object;
-    u8 unk14[4];
-    u8 shown;
-    u8 unk19[0x27];
-    FieldVec4B offset;
-    s32 hide_state;
-};
-
-/** Eye modes of FieldFaceBlendState; the blinking modes 1 to 7 blink more often the higher they are. */
-enum EyeBlendModes
+/** Eye modes of FieldActorEyes; the blinking modes 1 to 7 blink more often the higher they are. */
+enum FieldEyeModes
 {
     EYE_MODE_OPEN = 0,
+    EYE_MODE_BLINK_NORMAL = 4,
     EYE_MODE_CLOSED = 8,
     EYE_MODE_MANUAL = 9
 };
 
+/** Kinds of the render channels on a face's materials; FieldMouthCells::mode is the kind of its channel. */
+enum FieldFaceChannels
+{
+    FACE_CHANNEL_EYE_1 = 1,
+    FACE_CHANNEL_EYE_2 = 2,
+    FACE_CHANNEL_MOUTH_4_SHAPES = 3,
+    FACE_CHANNEL_EYELIDS = 4,
+    FACE_CHANNEL_MOUTH_FLAP = 5,
+    FACE_CHANNEL_MOUTH_STEPPED = 6,
+    FACE_CHANNEL_MOUTH_5_SHAPES = 7
+};
+
+/** Bits of FieldSetFacePartsCommand's mask: the parts of the face it sets. */
+enum FieldFaceParts
+{
+    FACE_PART_EYE_ROW = 0x1,
+    FACE_PART_MOUTH_ROW = 0x2,
+    FACE_PART_EYELID = 0x4,
+    FACE_PART_MOUTH_SHAPE = 0x8
+};
+
+/** Flags of FieldBreakNamedActorCommand. */
+enum FieldBreakFlags
+{
+    BREAK_AT_ONCE = 0x1,
+    BREAK_RESET_POSE = 0x2
+};
+
+#define LOOK_AT_KEEP_TARGET 0xFFFF
+
+/** Values of FieldAttachActorCommand::key besides a plain object ID. */
+enum FieldAttachKeys
+{
+    ATTACH_KEY_FOLLOW_POSITION = 0x80000000,
+    ATTACH_KEY_DETACH = 0xFFFFFFFF
+};
+
+/** Morph numbers of an actor's face, as the model data and FieldSetFaceMorphCommand give them. */
+enum FieldFaceMorphs
+{
+    FACE_MORPH_EYELIDS = 0,
+    FACE_MORPH_FIRST_MOUTH = 1,
+    FACE_MORPH_LAST_MOUTH = 4,
+    FACE_MORPH_FIRST_EXPRESSION = 5,
+    FACE_MORPH_LAST_EXPRESSION = 10
+};
+
+/** Bits of FieldSetActorFeaturesCommand::features; those in ACTOR_FEATURE_ACTOR_FLAGS are actor_flags bits. */
+enum FieldActorFeatures
+{
+    ACTOR_FEATURE_VISIBLE = 0x1,
+    ACTOR_FEATURE_PROXY_ANIMATION = 0x40,
+    ACTOR_FEATURE_ANIMATE_HIDDEN = 0x80,
+    ACTOR_FEATURE_DRAW_BUCKET_7 = 0x100,
+    ACTOR_FEATURE_MODELS_VISIBLE = 0x400,
+    ACTOR_FEATURE_MODEL_ALPHA_BIT = 0x800,
+    ACTOR_FEATURE_SHADOW_ALPHA_WRITE = 0x1000,
+    ACTOR_FEATURE_REBUILD_MODELS = 0x2000,
+    ACTOR_FEATURE_IGNORE_PLAYER = 0x4000,
+    ACTOR_FEATURE_LOAD_RANGE_SCALE = 0x8000,
+    ACTOR_FEATURE_TRANSFORM_LOCKED = 0x10000,
+    ACTOR_FEATURE_SHADOW_DRAW_BUCKET = 0x200000,
+    ACTOR_FEATURE_PLAYER_SHADOW_OFFSET = 0x400000,
+    ACTOR_FEATURE_ACTOR_FLAGS = 0xFF9E003E
+};
+
 /**
- * 0x80-byte blend state an actor keeps at offset 0x584, whose mode and rates FieldFaceBlendState::set_mode_and_rates sets. unk40[i] holds the
- * current coordinates (x, y) and the frames left (w); unk60[i] holds the per-frame rates (x, y) and the goals (z, w).
+ * States FieldWaitMovementCommand waits on. It stops waiting as soon as one of them ends, or with
+ * WAIT_MOVEMENT_UNTIL_ALL_END once they all have.
  */
-struct FieldFaceBlendState
+enum FieldWaitMovementFlags
+{
+    WAIT_MOVEMENT_MODE_SET = 0x1,
+    WAIT_MOVEMENT_STEERING_TO_FOLLOW = 0x2,
+    WAIT_MOVEMENT_NOT_BLOCKED = 0x4,
+    WAIT_MOVEMENT_NOT_DEFLECTED = 0x8,
+    WAIT_MOVEMENT_MOVING = 0x10,
+    WAIT_MOVEMENT_UNTIL_ALL_END = 0x80000000
+};
+
+/** One key of FieldAppendTrackKeysCommand's records: the time, then the vectors FieldMotionTrack::append takes. */
+struct FieldTrackKeyRecord
+{
+    float time;
+    float position[3];
+    float in_tangent[3];
+    float out_tangent[3];
+};
+
+/** The character's own right and left eye, as indices of FieldActorEyes::gaze. */
+enum FieldEyeSides
+{
+    EYE_RIGHT,
+    EYE_LEFT,
+    EYE_COUNT
+};
+
+/**
+ * Eyes of an actor: the gaze, which slides both eyes' textures (or the model's texture offset), the picture on those
+ * textures and the eyelids. gaze[i] holds an eye's gaze (x, y) and the frames left (w); gaze_rates[i] holds the change
+ * per frame (x, y) and the goal (z, w); i is a FieldEyeSides value. On a face model whose eyes share one texture
+ * offset, both follow the right eye's gaze.
+ */
+struct FieldActorEyes
 {
     /**
-     * @brief Move both coordinate pairs toward new goals over a number of frames, or apply them at once.
-     * @param second_x Second pair's x goal.
-     * @param second_y Second pair's y goal.
-     * @param first_x First pair's x goal.
-     * @param first_y First pair's y goal.
+     * @brief Move both eyes' gaze toward new goals over a number of frames, or apply them at once.
+     *
+     * Applied at once, eye1_scroll takes the right eye's goal and eye2_scroll the left eye's, the other way round from
+     * advance_frame, which corrects it the next frame. That never shows: these channels move by whole texels, and the
+     * scripts' goals are either smaller than one or the same for both eyes.
+     * @param left_x Left eye's x goal.
+     * @param left_y Left eye's y goal.
+     * @param right_x Right eye's x goal.
+     * @param right_y Right eye's y goal.
      * @param frames Frames to take, or zero to apply the goals at once.
      */
-    void move_coordinates(float second_x, float second_y, float first_x, float first_y, float frames);
+    void move_gaze(float left_x, float left_y, float right_x, float right_y, float frames);
 
     /**
      * @brief Set the eye mode: open, closed, held at a weight, or blinking (modes 1 to 7, more often the higher).
@@ -66,30 +159,30 @@ struct FieldFaceBlendState
      * @param target Eyelid weight (and cell) the manual mode holds.
      * @param mode New eye mode.
      */
-    void set_mode_and_rates(float rate, float target, s32 mode);
+    void set_mode(float rate, float target, s32 mode);
 
     /**
-     * @brief Advance the blend state by a frame: move both coordinate pairs and apply them, pass the stored value to the
-     * child, run the blink weight and pick the eye cell.
+     * @brief Advance the eyes by a frame: move the gaze and apply it, show gaze_cell, run the blink and pick the eyelid
+     * cell.
      */
     void advance_frame();
 
     /**
-     * @brief Construct the blend state for an actor.
+     * @brief Start with the eyes blinking and the gaze centred.
      * @param actor Owning actor.
      * @return The constructed state.
      */
-    FieldFaceBlendState* init_for_actor(FieldAnimatedActor* actor);
+    FieldActorEyes* init_for_actor(FieldAnimatedActor* actor);
 
     FieldAnimatedActor* actor;
     struct LibMorphTarget* morph;
     LibImageSequenceChannel* cells;
     LibModel* model;
-    FieldFaceOffsetNode* offset_node;
-    LibTextureScrollChannel* second_pair_target;
-    LibTextureScrollChannel* first_pair_target;
-    LibImageSequenceChannel* child;
-    u32 value;
+    LibUvOffsetEntry* uv_offset;
+    LibTextureScrollChannel* eye2_scroll;
+    LibTextureScrollChannel* eye1_scroll;
+    LibImageSequenceChannel* gaze_cells;
+    u32 gaze_cell;
     float blink_timer;
     float blink_rate;
     float eyelid_goal;
@@ -98,29 +191,27 @@ struct FieldFaceBlendState
     u8 blink_frame;
     u8 eye_channel_kind;
     u8 eye_row;
-    u8 unk38[8];
-    FieldVec4A coordinates[2];
-    FieldVec4A coordinate_rates[2];
+    FieldVec4A gaze[EYE_COUNT];
+    FieldVec4A gaze_rates[EYE_COUNT];
 };
 
 /**
- * @brief Refresh the command list's state from its actor.
- * @param list Command list to refresh.
+ * @brief Go back to the actor's idle animation when the list asks for it and the actor isn't playing one.
+ * @param list Idle command list.
  */
 void refresh_command_list_state(FieldIdleCommandList* list);
 
 /**
  * @brief Start running the queued commands with the given options.
  * @param list Command list to start.
- * @param flags Options: bit 0 keeps the actor's animation, bit 1 sets animation flag 0x100, bit 2 hands the
- *        animation to the list, bits 3 and 4 select pending state.
+ * @param flags FieldIdleCommandStartFlags.
  */
 void start_queued_commands(FieldIdleCommandList* list, u32 flags);
 
 /**
- * @brief Start the actor's selected reaction when it has one.
+ * @brief Drop the actor's idle commands and play its reaction animation.
  * @param actor Actor to update.
- * @return One when the reaction started, otherwise zero.
+ * @return One when it plays, zero while the actor has no motion or idle command list yet.
  */
 #ifdef SO3_FIELD_1070
 void start_selected_reaction(FieldAnimatedActor* actor);
@@ -161,26 +252,30 @@ void set_enemy_ignores_player(FieldEnemyActor* actor, u32 enabled);
 #endif
 
 /**
- * @brief Make one of the actor's model nodes current: the one with the key, or with key -1 the last flagged one.
+ * @brief Switch the actor to one of its alternate models, or with key -1 back to its own.
  * @param actor Actor to update.
- * @param key Node key, or -1.
+ * @param key Key of the alternate model, or -1.
  */
-void select_model_node(struct FieldCharacterActor* actor, u32 key);
+void select_model(struct FieldCharacterActor* actor, u32 key);
 
 /**
- * @brief Queue the actor's 0x2E animation on its command list, then switch the list to mode 2, pick the actor's idle
- * table and mark its player.
+ * @brief Play the actor's idle animation with its root motion, and go back to its idle key table.
  * @param actor Actor to update.
  */
 void queue_idle_animation(FieldAnimatedActor* actor);
 
 /**
- * @brief Store a float on the receiver and its attached object when present.
- * @param object Receiver containing the float and optional attachment.
- * @param value Float to store.
+ * @brief Set the actor's move speed, and its reflection's.
+ * @param object Actor to change.
+ * @param value Move speed per frame.
  */
 void set_move_speed(FieldCharacterActor* object, float value);
 
+/**
+ * @brief Show or hide the actor's reflection.
+ * @param object Actor whose reflection changes.
+ * @param value True to show it.
+ */
 void set_character_reflection_visible(FieldCharacterActor* object, bool value);
 
 /**
@@ -196,7 +291,7 @@ void launch_actor(FieldActor* object, float angle, float fall_speed, float forwa
  * @brief Unless flags bit 0x4 (keep the key table) is set, go back to the default (or alternate idle) key table and
  *        movement state 0.
  * @param object Actor to reset.
- * @param flags Track update bits.
+ * @param flags TRACK_UPDATE_ bits.
  */
 void reset_key_table(FieldCharacterActor* object, u8 flags);
 
@@ -211,25 +306,25 @@ void set_break_flag(void* object, s32 break_flag);
  * @brief Break a named actor: at once, lifting it away, or by starting the 40-frame break fade unless it is already
  *        breaking.
  * @param object Named actor.
- * @param flags Bit 0 breaks the actor at once.
+ * @param flags BREAK_AT_ONCE to skip the fade, or zero.
  */
 void break_named_actor(FieldRigidBody* object, u32 flags);
 
 /**
- * @brief Add a scaled direction to the vector at offset 0x2F0.
- * @param actor Actor to move.
- * @param direction Direction to add.
- * @param amount Scale, multiplied by the actor's rate at offset 0x4AC over 60.
+ * @brief Push a body: add a direction to its linear momentum, scaled by an amount times its mass over 60.
+ * @param actor Body to push.
+ * @param direction Direction of the push.
+ * @param amount Push strength.
  */
-void add_scaled_direction(FieldRigidBody* actor, const FieldVec4A* direction, float amount);
+void push_body(FieldRigidBody* actor, const FieldVec4A* direction, float amount);
 
 /**
- * @brief Start or stop the actor's animation over a duration, then refresh its nodes unless it was started.
+ * @brief Start the actor's node animation at a time, or stop it there and pose the actor.
  * @param actor Actor to update.
- * @param enabled Nonzero to start the animation.
- * @param duration Animation duration; a negative one also sets state bit 3.
+ * @param enabled Nonzero to start the animation, zero to stop it.
+ * @param time Animation time to go to; stopping at a negative one also freezes the pose.
  */
-void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration);
+void set_animation_running(FieldProxyActor* actor, u8 enabled, float time);
 
 /**
  * @brief Test whether an actor is still going through one of the map object's doors.
@@ -240,22 +335,22 @@ void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration);
 s32 is_actor_using_door(void* context, s32 selector);
 
 /**
- * @brief Close at once the first driven door within 200 units of an actor.
+ * @brief Close at once the first door in use within 200 units of an actor.
  * @param context Map object.
  * @param selector Object ID of the actor.
- * @param value Close sound passed to fade_out.
+ * @param sound Close sound: a sound number, 0 for the door's own or -1 for none.
  * @return Zero.
  */
-s32 close_door_near_actor(void* context, s32 selector, u32 value);
+s32 close_door_near_actor(void* context, s32 selector, u32 sound);
 
 /**
- * @brief Have an actor drive the nearest free door within 300 units.
+ * @brief Have an actor open the nearest free door within 300 units and walk through it.
  * @param context Map object.
  * @param selector Object ID of the actor.
- * @param value Value passed to start_actor_drive.
- * @return 1 when the actor starts driving a door; otherwise 0.
+ * @param sound Open sound: a sound number, 0 for the door's own or -1 for none.
+ * @return 1 when the actor opens a door; otherwise 0.
  */
-s32 drive_nearest_door(void* context, s32 selector, u32 value);
+s32 open_nearest_door(void* context, s32 selector, u32 sound);
 
 /**
  * @brief Make the actor's light look at an object, or stop it.
@@ -278,30 +373,30 @@ s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldV
  * @param name Name of the object's scene entry, 16 characters, or null for the object's transform.
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
 void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* source, const void* name, u32 sound,
-                   u32 volume, u32 low, u32 value);
+                   u32 volume, u32 pitch, u32 fade_in);
 
 /**
- * @brief Change the volume and two other voice settings of the sound with an id, five updates from now.
+ * @brief Change the volume, pan and pitch of the sound with an id, five updates from now.
  * @param list Field sound list.
  * @param id Sound id.
  * @param volume New volume.
- * @param command1 Argument of voice command 1.
- * @param command5 Argument of voice command 5.
- * @param argument Second argument of all three commands.
+ * @param pan New pan; a sound played from an emitter keeps its own.
+ * @param pitch New pitch bend, 0x2000 for an octave.
+ * @param frames Frames the change takes.
  */
-void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, u32 command5, u32 argument);
+void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 pan, u32 pitch, u32 frames);
 
 /**
  * @brief Stop the sound with an id.
  * @param list Field sound list.
  * @param id Sound id.
- * @param mode Stop mode.
+ * @param fade_out Fade-out frames, or zero to stop it at once.
  */
-void stop_sound_by_id(FieldSoundList* list, s32 id, u32 mode);
+void stop_sound_by_id(FieldSoundList* list, s32 id, u32 fade_out);
 
 /** Queued command appending a copied list of keys to the actor's motion track. */
 class FieldAppendTrackKeysCommand : public FieldCommandNode
@@ -310,12 +405,12 @@ public:
     /** @brief Start with no keys. */
     FieldAppendTrackKeysCommand()
     {
-        code = 0x1001A;
+        code = FIELD_COMMAND_APPEND_TRACK_KEYS;
         records = 0;
         record_count = 0;
     }
 
-    /** @brief Release the retained record buffer and destroy the node. */
+    /** @brief Release the copied keys. */
     virtual ~FieldAppendTrackKeysCommand();
 
     /**
@@ -348,7 +443,7 @@ public:
     /** @brief Set the command kind. */
     FieldWaitAlphaFadeCommand()
     {
-        code = 0x10014;
+        code = FIELD_COMMAND_WAIT_ALPHA_FADE;
     }
 
     virtual ~FieldWaitAlphaFadeCommand();
@@ -365,12 +460,12 @@ class FieldAlphaFadeCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the target alpha, the blend argument and the duration.
-     * @param value Alpha to reach.
-     * @param word Argument passed to the actor's apply_blend_mode.
+     * @brief Store the target alpha, the blend mode and the duration.
+     * @param alpha Alpha to reach.
+     * @param blend_mode Blend mode the actor draws with while it fades and after.
      * @param duration Frames the fade takes.
      */
-    FieldAlphaFadeCommand(float value, u32 word, float duration);
+    FieldAlphaFadeCommand(float alpha, u32 blend_mode, float duration);
 
     virtual ~FieldAlphaFadeCommand();
 
@@ -382,7 +477,7 @@ public:
 
     float target_alpha;
     float start_alpha;
-    u32 blend_arg;
+    u32 blend_mode;
     float duration;
     float elapsed;
 };
@@ -394,7 +489,7 @@ public:
     /** @brief Set the command kind. */
     FieldRemoveActorCommand()
     {
-        code = 0x10012;
+        code = FIELD_COMMAND_REMOVE_ACTOR;
     }
 
     virtual ~FieldRemoveActorCommand();
@@ -406,24 +501,24 @@ public:
     virtual s32 execute();
 };
 
-/** Queued command delaying the rest of its command list. */
-class FieldSetTimerCommand : public FieldCommandNode
+/** Queued command delaying the rest of its command list, an actor's or its idle commands'. */
+class FieldDelayCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the delay.
      * @param timer Frames to wait.
      */
-    FieldSetTimerCommand(float timer)
+    FieldDelayCommand(float timer)
     {
-        code = 0x10011;
+        code = FIELD_COMMAND_DELAY;
         delay = timer;
     }
 
-    virtual ~FieldSetTimerCommand();
+    virtual ~FieldDelayCommand();
 
     /**
-     * @brief Set the command list's delay.
+     * @brief Hold back the rest of the command list for the delay.
      * @return Always one.
      */
     virtual s32 execute();
@@ -438,15 +533,36 @@ public:
     virtual ~FieldActorCommandList();
 
     /**
-     * @brief Test the timer and remaining nodes, ignoring a lone command 0x100AB.
-     * @return One when the timer is active or a node other than a lone 0x100AB command remains.
+     * @brief Report whether the list is waiting or has commands left, not counting a lone footprint command.
+     * @return One while it is busy, otherwise zero.
      */
-    virtual s32 is_finished();
+    virtual s32 is_busy();
 
     FieldActor* actor;
 };
 
-/** FieldSoundObject variant with vtable D_1526E0, allocated from the Lib heap. */
+/**
+ * @brief Get the actor that runs a queued command.
+ * @param command Command on the actor's command list.
+ * @return The list's actor.
+ */
+inline FieldActor* command_actor(const FieldCommandNode* command)
+{
+    return static_cast<FieldActorCommandList*>(command->owner)->actor;
+}
+
+/**
+ * @brief Make a command run again next frame.
+ * @param list Command list the command is on.
+ * @return Zero, for the command to return.
+ */
+inline s32 retry_next_frame(FieldActorCommandList* list)
+{
+    list->delay = 1.0f;
+    return 0;
+}
+
+/** Object sound a script starts on an actor: it is kept when the field's sounds stop, and starts again on resume. */
 class FieldActorCommandSound : public FieldSoundObject
 {
 public:
@@ -463,7 +579,7 @@ public:
      */
     static void operator delete(void* object);
 
-    /** @brief Set state bit 5. */
+    /** @brief Keep the sound when it is stopped. */
     FieldActorCommandSound()
     {
         keep_on_stop = 1;
@@ -474,20 +590,19 @@ public:
     u8 unk6c[4];
 };
 
-/** FieldPlacedSound variant with vtable D_152710. */
+/** Sound a script starts where a track actor stands. */
 class FieldTrackActorSound : public FieldPlacedSound
 {
 public:
-    /** @brief Set flag bit 3. */
+    /** @brief Mark the sound as owned by an object. */
     FieldTrackActorSound()
     {
-        kind_flags |= 8;
+        kind_flags |= SOUND_KIND_OWNED;
     }
 
     virtual ~FieldTrackActorSound();
 
     u32 object_id;
-    u8 unk274[0xC];
 };
 
 /** Queued command rebuilding the actor's motion track and starting it with start_track_mode. */
@@ -498,17 +613,17 @@ public:
      * @brief Store the track flags and remember whether an event is running.
      * @param flags TRACK_UPDATE_ bits passed to start_track_mode; TRACK_UPDATE_KEEP_KEY_TABLE also makes the rebuild
      *        reuse the track.
-     * @param value Lean scale, for characters.
+     * @param lean_scale How far a character leans into turns.
      */
 #ifdef SO3_FIELD_1070
-    FieldStartTrackCommand(u8 flags, float value)
+    FieldStartTrackCommand(u8 flags, float lean_scale)
     {
-        code = 0x10018;
+        code = FIELD_COMMAND_START_TRACK;
         this->flags = flags;
-        this->value = value;
+        this->lean_scale = lean_scale;
     }
 #else
-    FieldStartTrackCommand(u8 flags, float value);
+    FieldStartTrackCommand(u8 flags, float lean_scale);
 #endif
 
     virtual ~FieldStartTrackCommand();
@@ -520,42 +635,41 @@ public:
     virtual s32 execute();
 
     u8 flags;
-    u8 unk1d[3];
-    float value;
+    float lean_scale;
 #ifndef SO3_FIELD_1070
     u8 during_event : 1;
     u8 unk24_1_7 : 7;
 #endif
 };
 
-/** Queued command enabling or disabling a named entry of the actor's scene. */
-class FieldEnableSceneEntryCommand : public FieldCommandNode
+/** Queued command showing or hiding a named entry of the actor's scene. */
+class FieldShowSceneEntryCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Copy the entry name and store the setting.
-     * @param enable True to enable the entry, false to disable it.
+     * @param show True to show the entry, false to hide it.
      * @param words Entry name, 16 bytes.
      */
-    FieldEnableSceneEntryCommand(bool enable, const u32* words)
+    FieldShowSceneEntryCommand(bool show, const u32* words)
     {
-        code = 0x100EC;
-        this->enable = enable;
+        code = FIELD_COMMAND_SHOW_SCENE_ENTRY;
+        this->show = show;
         memcpy(entry_name, words, sizeof(entry_name));
         name_terminator = 0;
     }
 
-    virtual ~FieldEnableSceneEntryCommand();
+    virtual ~FieldShowSceneEntryCommand();
 
     /**
-     * @brief Clear or set bit 0 of the entry's flags.
-     * @return One once the actor's scene is usable, zero while it is not.
+     * @brief Show or hide the entry.
+     * @return One once the actor is loaded and shown, zero before.
      */
     virtual s32 execute();
 
     u8 entry_name[16];
     u8 name_terminator;
-    u8 enable : 1;
+    u8 show : 1;
     u8 unk2d_1_7 : 7;
 };
 
@@ -569,7 +683,7 @@ public:
      */
     FieldSetLightMaskCommand(u32 value)
     {
-        code = 0x100E1;
+        code = FIELD_COMMAND_SET_LIGHT_MASK;
         mask = value;
     }
 
@@ -594,7 +708,7 @@ public:
      */
     FieldSetPhysicsDelayCommand(float delay)
     {
-        code = 0x100E0;
+        code = FIELD_COMMAND_SET_PHYSICS_DELAY;
         this->delay = delay;
     }
 
@@ -614,12 +728,12 @@ class FieldSetDrawLayersCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
+     * @brief Store the setting.
      * @param layers Draw layer bits.
      */
     FieldSetDrawLayersCommand(u32 layers)
     {
-        code = 0x100D5;
+        code = FIELD_COMMAND_SET_DRAW_LAYERS;
         this->layers = layers;
     }
 
@@ -634,24 +748,24 @@ public:
     u32 layers;
 };
 
-/** Queued command making one of the actor's model nodes current. */
-class FieldSelectModelNodeCommand : public FieldCommandNode
+/** Queued command switching the actor to one of its alternate models, or back to its own. */
+class FieldSelectModelCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
-     * @param key Node key, or -1 for the last flagged node.
+     * @brief Store the setting.
+     * @param key Key of the alternate model, or -1 for the actor's own.
      */
-    FieldSelectModelNodeCommand(u32 key)
+    FieldSelectModelCommand(u32 key)
     {
-        code = 0x100CE;
+        code = FIELD_COMMAND_SELECT_MODEL;
         this->key = key;
     }
 
-    virtual ~FieldSelectModelNodeCommand();
+    virtual ~FieldSelectModelCommand();
 
     /**
-     * @brief Make the model node with the key current.
+     * @brief Switch to the model.
      * @return Always one.
      */
     virtual s32 execute();
@@ -659,55 +773,55 @@ public:
     u32 key;
 };
 
-/** Queued command handing an object to the actor's update list once the list exists. */
-class FieldHandToUpdateListCommand : public FieldCommandNode
+/** Queued command appending a command to the actor's idle commands once it has that list. */
+class FieldAppendIdleCommandCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Hold an object to append to the actor's update list.
-     * @param object Object the command appends.
+     * @brief Hold the command to append.
+     * @param command Idle command to append.
      */
-    FieldHandToUpdateListCommand(FieldListObject* object)
+    FieldAppendIdleCommandCommand(FieldListObject* command)
     {
-        code = 0x10024;
-        this->object = object;
+        code = FIELD_COMMAND_START_ANIMATION;
+        this->command = command;
         appended = 0;
     }
 
-    /** @brief Delete the object unless the list took it. */
-    virtual ~FieldHandToUpdateListCommand();
+    /** @brief Delete the held command unless the list took it. */
+    virtual ~FieldAppendIdleCommandCommand();
 
     /**
-     * @brief Append the object to the actor's update list.
+     * @brief Append the command to the actor's idle commands.
      * @return One once appended, zero while the actor has no list.
      */
     virtual s32 execute();
 
-    FieldListObject* object;
+    FieldListObject* command;
     u8 appended : 1;
     u8 unk20_1_7 : 7;
 };
 
-/** Queued command storing four packed bytes into the actor's sub-objects, selected by a mask. */
-class FieldPackedBytesCommand : public FieldCommandNode
+/** Queued command setting the eye and mouth pictures, the eyelids and the mouth's shape. */
+class FieldSetFacePartsCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the packed bytes and the mask that selects them.
-     * @param value Four packed bytes, lowest first.
-     * @param mask Bits selecting which bytes to apply.
+     * @brief Store the values and the parts to set.
+     * @param value One byte for each part, lowest first.
+     * @param mask FACE_PART_ bits of the parts to set.
      */
-    FieldPackedBytesCommand(u32 value, u32 mask)
+    FieldSetFacePartsCommand(u32 value, u32 mask)
     {
-        code = 0x1009F;
+        code = FIELD_COMMAND_SET_FACE_PARTS;
         values = value;
         this->mask = mask;
     }
 
-    virtual ~FieldPackedBytesCommand();
+    virtual ~FieldSetFacePartsCommand();
 
     /**
-     * @brief Apply each byte whose mask bit is set and whose target exists.
+     * @brief Set each part the mask picks that the actor has.
      * @return Always one.
      */
     virtual s32 execute();
@@ -716,7 +830,7 @@ public:
     u32 mask;
 };
 
-/** Queued command giving a named actor a break flag, with vtable D_152830 in main data. */
+/** Queued command giving a named actor a break flag. */
 class FieldSetBreakFlagCommand : public FieldCommandNode
 {
 public:
@@ -726,7 +840,7 @@ public:
      */
     FieldSetBreakFlagCommand(u32 flag)
     {
-        code = 0x1009E;
+        code = FIELD_COMMAND_SET_BREAK_FLAG;
         break_flag = flag;
     }
 
@@ -747,11 +861,11 @@ class FieldRestoreLightCommand : public FieldCommandNode
 public:
     /**
      * @brief Store the restore mask.
-     * @param mask Bits selecting what to restore.
+     * @param mask FieldLightParts to restore.
      */
     FieldRestoreLightCommand(u32 mask)
     {
-        code = 0x100BF;
+        code = FIELD_COMMAND_RESTORE_LIGHT;
         this->mask = mask;
     }
 
@@ -766,24 +880,24 @@ public:
     u32 mask;
 };
 
-/** Queued command picking the cell the actor's eye blend shows. */
-class FieldSetFaceCellCommand : public FieldCommandNode
+/** Queued command picking the picture on the eye textures the gaze moves. */
+class FieldSetGazeCellCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
+     * @brief Store the setting.
      * @param cell Cell index.
      */
-    FieldSetFaceCellCommand(u32 cell)
+    FieldSetGazeCellCommand(u32 cell)
     {
-        code = 0x100B9;
+        code = FIELD_COMMAND_SET_GAZE_CELL;
         this->cell = cell;
     }
 
-    virtual ~FieldSetFaceCellCommand();
+    virtual ~FieldSetGazeCellCommand();
 
     /**
-     * @brief Store the cell on the actor's eye blend and its child sheet.
+     * @brief Show the cell, when the actor has eyes.
      * @return Always one.
      */
     virtual s32 execute();
@@ -791,55 +905,55 @@ public:
     u32 cell;
 };
 
-/** Queued command moving the actor's eye blend coordinates toward new goals. */
-class FieldMoveFaceCoordinatesCommand : public FieldCommandNode
+/** Queued command moving the gaze of the actor's eyes. */
+class FieldMoveGazeCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the four scalars and the converted fifth operand.
-     * @param second_x Second pair's x goal.
-     * @param second_y Second pair's y goal.
-     * @param first_x First pair's x goal.
-     * @param first_y First pair's y goal.
+     * @brief Store where both eyes look and how long they take.
+     * @param left_x Left eye's x goal.
+     * @param left_y Left eye's y goal.
+     * @param right_x Right eye's x goal.
+     * @param right_y Right eye's y goal.
      * @param frames Frames to take, or zero to apply the goals at once.
      */
-    FieldMoveFaceCoordinatesCommand(float second_x, float second_y, float first_x, float first_y, float frames)
+    FieldMoveGazeCommand(float left_x, float left_y, float right_x, float right_y, float frames)
     {
-        code = 0x100B8;
-        this->second_x = second_x;
-        this->second_y = second_y;
-        this->first_x = first_x;
-        this->first_y = first_y;
+        code = FIELD_COMMAND_MOVE_GAZE;
+        this->left_x = left_x;
+        this->left_y = left_y;
+        this->right_x = right_x;
+        this->right_y = right_y;
         this->frames = frames;
     }
 
-    virtual ~FieldMoveFaceCoordinatesCommand();
+    virtual ~FieldMoveGazeCommand();
 
     /**
-     * @brief Move the eye blend coordinates toward the goals.
+     * @brief Start moving the gaze, when the actor has eyes.
      * @return Always one.
      */
     virtual s32 execute();
 
-    float second_x;
-    float second_y;
-    float first_x;
-    float first_y;
+    float left_x;
+    float left_y;
+    float right_x;
+    float right_y;
     float frames;
 };
 
-/** Queued command attaching the actor to a keyed object, optionally by name. */
+/** Queued command attaching the actor to an object, or to one of its named scene entries, or detaching it. */
 class FieldAttachActorCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the key and copy the name, or clear it.
-     * @param key Key word.
-     * @param source Name bytes, or null to clear the name.
+     * @brief Store the object and the entry name.
+     * @param key Object ID, with ATTACH_KEY_FOLLOW_POSITION to follow the position only, or ATTACH_KEY_DETACH.
+     * @param source Entry name, or null for the object itself.
      */
     FieldAttachActorCommand(u32 key, const char* source)
     {
-        code = 0x100B6;
+        code = FIELD_COMMAND_ATTACH_ACTOR;
         this->key = key;
 
         if (source == 0)
@@ -855,64 +969,63 @@ public:
     virtual ~FieldAttachActorCommand();
 
     /**
-     * @brief Look up the keyed object and attach the actor to it.
+     * @brief Attach the actor to the object, or detach it.
      * @return Always one.
      */
     virtual s32 execute();
 
     u32 key;
     char name[0x11];
-    u8 unk31[3];
 };
 
-/** Queued command storing a script word over a character's right_foot, with vtable D_1528D0 in main data. */
-class FieldSetRightFootCommand : public FieldCommandNode
+/** Queued command setting the script a named actor runs when it wakes up. */
+class FieldSetWakeScriptCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the word.
-     * @param word Word the command stores as the right foot.
+     * @brief Store the script offset.
+     * @param script_offset Offset of the wake script.
      */
-    FieldSetRightFootCommand(u32 word)
+    FieldSetWakeScriptCommand(u32 script_offset)
     {
-        code = 0x100BA;
-        foot = word;
+        code = FIELD_COMMAND_SET_WAKE_SCRIPT;
+        this->script_offset = script_offset;
     }
 
-    virtual ~FieldSetRightFootCommand();
+    virtual ~FieldSetWakeScriptCommand();
 
     /**
-     * @brief Store the word as the character's right_foot.
+     * @brief Set the wake script.
      * @return Always one.
      */
     virtual s32 execute();
 
-    u32 foot;
+    u32 script_offset;
 };
 
-/** Queued command storing a script word over a character's left_foot, with vtable D_1528F0 in main data. */
-class FieldSetLeftFootCommand : public FieldCommandNode
+/** Queued command setting the script a named actor runs when it breaks. */
+class FieldSetBreakScriptCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the word.
-     * @param word Word the command stores as the left foot.
+     * @brief Store the script offset.
+     * @param script_offset Offset of the break script.
      */
-    FieldSetLeftFootCommand(u32 word)
+    FieldSetBreakScriptCommand(u32 script_offset)
     {
-        code = 0x100B5;
-        foot = word;
+        code = FIELD_COMMAND_SET_BREAK_SCRIPT;
+        this->script_offset = script_offset;
     }
 
-    virtual ~FieldSetLeftFootCommand();
+    virtual ~FieldSetBreakScriptCommand();
 
     /**
-     * @brief Store the word as the character's left_foot.
+     * @brief Set the break script.
      * @return Always one.
      */
     virtual s32 execute();
 
-    u32 foot;
+    u32 script_offset;
 };
 
 /** Queued command queueing the actor's idle animation. */
@@ -921,7 +1034,7 @@ class FieldQueueIdleAnimationCommand : public FieldCommandNode
 public:
     FieldQueueIdleAnimationCommand()
     {
-        code = 0x100B3;
+        code = FIELD_COMMAND_QUEUE_IDLE_ANIMATION;
     }
 
     virtual ~FieldQueueIdleAnimationCommand();
@@ -933,26 +1046,26 @@ public:
     virtual s32 execute();
 };
 
-/** Queued command waiting for the actor to stop, then starting its reaction. */
+/** Queued command waiting for the actor to stop turning, then playing its reaction animation. */
 class FieldWaitThenReactCommand : public FieldCommandNode
 {
 public:
     /** @brief Set the command kind. */
     FieldWaitThenReactCommand()
     {
-        code = 0x100B2;
+        code = FIELD_COMMAND_WAIT_THEN_REACT;
     }
 
     virtual ~FieldWaitThenReactCommand();
 
     /**
      * @brief Wait until the actor stops turning, then start its reaction.
-     * @return Zero while waiting or when the reaction does not start, otherwise one.
+     * @return Zero while waiting, otherwise one.
      */
     virtual s32 execute();
 };
 
-/** Queued command changing the volume and voice settings of the sound with an id. */
+/** Queued command changing the volume and pitch of the sound with an id. */
 class FieldChangeSoundCommand : public FieldCommandNode
 {
 public:
@@ -960,58 +1073,58 @@ public:
      * @brief Store the sound id and its new settings.
      * @param sound_id Sound id.
      * @param new_volume New volume.
-     * @param command5_argument Argument of voice command 5.
-     * @param shared_argument Second argument of the voice commands.
+     * @param new_pitch New pitch bend, 0x2000 for an octave.
+     * @param change_frames Frames the change takes.
      */
-    FieldChangeSoundCommand(u32 sound_id, u32 new_volume, u32 command5_argument, u32 shared_argument)
+    FieldChangeSoundCommand(u32 sound_id, u32 new_volume, u32 new_pitch, u32 change_frames)
     {
-        code = 0x100B1;
+        code = FIELD_COMMAND_CHANGE_SOUND;
         id = sound_id;
         volume = new_volume;
-        command5 = command5_argument;
-        argument = shared_argument;
+        pitch_bend = new_pitch;
+        frames = change_frames;
     }
 
     virtual ~FieldChangeSoundCommand();
 
     /**
-     * @brief Change the sound with change_sound_by_id, using 0x40 for voice command 1.
+     * @brief Change the sound; one without an emitter also moves back to the centre.
      * @return Always one.
      */
     virtual s32 execute();
 
     s32 id;
     u32 volume;
-    u32 command5;
-    u32 argument;
+    u32 pitch_bend;
+    u32 frames;
 };
 
-/** Queued command stopping the sound with an id. */
+/** Queued command stopping the sound with an id, or fading it out. */
 class FieldStopSoundCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the sound id and the stop mode.
+     * @brief Store the sound id and its fade-out.
      * @param sound_id Sound id.
-     * @param stop_mode Stop mode.
+     * @param fade_out Fade-out frames, or zero to stop it at once.
      */
-    FieldStopSoundCommand(u32 sound_id, u32 stop_mode)
+    FieldStopSoundCommand(u32 sound_id, u32 fade_out)
     {
-        code = 0x1002C;
+        code = FIELD_COMMAND_STOP_SOUND;
         id = sound_id;
-        mode = stop_mode;
+        fade_out_frames = fade_out;
     }
 
     virtual ~FieldStopSoundCommand();
 
     /**
-     * @brief Stop the sound with stop_sound_by_id.
+     * @brief Stop the sound.
      * @return Always one.
      */
     virtual s32 execute();
 
     s32 id;
-    u32 mode;
+    u32 fade_out_frames;
 };
 
 /** Queued command starting a sound on the actor. */
@@ -1023,23 +1136,23 @@ public:
      * @param sound_id Sound id, for the commands that change or stop it.
      * @param sound_number Sound number, with the bank kind in the top byte.
      * @param sound_volume Volume before the sound volume setting.
-     * @param low Value passed as the low half of the play request.
-     * @param value Value passed with the play request.
+     * @param pitch Pitch bend, 0x2000 for an octave.
+     * @param fade_in Fade-in frames.
      * @param source Name of the actor's scene entry to play from, or null.
      */
-    FieldPlaySoundCommand(u32 sound_id, u32 sound_number, u32 sound_volume, u32 low, u32 value, const char* source)
+    FieldPlaySoundCommand(u32 sound_id, u32 sound_number, u32 sound_volume, u32 pitch, u32 fade_in, const char* source)
     {
-        code = 0x1002B;
+        code = FIELD_COMMAND_PLAY_SOUND;
         id = sound_id;
         sound = sound_number;
         volume = sound_volume;
-        play_low = low;
-        play_value = value;
+        pitch_bend = pitch;
+        fade_in_frames = fade_in;
 
         if (source)
         {
-            memcpy(name, source, 16);
-            name[16] = 0;
+            memcpy(name, source, sizeof(name) - 1);
+            name[sizeof(name) - 1] = 0;
         }
         else
         {
@@ -1058,33 +1171,33 @@ public:
     u32 id;
     u32 sound;
     s32 volume;
-    u32 play_low;
-    u32 play_value;
+    u32 pitch_bend;
+    u32 fade_in_frames;
     char name[17];
 };
 
-/** Queued command setting the mode and rates of the actor's eye blend. */
-class FieldSetEyeBlendModeCommand : public FieldCommandNode
+/** Queued command opening, closing, holding or blinking the actor's eyes. */
+class FieldSetEyeModeCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the rate, mode and target.
      * @param rate Speed the eyelid moves at, or zero for one.
-     * @param mode New eye mode.
+     * @param mode New eye mode, an FieldEyeModes value.
      * @param target Eyelid weight the manual mode holds, stored as a float.
      */
-    FieldSetEyeBlendModeCommand(float rate, s32 mode, s32 target)
+    FieldSetEyeModeCommand(float rate, s32 mode, s32 target)
     {
-        code = 0x100AF;
+        code = FIELD_COMMAND_SET_EYE_MODE;
         this->rate = rate;
         this->mode = mode;
         this->target = target;
     }
 
-    virtual ~FieldSetEyeBlendModeCommand();
+    virtual ~FieldSetEyeModeCommand();
 
     /**
-     * @brief Set the owning actor's blend mode and rates when it has a blend state.
+     * @brief Set the eye mode, when the actor has eyes.
      * @return Always one.
      */
     virtual s32 execute();
@@ -1094,19 +1207,19 @@ public:
     float target;
 };
 
-/** Queued command passing two scalars to one of the actor's mouth or expression morphs. */
+/** Queued command fading one of the actor's mouth or expression morphs to a weight. */
 class FieldSetFaceMorphCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the morph slot and the fade.
-     * @param slot Morph slot: 1 to 4 pick a mouth morph, 5 and up an expression morph.
+     * @param slot FieldFaceMorphs number of a mouth or expression morph.
      * @param goal_weight Weight to fade the morph to.
      * @param fade_frames Frames the fade takes, or zero to set the weight at once.
      */
     FieldSetFaceMorphCommand(u32 slot, float goal_weight, float fade_frames)
     {
-        code = 0x100AC;
+        code = FIELD_COMMAND_SET_FACE_MORPH;
         this->slot = slot;
         this->goal_weight = goal_weight;
         frames = fade_frames;
@@ -1125,27 +1238,27 @@ public:
     float frames;
 };
 
-/** Queued command making the actor follow the object with a key at an offset. */
-class FieldFollowObjectCommand : public FieldCommandNode
+/** Queued command aiming a light actor's light at an object, or letting it go. */
+class FieldAimLightCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the word and the vector.
-     * @param key Object key, or negative to release.
-     * @param offset Offset from the followed object.
+     * @brief Store the object and the offset.
+     * @param key Object ID, or negative to stop aiming.
+     * @param offset Offset from the object.
      */
-    FieldFollowObjectCommand(s32 key, const FieldVec4A& offset)
+    FieldAimLightCommand(s32 key, const FieldVec4A& offset)
     {
-        code = 0x100AA;
+        code = FIELD_COMMAND_AIM_LIGHT;
         this->key = key;
         this->offset = offset;
     }
 
-    virtual ~FieldFollowObjectCommand();
+    virtual ~FieldAimLightCommand();
 
     /**
-     * @brief Follow the keyed object, or release the follow for a negative key.
-     * @return Zero while the actor has nothing to follow with, otherwise one.
+     * @brief Aim the light at the object, or stop aiming it.
+     * @return Zero while the actor has no light to aim, otherwise one.
      */
     virtual s32 execute();
 
@@ -1164,7 +1277,7 @@ public:
      */
     FieldFadeLightIntensityCommand(float intensity, float ticks)
     {
-        code = 0x100A9;
+        code = FIELD_COMMAND_FADE_LIGHT_INTENSITY;
         target_intensity = intensity;
         duration = ticks;
     }
@@ -1207,18 +1320,18 @@ class FieldBreakNamedActorCommand : public FieldCommandNode
 public:
     /**
      * @brief Store the flags.
-     * @param flags break_named_actor flags; bit 1 resets the pose instead.
+     * @param flags FieldBreakFlags.
      */
     FieldBreakNamedActorCommand(u32 flags)
     {
-        code = 0x100A5;
+        code = FIELD_COMMAND_BREAK_NAMED_ACTOR;
         this->flags = flags;
     }
 
     virtual ~FieldBreakNamedActorCommand();
 
     /**
-     * @brief Reset the rigid body to its initial pose when bit 1 is set, otherwise break the named actor.
+     * @brief Put the actor back in its initial pose for BREAK_RESET_POSE, otherwise break it.
      * @return Always one.
      */
     virtual s32 execute();
@@ -1231,12 +1344,12 @@ class FieldSelectMotionSetCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
+     * @brief Store the setting.
      * @param motion_set Motion set, or -1 for the shared one.
      */
     FieldSelectMotionSetCommand(u32 motion_set)
     {
-        code = 0x100A4;
+        code = FIELD_COMMAND_SELECT_MOTION_SET;
         this->motion_set = motion_set;
     }
 
@@ -1257,14 +1370,14 @@ class FieldLookAtCommand : public FieldCommandNode
 public:
     /**
      * @brief Store the packed target and the look-at speeds.
-     * @param packed Object ID to look at in the low half (0xFFFF keeps the current one), then the mode and flag bytes.
+     * @param packed Object ID to look at in the low half (LOOK_AT_KEEP_TARGET keeps the current one), then the mode and flag bytes.
      * @param distance Farthest distance the actor turns to its target from.
      * @param head_rate Speed the head turns at.
      * @param gesture_speed Speed of the nod or shake gesture.
      */
     FieldLookAtCommand(u32 packed, float distance, float head_rate, float gesture_speed)
     {
-        code = 0x100A1;
+        code = FIELD_COMMAND_LOOK_AT;
         this->packed = packed;
         reach = distance;
         turn_rate = head_rate;
@@ -1290,20 +1403,29 @@ class FieldSetActorFeaturesCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the word, the flag and the scalar.
-     * @param features Feature mask.
-     * @param scalar Scalar.
+     * @brief Store the features and what to do with them.
+     * @param features FieldActorFeatures bits and ACTOR_FLAG_ bits.
+     * @param scalar Animation time, load range scale or shadow offset, for the features that take one.
      * @param enable Nonzero to set the features, zero to clear them.
      */
     FieldSetActorFeaturesCommand(u32 features, float scalar, bool enable)
     {
-        code = 0x10025;
+        code = FIELD_COMMAND_SET_ACTOR_FEATURES;
         this->features = features;
         this->enable = enable;
         this->scalar = scalar;
     }
 
     virtual ~FieldSetActorFeaturesCommand();
+
+    /**
+     * @brief Set or clear the alpha bit the actor's color models draw with, unless the renderer's extra pass is on.
+     * @param actor Actor whose models change.
+     */
+    void set_models_alpha_bit(FieldActor* actor);
+
+    /** @brief Set how far the player's shadows are drawn above the ground, or go back to the normal distance. */
+    void set_player_shadow_offset();
 
     /**
      * @brief Set or clear the selected features, retrying every frame while a feature needs the actor ready.
@@ -1322,7 +1444,7 @@ class FieldWaitColorFadeCommand : public FieldCommandNode
 public:
     FieldWaitColorFadeCommand()
     {
-        code = 0x100A0;
+        code = FIELD_COMMAND_WAIT_COLOR_FADE;
     }
 
     virtual ~FieldWaitColorFadeCommand();
@@ -1339,14 +1461,14 @@ class FieldColorFadeCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Move from one vector to another over a duration.
+     * @brief Store the colours and the duration.
      * @param from Start colour.
      * @param to End colour.
      * @param duration Frames the fade takes.
      */
     FieldColorFadeCommand(const FieldVec4A& from, const FieldVec4A& to, float duration)
     {
-        set_code(0x10037);
+        set_code(FIELD_COMMAND_COLOR_FADE);
         start.set(from);
         end.set(to);
         delta = end - start;
@@ -1375,7 +1497,7 @@ class FieldWaitLandingCommand : public FieldCommandNode
 public:
     FieldWaitLandingCommand()
     {
-        code = 0x10036;
+        code = FIELD_COMMAND_WAIT_LANDING;
     }
 
     virtual ~FieldWaitLandingCommand();
@@ -1392,14 +1514,14 @@ class FieldJumpCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the angle and the two scalars.
+     * @brief Store the angle and the speeds.
      * @param angle Angle from the way the actor faces, in radians.
-     * @param fall_speed Starting fall speed.
+     * @param fall_speed Starting vertical speed; negative goes up.
      * @param forward_speed Forward speed.
      */
     FieldJumpCommand(float angle, float fall_speed, float forward_speed)
     {
-        code = 0x1002D;
+        code = FIELD_COMMAND_JUMP;
         this->angle = angle;
         this->fall_speed = fall_speed;
         this->forward_speed = forward_speed;
@@ -1418,17 +1540,17 @@ public:
     float forward_speed;
 };
 
-/** Queued command closing at once the first door the actor drives near it on the current map. */
+/** Queued command closing at once the first door in use near the actor on the current map. */
 class FieldCloseNearbyDoorCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the close sound.
-     * @param sound Close sound passed to the door.
+     * @param sound Close sound: a sound number, 0 for the door's own or -1 for none.
      */
     FieldCloseNearbyDoorCommand(u32 sound)
     {
-        code = 0x10035;
+        code = FIELD_COMMAND_CLOSE_NEARBY_DOOR;
         close_sound = sound;
     }
 
@@ -1449,7 +1571,7 @@ class FieldWaitDoorCommand : public FieldCommandNode
 public:
     FieldWaitDoorCommand()
     {
-        code = 0x10034;
+        code = FIELD_COMMAND_WAIT_DOOR;
     }
 
     virtual ~FieldWaitDoorCommand();
@@ -1461,29 +1583,29 @@ public:
     virtual s32 execute();
 };
 
-/** Queued command having the actor drive the nearest free door of the current map within 300 units. */
-class FieldDriveNearestDoorCommand : public FieldCommandNode
+/** Queued command having the actor open the nearest free door of the current map within 300 units. */
+class FieldOpenNearestDoorCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the word passed to the door.
-     * @param value Value passed to start_actor_drive.
+     * @brief Store the open sound.
+     * @param sound Open sound: a sound number, 0 for the door's own or -1 for none.
      */
-    FieldDriveNearestDoorCommand(u32 value)
+    FieldOpenNearestDoorCommand(u32 sound)
     {
-        code = 0x10033;
-        drive_value = value;
+        code = FIELD_COMMAND_OPEN_NEAREST_DOOR;
+        open_sound = sound;
     }
 
-    virtual ~FieldDriveNearestDoorCommand();
+    virtual ~FieldOpenNearestDoorCommand();
 
     /**
-     * @brief Drive the door with drive_nearest_door.
+     * @brief Open the door with open_nearest_door.
      * @return Always one.
      */
     virtual s32 execute();
 
-    u32 drive_value;
+    u32 open_sound;
 };
 
 /** Queued command setting the actor's touch script. */
@@ -1491,12 +1613,12 @@ class FieldSetTouchScriptCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
+     * @brief Store the setting.
      * @param script_offset Touch script offset.
      */
     FieldSetTouchScriptCommand(u32 script_offset)
     {
-        code = 0x1002F;
+        code = FIELD_COMMAND_SET_TOUCH_SCRIPT;
         this->script_offset = script_offset;
     }
 
@@ -1516,12 +1638,12 @@ class FieldSetTalkScriptCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
+     * @brief Store the setting.
      * @param script_offset Talk script offset.
      */
     FieldSetTalkScriptCommand(u32 script_offset)
     {
-        code = 0x1002E;
+        code = FIELD_COMMAND_SET_TALK_SCRIPT;
         this->script_offset = script_offset;
     }
 
@@ -1536,31 +1658,31 @@ public:
     u32 script_offset;
 };
 
-/** Queued command restarting the actor's idle command list. */
+/** Queued command dropping the actor's idle commands and going back to its idle animation. */
 class FieldRestartIdleCommandsCommand : public FieldCommandNode
 {
 public:
     FieldRestartIdleCommandsCommand()
     {
-        code = 0x10032;
+        code = FIELD_COMMAND_RESTART_IDLE_COMMANDS;
     }
 
     virtual ~FieldRestartIdleCommandsCommand();
 
     /**
-     * @brief Release and restart the idle command list once the actor is active.
-     * @return One once restarted, zero while waiting.
+     * @brief Drop the idle commands and start the idle animation once the actor is active.
+     * @return One once done, zero while waiting.
      */
     virtual s32 execute();
 };
 
-/** Queued command waiting for the actor's idle command list. */
+/** Queued command waiting for the actor's idle commands to finish. */
 class FieldWaitIdleCommandsCommand : public FieldCommandNode
 {
 public:
     FieldWaitIdleCommandsCommand()
     {
-        code = 0x1002A;
+        code = FIELD_COMMAND_WAIT_IDLE_COMMANDS;
     }
 
     virtual ~FieldWaitIdleCommandsCommand();
@@ -1577,12 +1699,12 @@ class FieldStartIdleCommandsCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the operand word.
-     * @param options start_queued_commands options.
+     * @brief Store the setting. The command shares its code with start_animation instead of using its own opcode, 0x30.
+     * @param options FieldIdleCommandStartFlags.
      */
     FieldStartIdleCommandsCommand(u32 options)
     {
-        code = 0x10024;
+        code = FIELD_COMMAND_START_ANIMATION;
         this->options = options;
     }
 
@@ -1597,7 +1719,7 @@ public:
     u32 options;
 };
 
-/** Queued command setting the repeat mode of the actor's motion track, with vtable D_152C50 in main data. */
+/** Queued command setting the repeat mode of the actor's motion track. */
 class FieldSetTrackRepeatModeCommand : public FieldCommandNode
 {
 public:
@@ -1607,7 +1729,7 @@ public:
      */
     FieldSetTrackRepeatModeCommand(u8 mode)
     {
-        code = 0x10029;
+        code = FIELD_COMMAND_SET_TRACK_REPEAT_MODE;
         repeat_mode = mode;
     }
 
@@ -1637,7 +1759,7 @@ public:
      */
     FieldSetEnemyBehaviorCommand(u32 behavior, float range, float speed, float interval, u32 point_count, const u32* points)
     {
-        code = 0x10023;
+        code = FIELD_COMMAND_SET_ENEMY_BEHAVIOR;
         this->behavior = behavior;
         sight_range = range;
         chase_speed = speed;
@@ -1675,7 +1797,7 @@ public:
      */
     FieldScaleCommand(float x, float y, float z, float duration)
     {
-        code = 0x10022;
+        code = FIELD_COMMAND_SCALE;
         target_scale.x = x;
         target_scale.y = y;
         target_scale.z = z;
@@ -1698,19 +1820,19 @@ public:
     float elapsed;
 };
 
-/** Queued command turning the actor toward the object with a key. */
+/** Queued command turning the actor toward an object. */
 class FieldFaceObjectCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the word, the duration and the vector.
-     * @param key Object key.
-     * @param duration Duration.
-     * @param offset Offset added to the direction.
+     * @brief Store the object, the duration and the offset.
+     * @param key Object ID.
+     * @param duration Seconds the turn takes.
+     * @param offset Offset from the object.
      */
     FieldFaceObjectCommand(s32 key, float duration, const FieldVec4A& offset)
     {
-        code = 0x10021;
+        code = FIELD_COMMAND_FACE_OBJECT;
         this->key = key;
         this->duration = duration;
         this->offset = offset;
@@ -1719,7 +1841,7 @@ public:
     virtual ~FieldFaceObjectCommand();
 
     /**
-     * @brief Turn the actor toward the keyed object plus the offset.
+     * @brief Start turning the actor toward the object.
      * @return Always one.
      */
     virtual s32 execute();
@@ -1736,11 +1858,11 @@ public:
     /**
      * @brief Turn towards a heading.
      * @param heading Heading in radians.
-     * @param duration Turn duration.
+     * @param duration Frames the turn takes.
      */
     FieldTurnCommand(float heading, float duration)
     {
-        code = 0x10020;
+        code = FIELD_COMMAND_TURN;
         this->heading = heading;
         this->duration = duration;
         use_direction = 0;
@@ -1748,12 +1870,12 @@ public:
 
     /**
      * @brief Turn towards a direction.
-     * @param direction Direction to copy.
-     * @param duration Turn duration.
+     * @param direction Direction to face.
+     * @param duration Frames the turn takes.
      */
     FieldTurnCommand(const FieldVec4A& direction, float duration)
     {
-        code = 0x10020;
+        code = FIELD_COMMAND_TURN;
         this->direction.set(direction);
         this->duration = duration;
         use_direction = 1;
@@ -1769,13 +1891,12 @@ public:
 
     float heading;
     float duration;
-    u8 unk24[0xC];
     FieldVec4B direction;
     u8 use_direction : 1;
     u8 unk40_1_7 : 7;
 };
 
-/** Queued command setting the actor's move speed, with vtable D_152D30 in main data. */
+/** Queued command setting the actor's move speed. */
 class FieldSetMoveSpeedCommand : public FieldCommandNode
 {
 public:
@@ -1785,7 +1906,7 @@ public:
      */
     FieldSetMoveSpeedCommand(float speed_per_frame)
     {
-        code = 0x1001F;
+        code = FIELD_COMMAND_SET_MOVE_SPEED;
         speed = speed_per_frame;
     }
 
@@ -1812,7 +1933,7 @@ public:
      */
     FieldSetPositionCommand(float x, float y, float z)
     {
-        code = 0x1001E;
+        code = FIELD_COMMAND_SET_POSITION;
         position.x = x;
         position.y = y;
         position.z = z;
@@ -1829,29 +1950,29 @@ public:
     FieldVec4A position;
 };
 
-/** Queued command selecting a script event for the actor. */
-class FieldSelectEventCommand : public FieldCommandNode
+/** Queued command starting a script for the actor. */
+class FieldRunScriptCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the offset.
-     * @param offset Offset word.
+     * @brief Store the script offset.
+     * @param script_offset Offset of the script.
      */
-    FieldSelectEventCommand(u32 offset)
+    FieldRunScriptCommand(u32 script_offset)
     {
-        code = 0x1001D;
-        this->offset = offset;
+        code = FIELD_COMMAND_RUN_SCRIPT;
+        this->script_offset = script_offset;
     }
 
-    virtual ~FieldSelectEventCommand();
+    virtual ~FieldRunScriptCommand();
 
     /**
-     * @brief Pass the script offset and the actor's event word to the field script.
+     * @brief Start the script in a packet of its own, with the actor as its object.
      * @return Always one.
      */
     virtual s32 execute();
 
-    u32 offset;
+    u32 script_offset;
 };
 
 /** Queued command switching the actor's movement mode and its parameters. */
@@ -1864,7 +1985,7 @@ public:
      */
     FieldMovementModeCommand(s32 mode)
     {
-        code = 0x1001C;
+        code = FIELD_COMMAND_MOVEMENT_MODE;
         this->mode = mode;
     }
 
@@ -1881,11 +2002,10 @@ public:
      */
     FieldMovementModeCommand(s32 mode, float speed, float x, float y, float z, float w, float drop, float ground_offset)
     {
-        code = 0x1001C;
+        code = FIELD_COMMAND_MOVEMENT_MODE;
         this->mode = mode;
         move_speed = speed;
-        // TODO: The game keeps a copy of the assignment's result, which only FieldVec4B's operator= returns; wander_center is probably a FieldVec4B.
-        reinterpret_cast<FieldVec4B&>(wander_center) = FieldVec4A(x, y, z, w);
+        wander_center = FieldVec4A(x, y, z, w);
         wander_drop = drop;
         wander_ground_offset = ground_offset;
     }
@@ -1902,7 +2022,7 @@ public:
     FieldMovementModeCommand(s32 mode, float speed, u32 target_id, float min_distance, float max_distance,
                              const FieldVec4A& rotation)
     {
-        code = 0x1001C;
+        code = FIELD_COMMAND_MOVEMENT_MODE;
         this->mode = mode;
         move_speed = speed;
         follow_target_id = target_id;
@@ -1919,7 +2039,7 @@ public:
      */
     virtual s32 execute();
 
-    FieldVec4A wander_center;
+    FieldVec4B wander_center;
     FieldVec4A formation_rotation;
     s32 mode;
     float move_speed;
@@ -1930,17 +2050,17 @@ public:
     float wander_ground_offset;
 };
 
-/** Queued command waiting until the actor's selected movement states have ended. */
+/** Queued command waiting while the actor is in the chosen movement states. */
 class FieldWaitMovementCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Store the flags and clear the started bit.
-     * @param flags Flag word.
+     * @brief Store the states to wait on.
+     * @param flags FieldWaitMovementFlags.
      */
     FieldWaitMovementCommand(u32 flags)
     {
-        code = 0x1001B;
+        code = FIELD_COMMAND_WAIT_MOVEMENT;
         this->flags = flags;
         started = 0;
     }
@@ -1948,7 +2068,7 @@ public:
     virtual ~FieldWaitMovementCommand();
 
     /**
-     * @brief Test the states selected by the flags.
+     * @brief Wait while the actor is in the chosen states.
      * @return Zero while the actor is still busy, otherwise one.
      */
     virtual s32 execute();
@@ -1959,22 +2079,22 @@ public:
     u8 unk20_2_7 : 6;
 };
 
-/** Actor sub-object at 0x5A0 that picks a cell for its target from a mode, a row and an expression. */
-struct FieldFaceCells
+/** Mouth of an actor without mouth morphs: picks the picture its texture shows from a row and a shape. */
+struct FieldMouthCells
 {
     /**
-     * @brief Pick the face's cell from its row and expression and store it into the target: mode 5 flaps between two
-     * cells while the expression is set, mode 6 steps toward the expression a few frames at a time and back.
+     * @brief Pick the mouth's cell from its row and shape and show it: one kind flaps between two
+     * cells while a shape is set, another steps toward the shape a few frames at a time and back.
      */
-    void apply_face_cell();
+    void apply_mouth_cell();
 
-    LibImageSequenceChannel* target;
+    LibImageSequenceChannel* channel;
     float timer;
     u8 mode;
     u8 row;
-    u8 expression;
+    u8 shape;
     u8 stage;
-    u8 shown_expression;
+    u8 shown_shape;
     u8 holding : 1;
     u8 close_fully : 1;
     u8 unk0d_2_7 : 6;

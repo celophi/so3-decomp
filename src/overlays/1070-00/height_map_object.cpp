@@ -371,7 +371,7 @@ void FieldObject::enable_model_lights()
     for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(table, 0)); model != 0;
          model = static_cast<LibModel*>(lib_find_next_renderable_entry(table, model)))
     {
-        if (model->type_id == 0x100 && !model->has_destination_alpha_blend() && !g_renderer_extra_enabled)
+        if (model->type_id == LIB_MODEL_TYPE && !model->has_destination_alpha_blend() && !g_renderer_extra_enabled)
         {
             model->sets_alpha_bit = 1;
             model->header_dirty = 1;
@@ -478,7 +478,7 @@ void set_map_shape_resource(void* object, void* resource, s32 first, s32 second)
 
     if (!(attributes->prefix.flags & 0x7F))
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 87, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_MAP_SHAPE_HAS_NO_FLAGS, 0, 0);
     }
 }
 
@@ -702,13 +702,13 @@ static inline FieldVec4B field_subtract_assign(FieldVec4B& left, const FieldVec4
 }
 
 /**
- * @brief Close at once the first driven door within 200 units of an actor.
+ * @brief Close at once the first door in use within 200 units of an actor.
  * @param context Map object.
  * @param selector Object ID of the actor.
- * @param value Close sound passed to fade_out.
+ * @param sound Close sound: a sound number, 0 for the door's own or -1 for none.
  * @return Always 0.
  */
-s32 close_door_near_actor(void* context, s32 selector, u32 value)
+s32 close_door_near_actor(void* context, s32 selector, u32 sound)
 {
     FieldMapObject* object = static_cast<FieldMapObject*>(context);
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
@@ -716,7 +716,7 @@ s32 close_door_near_actor(void* context, s32 selector, u32 value)
 
     if (!actor->head_entry)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 2, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_DOOR_ACTOR_HAS_NO_HEAD, 0, 0);
         return 0;
     }
 
@@ -759,7 +759,7 @@ s32 close_door_near_actor(void* context, s32 selector, u32 value)
 
         if (field_vector_length(reinterpret_cast<const FieldVec4A&>(delta)) <= 200.0f)
         {
-            close_door(element, value, 0.0f);
+            close_door(element, sound, 0.0f);
             return 0;
         }
     }
@@ -768,20 +768,20 @@ s32 close_door_near_actor(void* context, s32 selector, u32 value)
 }
 
 /**
- * @brief Have an actor drive the nearest free door within 300 units.
+ * @brief Have an actor open the nearest free door within 300 units and walk through it.
  * @param context Map object.
  * @param selector Object ID of the actor.
- * @param value Value passed to start_actor_drive.
- * @return 1 when a door is started; otherwise 0.
+ * @param sound Open sound: a sound number, 0 for the door's own or -1 for none.
+ * @return 1 when the actor opens a door; otherwise 0.
  */
-s32 drive_nearest_door(void* context, s32 selector, u32 value)
+s32 open_nearest_door(void* context, s32 selector, u32 sound)
 {
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
         g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
 
     if (!actor->head_entry)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 2, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_DOOR_ACTOR_HAS_NO_HEAD, 0, 0);
         return 0;
     }
 
@@ -838,7 +838,7 @@ s32 drive_nearest_door(void* context, s32 selector, u32 value)
 
     if (nearest)
     {
-        open_door_for_actor(nearest, &nearest_delta, actor, selector, value);
+        open_door_for_actor(nearest, &nearest_delta, actor, selector, sound);
         return 1;
     }
 
@@ -903,7 +903,7 @@ void FieldMapObject::create_door_states()
         }
         else
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 9, 0, 0);
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_DOOR_HAS_NO_ANIMATION, 0, 0);
             delete object;
         }
     }
@@ -1362,7 +1362,7 @@ void FieldMapObject::load_scene_and_heights()
 
         if (height_entry_count >= 32)
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 107, 0, 0);
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_TOO_MANY_HEIGHT_ENTRIES, 0, 0);
         }
 
         grid = static_cast<LibHeightGridTransform*>(lib_scene_first_height_grid(scene));

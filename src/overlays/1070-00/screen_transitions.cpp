@@ -199,7 +199,7 @@ void FieldTextureTransition::render()
         {
             if (!g_packet_queue->enqueue(LIB_PACKET_SEND_CHAIN, 0, reinterpret_cast<const void*>(*extra), 0, 0))
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 100, 0, reinterpret_cast<void*>(i));
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_PACKET_QUEUE_FULL, 0, i);
             }
 
             extra++;
@@ -207,7 +207,7 @@ void FieldTextureTransition::render()
 
         if (!g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, 0))
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 100, 1, reinterpret_cast<void*>(i));
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_PACKET_QUEUE_FULL, 1, i);
         }
 
         chunk++;
@@ -215,7 +215,7 @@ void FieldTextureTransition::render()
 
     if (!g_packet_queue->enqueue(LIB_PACKET_SEND, 0, reinterpret_cast<const void*>(chunk->address & 0x0FFFFFFF), chunk->size, static_cast<FieldCallback*>(this)))
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 100, 2, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_PACKET_QUEUE_FULL, 2, 0);
     }
 }
 
@@ -542,7 +542,7 @@ s32 FieldTextureTransition::start(u32 from_color, u32 to_color, float duration, 
 
     if (buffer == 0)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x63, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_TRANSITION_MEMORY, 0, 0);
         return 0;
     }
 

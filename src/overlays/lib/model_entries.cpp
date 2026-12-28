@@ -2142,7 +2142,7 @@ LibDrawBuffer::LibDrawBuffer()
     command_begin = 0;
 }
 
-LibClass174D10::~LibClass174D10()
+LibUvOffsetEntry::~LibUvOffsetEntry()
 {
 }
 
@@ -2150,7 +2150,7 @@ LibClass174D10::~LibClass174D10()
  * @brief Return the entry's type code.
  * @return 40.
  */
-s32 LibClass174D10::func_slot14()
+s32 LibUvOffsetEntry::func_slot14()
 {
     return 40;
 }
@@ -2171,7 +2171,7 @@ extern u32 D_0050CAE4[];
  * @param output Output whose UVs to scroll.
  * @param index Record index.
  */
-void LibClass174D10::func_slot10(LibEntryOutput* output, s32 index)
+void LibUvOffsetEntry::func_slot10(LibEntryOutput* output, s32 index)
 {
     u32* uvs;
     LibUvScrollRecord* record;
@@ -2186,7 +2186,7 @@ void LibClass174D10::func_slot10(LibEntryOutput* output, s32 index)
     record = static_cast<LibUvScrollRecord*>(output->records[index]);
     uvs = output->uvs;
     indices = record->indices;
-    vu0_load_vf2(&offset_u);
+    vu0_load_vf2(&offset.x);
     uv = &uvs[indices[0]];
     value = *uv;
     vu0_start_uv_scroll(value);
@@ -2215,7 +2215,7 @@ void LibClass174D10::func_slot10(LibEntryOutput* output, s32 index)
  * @param size Receives the record's size.
  * @return Record, or null.
  */
-u8* LibClass174D10::read_record(u32 index, u32* size)
+u8* LibUvOffsetEntry::read_record(u32 index, u32* size)
 {
     return lib_entry_read_record(this, cursor, index, size);
 }
@@ -2226,7 +2226,7 @@ u8* LibClass174D10::read_record(u32 index, u32* size)
  * @param root Model transform; unused.
  * @return Zero on the step the countdown ends, otherwise one.
  */
-s32 LibClass174D10::func_slot1C(LibTransform* root)
+s32 LibUvOffsetEntry::func_slot1C(LibTransform* root)
 {
     if (table->bit_count == table->unk02)
     {
@@ -2268,35 +2268,35 @@ s32 LibClass174D10::func_slot1C(LibTransform* root)
         reflection.z = scale * normal.z - view.z;
         float u = 0.5f - 0.1591554433f * atan2f(ee_abs(reflection.z), reflection.x);
         float v = 0.5f - 0.1591554433f * atan2f(reflection.y, reflection.z);
-        offset_u = u * table->scale;
+        offset.x = u * table->scale;
 
-        while (offset_u >= 2.0f)
+        while (offset.x >= 2.0f)
         {
-            offset_u -= 2.0f;
+            offset.x -= 2.0f;
         }
 
-        while (offset_u <= 0.0f)
+        while (offset.x <= 0.0f)
         {
-            offset_u += 1.0f;
+            offset.x += 1.0f;
         }
 
-        offset_v = v * table->scale;
+        offset.y = v * table->scale;
 
-        while (offset_v >= 2.0f)
+        while (offset.y >= 2.0f)
         {
-            offset_v -= 2.0f;
+            offset.y -= 2.0f;
         }
 
-        while (offset_v <= 0.0f)
+        while (offset.y <= 0.0f)
         {
-            offset_v += 1.0f;
+            offset.y += 1.0f;
         }
     }
     else if (blend_mode != 0 && --blend_mode == 0)
     {
         if (unk18 && list)
         {
-            list->unk8d_1 = 1;
+            list->payloads_dirty = 1;
         }
 
         unk18 = 0;
@@ -2311,7 +2311,7 @@ s32 LibClass174D10::func_slot1C(LibTransform* root)
  * @brief Use a resource's bit table, records and two offsets without owning them.
  * @param value Resource data.
  */
-void LibClass174D10::set_borrowed_data(void* value)
+void LibUvOffsetEntry::set_borrowed_data(void* value)
 {
     data = value;
     data_is_borrowed = 1;
@@ -2325,7 +2325,7 @@ void LibClass174D10::set_borrowed_data(void* value)
 }
 
 /** @brief Start as an entry of kind 5 with blend mode 0. */
-LibClass174D10::LibClass174D10()
+LibUvOffsetEntry::LibUvOffsetEntry()
 {
     unk19 = 0;
     kind = 5;
@@ -2450,7 +2450,7 @@ s32 LibColorEntry::func_slot1C(LibTransform* root)
     {
         if (unk18 && list)
         {
-            list->unk8d_1 = 1;
+            list->payloads_dirty = 1;
         }
 
         unk18 = 0;
@@ -2483,7 +2483,7 @@ void LibColorEntry::set_borrowed_data(void* value)
     {
         if (unk18 != 1 && list != 0)
         {
-            list->unk8d_1 = 1;
+            list->payloads_dirty = 1;
         }
 
         unk18 = 1;

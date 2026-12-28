@@ -160,7 +160,7 @@ FieldMotionList::FieldMotionList()
     cache[0] = 0;
     cache[1] = 0;
     callback = 0;
-    flags = MOTION_FLAG_100;
+    flags = MOTION_ROOT_MOTION;
 }
 
 /**

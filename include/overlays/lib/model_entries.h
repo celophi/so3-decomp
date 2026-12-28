@@ -206,14 +206,14 @@ public:
     LibMatrix44Value rotation;
 };
 
-/** LibClass174C90 subclass with vtable D_00174D10 in main data. */
-class LibClass174D10 : public LibClass174C90
+/** Slides the texture coordinates of some of a model's vertices by an offset; vtable D_00174D10 in main data. */
+class LibUvOffsetEntry : public LibClass174C90
 {
 public:
     /** @brief Start as an entry of kind 5 with blend mode 0. */
-    LibClass174D10();
+    LibUvOffsetEntry();
 
-    virtual ~LibClass174D10();
+    virtual ~LibUvOffsetEntry();
 
     /**
      * @brief Scroll the record's texture coordinates by the offsets on VU0.
@@ -256,13 +256,13 @@ public:
      */
     void update_blend_mode()
     {
-        if (offset_u != 0.0f || offset_v != 0.0f)
+        if (offset.x != 0.0f || offset.y != 0.0f)
         {
             if (blend_mode == 0)
             {
                 if (unk18 != 1 && list != 0)
                 {
-                    list->unk8d_1 = 1;
+                    list->payloads_dirty = 1;
                 }
 
                 unk18 = 1;
@@ -276,12 +276,22 @@ public:
     }
 
     /**
+     * @brief Set the offset and refresh the blend mode.
+     * @param value Offset in x and y.
+     */
+    void set_offset(const FieldVec4A& value)
+    {
+        offset = value;
+        update_blend_mode();
+    }
+
+    /**
      * @brief Set the first offset and refresh the blend mode.
      * @param value Offset.
      */
     void set_offset_u(float value)
     {
-        offset_u = value;
+        offset.x = value;
         update_blend_mode();
     }
 
@@ -291,17 +301,14 @@ public:
      */
     void set_offset_v(float value)
     {
-        offset_v = value;
+        offset.y = value;
         update_blend_mode();
     }
 
     LibOffsetBitTableHeader* table;
     u8* records;
     u8* cursor;
-    u8 unk3c[4];
-    float offset_u;
-    float offset_v;
-    u8 unk48[8];
+    FieldVec4B offset;
     s32 blend_mode;
     u8 unk54[0xC];
 };

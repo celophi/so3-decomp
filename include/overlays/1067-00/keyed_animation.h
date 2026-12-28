@@ -26,8 +26,8 @@ enum FieldMotionRequestFlags
     MOTION_REVERSE = 0x2,
     MOTION_REPEAT = 0x4,
     MOTION_FLAG_8 = 0x8,
-    MOTION_FLAG_100 = 0x100,
-    MOTION_FLAG_200 = 0x200,
+    MOTION_ROOT_MOTION = 0x100,
+    MOTION_ANIMATE_HIDDEN = 0x200,
     MOTION_SKIP_LISTED = 0x400
 };
 
@@ -120,12 +120,12 @@ public:
     /**
      * @brief Advance the animation by a time step, handle its completion and pose the root bone.
      * @param arg Passed through by the list; not used here.
-     * @param flag8 The list's MOTION_FLAG_100 request flag.
-     * @param flag9 The list's MOTION_FLAG_200 request flag.
+     * @param moves_actor Whether the root bone's movement moves the actor.
+     * @param animate_hidden Whether to pose the skeleton while the actor isn't drawn.
      * @param step Time step.
      * @return The root motion to apply this step, or zero.
      */
-    FieldVec4A advance(void* arg, bool flag8, bool flag9, float step);
+    FieldVec4A advance(void* arg, bool moves_actor, bool animate_hidden, float step);
 
     LibAnimation* animation;
     LibAnimationTarget* animation_target;

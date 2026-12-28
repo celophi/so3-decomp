@@ -212,8 +212,8 @@ void func_004F4890(LibDisplay* display, s32 field);
 
 enum
 {
-    FIELD_DEBUG_RECORD_LIMIT = 32,
-    FIELD_DEBUG_RECORD_NAME_SIZE = 24,
+    FIELD_DEBUG_WARNING_LIMIT = 32,
+    FIELD_DEBUG_WARNING_NAME_SIZE = 24,
     FIELD_DEBUG_CAPTURE_ARMED = 10000,
     FIELD_DEBUG_CAPTURE_READY = 10002,
     FIELD_DEBUG_CAPTURE_DONE = 10003,
@@ -228,11 +228,11 @@ enum
 #define FIELD_DEBUG_GRAY 0x80808080
 #define FIELD_DEBUG_RED 0x804040FF
 
-/** Values of FieldDebugRecord::kind. */
+/** Values of FieldDebugWarning::kind. */
 enum
 {
-    FIELD_DEBUG_RECORD_CODED,
-    FIELD_DEBUG_RECORD_NAMED
+    FIELD_DEBUG_WARNING_NUMBERED,
+    FIELD_DEBUG_WARNING_NAMED
 };
 
 /** Writes the frame buffer to the host: one frame, or sixteen jittered ones that make up a large picture. */
@@ -285,68 +285,68 @@ public:
     u8 unk17;
 };
 
-/** Something the field looked up and didn't find. */
-class FieldDebugRecord : public LibListObject
+/** A line of the debug screen's warning list. */
+class FieldDebugWarning : public LibListObject
 {
 public:
-    FieldDebugRecord()
+    FieldDebugWarning()
     {
-        kind = FIELD_DEBUG_RECORD_CODED;
-        value = 0;
+        kind = FIELD_DEBUG_WARNING_NUMBERED;
+        warning = 0;
     }
 
-    virtual ~FieldDebugRecord()
+    virtual ~FieldDebugWarning()
     {
     }
 
     /**
-     * @brief Write the record's text.
+     * @brief Write the warning's text.
      * @param buffer Buffer that receives the text.
      */
     virtual void format(char* buffer) = 0;
 
     s32 kind;
-    u32 value;
+    u32 warning;
 };
 
-/** Record of a lookup by name. */
-class FieldDebugNamedRecord : public FieldDebugRecord
+/** Warning with a name. */
+class FieldDebugNamedWarning : public FieldDebugWarning
 {
 public:
-    FieldDebugNamedRecord()
+    FieldDebugNamedWarning()
     {
         name[0] = 0;
-        kind = FIELD_DEBUG_RECORD_NAMED;
+        kind = FIELD_DEBUG_WARNING_NAMED;
     }
 
-    virtual ~FieldDebugNamedRecord()
+    virtual ~FieldDebugNamedWarning()
     {
     }
 
     virtual void format(char* buffer);
 
-    char name[FIELD_DEBUG_RECORD_NAME_SIZE];
+    char name[FIELD_DEBUG_WARNING_NAME_SIZE];
 };
 
-/** Record of a lookup by number. */
-class FieldDebugCodedRecord : public FieldDebugRecord
+/** Warning with two numbers. */
+class FieldDebugNumberedWarning : public FieldDebugWarning
 {
 public:
-    FieldDebugCodedRecord()
+    FieldDebugNumberedWarning()
     {
         second = 0;
         first = 0;
-        kind = FIELD_DEBUG_RECORD_CODED;
+        kind = FIELD_DEBUG_WARNING_NUMBERED;
     }
 
-    virtual ~FieldDebugCodedRecord()
+    virtual ~FieldDebugNumberedWarning()
     {
     }
 
     virtual void format(char* buffer);
 
     u32 first;
-    void* second;
+    u32 second;
 };
 
 /**
@@ -418,22 +418,22 @@ void FieldDebugCaptureTask::update()
 }
 
 /**
- * @brief Record a missing resource in the context's debug state.
- * @param object Resource number.
+ * @brief Add the warning that a packet has no room for three more quadwords.
+ * @param object Object that was drawing.
  */
-void debug_record_missing_resource(void* object)
+void debug_warn_no_packet_memory(void* object)
 {
-    debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, object);
+    debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_PACKET_MEMORY, 3, reinterpret_cast<u32>(object));
 }
 
-void FieldDebugNamedRecord::format(char* buffer)
+void FieldDebugNamedWarning::format(char* buffer)
 {
-    sprintf(buffer, g_numbers_format_7, value, name);
+    sprintf(buffer, g_numbers_format_7, warning, name);
 }
 
-void FieldDebugCodedRecord::format(char* buffer)
+void FieldDebugNumberedWarning::format(char* buffer)
 {
-    sprintf(buffer, g_numbers_format_8, value, first, second);
+    sprintf(buffer, g_numbers_format_8, warning, first, second);
 }
 
 void FieldDebugState::remove_watch(s32 id)
@@ -505,37 +505,37 @@ static inline bool field_node_missing(const FieldListLinks* node)
     return !node;
 }
 
-// TODO: The record constructors only inline all the way down with a deeper limit.
+// TODO: The warning constructors only inline all the way down with a deeper limit.
 #pragma push
 #pragma inline_depth(6)
-void debug_record_missing_name(FieldDebugState* state, u32 kind, const char* name)
+void debug_warn_named(FieldDebugState* state, u32 warning, const char* name)
 {
-    if (static_cast<s32>(state->missing_records.node_count) >= FIELD_DEBUG_RECORD_LIMIT)
+    if (static_cast<s32>(state->warnings.node_count) >= FIELD_DEBUG_WARNING_LIMIT)
     {
         return;
     }
 
-    FieldListLinks* node = state->missing_records.list_head();
+    FieldListLinks* node = state->warnings.list_head();
 
     while (true)
     {
         node = node->next;
 
-        if (field_node_missing(node) || state->missing_records.list_head() == node)
+        if (field_node_missing(node) || state->warnings.list_head() == node)
         {
             break;
         }
 
-        FieldDebugNamedRecord* record = reinterpret_cast<FieldDebugNamedRecord*>(node);
+        FieldDebugNamedWarning* record = reinterpret_cast<FieldDebugNamedWarning*>(node);
 
-        if (record->kind == FIELD_DEBUG_RECORD_NAMED && kind == record->value &&
-            lib_compare_bounded_strings(name, record->name, FIELD_DEBUG_RECORD_NAME_SIZE - 1) == 0)
+        if (record->kind == FIELD_DEBUG_WARNING_NAMED && warning == record->warning &&
+            lib_compare_bounded_strings(name, record->name, FIELD_DEBUG_WARNING_NAME_SIZE - 1) == 0)
         {
             return;
         }
     }
 
-    FieldDebugNamedRecord* record = new (1190, g_debug_cpp_name) FieldDebugNamedRecord;
+    FieldDebugNamedWarning* record = new (1190, g_debug_cpp_name) FieldDebugNamedWarning;
 
     if (!record)
     {
@@ -543,39 +543,39 @@ void debug_record_missing_name(FieldDebugState* state, u32 kind, const char* nam
         return;
     }
 
-    record->value = kind;
-    memcpy(record->name, name, FIELD_DEBUG_RECORD_NAME_SIZE);
-    record->name[FIELD_DEBUG_RECORD_NAME_SIZE - 1] = 0;
-    state->missing_records.append_node(record, LibUpdateList::DEFAULT_NODE_KIND);
+    record->warning = warning;
+    memcpy(record->name, name, FIELD_DEBUG_WARNING_NAME_SIZE);
+    record->name[FIELD_DEBUG_WARNING_NAME_SIZE - 1] = 0;
+    state->warnings.append_node(record, LibUpdateList::DEFAULT_NODE_KIND);
 }
 
-void debug_record_missing_number(FieldDebugState* state, u32 first, u32 second, void* object)
+void debug_warn(FieldDebugState* state, u32 warning, u32 first, u32 second)
 {
-    if (static_cast<s32>(state->missing_records.node_count) >= FIELD_DEBUG_RECORD_LIMIT)
+    if (static_cast<s32>(state->warnings.node_count) >= FIELD_DEBUG_WARNING_LIMIT)
     {
         return;
     }
 
-    FieldListLinks* node = state->missing_records.list_head();
+    FieldListLinks* node = state->warnings.list_head();
 
     while (true)
     {
         node = node->next;
 
-        if (field_node_missing(node) || state->missing_records.list_head() == node)
+        if (field_node_missing(node) || state->warnings.list_head() == node)
         {
             break;
         }
 
-        FieldDebugCodedRecord* record = reinterpret_cast<FieldDebugCodedRecord*>(node);
+        FieldDebugNumberedWarning* record = reinterpret_cast<FieldDebugNumberedWarning*>(node);
 
-        if (record->kind == FIELD_DEBUG_RECORD_CODED && first == record->value && second == record->first && object == record->second)
+        if (record->kind == FIELD_DEBUG_WARNING_NUMBERED && warning == record->warning && first == record->first && second == record->second)
         {
             return;
         }
     }
 
-    FieldDebugCodedRecord* record = new (1162, g_debug_cpp_name) FieldDebugCodedRecord;
+    FieldDebugNumberedWarning* record = new (1162, g_debug_cpp_name) FieldDebugNumberedWarning;
 
     if (!record)
     {
@@ -583,10 +583,10 @@ void debug_record_missing_number(FieldDebugState* state, u32 first, u32 second, 
         return;
     }
 
-    record->value = first;
-    record->first = second;
-    record->second = object;
-    state->missing_records.append_node(record, LibUpdateList::DEFAULT_NODE_KIND);
+    record->warning = warning;
+    record->first = first;
+    record->second = second;
+    state->warnings.append_node(record, LibUpdateList::DEFAULT_NODE_KIND);
 }
 
 #pragma pop
@@ -1329,25 +1329,25 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
             break;
         }
 
-        if ((options & FIELD_DEBUG_WARNING) && missing_records.node_count)
+        if ((options & FIELD_DEBUG_WARNING) && warnings.node_count)
         {
             char line[256];
             text->set_style(FIELD_DEBUG_GRAY, -1, -1);
             text->set_position(400, 8);
             text->print(g_warning_text);
             s32 y = 24;
-            FieldListLinks* node = missing_records.list_head();
+            FieldListLinks* node = warnings.list_head();
 
             while (true)
             {
                 node = node->next;
 
-                if (field_node_missing(node) || missing_records.list_head() == node)
+                if (field_node_missing(node) || warnings.list_head() == node)
                 {
                     break;
                 }
 
-                reinterpret_cast<FieldDebugRecord*>(node)->format(line);
+                reinterpret_cast<FieldDebugWarning*>(node)->format(line);
                 text->set_position(400, y);
                 text->print(line);
                 y = y + 8.0f * scale_y;
@@ -1710,7 +1710,7 @@ FieldDebugState::~FieldDebugState()
     text = 0;
     delete packet;
     packet = 0;
-    missing_records.release_nodes();
+    warnings.release_nodes();
 }
 
 void FieldDebugState::set_frame_times(s32 drawer_time, s32 renderer_time, s32 update_time, s32 total_time)

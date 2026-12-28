@@ -146,7 +146,7 @@ void FieldSoundObject::update()
 
             if (!emitter)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 77, 0, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_ACTOR_SOUND_ENTRY_NOT_FOUND, 0, 0);
                 return;
             }
         }
@@ -173,18 +173,18 @@ void FieldSoundObject::update()
  * @param name Name of the object's scene entry, 16 characters, or null for the object's transform.
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
-void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* source, const void* name, u32 sound, u32 volume, u32 low, u32 value)
+void setup_object_sound(FieldSoundObject* object, u32 id, const FieldObject* source, const void* name, u32 sound, u32 volume, u32 pitch, u32 fade_in)
 {
     object->id = id;
     object->unk58 = source;
     object->object_id = source->object_id;
     object->sound = sound;
     object->volume = volume;
-    object->play_low = low;
-    object->play_value = value;
+    object->pitch_bend = pitch;
+    object->fade_in_frames = fade_in;
 
     if (name != 0)
     {
@@ -222,7 +222,7 @@ void FieldSceneEntrySound::update()
 
             if (!emitter)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 75, 0, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_MAP_SOUND_ENTRY_NOT_FOUND, 0, 0);
                 lib_object_detach_owner(this);
                 release();
                 return;
@@ -252,16 +252,16 @@ void FieldSceneEntrySound::resume()
  * @param name Name of the scene entry, 16 characters, or null for none.
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
-void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low, u32 value)
+void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 pitch, u32 fade_in)
 {
     object->id = id;
     object->sound = sound;
     object->volume = volume;
-    object->play_low = low;
-    object->play_value = value;
+    object->pitch_bend = pitch;
+    object->fade_in_frames = fade_in;
 
     if (name != 0)
     {
@@ -342,15 +342,15 @@ void FieldSegmentSound::update()
  * @param end End of the segment.
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
 void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* start, const FieldVec4A* end, u32 sound,
-                         u32 volume, u32 low, u32 value)
+                         u32 volume, u32 pitch, u32 fade_in)
 {
     object->volume = volume;
-    object->play_low = low;
-    object->play_value = value;
+    object->pitch_bend = pitch;
+    object->fade_in_frames = fade_in;
     object->id = id;
     object->sound = sound;
     object->segment[0].set(*start);
@@ -358,22 +358,22 @@ void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* st
 }
 
 /**
- * @brief Place the sound object's transform and store its operand words.
- * @param value14 Word stored at offset 0x14.
- * @param position Position passed to the embedded transform.
- * @param value18 Word stored at offset 0x18.
- * @param value28 Word stored at offset 0x28.
- * @param value2c Word stored at offset 0x2C.
- * @param value30 Word stored at offset 0x30.
+ * @brief Place the sound and set its id, sound and play values.
+ * @param id Sound id, for the commands that change or stop it.
+ * @param position Where the sound plays from.
+ * @param sound Sound number, with the bank kind in the top byte.
+ * @param volume Volume before the sound volume setting.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
-void FieldPlacedSound::place_sound(u32 value14, const FieldVec4A* position, u32 value18, u32 value28, u32 value2c, u32 value30)
+void FieldPlacedSound::place_sound(u32 id, const FieldVec4A* position, u32 sound, u32 volume, u32 pitch, u32 fade_in)
 {
     transform.set_translation_vector(reinterpret_cast<const LibVector4*>(position));
-    volume = value28;
-    play_low = value2c;
-    play_value = value30;
-    id = value14;
-    sound = value18;
+    this->volume = volume;
+    pitch_bend = pitch;
+    fade_in_frames = fade_in;
+    this->id = id;
+    this->sound = sound;
 }
 
 enum
@@ -418,16 +418,16 @@ bool FieldEmitterSound::start_playback()
                 return 0;
             }
 
-            handle = resident_sound_play_at(g_sound, number, static_cast<LibTransform*>(emitter), SOUND_UPLOAD_SELECTOR, play_value, volume, play_low);
+            handle = resident_sound_play_at(g_sound, number, static_cast<LibTransform*>(emitter), SOUND_UPLOAD_SELECTOR, fade_in_frames, volume, pitch_bend);
         }
         else
         {
-            handle = resident_sound_play_data_at(g_sound, data, static_cast<LibTransform*>(emitter), play_value, volume, play_low, 0);
+            handle = resident_sound_play_data_at(g_sound, data, static_cast<LibTransform*>(emitter), fade_in_frames, volume, pitch_bend, 0);
         }
     }
     else
     {
-        handle = resident_sound_play_at(g_sound, sound, static_cast<LibTransform*>(emitter), 0, play_value, volume, play_low);
+        handle = resident_sound_play_at(g_sound, sound, static_cast<LibTransform*>(emitter), 0, fade_in_frames, volume, pitch_bend);
     }
 
     return 1;
@@ -504,15 +504,15 @@ void FieldSound::update()
     {
         if (delay <= 0.0f)
         {
-            s32 saved = play_value;
+            s32 saved = fade_in_frames;
 
             if (handle == SOUND_HANDLE_RESUME)
             {
-                play_value = 0x78;
+                fade_in_frames = 120;
             }
 
             bool started = start_playback();
-            play_value = saved;
+            fade_in_frames = saved;
 
             if (!started)
             {
@@ -545,9 +545,9 @@ void FieldSound::update()
 
         if (handle > -1)
         {
-            resident_sound_set_voice_volume(g_sound, handle, pending_volume, pending_argument, 0);
-            resident_sound_voice_command_1(g_sound, handle, pending_command1, pending_argument);
-            resident_sound_voice_command_5(g_sound, handle, pending_command5, pending_argument);
+            resident_sound_set_voice_volume(g_sound, handle, pending_volume, pending_frames, 0);
+            resident_sound_voice_command_1(g_sound, handle, pending_pan, pending_frames);
+            resident_sound_voice_command_5(g_sound, handle, pending_pitch_bend, pending_frames);
             changes_pending = false;
         }
     }
@@ -670,7 +670,7 @@ s32 FieldSound::find_sound_data(s32* kind, s32* number, u8** data)
         }
     }
 
-    debug_record_missing_number(g_field_context_ref->context->debug_state, 114, sound, 0);
+    debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_SOUND_NOT_FOUND, sound, 0);
     return 0;
 }
 #pragma pop
@@ -702,16 +702,16 @@ bool FieldSound::start_playback()
                 return 0;
             }
 
-            handle = resident_sound_play(g_sound, number, SOUND_UPLOAD_SELECTOR, play_value, volume, pan, play_low);
+            handle = resident_sound_play(g_sound, number, SOUND_UPLOAD_SELECTOR, fade_in_frames, volume, pan, pitch_bend);
         }
         else
         {
-            handle = resident_sound_play_data(g_sound, data, play_value, volume, pan, play_low, 0);
+            handle = resident_sound_play_data(g_sound, data, fade_in_frames, volume, pan, pitch_bend, 0);
         }
     }
     else
     {
-        handle = resident_sound_play(g_sound, sound, 0, play_value, volume, pan, play_low);
+        handle = resident_sound_play(g_sound, sound, 0, fade_in_frames, volume, pan, pitch_bend);
     }
 
     return 1;
@@ -724,17 +724,17 @@ bool FieldSound::start_playback()
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
  * @param pan Pan.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
-void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value)
+void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 pitch, u32 fade_in)
 {
     object->id = id;
     object->sound = sound;
     object->volume = volume;
     object->pan = pan;
-    object->play_low = low;
-    object->play_value = value;
+    object->pitch_bend = pitch;
+    object->fade_in_frames = fade_in;
 }
 
 /** @brief Resume every suspended sound. */
@@ -1409,15 +1409,15 @@ void FieldSound::stop_or_suspend()
 }
 
 /**
- * @brief Change the volume and two other voice settings of the sound with an id, five updates from now.
+ * @brief Change the volume, pan and pitch of the sound with an id, five updates from now.
  * @param list Field sound list.
  * @param id Sound id.
  * @param volume New volume.
- * @param command1 Argument of voice command 1.
- * @param command5 Argument of voice command 5.
- * @param argument Second argument of all three commands.
+ * @param pan New pan; a sound played from an emitter keeps its own.
+ * @param pitch New pitch bend, 0x2000 for an octave.
+ * @param frames Frames the change takes.
  */
-void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, u32 command5, u32 argument)
+void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 pan, u32 pitch, u32 frames)
 {
     FieldListLinks* node = list->list_head();
 
@@ -1435,9 +1435,9 @@ void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, 
         if (id == sound->id)
         {
             sound->pending_volume = volume;
-            sound->pending_command1 = command1;
-            sound->pending_command5 = command5;
-            sound->pending_argument = argument;
+            sound->pending_pan = pan;
+            sound->pending_pitch_bend = pitch;
+            sound->pending_frames = frames;
             sound->changes_pending = 1;
             sound->pending_delay = 5;
             break;
@@ -1449,9 +1449,9 @@ void change_sound_by_id(FieldSoundList* list, s32 id, u32 volume, u32 command1, 
  * @brief Stop the sound with an id.
  * @param list Field sound list.
  * @param id Sound id.
- * @param mode Stop mode.
+ * @param fade_out Fade-out frames, or zero to stop it at once.
  */
-void stop_sound_by_id(FieldSoundList* list, s32 id, u32 mode)
+void stop_sound_by_id(FieldSoundList* list, s32 id, u32 fade_out)
 {
     FieldListLinks* node = list->list_head();
 
@@ -1468,7 +1468,7 @@ void stop_sound_by_id(FieldSoundList* list, s32 id, u32 mode)
 
         if (id == sound->id)
         {
-            resident_sound_stop(g_sound, sound->handle, mode);
+            resident_sound_stop(g_sound, sound->handle, fade_out);
             break;
         }
     }

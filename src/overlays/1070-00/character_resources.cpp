@@ -562,7 +562,7 @@ s32 point_loader_at_file(FieldRangeLoader* loader, s32 key)
 
     if (!loader->range)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0xD, key, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_FILE_HAS_NO_RANGE, key, 0);
         return 0;
     }
 

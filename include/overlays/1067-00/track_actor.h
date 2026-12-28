@@ -51,9 +51,9 @@ public:
     /**
      * @brief Start moving along the motion track.
      * @param flags Unused.
-     * @param value Unused.
+     * @param lean_scale Unused.
      */
-    virtual void start_track_mode(u8 flags, float value);
+    virtual void start_track_mode(u8 flags, float lean_scale);
 
     /**
      * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.

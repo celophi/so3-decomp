@@ -702,13 +702,13 @@ void FieldReflectionShadowModel::build_packet(const void* matrix, void* context)
 
 /**
  * @brief Set the blend mode, then apply it and the object's color to every model part.
- * @param arg New blend mode, or -1 to keep the current one.
+ * @param mode New blend mode, or BLEND_MODE_KEEP to keep the current one.
  */
-void FieldReflectionObject::apply_blend_mode(void* arg)
+void FieldReflectionObject::apply_blend_mode(s32 mode)
 {
-    if ((s32)arg != -1)
+    if (mode != BLEND_MODE_KEEP)
     {
-        blend_mode = (u32)arg;
+        blend_mode = mode;
     }
 
     for (int i = 0; i < count; i++)

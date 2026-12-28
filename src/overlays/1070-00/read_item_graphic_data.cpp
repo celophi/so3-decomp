@@ -563,7 +563,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
 
                 if (file_key < FIELD_FIRST_ITEM_MODEL_FILE || file_key > FIELD_LAST_ITEM_MODEL_FILE)
                 {
-                    debug_record_missing_number(g_field_context_ref->context->debug_state, 0x73, item_code, (void*)file_key);
+                    debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_ITEM_MODEL_OUT_OF_RANGE, item_code, file_key);
                     return;
                 }
 

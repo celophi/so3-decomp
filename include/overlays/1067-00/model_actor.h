@@ -64,10 +64,10 @@ public:
     virtual s32 reload();
 
     /**
-     * @brief Store a new blend mode unless it is -1, then apply the blend mode and colour to the node.
-     * @param arg New blend mode, or -1 to keep the current one.
+     * @brief Store a new blend mode unless it is BLEND_MODE_KEEP, then apply the blend mode and colour to the node.
+     * @param mode New blend mode, or BLEND_MODE_KEEP to keep the current one.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /**
      * @brief Save the hidden state if asked, then show or hide the node.
@@ -82,9 +82,9 @@ public:
     /**
      * @brief Start following the motion track, keeping the old state to return to.
      * @param flags TRACK_UPDATE_ bits; only TRACK_UPDATE_FACE_MOVE matters, turning the actor along the track.
-     * @param value Unused.
+     * @param lean_scale Unused.
      */
-    virtual void start_track_mode(u8 flags, float value);
+    virtual void start_track_mode(u8 flags, float lean_scale);
 
     /**
      * @brief Put the node and its descendants in a draw layer.

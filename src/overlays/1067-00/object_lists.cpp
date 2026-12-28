@@ -39,7 +39,7 @@ static inline bool same_area(s32 area, const FieldEnemyActor* item)
 /** @brief Report whether kind equals the item's battle kind. */
 static inline bool same_kind(u8 kind, const FieldEnemyActor* item)
 {
-    return item->battle_kind == kind;
+    return item->battle_formation == kind;
 }
 
 void FieldCallback::reserved_callback()
@@ -777,7 +777,7 @@ void FieldObjectManager::update()
 
         FieldEnemyActor* item = static_cast<FieldEnemyActor*>(node);
 
-        if (!(item->type_flags & FIELD_TYPE_ENEMY) || item->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) || item->battle_group == -1)
+        if (!(item->type_flags & FIELD_TYPE_ENEMY) || item->has_id_flags(FIELD_OBJECT_ID_SUSPENDED) || item->battle_id == -1)
         {
             continue;
         }
@@ -809,10 +809,10 @@ void FieldObjectManager::update()
 
     s32 current_id = preloader->battle_id;
 
-    if (nearest->battle_group != current_id || !same_area(preloader->battle_level, nearest) || !same_kind(preloader->battle_formation, nearest))
+    if (nearest->battle_id != current_id || !same_area(preloader->battle_level, nearest) || !same_kind(preloader->battle_formation, nearest))
     {
-        s32 id = nearest->battle_group;
-        u8 kind = nearest->battle_kind;
+        s32 id = nearest->battle_id;
+        u8 kind = nearest->battle_formation;
         preloader->set_resource_selection(id, (nearest->battle_area == -1 ? g_field_context_ref->context->battle_area : nearest->battle_area), kind, -1, 1);
     }
 }

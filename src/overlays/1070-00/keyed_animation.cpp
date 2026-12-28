@@ -307,12 +307,12 @@ static inline float vector_length(const FieldVec4A& vector)
 /**
  * @brief Advance the animation by a time step, handle its completion and pose the root bone.
  * @param arg Passed through by the list; not used here.
- * @param flag8 The list's MOTION_FLAG_100 request flag.
- * @param flag9 The list's MOTION_FLAG_200 request flag.
+ * @param moves_actor Whether the root bone's movement moves the actor.
+ * @param animate_hidden Whether to pose the skeleton while the actor isn't drawn.
  * @param step Time step.
  * @return The root motion to apply this step, or zero.
  */
-FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float step)
+FieldVec4A FieldMotionNode::advance(void* arg, bool moves_actor, bool animate_hidden, float step)
 {
     s32 mode = 0;
     u8 suppressed = 0;
@@ -341,7 +341,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
             loops = (s32)(this->frame / animation->length);
             float frame = loop_count > 1 ? this->frame - (float)loops * animation->length : this->frame;
 
-            if (largest_mesh && !flag9 && (largest_mesh->draw_flags & 0x59) && flags.frame_applied)
+            if (largest_mesh && !animate_hidden && (largest_mesh->draw_flags & 0x59) && flags.frame_applied)
             {
                 status = lib_animation_apply_target(animation, animation_target, frame, mode);
             }
@@ -437,7 +437,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
         copy_vector(&position, &animation_target->translation);
         u32 kind = (u32)key >> 16;
 
-        if ((flag8 && node_value(this) != 0.0f) || (this->frame < 0.0f && !flags.bit4))
+        if ((moves_actor && node_value(this) != 0.0f) || (this->frame < 0.0f && !flags.bit4))
         {
             if (kind < 42 || kind > 46)
             {
@@ -463,7 +463,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
                 if (vector_length(vector) > 100.0f)
                 {
                     FieldDebugState* debug = g_field_context_ref->context->debug_state;
-                    debug_record_missing_number(debug, 0x5E, (u32)vector_length(vector), 0);
+                    debug_warn(debug, FIELD_WARNING_ROOT_MOTION_TOO_FAR, (u32)vector_length(vector), 0);
                 }
             }
         }
@@ -502,7 +502,7 @@ bool FieldMotionNode::load_animation(void* data, FieldAnimatedActor* owner, u32 
 
     if (!is_supported_animation_file(data))
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x67, key, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_UNSUPPORTED_ANIMATION, key, 0);
     }
 
     flags.owns_animation = 1;
@@ -589,7 +589,7 @@ FieldVec4B FieldMotionList::advance_selected(void* arg, float step)
 
     if (current && request_timeout <= 0.0f && !(g_field_context_ref->context->debug_state->paused) && g_frame_ticks != 0.0f)
     {
-        result = current->advance(arg, flags & MOTION_FLAG_100 ? true : false, flags & MOTION_FLAG_200 ? true : false,
+        result = current->advance(arg, flags & MOTION_ROOT_MOTION ? true : false, flags & MOTION_ANIMATE_HIDDEN ? true : false,
                                 step);
         play_state = current->play_state;
 
@@ -941,7 +941,7 @@ void FieldMotionList::select_animation()
 
                 while (entry)
                 {
-                    if (entry->type_id == 0x100)
+                    if (entry->type_id == LIB_MODEL_TYPE)
                     {
                         float value = entry->get_bounding_sphere()->w;
 

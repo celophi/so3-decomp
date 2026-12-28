@@ -68,6 +68,10 @@
 
 #define PARENT_NAME_LENGTH 16
 #define GRAVITY_CM_PER_S2 980.665f
+#define FALL_GRAVITY_SCALE 0.05f
+#define FALL_DRAG 0.01f
+#define FALL_BOUNCE_DIVISOR 32.0f
+#define COLLISION_STEP_SCALE 0.5f
 #define TURN_PHYSICS_DELAY 2.0f
 #define AIRBORNE_PROBE_DROP 25.0f
 #define MAX_GROUND_STEP 100.0f
@@ -129,7 +133,7 @@ void FieldActor::set_entry_draw_layer(u32 layer_bits, u8 layer, s32 index, LibSc
     {
         LibTransformOwner* model = static_cast<LibTransformOwner*>(entry->handle);
 
-        if (((u32)model->type_id >> 8) == 1)
+        if (LIB_IS_MODEL_TYPE(model->type_id))
         {
             model->layer = layer;
 
@@ -176,7 +180,7 @@ static inline void select_entry_draw_layer(FieldActor* actor, u32 flags, s32 ind
 
     u8 layer;
 
-    for (layer = 1; layer <= 32; layer++)
+    for (layer = 1; layer <= LIB_DRAW_LAYER_COUNT; layer++)
     {
         if (bits & 1)
         {
@@ -308,7 +312,7 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
                 if (!point)
                 {
                     this->parent = 0;
-                    debug_record_missing_name(g_field_context_ref->context->debug_state, 0x61, parent_entry_name);
+                    debug_warn_named(g_field_context_ref->context->debug_state, FIELD_WARNING_ATTACH_ENTRY_NOT_FOUND, parent_entry_name);
                     return 0;
                 }
             }
@@ -372,13 +376,13 @@ s32 FieldActor::attach_to_parent(FieldObject* parent, const char* name, s32 forc
 /** @brief Run the actor's touch script. */
 void FieldActor::run_touch_script()
 {
-    g_field_context_ref->context->script->select_packet(touch_script, (object_id << 16) | (SCRIPT_PACKET_OBJECT << 8) | SCRIPT_PACKET_TOUCH);
+    g_field_context_ref->context->script->select_packet(touch_script, OBJECT_SCRIPT_PACKET(object_id, SCRIPT_PACKET_TOUCH));
 }
 
 /** @brief Run the actor's talk script, then set ACTOR_FLAG_IN_EVENT. */
 void FieldActor::run_event_script()
 {
-    g_field_context_ref->context->script->select_packet(talk_script, (object_id << 16) | (SCRIPT_PACKET_OBJECT << 8) | SCRIPT_PACKET_EVENT);
+    g_field_context_ref->context->script->select_packet(talk_script, OBJECT_SCRIPT_PACKET(object_id, SCRIPT_PACKET_EVENT));
     actor_flags |= ACTOR_FLAG_IN_EVENT;
 }
 
@@ -658,15 +662,17 @@ static inline float field_length_squared(const FieldVec4B& v)
 }
 
 /**
- * @brief Speed up an airborne actor's fall and move it down, or land it when it reaches the ground. The bounce's
- *        speed is negative after any fall, so it always counts as slow enough to land.
+ * @brief Speed up an airborne actor's fall and move it down, or land it when it reaches the ground.
+ *
+ * FALL_GRAVITY_SCALE is 3/60: the 1/60 makes it a speed per tick, and the 3 makes gravity three times the real one. The
+ * bounce's speed is negative after any fall, so it always counts as slow enough to land.
  * @param actor Actor to move.
  * @param height In: ground height. Out: height to put the actor at. The y axis points down.
  */
 static inline void fall(FieldActor* actor, float& height)
 {
-    actor->fall_speed += 0.05f * (GRAVITY_CM_PER_S2 * g_frame_seconds);
-    actor->fall_speed -= 0.01f * actor->fall_speed * field_ticks();
+    actor->fall_speed += FALL_GRAVITY_SCALE * (GRAVITY_CM_PER_S2 * g_frame_seconds);
+    actor->fall_speed -= FALL_DRAG * actor->fall_speed * field_ticks();
     float fallen = actor->previous_position.y + actor->fall_speed * field_ticks();
 
     if (fallen < height || field_motion_flag(actor, ACTOR_FLAG_FALL_THROUGH))
@@ -675,7 +681,7 @@ static inline void fall(FieldActor* actor, float& height)
     }
     else
     {
-        actor->fall_speed = -(actor->fall_speed / 32.0f);
+        actor->fall_speed = -(actor->fall_speed / FALL_BOUNCE_DIVISOR);
 
         if (actor->fall_speed < 1.0f)
         {
@@ -1025,7 +1031,7 @@ void FieldActor::resolve_collisions()
             // Halve the motion each time, stepping back while something is in the way and forward while nothing is.
             for (;;)
             {
-                motion *= 0.5f;
+                motion *= COLLISION_STEP_SCALE;
                 length = field_vector_length(motion);
 
                 if (length < SHORT_STEP_LENGTH && !blocked && !stepped)

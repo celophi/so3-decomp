@@ -201,7 +201,7 @@ void FieldRectOutline::draw_line(ResidentPacket* packet, const FieldVec4B* from,
 
     if (!cursor)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, this);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_PACKET_MEMORY, 3, reinterpret_cast<u32>(this));
         return;
     }
 
@@ -335,7 +335,7 @@ void FieldCylinderOutline::draw_cylinder(ResidentPacket* packet, const FieldVec4
 
             if (!cursor)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, this);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_PACKET_MEMORY, 3, reinterpret_cast<u32>(this));
                 return;
             }
 
@@ -388,7 +388,7 @@ void FieldCylinderOutline::draw_cylinder(ResidentPacket* packet, const FieldVec4
 
             if (!cursor)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 1, 3, this);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_PACKET_MEMORY, 3, reinterpret_cast<u32>(this));
                 return;
             }
 
@@ -1099,7 +1099,7 @@ bool test_script_shapes(LibUpdateList* list, FieldActor* actor, u8 kind)
         {
             g_field_context_ref->context->script->select_packet(
                 current->script_offset,
-                (current->event_arg & 0xFF) == 2 ? (actor->object_id << 16) | 0x201 : (current->event_arg << 8) | 1);
+                (current->event_arg & 0xFF) == SCRIPT_PACKET_OBJECT ? OBJECT_SCRIPT_PACKET(actor->object_id, SCRIPT_PACKET_PLAIN) : (current->event_arg << 8) | SCRIPT_PACKET_PLAIN);
             result = true;
         }
     }

@@ -320,7 +320,7 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 0x18:
-        context->debug_state->missing_records.release_nodes();
+        context->debug_state->warnings.release_nodes();
         state++;
         break;
     case 0x1A:

@@ -326,7 +326,7 @@ s32 FieldDisplayScript::set_camera_range(u32 count)
 
         if (!found)
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x41, key, 0);
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_CAMERA_RANGE_TARGET_NOT_FOUND, key, 0);
             break;
         }
 
@@ -452,7 +452,7 @@ s32 FieldDisplayScript::set_camera_script_flag(u32 count)
  */
 s32 FieldDisplayScript::wait_camera_commands(u32 count)
 {
-    if (selected_commands(active_packet)->is_finished())
+    if (selected_commands(active_packet)->is_busy())
     {
         delay = 1.0f;
         return 0;

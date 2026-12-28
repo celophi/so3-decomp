@@ -9,6 +9,15 @@ struct FieldVec4A;
 struct FieldVec4B;
 class LibTransform;
 
+/** Parts of a light actor restore_initial_light puts back. */
+enum FieldLightParts
+{
+    LIGHT_PART_POSITION = 0x1,
+    LIGHT_PART_ROTATION = 0x2,
+    LIGHT_PART_INTENSITY = 0x4,
+    LIGHT_PART_COLOR = 0x8
+};
+
 /**
  * Actor that drives a light: a light created by the script or a named light of the map's scene. It can make the
  * light look at another object and fade the light's intensity (the w of its colour) over time.
@@ -65,9 +74,9 @@ public:
 
     /**
      * @brief Copy the actor's colour to the light.
-     * @param arg Unused.
+     * @param mode Unused.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /** @brief Copy the intensity to the light's colour, then run the base handler. */
     virtual void apply_motion();
@@ -87,7 +96,7 @@ public:
 
     /**
      * @brief Restore the light actor's first position, rotation, intensity or colour.
-     * @param mask Bit 0 restores the position, bit 1 the rotation, bit 2 the intensity and bit 3 the colour.
+     * @param mask FieldLightParts to restore.
      */
     void restore_initial_light(u8 mask);
 

@@ -29,10 +29,10 @@ void LibColorModel::set_fog_enabled(u8 enabled)
     fog_enabled = enabled;
 }
 
-/** @brief Set the inherited state byte to two when blending is enabled. */
+/** @brief Draw the model with the blended ones when it has a blend mode, otherwise in no bucket. */
 void LibBlendTransform::set_default_draw_bucket()
 {
-    draw_bucket = blend_mode ? 2 : 0;
+    draw_bucket = blend_mode ? LIB_BLENDED_DRAW_BUCKET : 0;
 }
 
 /**
