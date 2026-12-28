@@ -15,6 +15,9 @@ rebuild byte for byte. Most of that is still the original assembly, but I'm
 replacing functions with matching source as I work through them. There's a
 lot left to do.
 
+## Status
+There is still plenty of work to be done. Even though the US progress states 100%, that doesn't mean this project is finished. Instead, it only means that functions are byte matching. I'm still going to spend a lot of time refactoring, adding documentation, etc. Planning also to do JP director's cut which should be extremely similar.
+
 ## Building
 
 You'll need Docker, Make, and x86_64 Linux with support for 32-bit x86 programs.
