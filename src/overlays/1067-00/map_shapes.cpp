@@ -127,7 +127,7 @@ void FieldWaterShapeNode::bind_shape_data(FieldShapeDescriptor* shape, FieldShap
     record_index = index;
     LibTransformOwner* transform = shape->transform;
 
-    if (transform->type_id == 0x100)
+    if (transform->type_id == LIB_MODEL_TYPE)
     {
         LibModel* model = static_cast<LibModel*>(transform);
         LibListSentinel* end = &model->children.sentinel;

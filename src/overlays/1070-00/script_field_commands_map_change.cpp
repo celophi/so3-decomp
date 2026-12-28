@@ -144,7 +144,7 @@ void FieldMapReload::update()
             break;
         }
 
-        g_field_context_ref->context->debug_state->missing_records.release_nodes();
+        g_field_context_ref->context->debug_state->warnings.release_nodes();
         g_field_context_ref->context->debug_state->options_locked = 0;
         g_field_context_ref->context->controllers->release_nodes();
         player->unload(0);

@@ -188,9 +188,9 @@ void FieldProxyActor::set_visible(u8 enable, s32 update)
 /**
  * @brief Start following the motion track, keeping the old state to return to.
  * @param flags TRACK_UPDATE_ bits; only TRACK_UPDATE_FACE_MOVE matters, turning the actor along the track.
- * @param value Unused.
+ * @param lean_scale Unused.
  */
-void FieldProxyActor::start_track_mode(u8 flags, float value)
+void FieldProxyActor::start_track_mode(u8 flags, float lean_scale)
 {
     previous_state = state;
     state = 3;
@@ -255,7 +255,7 @@ s32 FieldProxyActor::reload()
     node_animation = shapes->animation;
     bind_transform(static_cast<LibTransform*>(lib_find_named_entry(node_scene, node_name)));
     pose_node_tree(bound_node);
-    apply_blend_mode((void*)blend_mode);
+    apply_blend_mode(blend_mode);
     set_visible(!is_hidden, 0);
     is_unloaded = 0;
     unload_pending = 0;
@@ -352,14 +352,14 @@ void FieldProxyActor::apply_node_tree_color(LibTransform* node)
 }
 
 /**
- * @brief Store a new blend mode unless it is -1, then apply the blend mode and colour to the node.
- * @param arg New blend mode, or -1 to keep the current one.
+ * @brief Store a new blend mode unless it is BLEND_MODE_KEEP, then apply the blend mode and colour to the node.
+ * @param mode New blend mode, or BLEND_MODE_KEEP to keep the current one.
  */
-void FieldProxyActor::apply_blend_mode(void* arg)
+void FieldProxyActor::apply_blend_mode(s32 mode)
 {
-    if (arg != (void*)-1)
+    if (mode != BLEND_MODE_KEEP)
     {
-        blend_mode = (u32)arg;
+        blend_mode = mode;
     }
 
     if (node_scene && bound_node)
@@ -422,12 +422,12 @@ void FieldProxyActor::set_node_tree_skipped(LibTransform* node, bool stop)
 #pragma push
 #pragma dont_inline on
 /**
- * @brief Start or stop the actor's animation over a duration, then refresh its nodes unless it was started.
+ * @brief Start the actor's node animation at a time, or stop it there and pose the actor.
  * @param actor Actor to update.
- * @param enabled Nonzero to start the animation.
- * @param duration Animation duration; a negative one also sets state bit 3.
+ * @param enabled Nonzero to start the animation, zero to stop it.
+ * @param time Animation time to go to; stopping at a negative one also freezes the pose.
  */
-void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration)
+void set_animation_running(FieldProxyActor* actor, u8 enabled, float time)
 {
     actor->pose_frozen = 0;
 
@@ -436,7 +436,7 @@ void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration)
         return;
     }
 
-    actor->animation_time = duration;
+    actor->animation_time = time;
     actor->animation_running = enabled;
     actor->set_node_tree_skipped(actor->bound_node, !enabled);
 
@@ -445,7 +445,7 @@ void set_animation_running(FieldProxyActor* actor, u8 enabled, float duration)
         return;
     }
 
-    if (duration < 0.0f)
+    if (time < 0.0f)
     {
         actor->pose_frozen = 1;
     }

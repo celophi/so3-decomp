@@ -427,7 +427,6 @@ def _with_markers(reader: Reader, record: int, material: Material) -> Material:
         end = record + reader.one("h", record + PART_SIZE)
         for upload in _read_uploads(reader, record + PART_MATERIAL, end):
             if upload and upload[0] == address and upload[2] == 32:
-                # TODO: I got the pair from the code that adds it, but haven't watched it move in the running game.
                 offset = reader.one("I", upload[4]) & 1
     return replace(material, environment=MARKER_ENVIRONMENT in markers and material.texture is not None,
                    uv_offset=offset, second_is_environment=MARKER_SECOND_PASS in markers)

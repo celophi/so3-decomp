@@ -1182,7 +1182,7 @@ void FieldMapChange::update_map_change()
 
     if (wait_time > 900.0f)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x76, step, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_MAP_CHANGE_STUCK, step, 0);
     }
 
     FieldActor* player = g_field_context_ref->context->player;
@@ -1218,7 +1218,7 @@ void FieldMapChange::update_map_change()
         step = 4;
     }
     case 4:
-        g_field_context_ref->context->debug_state->missing_records.release_nodes();
+        g_field_context_ref->context->debug_state->warnings.release_nodes();
         g_field_context_ref->context->loader
             ->start_scene(loader, &position, camera_name[0] == 0 ? (char*)0 : camera_name, start_heading);
         step = 5;
@@ -1511,7 +1511,7 @@ s32 FieldDisplayScript::add_map_shape(u32 count)
 
     if (!object)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 5, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_MAP_FOR_SHAPE, 0, 0);
         delay = 1.0f;
         return 0;
     }

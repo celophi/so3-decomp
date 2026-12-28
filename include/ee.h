@@ -393,7 +393,7 @@ static inline u32 ee_join_halfwords(u32 high, u32 low)
  * @param high Word whose low halfword becomes the upper half.
  * @param low Word whose low halfword becomes the lower half.
  * @return The joined word.
- * @see ee_join_halfwords; LibClass174D10::func_slot10 in Lib joins its last pair this way.
+ * @see ee_join_halfwords; LibUvOffsetEntry::func_slot10 in Lib joins its last pair this way.
  */
 static inline u32 ee_join_halfwords_over_high(u32 high, u32 low)
 {

@@ -8,7 +8,7 @@
  * The game always widens into t0 here, so I've hard-coded it.
  * @param uv Packed coordinates, u in the low halfword.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6) and the EE Core Instruction Set Manual
- *      (PEXTLH); LibClass174D10::func_slot10 in Lib.
+ *      (PEXTLH); LibUvOffsetEntry::func_slot10 in Lib.
  */
 static inline void vu0_start_uv_scroll(u32 uv)
 {

@@ -33,6 +33,12 @@ enum
     FIELD_TYPE_PROXIMITY_ACTOR = 0x40000
 };
 
+/** Passed to apply_blend_mode in place of a blend mode. */
+enum
+{
+    BLEND_MODE_KEEP = -1
+};
+
 /**
  * @brief Create the object's scene if it has none.
  * @param object FieldObject to give a scene.
@@ -179,9 +185,9 @@ public:
 
     /**
      * @brief Store a blend mode and apply it and the object's colour to its scene's renderable entries.
-     * @param arg Blend mode, or -1 to keep the stored one.
+     * @param mode Blend mode, or BLEND_MODE_KEEP to keep the stored one.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /**
      * @brief Show or hide the scene and, when showing, re-apply models_hidden; optionally store the setting.

@@ -22,7 +22,7 @@ struct FieldVec4B;
 void set_reflection_visible(FieldReflectionObject* object, u8 value);
 
 /**
- * @brief Free the helpers setup_actor_helpers creates (feet, eye blend, morphs, face state, map effect) and clear
+ * @brief Free the helpers setup_actor_helpers creates (feet, eyes, morphs, mouth cells, map effect) and clear
  * the look-at helper's two counters.
  * @param actor Actor to update.
  * @param mode Release mode; the actor's own release passes zero.
@@ -30,7 +30,7 @@ void set_reflection_visible(FieldReflectionObject* object, u8 value);
 void release_actor_helpers(FieldCharacterActor* actor, s32 mode);
 
 /**
- * @brief Set up an actor's feet, look-at helper, blend state, morph fades, face state and map effect from its models.
+ * @brief Set up an actor's feet, look-at helper, eyes, morph fades, mouth cells and map effect from its models.
  * @param object Actor to set up.
  */
 void setup_actor_helpers(void* object);
@@ -155,9 +155,9 @@ public:
 
     /**
      * @brief Run the base handler, then give the shadow the actor's colour and pass the argument on to it.
-     * @param arg Argument passed through.
+     * @param mode Argument passed through.
      */
-    virtual void apply_blend_mode(void* arg);
+    virtual void apply_blend_mode(s32 mode);
 
     /**
      * @brief Take the base ground height, then track the ground ahead of the actor and the slope towards it.
@@ -249,7 +249,7 @@ public:
     void start_push(const FieldVec4B* direction);
 
     /**
-     * @brief Pass a mouth shape to the actor's face cells, or to its four mouth morphs when it has none.
+     * @brief Pass a mouth shape to the actor's mouth cells, or to its four mouth morphs when it has none.
      * @param mouth_shape Mouth shape, or zero for closed; nonzero also sets blink_timer to 5.
      * @param weight Weight from 0 to 1 for the morph numbered by the shape.
      */
@@ -259,9 +259,9 @@ public:
      * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and reset its key table unless
      *        TRACK_UPDATE_KEEP_KEY_TABLE is set.
      * @param flags TRACK_UPDATE_ bits, stored as update_mode.
-     * @param value Lean scale.
+     * @param lean_scale How far the character leans into turns.
      */
-    virtual void start_track_mode(u8 flags, float value);
+    virtual void start_track_mode(u8 flags, float lean_scale);
 
     /**
      * @brief End the actor's event: go back to the movement mode it had before the event, turn back to its pre-event
@@ -270,7 +270,7 @@ public:
     virtual void end_event();
 
     /**
-     * @brief Set the movement state; MOVE_STATE_SCRIPTED also clears the eye blend's morph weight and value.
+     * @brief Set the movement state; MOVE_STATE_SCRIPTED also opens the eyes.
      * @param state Movement state.
      */
     void set_character_move_state(s32 state);
@@ -399,11 +399,11 @@ public:
     u32 head_entry;
     FieldFootPlacement* left_foot;
     FieldFootPlacement* right_foot;
-    FieldFaceBlendState* eye_blend;
+    FieldActorEyes* eyes;
     FieldLookAtState* look_at;
     void* map_effect;
     FieldMorphFade* mouth_morphs[4];
-    FieldFaceCells* face;
+    FieldMouthCells* mouth_cells;
     FieldMorphFade* expression_morphs[6];
     float pushed_distance;
     s32 step_sound;

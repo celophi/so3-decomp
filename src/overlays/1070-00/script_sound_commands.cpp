@@ -297,8 +297,8 @@ s32 FieldDisplayScript::create_sound_object(u32 count)
     u32 number = *current++;
     u32 volume = *current++;
     u32 pan = *current++;
-    u32 low = *current++;
-    u32 value = *current;
+    u32 pitch = *current++;
+    u32 fade_in = *current;
     FieldScriptSound* sound = new FieldScriptSound;
 
     if (!sound)
@@ -308,7 +308,7 @@ s32 FieldDisplayScript::create_sound_object(u32 count)
         return 1;
     }
 
-    setup_sound(sound, id, number, volume, pan, low, value);
+    setup_sound(sound, id, number, volume, pan, pitch, fade_in);
     g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
@@ -328,8 +328,8 @@ s32 FieldDisplayScript::create_named_sound_object(u32 count)
     u32 id = *current++;
     u32 number = *current++;
     u32 volume = *current++;
-    u32 low = *current++;
-    u32 value = *current++;
+    u32 pitch = *current++;
+    u32 fade_in = *current++;
     FieldSceneEntrySound* sound = new FieldSceneEntrySound;
 
     if (!sound)
@@ -338,7 +338,7 @@ s32 FieldDisplayScript::create_named_sound_object(u32 count)
         return 1;
     }
 
-    setup_scene_entry_sound(sound, id, 0, current, number, volume, low, value);
+    setup_scene_entry_sound(sound, id, 0, current, number, volume, pitch, fade_in);
     g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
@@ -369,9 +369,9 @@ s32 FieldDisplayScript::create_sound_object_with_vectors(u32 count)
     end.y = (float)(s32)*current++;
     end.z = (float)(s32)*current++;
     u32 volume = *current++;
-    u32 low = *current++;
-    u32 value = *current++;
-    setup_segment_sound(sound, id, &start, &end, number, volume, low, value);
+    u32 pitch = *current++;
+    u32 fade_in = *current++;
+    setup_segment_sound(sound, id, &start, &end, number, volume, pitch, fade_in);
     g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }
@@ -406,8 +406,8 @@ s32 FieldDisplayScript::create_positioned_sound_object(u32 count)
     position.z = (float)(s32)*current++;
     position.w = 1.0f;
     u32 volume = *current++;
-    u32 low = *current++;
-    u32 value = *current;
+    u32 pitch = *current++;
+    u32 fade_in = *current;
     FieldScriptPlacedSound* sound = new FieldScriptPlacedSound;
 
     if (!sound)
@@ -417,7 +417,7 @@ s32 FieldDisplayScript::create_positioned_sound_object(u32 count)
         return 1;
     }
 
-    sound->place_sound(id, &position, number, volume, low, value);
+    sound->place_sound(id, &position, number, volume, pitch, fade_in);
     g_field_context_ref->context->sounds->append_node(sound, -1);
     return 1;
 }

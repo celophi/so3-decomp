@@ -376,7 +376,7 @@
     },
     {
       "source": "src/overlays/1070-00/actor_commands.cpp",
-      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=7", "-inline", "bottomup"]
     },
     {
       "source": "src/overlays/1070-00/retained_resource_loader.cpp",
@@ -660,7 +660,7 @@
     },
     {
       "source": "src/overlays/1067-00/actor_commands.cpp",
-      "flags": ["-inline", "level=6"]
+      "flags": ["-inline", "level=7", "-inline", "bottomup"]
     },
     {
       "source": "src/overlays/1067-00/camera_shake.cpp",

@@ -24,11 +24,11 @@ class LibTransform;
  * @param name Name of the scene entry, 16 characters, or null for none.
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
-void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 low,
-                   u32 value);
+void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, const void* name, u32 sound, u32 volume, u32 pitch,
+                   u32 fade_in);
 
 /**
  * @brief Set up a segment sound: its id, sound, play values and the segment it slides along.
@@ -38,11 +38,11 @@ void setup_scene_entry_sound(FieldSceneEntrySound* object, u32 id, u32 emitter, 
  * @param end End of the segment.
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
 void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* start, const FieldVec4A* end, u32 sound,
-                         u32 volume, u32 low, u32 value);
+                         u32 volume, u32 pitch, u32 fade_in);
 
 /**
  * @brief Set up a plain sound: its id, sound, volume, pan and play values.
@@ -51,10 +51,10 @@ void setup_segment_sound(FieldSegmentSound* object, u32 id, const FieldVec4A* st
  * @param sound Sound number, with the bank kind in the top byte.
  * @param volume Volume before the sound volume setting.
  * @param pan Pan.
- * @param low Value passed as the low half of the play request.
- * @param value Value passed with the play request.
+ * @param pitch Pitch bend, 0x2000 for an octave.
+ * @param fade_in Fade-in frames.
  */
-void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 low, u32 value);
+void setup_sound(FieldSound* object, u32 id, u32 sound, u32 volume, u32 pan, u32 pitch, u32 fade_in);
 
 /**
  * @brief Set the reverb mode, flagging it for the next update when it changes.
@@ -192,13 +192,13 @@ public:
     float delay;
     s32 handle;
     s32 volume;
-    s32 play_low;
-    s32 play_value;
+    s32 pitch_bend;
+    s32 fade_in_frames;
     s32 pan;
     s32 pending_volume;
-    s32 pending_command5;
-    s32 pending_argument;
-    s32 pending_command1;
+    s32 pending_pitch_bend;
+    s32 pending_frames;
+    s32 pending_pan;
     s32 pending_delay;
     u8 stopping : 1;
     // The older Field build (1070-00) has no stop_sent bit.
@@ -278,10 +278,10 @@ public:
      * @param position Where the sound plays from.
      * @param sound Sound number, with the bank kind in the top byte.
      * @param volume Volume before the sound volume setting.
-     * @param low Value passed as the low half of the play request.
-     * @param value Value passed with the play request.
+     * @param pitch Pitch bend, 0x2000 for an octave.
+     * @param fade_in Fade-in frames.
      */
-    void place_sound(u32 id, const FieldVec4A* position, u32 sound, u32 volume, u32 low, u32 value);
+    void place_sound(u32 id, const FieldVec4A* position, u32 sound, u32 volume, u32 pitch, u32 fade_in);
 
     LibTransform transform;
 };

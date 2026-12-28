@@ -125,7 +125,7 @@ s32 LibClass1789C0::func_slot1C(LibTransform* root)
     {
         if (unk18 && list)
         {
-            list->unk8d_1 = 1;
+            list->payloads_dirty = 1;
         }
 
         unk18 = 0;

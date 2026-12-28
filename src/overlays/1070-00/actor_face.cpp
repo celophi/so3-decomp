@@ -92,21 +92,21 @@
 #include "overlays/1067-00/animated_actor.h"
 
 /**
- * @brief Pick the face's cell from its row and expression and store it into the target: mode 5 flaps between two
- * cells while the expression is set, mode 6 steps toward the expression a few frames at a time and back.
+ * @brief Pick the mouth's cell from its row and shape and show it: one kind flaps between two cells
+ * while a shape is set, another steps toward the shape a few frames at a time and back.
  */
-void FieldFaceCells::apply_face_cell()
+void FieldMouthCells::apply_mouth_cell()
 {
-    if (target == 0)
+    if (channel == 0)
     {
         return;
     }
 
     u8 cell;
 
-    if (mode == 5)
+    if (mode == FACE_CHANNEL_MOUTH_FLAP)
     {
-        if (expression > 0)
+        if (shape > 0)
         {
             cell = (g_field_context_ref->context->update_count & 0x1F) / 16;
         }
@@ -122,8 +122,8 @@ void FieldFaceCells::apply_face_cell()
 
         switch (mode)
         {
-        case 3:
-            column = expression;
+        case FACE_CHANNEL_MOUTH_4_SHAPES:
+            column = shape;
 
             if (column >= 4)
             {
@@ -133,13 +133,13 @@ void FieldFaceCells::apply_face_cell()
             columns = 4;
             break;
 
-        case 7:
-            column = expression;
+        case FACE_CHANNEL_MOUTH_5_SHAPES:
+            column = shape;
             columns = 5;
             break;
 
-        case 6:
-            if ((expression == 0 && stage == 0) || shown_expression != expression)
+        case FACE_CHANNEL_MOUTH_STEPPED:
+            if ((shape == 0 && stage == 0) || shown_shape != shape)
             {
                 holding = 0;
                 timer = 0.0f;
@@ -154,7 +154,7 @@ void FieldFaceCells::apply_face_cell()
             {
                 timer = 0.0f;
 
-                if (expression == 0)
+                if (shape == 0)
                 {
                     holding = 0;
 
@@ -164,9 +164,9 @@ void FieldFaceCells::apply_face_cell()
                     }
 
                     timer = 4.0f;
-                    shown_expression = 0;
+                    shown_shape = 0;
                 }
-                else if (holding && shown_expression == expression)
+                else if (holding && shown_shape == shape)
                 {
                     stage--;
                     s8 last = 1;
@@ -186,11 +186,11 @@ void FieldFaceCells::apply_face_cell()
                 }
                 else
                 {
-                    shown_expression = expression;
+                    shown_shape = shape;
                     stage++;
                     s8 limit = 3;
 
-                    if (expression == 1 || expression == 2)
+                    if (shape == 1 || shape == 2)
                     {
                         limit = 2;
                     }
@@ -213,7 +213,7 @@ void FieldFaceCells::apply_face_cell()
         cell = column + columns * row;
     }
 
-    target->frame = cell;
+    channel->frame = cell;
 }
 
 /** @brief Step the fade, then release the latch once the target's weight is zero or less. */

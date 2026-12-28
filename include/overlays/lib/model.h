@@ -24,10 +24,19 @@ class LibWaterGrid;
 class LibModel;
 struct LibShadowLightList;
 
+#define LIB_MODEL_TYPE 0x100
 #define LIB_SHADOW_MODEL_COPY_TYPE 0x110
 #define LIB_SHADOW_COPY_LIGHT_MODEL_TYPE 0x111
 #define LIB_SHADOW_MODEL_TYPE 0x120
 #define LIB_SHADOW_LIGHT_MODEL_TYPE 0x121
+
+/** Whether a type id is one of the models', shadow models included: those share the high byte. */
+#define LIB_IS_MODEL_TYPE(type_id) (((u32)(type_id) >> 8) == (LIB_MODEL_TYPE >> 8))
+
+#define LIB_SHADOW_DEFAULT_GROUND_OFFSET 10.0f
+#define LIB_SHADOW_DEFAULT_DRAW_BUCKET 4
+#define LIB_BLENDED_DRAW_BUCKET 2
+
 class LibTextureCache;
 struct LibTextureUser;
 
@@ -468,6 +477,9 @@ public:
      */
     s32 has_flag40_entry();
 
+    /** @brief Make the list build both of its payload sets again. */
+    void mark_payloads_dirty();
+
     LibResourceBitset unk2c;
     LibResourceBitset unk40;
     class LibModel* model;
@@ -486,9 +498,9 @@ public:
     u8 unk89;
     u8 payload_set;
     u8 unk8b;
-    u8 unk8c;
+    u8 stale_payload_sets;
     u8 single_payload : 1;
-    u8 unk8d_1 : 1;
+    u8 payloads_dirty : 1;
     u8 unk8d_2 : 1;
     u8 unk8d_3 : 1;
     u8 unk8d_4_7 : 4;
@@ -659,7 +671,7 @@ public:
     u8* records;
     u8* cursor;
     LibMatrix44Value* second_matrices;
-    u8 unk50;
+    u8 matrix_set;
 };
 
 /** Leading grid size of the data a LibWaterGrid borrows; the cell words follow at 0x20. */
@@ -824,7 +836,7 @@ class LibModelBase : public LibColorModel
 {
 public:
     /** @brief Start with no resource. */
-    LibModelBase() : owns_resource(0), unk5a1(1), resource(0), unk638(0)
+    LibModelBase() : owns_resource(0), unk5a1(1), resource(0), skin(0)
     {
     }
 
@@ -921,7 +933,7 @@ public:
     u8 unk5a2[2];
     LibModelEntryList children;
     LibResourceBuffer* resource;
-    u32 unk638;
+    LibClass177A80* skin;
     u8 unk63c[4];
 };
 
@@ -961,16 +973,6 @@ struct LibMeshPartRecord
     u16 unk2c[4];
     u8 unk34[0xC];
     LibModelPart part;
-};
-
-/** Partial view of the object a model's unk638 points at: matrix sets uploaded for each frame. */
-struct LibModelMatrixSource
-{
-    u8 unk00[0x34];
-    s32* unk34;
-    u8 unk38[0x14];
-    u32 unk4c;
-    u8 unk50;
 };
 
 /** Partial 0x80-byte texture upload block in a model's upload table. */

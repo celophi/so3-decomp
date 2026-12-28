@@ -150,12 +150,12 @@ static inline float node_value(FieldMotionNode* node)
 /**
  * @brief Advance the animation by a time step, handle its completion and pose the root bone.
  * @param arg Passed through by the list; not used here.
- * @param flag8 The list's MOTION_FLAG_100 request flag.
- * @param flag9 The list's MOTION_FLAG_200 request flag.
+ * @param moves_actor Whether the root bone's movement moves the actor.
+ * @param animate_hidden Whether to pose the skeleton while the actor isn't drawn.
  * @param step Time step.
  * @return The root motion to apply this step, or zero.
  */
-FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float step)
+FieldVec4A FieldMotionNode::advance(void* arg, bool moves_actor, bool animate_hidden, float step)
 {
     float zero;
     u8 suppressed = 0;
@@ -187,7 +187,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
             loops = (s32)(this->frame / animation->length);
             float frame = loop_count > 1 ? this->frame - (float)loops * animation->length : this->frame;
 
-            if (largest_mesh && !flag9 && (largest_mesh->draw_flags & 0x59) && flags.frame_applied)
+            if (largest_mesh && !animate_hidden && (largest_mesh->draw_flags & 0x59) && flags.frame_applied)
             {
                 status = lib_animation_apply_target(animation, animation_target, frame, 0);
             }
@@ -282,7 +282,7 @@ FieldVec4A FieldMotionNode::advance(void* arg, bool flag8, bool flag9, float ste
         copy_vector(&position, &animation_target->translation);
         u32 kind = (u32)key >> 16;
 
-        if ((flag8 && node_value(this) != 0.0f) || (this->frame < zero && !flags.bit4))
+        if ((moves_actor && node_value(this) != 0.0f) || (this->frame < zero && !flags.bit4))
         {
             if (kind < 42 || kind > 46)
             {
@@ -406,7 +406,7 @@ FieldVec4B FieldMotionList::advance_selected(void* arg, float step)
 
     if (current && request_timeout <= 0.0f)
     {
-        result = current->advance(arg, flags & MOTION_FLAG_100 ? true : false, flags & MOTION_FLAG_200 ? true : false,
+        result = current->advance(arg, flags & MOTION_ROOT_MOTION ? true : false, flags & MOTION_ANIMATE_HIDDEN ? true : false,
                                 step);
         play_state = current->play_state;
 
@@ -777,7 +777,7 @@ void FieldMotionList::select_animation()
 
                 while (entry)
                 {
-                    if (entry->type_id == 0x100)
+                    if (entry->type_id == LIB_MODEL_TYPE)
                     {
                         float value = entry->get_bounding_sphere()->w;
 
@@ -905,6 +905,6 @@ FieldMotionList::FieldMotionList()
     cache[0] = 0;
     cache[1] = 0;
     callback = 0;
-    flags = MOTION_FLAG_100;
+    flags = MOTION_ROOT_MOTION;
     no_blend = 0;
 }

@@ -108,11 +108,6 @@ extern const char g_shadow_name_prefix[];
 extern const char g_pbdel_name_prefix[];
 extern const char g_block_character_cpp_name[];
 
-enum
-{
-    SCENE_MODEL_TYPE = 0x100
-};
-
 FieldLightingTask::~FieldLightingTask()
 {
 }
@@ -145,7 +140,7 @@ void FieldLightingTask::apply_lighting(void* target)
 
     lib_copy_entry_name(scene, index, name);
 
-    if (model->type_id == SCENE_MODEL_TYPE && strncmp(name, g_sblock_name_prefix, 6) != 0 && strncmp(name, g_shadow_name_prefix, 6) != 0 &&
+    if (model->type_id == LIB_MODEL_TYPE && strncmp(name, g_sblock_name_prefix, 6) != 0 && strncmp(name, g_shadow_name_prefix, 6) != 0 &&
         strncmp(name, g_pbdel_name_prefix, 5) != 0)
     {
         if (enable)
@@ -229,7 +224,7 @@ void FieldNamedActor::set_model_draw_flag(void* target)
 
     lib_copy_entry_name(scene, index, name);
 
-    if ((object->type_id == SCENE_MODEL_TYPE || ((u32)object->type_id >> 8) == 1) && strncmp(name, g_pbdel_name_prefix, 5) == 0)
+    if ((object->type_id == LIB_MODEL_TYPE || LIB_IS_MODEL_TYPE(object->type_id)) && strncmp(name, g_pbdel_name_prefix, 5) == 0)
     {
         if (awake_draw_flag)
         {
@@ -293,7 +288,7 @@ inline void set_model_base_color(LibColorModel* model, const LibVector4* color_f
 /**
  * @brief Get a scene node's type.
  * @param object Scene node.
- * @return Its type; models are SCENE_MODEL_TYPE.
+ * @return Its type; models are LIB_MODEL_TYPE.
  */
 inline s32 scene_node_type(const LibTransformOwner* object)
 {
@@ -313,7 +308,7 @@ void FieldNamedActor::set_base_color_factor(void* target, const void* color_fact
 {
     LibColorModel* model = static_cast<LibColorModel*>(target);
 
-    if (scene_node_type(model) == SCENE_MODEL_TYPE || ((u32)scene_node_type(model) >> 8) == 1)
+    if (scene_node_type(model) == LIB_MODEL_TYPE || LIB_IS_MODEL_TYPE(scene_node_type(model)))
     {
         set_model_base_color(model, static_cast<const LibVector4*>(color_factor));
     }
@@ -442,7 +437,7 @@ void set_break_flag(void* object, s32 break_flag)
     {
         if (test_script_flag(g_field_context_ref->context->script, actor->break_flag))
         {
-            break_named_actor(actor, 1);
+            break_named_actor(actor, BREAK_AT_ONCE);
         }
         else
         {
@@ -469,7 +464,7 @@ void FieldNamedActor::set_model_hidden(void* target, s32 restore, bool saved)
 {
     LibTransformOwner* object = static_cast<LibTransformOwner*>(target);
 
-    if (object->type_id == SCENE_MODEL_TYPE)
+    if (object->type_id == LIB_MODEL_TYPE)
     {
         if (restore != 0)
         {
@@ -563,7 +558,7 @@ void FieldNamedActor::run_wake_script()
     if (wake_script != 0)
     {
         g_field_context_ref->context->script
-            ->select_packet(wake_script, (object_id << 16) | 0x203);
+            ->select_packet(wake_script, OBJECT_SCRIPT_PACKET(object_id, SCRIPT_PACKET_EVENT));
     }
 }
 
@@ -583,7 +578,7 @@ void FieldNamedActor::on_water_entry(const FieldVec4A* position, float level)
 /**
  * @brief Burst sparks, then play a sound placed at the point unless one with that ID is already playing.
  * @param position Impact point.
- * @param impulse Impact impulse; its length picks the pitch and volume.
+ * @param impulse Impact impulse; its length picks the sound and volume.
  * @param sound_id Sound ID.
  */
 void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* impulse, u32 sound_id)
@@ -603,7 +598,7 @@ void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* im
     if (sound != 0)
     {
         FieldVec4A length;
-        u32 pitch;
+        u32 number;
         s32 volume;
 
         vu0_length_xyz(&length, impulse);
@@ -611,14 +606,14 @@ void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* im
 
         if (level < 10)
         {
-            pitch = 0xD4;
+            number = 0xD4;
             volume = level * 6;
         }
         else
         {
             level -= 10;
             volume = level * 12;
-            pitch = 0xC2;
+            number = 0xC2;
 
             if (volume > 0x7F)
             {
@@ -626,7 +621,7 @@ void FieldNamedActor::on_splash(const FieldVec4A* position, const FieldVec4A* im
             }
         }
 
-        sound->place_sound(sound_id, position, pitch, volume, 0, 0);
+        sound->place_sound(sound_id, position, number, volume, 0, 0);
         g_field_context_ref->context->sounds->append_node(sound, -1);
     }
 }
@@ -695,7 +690,7 @@ void FieldNamedActor::start_break_fade(float duration)
 {
     if (!(settings & NAMED_ACTOR_FADE_ON_BREAK))
     {
-        apply_blend_mode((void*)1);
+        apply_blend_mode(1);
         start_color_fade(duration, FieldVec4A(4.0f, 4.0f, 4.0f, 4.0f), -1);
 
         FieldPlacedSound* sound = new (484, g_block_character_cpp_name) FieldPlacedSound;
@@ -708,7 +703,7 @@ void FieldNamedActor::start_break_fade(float duration)
     }
     else
     {
-        apply_blend_mode((void*)2);
+        apply_blend_mode(2);
         start_color_fade(duration, FieldVec4A(1.0f, 1.0f, 1.0f, 0.0f), -1);
     }
 }
@@ -719,13 +714,13 @@ static const float BROKEN_ACTOR_LIFT = 100000.0f;
  * @brief Break the actor: at once, lifting it away, or by starting the 40-frame break fade unless it is already
  *        breaking.
  * @param object Named actor.
- * @param flags Bit 0 breaks the actor at once.
+ * @param flags BREAK_AT_ONCE to skip the fade, or zero.
  */
 void break_named_actor(FieldRigidBody* object, u32 flags)
 {
     FieldNamedActor* actor = static_cast<FieldNamedActor*>(object);
 
-    if (flags & 1)
+    if (flags & BREAK_AT_ONCE)
     {
         actor->break_stage = NAMED_ACTOR_BROKEN;
         actor->break_timer = 0.0f;
@@ -749,7 +744,7 @@ void break_named_actor(FieldRigidBody* object, u32 flags)
     actor->lifetime = 0.0f;
     actor->breaking = 1;
     actor->broken = 1;
-    actor->apply_blend_mode((void*)1);
+    actor->apply_blend_mode(1);
 
     FieldShapeDescriptor* pair = actor->shape_root;
 
@@ -886,7 +881,7 @@ static inline void set_flag_and_notify(FieldNamedActor* actor)
     if (actor->break_script != 0)
     {
         g_field_context_ref->context->script
-            ->select_packet(actor->break_script, (actor->object_id << 16) | 0x203);
+            ->select_packet(actor->break_script, OBJECT_SCRIPT_PACKET(actor->object_id, SCRIPT_PACKET_EVENT));
     }
 }
 
@@ -1024,7 +1019,7 @@ void FieldNamedActor::update()
 
             if (scale->x != color.x || scale->y != color.y || scale->z != color.z || scale->w != color.w)
             {
-                apply_blend_mode((void*)-1);
+                apply_blend_mode(BLEND_MODE_KEEP);
             }
         }
 
@@ -1054,7 +1049,7 @@ void FieldNamedActor::update()
  */
 inline void* find_first_model_node(void* object, void* node)
 {
-    if (scene_node_type(static_cast<const LibTransformOwner*>(node)) == SCENE_MODEL_TYPE)
+    if (scene_node_type(static_cast<const LibTransformOwner*>(node)) == LIB_MODEL_TYPE)
     {
         return node;
     }
@@ -1090,7 +1085,7 @@ void FieldNamedActor::apply_model_colors(void* target)
 
     LibColorModel* model = static_cast<LibColorModel*>(target);
 
-    if (model->type_id == SCENE_MODEL_TYPE || ((u32)model->type_id >> 8) == 1)
+    if (model->type_id == LIB_MODEL_TYPE || LIB_IS_MODEL_TYPE(model->type_id))
     {
         model->set_blend_mode(blend_mode);
         lib_copy_entry_name(scene, lib_find_entry_index(scene, model), name);
@@ -1120,13 +1115,13 @@ void FieldNamedActor::apply_model_colors(void* target)
 
 /**
  * @brief Store a new blend mode and apply it down the model tree.
- * @param arg Blend mode, or -1 to keep the current one.
+ * @param mode Blend mode, or BLEND_MODE_KEEP to keep the current one.
  */
-void FieldNamedActor::apply_blend_mode(void* arg)
+void FieldNamedActor::apply_blend_mode(s32 mode)
 {
-    if ((s32)arg != -1)
+    if (mode != BLEND_MODE_KEEP)
     {
-        blend_mode = (u32)arg;
+        blend_mode = mode;
     }
 
     if (transform != 0)
@@ -1170,7 +1165,7 @@ void FieldNamedActor::reset_to_initial_pose(s32 clear_commands)
     {
         if (break_flag != -1 && test_script_flag(g_field_context_ref->context->script, break_flag))
         {
-            break_named_actor(this, 1);
+            break_named_actor(this, BREAK_AT_ONCE);
         }
 
         return;
@@ -1286,12 +1281,12 @@ s32 FieldNamedActor::reload()
 
     if (entry == 0 || record == 0)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3C, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NAMED_PIECE_NOT_FOUND, 0, 0);
         return 1;
     }
 
     bind_source(entry, record, *reinterpret_cast<void**>(current->shape_channel), friction);
-    apply_blend_mode((void*)-1);
+    apply_blend_mode(BLEND_MODE_KEEP);
     start_color_fade(0.0f, color, -1);
     FieldRigidBody::reload();
     set_model_draw_flag(transform);
@@ -1348,7 +1343,7 @@ s32 FieldNamedActor::bind_scene_entry(const char* name, float body_friction, u32
 
     if (entry == 0 || record == 0)
     {
-        debug_record_missing_name(g_field_context_ref->context->debug_state, 0x3C, name);
+        debug_warn_named(g_field_context_ref->context->debug_state, FIELD_WARNING_NAMED_PIECE_NOT_FOUND, name);
         return 0;
     }
 

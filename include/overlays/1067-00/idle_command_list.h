@@ -10,7 +10,7 @@ class FieldIdleCommandList;
 enum FieldIdleCommandStartFlags
 {
     IDLE_START_KEEP_MOTION = 0x1,
-    IDLE_START_MOTION_FLAG_100 = 0x2,
+    IDLE_START_ROOT_MOTION = 0x2,
     IDLE_START_NOTIFY_LIST = 0x4,
     IDLE_START_ROOT_ROTATION = 0x8,
     IDLE_START_ROOT_TRANSLATION = 0x10
@@ -131,7 +131,7 @@ public:
      * @brief Test whether nodes remain.
      * @return One when the list holds nodes.
      */
-    virtual s32 is_finished();
+    virtual s32 is_busy();
 
     /**
      * @brief Refresh the state, then run the queued commands.

@@ -74,7 +74,7 @@ s32 bind_piece_fragment(FieldPieceFragment* object, FieldActor* current, LibTran
 
     if (transform == 0 || record == 0)
     {
-        debug_record_missing_name(g_field_context_ref->context->debug_state, 60, name);
+        debug_warn_named(g_field_context_ref->context->debug_state, FIELD_WARNING_NAMED_PIECE_NOT_FOUND, name);
         return 0;
     }
 

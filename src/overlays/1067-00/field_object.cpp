@@ -551,7 +551,7 @@ s32 FieldObject::copy_from(void* other)
         LibTransformOwner* object =
             static_cast<LibTransformOwner*>(scene->entries[i].handle);
 
-        if (object && object->type_id == 0x100)
+        if (object && object->type_id == LIB_MODEL_TYPE)
         {
             static_cast<LibModel*>(object)->create_render_channels();
         }
@@ -829,15 +829,15 @@ void FieldObject::unload(s32 value)
 }
 
 /**
- * @brief Store the blend mode unless it is -1, then apply the blend mode and the object's color to every renderable
+ * @brief Store the blend mode unless it is BLEND_MODE_KEEP, then apply the blend mode and the object's color to every renderable
  *        entry of the scene; LibShadowModelCopy entries only take the color's w.
- * @param arg Blend mode, or -1 to keep the stored one.
+ * @param mode Blend mode, or BLEND_MODE_KEEP to keep the stored one.
  */
-void FieldObject::apply_blend_mode(void* arg)
+void FieldObject::apply_blend_mode(s32 mode)
 {
-    if ((s32)arg != -1)
+    if (mode != BLEND_MODE_KEEP)
     {
-        blend_mode = (u32)arg;
+        blend_mode = mode;
     }
 
     if (scene)
@@ -937,7 +937,7 @@ s32 FieldObject::reload()
         return 0;
     }
 
-    apply_blend_mode((void*)blend_mode);
+    apply_blend_mode(blend_mode);
 
     if (is_hidden)
     {

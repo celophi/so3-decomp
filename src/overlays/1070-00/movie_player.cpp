@@ -287,7 +287,7 @@ FieldMotionList* get_player_motion_list(const FieldPlayerActor* actor);
 
 FieldPlayerActor* get_player_actor(const ResidentContextRef* ref);
 
-FieldUpdateList* get_missing_records(FieldDebugState* state);
+FieldUpdateList* get_debug_warnings(FieldDebugState* state);
 
 void release_script_effects(FieldDisplayScript* script);
 
@@ -1510,7 +1510,7 @@ u32 FieldChangeMovie::create_heaps()
  */
 void FieldChangeMovie::on_notify(void* arg)
 {
-    get_missing_records(get_debug_state(g_field_context_ref))->release_nodes();
+    get_debug_warnings(get_debug_state(g_field_context_ref))->release_nodes();
     FieldPlayerActor* actor = get_player_actor(g_field_context_ref);
 
     if (unload_player)
@@ -1702,13 +1702,13 @@ FieldPlayerActor* get_player_actor(const ResidentContextRef* ref)
 }
 
 /**
- * @brief Get the debug state's list of missing records.
+ * @brief Get the debug state's list of warnings.
  * @param state Debug state.
- * @return Record list.
+ * @return Warning list.
  */
-FieldUpdateList* get_missing_records(FieldDebugState* state)
+FieldUpdateList* get_debug_warnings(FieldDebugState* state)
 {
-    return &state->missing_records;
+    return &state->warnings;
 }
 
 /**

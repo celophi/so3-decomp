@@ -189,7 +189,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     if (player->motion_list)
     {
-        player->motion_list->flags |= 0x100;
+        player->motion_list->flags |= MOTION_ROOT_MOTION;
     }
 
     if (player->look_at)

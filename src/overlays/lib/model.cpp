@@ -665,7 +665,7 @@ s32 LibModel::build_from(LibUpdateList* links, LibModel* source)
     }
 
     set_resource(source->resource);
-    unk638 = source->unk638;
+    skin = source->skin;
 
     if (links != 0)
     {
@@ -1673,15 +1673,14 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
         return;
     }
 
-    if (unk638 != 0)
+    if (skin != 0)
     {
         cursor[0] = DMA_TAG(1, DMA_TAG_ID_CNT, 0);
-        s32 quadwords = reinterpret_cast<LibModelMatrixSource*>(unk638)->unk34[1] * 4;
+        s32 quadwords = skin->header->matrix_count * 4;
         *(unsigned __int128*)(cursor + 2) = 0;
         reinterpret_cast<u32*>(cursor)[7] = VIF_UNPACK(VIF_UNPACK_V4_32, quadwords, 0x290);
-        LibModelMatrixSource* matrices = reinterpret_cast<LibModelMatrixSource*>(unk638);
         cursor[4] = DMA_TAG(quadwords, DMA_TAG_ID_REF,
-                            matrices->unk4c + ((matrices->unk34[1] * matrices->unk50) << 6) + 0x40);
+                            reinterpret_cast<u32>(skin->second_matrices) + ((skin->header->matrix_count * skin->matrix_set) << 6) + 0x40);
         cursor += 6;
     }
 
@@ -1697,7 +1696,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
         tail[7] = GIF_REGISTER_AD;
         tail[8] = 0;
         tail[9] = GS_REGISTER_TEXFLUSH;
-        u32 vu_offset = unk638 ? 0x98 : 0xE0;
+        u32 vu_offset = skin ? 0x98 : 0xE0;
 
         if (unk796 != 2 && (unk796 != 0 || unk797_5 || (mesh->unk54 & 1)))
         {
@@ -3096,7 +3095,7 @@ void LibModel::refresh_packet_header(const LibCamera* camera)
         header->test = lib_model_test_register(this, camera);
     }
 
-    if (unk638)
+    if (skin)
     {
         header->unk250 = 0x190;
         header->unk254 = 0x210;
@@ -3410,7 +3409,7 @@ LibModel::LibModel()
       unk797_7(0), unk798_0(0), unk798_2(0)
 {
     source = 0;
-    set_type_id(0x100);
+    set_type_id(LIB_MODEL_TYPE);
     unk5a1 = 0;
     packet_chains[0].tags[2][0] = DMA_TAG_ID_END;
     packet_chains[1].tags[2][0] = DMA_TAG_ID_END;

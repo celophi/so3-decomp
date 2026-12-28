@@ -486,7 +486,7 @@ void FieldRigidBody::unload(s32 value)
  * @param direction Direction of the push.
  * @param amount Push strength.
  */
-void add_scaled_direction(FieldRigidBody* actor, const FieldVec4A* direction, float amount)
+void push_body(FieldRigidBody* actor, const FieldVec4A* direction, float amount)
 {
     float step = 0.016666668f * (amount * actor->mass);
     float x = direction->x * step;

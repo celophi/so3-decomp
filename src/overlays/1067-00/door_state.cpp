@@ -405,7 +405,7 @@ void FieldDoor::update()
         FieldStartAnimationCommand* command =
             new FieldStartAnimationCommand(motion_key, static_cast<FieldAnimatedActor*>(actor)->motion_set, 1, 1.0f, 0.0f, -1.0f, 10.0f, 0);
         static_cast<FieldAnimatedActor*>(actor)->idle_commands->append_node(command, -1);
-        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_MOTION_FLAG_100);
+        start_queued_commands(static_cast<FieldAnimatedActor*>(actor)->idle_commands, IDLE_START_ROOT_MOTION);
         static_cast<FieldAnimatedActor*>(actor)->motion_options = 2;
         break;
     }

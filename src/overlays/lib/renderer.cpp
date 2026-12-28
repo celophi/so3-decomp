@@ -388,7 +388,7 @@ void LibRenderer::func_004D0F80()
 
             u32 bit = 1;
 
-            for (s32 i = 0; i < 32; i++)
+            for (s32 i = 0; i < LIB_DRAW_LAYER_COUNT; i++)
             {
                 if (g_active_layer_mask & bit)
                 {
@@ -416,7 +416,7 @@ void LibRenderer::func_004D0F80()
             delete[] unk43d4;
             unk43d4 = 0;
 
-            for (s32 i = 0; i < 32; i++)
+            for (s32 i = 0; i < LIB_DRAW_LAYER_COUNT; i++)
             {
                 delete[] unk43d8[i];
                 unk43d8[i] = 0;
@@ -993,12 +993,12 @@ void LibRenderer::func_004D2C70()
 {
     if (g_active_layer_mask != 0 && unk43d4 != 0)
     {
-        LibTransformOwner* firsts[32];
-        s32 lasts[32];
-        s32 layer_counts[32];
+        LibTransformOwner* firsts[LIB_DRAW_LAYER_COUNT];
+        s32 lasts[LIB_DRAW_LAYER_COUNT];
+        s32 layer_counts[LIB_DRAW_LAYER_COUNT];
         s32 count;
 
-        for (s32 layer = 0; layer < 32; layer++)
+        for (s32 layer = 0; layer < LIB_DRAW_LAYER_COUNT; layer++)
         {
             firsts[layer] = 0;
         }
@@ -1029,7 +1029,7 @@ void LibRenderer::func_004D2C70()
             }
         }
 
-        for (s32 layer = 0; layer < 32; layer++)
+        for (s32 layer = 0; layer < LIB_DRAW_LAYER_COUNT; layer++)
         {
             layer_counts[layer] = 0;
 
@@ -2012,7 +2012,7 @@ LibRenderer::~LibRenderer()
 {
     delete[] unk43d4;
 
-    for (s32 i = 0; i < 32; i++)
+    for (s32 i = 0; i < LIB_DRAW_LAYER_COUNT; i++)
     {
         delete[] unk43d8[i];
         cameras[i]->destroy();
@@ -2089,14 +2089,14 @@ LibRenderer::LibRenderer(LibDisplay* target)
     extra = reinterpret_cast<LibRendererExtra*>(new (0) LibClass1727E0);
     unk43d4 = 0;
 
-    for (s32 layer = 0; layer < 32; layer++)
+    for (s32 layer = 0; layer < LIB_DRAW_LAYER_COUNT; layer++)
     {
         cameras[layer] = new (0) LibCamera(target);
     }
 
     memset(layers, 0, sizeof(layers));
 
-    for (s32 layer = 0; layer < 32; layer++)
+    for (s32 layer = 0; layer < LIB_DRAW_LAYER_COUNT; layer++)
     {
         unk43d8[layer] = 0;
         cameras[layer]->horizontal_fov = 0.7853982f;

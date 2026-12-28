@@ -157,11 +157,11 @@ void FieldPlayerActor::update_movement_state(s32* state)
 
 /**
  * @brief Run the base handler, then give both attached models the actor's blend mode and color modulation.
- * @param arg Argument passed to the base handler.
+ * @param mode Argument passed to the base handler.
  */
-void FieldPlayerActor::apply_blend_mode(void* arg)
+void FieldPlayerActor::apply_blend_mode(s32 mode)
 {
-    FieldCharacterActor::apply_blend_mode(arg);
+    FieldCharacterActor::apply_blend_mode(mode);
 
     LibShadowModelCopy** models = shadow_copies;
 
@@ -703,9 +703,9 @@ void FieldPlayerActor::reset_state(s32 keep)
 
     unk600 = 0;
 
-    if (eye_blend)
+    if (eyes)
     {
-        eye_blend->set_mode_and_rates(1.0f, 0.0f, 4);
+        eyes->set_mode(1.0f, 0.0f, EYE_MODE_BLINK_NORMAL);
     }
 
     attach_to_parent(0, 0, 0, false);
@@ -739,7 +739,7 @@ void FieldPlayerActor::reset_state(s32 keep)
 
         motion_list->set_parameters(motion_set, 4, 0.0f, 0.0f, 0.0f, 1.0f, -1.0f);
         bind_motion_target(motion_list, root_entry);
-        motion_list->flags &= ~0x200;
+        motion_list->flags &= ~MOTION_ANIMATE_HIDDEN;
     }
 
     if (scene)
@@ -2162,9 +2162,9 @@ void FieldPlayerActor::step_motion()
         correction = *zero;
     }
 
-    if (eye_blend)
+    if (eyes)
     {
-        eye_blend->advance_frame();
+        eyes->advance_frame();
     }
 }
 
@@ -2462,7 +2462,7 @@ void FieldPlayerActor::update()
                     color.w = 1.0f;
                 }
 
-                apply_blend_mode(reinterpret_cast<void*>(2));
+                apply_blend_mode(2);
             }
             else
             {

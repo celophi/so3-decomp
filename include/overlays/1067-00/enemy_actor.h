@@ -16,6 +16,78 @@ enum FieldEnemyBehavior
     ENEMY_BEHAVIOR_FLEE = 2
 };
 
+#define ENCOUNTER_NO_ID 0xFFFF
+
+/**
+ * Script record of a start_encounter command: the command word, then its operands. The last three are optional and
+ * list up to four other battles to pick from, two ids to a word, with one formation byte for each. ENCOUNTER_NO_ID
+ * stands for a battle or area left out.
+ */
+struct FieldEncounterRecord
+{
+    /**
+     * @brief Get the battle's id.
+     * @return Battle id, or ENCOUNTER_NO_ID.
+     */
+    u32 get_battle_id() const
+    {
+        return battle & 0xFFFF;
+    }
+
+    /**
+     * @brief Get the area the battle takes place in.
+     * @return Battle area, or ENCOUNTER_NO_ID.
+     */
+    u32 get_battle_area() const
+    {
+        return battle >> 16;
+    }
+
+    /**
+     * @brief Get the battle's enemy formation.
+     * @return Formation.
+     */
+    u8 get_formation() const
+    {
+        return options >> 24;
+    }
+
+    /**
+     * @brief Get the enemy formation of one of the other battles.
+     * @param slot Which of the four battles.
+     * @return Formation.
+     */
+    u8 get_other_formation(u32 slot) const
+    {
+        return other_formations >> (slot * 8);
+    }
+
+    /**
+     * @brief Replace the battle's id, keeping its area.
+     * @param id Battle id.
+     */
+    void set_battle_id(u32 id)
+    {
+        battle = (battle & 0xFFFF0000) | (id & 0xFFFF);
+    }
+
+    /**
+     * @brief Replace the battle's enemy formation, keeping its flags.
+     * @param formation Formation.
+     */
+    void set_formation(u8 formation)
+    {
+        options = (options & 0xFFFFFF) | (formation << 24);
+    }
+
+    u8 operand_count;
+    u8 unk01[3];
+    u32 battle;
+    u32 options;
+    u32 other_battles[2];
+    u32 other_formations;
+};
+
 /**
  * Field enemy, with vtable D_152FE0 in main data: a character that chases the player around its home or flees to
  * its patrol points while the player is in sight, and starts a battle on contact.
@@ -34,9 +106,9 @@ public:
         home.set(FieldVec4A(0.0f));
         last_player_position.set(FieldVec4A(0.0f));
         spawn_position.set(FieldVec4A(0.0f));
-        battle_group = -1;
+        battle_id = -1;
         battle_area = -1;
-        battle_kind = 0;
+        battle_formation = 0;
         ignores_player_contact = 0;
         battle_set = 0;
         record_write_pending = 0;
@@ -54,8 +126,8 @@ public:
     virtual s32 load_resource(s32 key);
 
     /**
-     * @brief Update the actor, then while it can act: write its pending key and level back to its script record
-     * once, and mark its animation.
+     * @brief Update the actor, then while it can act: write its battle back to its touch script once, and
+     * keep its animation running even when it isn\'t drawn.
      */
     virtual void update();
 
@@ -79,10 +151,10 @@ public:
     float chase_timer;
     float chase_interval;
     float chase_speed;
-    s32 battle_group;
+    s32 battle_id;
     s32 battle_area;
     s32 battle_flag;
-    u8 battle_kind;
+    u8 battle_formation;
     u8 behavior;
     u8 idle_move_mode;
     u8 ignores_player_contact : 1;

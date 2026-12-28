@@ -486,7 +486,7 @@ s32 FieldDisplayScript::add_treasure_chest(u32 count)
     if (!actor->load_resource(resource))
     {
         delete actor;
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3B, resource, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_CHEST_RESOURCE_NOT_LOADED, resource, 0);
         delay = 1.0f;
         return 1;
     }
@@ -641,7 +641,7 @@ void FieldDisplayScript::select_packet(u32 offset, u32 packet)
 
         if (g_field_context_ref->context->object_manager->find_object_by_id(key, 2) == 0)
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x44, key, 0);
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_SELECTED_OBJECT_NOT_FOUND, key, 0);
             return;
         }
     }

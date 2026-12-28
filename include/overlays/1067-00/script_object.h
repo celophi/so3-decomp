@@ -392,11 +392,11 @@ public:
     virtual s32 queue_movement_mode(u32 count);
 
     /**
-     * @brief Queue a FieldSelectEventCommand command with the operand offset on the selected object.
+     * @brief Queue starting the script at the operand offset for the selected actor.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_select_event(u32 count);
+    virtual s32 queue_run_script(u32 count);
 
     /**
      * @brief Queue a move to a position with three integer components on the selected actor.
@@ -512,11 +512,11 @@ public:
     virtual s32 queue_fade_light_intensity(u32 count);
 
     /**
-     * @brief Queue a follow of the object with a key, at an offset, on the selected actor.
+     * @brief Queue aiming the selected actor's light at an object plus an offset.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_follow_object(u32 count);
+    virtual s32 queue_aim_light(u32 count);
 
     /**
      * @brief Set or clear the mask in the selected actor's footprint flags, as the second operand's bit 0 says.
@@ -533,11 +533,11 @@ public:
     virtual s32 queue_set_face_morph(u32 count);
 
     /**
-     * @brief Queue an eye blend mode and rate change on the selected actor.
+     * @brief Queue a change of the selected actor's eye mode.
      * @param count Number of operand words.
      * @return Always one.
      */
-    virtual s32 queue_set_eye_blend_mode(u32 count);
+    virtual s32 queue_set_eye_mode(u32 count);
 
     /**
      * @brief Queue a sound with five operand words and an optional name on the selected actor.
@@ -575,18 +575,18 @@ public:
     virtual s32 queue_idle_animation_command(u32 count);
 
     /**
-     * @brief Queue storing the operand word as the selected character's left foot.
+     * @brief Queue setting the script the selected named actor runs when it breaks.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_set_left_foot(u32 count);
+    virtual s32 queue_set_break_script(u32 count);
 
     /**
-     * @brief Queue storing the operand word as the selected character's right foot.
+     * @brief Queue setting the script the selected named actor runs when it wakes up.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_set_right_foot(u32 count);
+    virtual s32 queue_set_wake_script(u32 count);
 
     /**
      * @brief Queue an attach-to-keyed-object command on the selected object.
@@ -596,18 +596,18 @@ public:
     virtual s32 queue_attach_actor(u32 count);
 
     /**
-     * @brief Queue an eye blend coordinate move with four goals and a frame count on the selected actor.
+     * @brief Queue a move of the selected actor's gaze: a goal for each eye and a frame count.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_move_face_coordinates(u32 count);
+    virtual s32 queue_move_gaze(u32 count);
 
     /**
-     * @brief Queue a change of the cell the selected actor's eye blend shows.
+     * @brief Queue a change of the picture on the selected actor's eye textures.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_set_face_cell(u32 count);
+    virtual s32 queue_set_gaze_cell(u32 count);
 
     /**
      * @brief Queue putting the selected light actor back to its first values.
@@ -624,11 +624,11 @@ public:
     virtual s32 queue_set_break_flag(u32 count);
 
     /**
-     * @brief Queue a packed byte command on the selected object.
-     * @param count Number of operand words; the mask defaults to 3 without a second word.
+     * @brief Queue setting the eye, mouth and eyelid pictures the mask picks on the selected actor.
+     * @param count Number of operand words; the mask defaults to both rows without a second word.
      * @return Always one.
      */
-    virtual s32 queue_packed_bytes(u32 count);
+    virtual s32 queue_set_face_parts(u32 count);
 
     /**
      * @brief Load an alternative model for each operand on the selected character, or release its attached resources
@@ -647,11 +647,11 @@ public:
     virtual s32 snap_to_object(u32 count);
 
     /**
-     * @brief Queue a change of the selected actor's current model node.
+     * @brief Queue switching the selected actor to an alternate model, or back to its own.
      * @param count Argument count (unused).
      * @return Always one.
      */
-    virtual s32 queue_select_model_node(u32 count);
+    virtual s32 queue_select_model(u32 count);
 
     /**
      * @brief Queue a draw-layer change on the selected actor.
@@ -675,11 +675,11 @@ public:
     virtual s32 queue_set_light_mask(u32 count);
 
     /**
-     * @brief Queue enabling or disabling a named scene entry of the selected actor.
+     * @brief Queue showing or hiding a named scene entry of the selected actor.
      * @param count Argument count (unused).
      * @return One.
      */
-    virtual s32 queue_enable_scene_entry(u32 count);
+    virtual s32 queue_show_scene_entry(u32 count);
 
     /**
      * @brief Queue a request to run the selected object's link lists ahead by the script's ticks, with its flags.
@@ -873,11 +873,11 @@ public:
     virtual s32 set_foot_height_offset(u32 count);
 
     /**
-     * @brief Queue having the selected actor drive the nearest free door.
+     * @brief Queue having the selected actor open the nearest free door.
      * @param count Number of operand words.
      * @return Always one.
      */
-    virtual s32 queue_drive_nearest_door(u32 count);
+    virtual s32 queue_open_nearest_door(u32 count);
 
     /**
      * @brief Queue a wait while the selected actor is still going through a door.

@@ -197,7 +197,7 @@ void FieldFollowMotion::select_target(s32 key, u32 option)
 
     if (found == 0)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 7, key, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_CAMERA_TARGET_NOT_FOUND, key, 0);
         return;
     }
 

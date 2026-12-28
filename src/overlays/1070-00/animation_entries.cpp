@@ -171,13 +171,13 @@ void FieldKeyedAnimationEntry::update()
 
             if (!animation)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x34, 0, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_NO_MAP_ANIMATION_MEMORY, 0, 0);
                 return;
             }
 
             if (!is_supported_animation_file((const void*)RESIDENT_ALIGN_RESOURCE(data)))
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x68, 1, 0);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_UNSUPPORTED_MAP_ANIMATION, 1, 0);
             }
 
             aligned = (void*)RESIDENT_ALIGN_RESOURCE(data);
@@ -286,7 +286,7 @@ void FieldMapAnimationList::load_and_play_animation(void* data, void* scene)
 
     if (!is_supported_animation_file(aligned))
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x68, 0, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_UNSUPPORTED_MAP_ANIMATION, 0, 0);
     }
 
     loaded = animation;

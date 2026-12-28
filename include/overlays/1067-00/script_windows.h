@@ -687,7 +687,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_select_event(u32 count);
+    virtual s32 queue_run_script(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -806,7 +806,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_follow_object(u32 count);
+    virtual s32 queue_aim_light(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -827,7 +827,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_set_eye_blend_mode(u32 count);
+    virtual s32 queue_set_eye_mode(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -869,14 +869,14 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_set_left_foot(u32 count);
+    virtual s32 queue_set_break_script(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_set_right_foot(u32 count);
+    virtual s32 queue_set_wake_script(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -890,14 +890,14 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_move_face_coordinates(u32 count);
+    virtual s32 queue_move_gaze(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_set_face_cell(u32 count);
+    virtual s32 queue_set_gaze_cell(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -918,7 +918,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_packed_bytes(u32 count);
+    virtual s32 queue_set_face_parts(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -939,7 +939,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_select_model_node(u32 count);
+    virtual s32 queue_select_model(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -967,7 +967,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_enable_scene_entry(u32 count);
+    virtual s32 queue_show_scene_entry(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -1165,7 +1165,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 queue_drive_nearest_door(u32 count);
+    virtual s32 queue_open_nearest_door(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
@@ -2015,10 +2015,10 @@ public:
     void set_window_text_delay(s16 slot, float delay);
 
     /**
-     * @brief Find the next script record of a kind, starting at a byte offset.
+     * @brief Find the next script command with an opcode, starting at a byte offset.
      * @param offset Byte offset into the script, rounded down to a word boundary.
-     * @param kind Record kind to find.
-     * @return The record, or null when an end or kind-6 record comes first.
+     * @param kind Opcode to find.
+     * @return The command, or null when the script ends or returns (opcode 6) first.
      */
     const u32* find_next_record(u32 offset, u32 kind);
 

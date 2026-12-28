@@ -141,7 +141,7 @@ FieldItemDrop::FieldItemDrop()
     for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(static_cast<LibEntryManager*>(scene), 0)); entry != 0;
          entry = static_cast<LibModel*>(lib_find_next_renderable_entry(static_cast<LibEntryManager*>(scene), entry)))
     {
-        if (entry->type_id == 0x100)
+        if (entry->type_id == LIB_MODEL_TYPE)
         {
             entry->draw_flags |= LIB_DRAW_BUCKET_7;
         }

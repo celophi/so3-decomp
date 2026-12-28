@@ -2049,7 +2049,7 @@ void FieldMapWindow::update()
 
                                 if (!set_map_flag(section, index))
                                 {
-                                    debug_record_missing_number(g_field_context_ref->context->debug_state, 0x4A, 0, 0);
+                                    debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_MAP_FLAG_NOT_SET, 0, 0);
                                 }
                             }
                         }

@@ -53,20 +53,6 @@ struct LibShadowCasterView
     u8 shadow_count;
 };
 
-/** Partial receiver with a flag byte at 0x8D. */
-struct LibFlagState8D
-{
-    /**
-     * @brief Set bit 1 of the flag byte at receiver offset 0x8D.
-     */
-    void func_00478F90();
-
-    u8 unk00[0x8D];
-    u8 unk8d_0 : 1;
-    u8 unk8d_1 : 1;
-    u8 unk8d_2_7 : 6;
-};
-
 /** Node of a scene's object list, with vtable D_175390 in main data. */
 class LibClass175390 : public LibListSentinel
 {
@@ -2727,7 +2713,7 @@ void* LibScene::create_object(u8 kind)
     case 11:
         return new (0) LibClass174CB0;
     case 12:
-        return new (0) LibClass174D10;
+        return new (0) LibUvOffsetEntry;
     case 13:
         return new (0) LibColorEntry;
     case 14:
@@ -6337,9 +6323,9 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                 if (object->header->has_second_set)
                 {
                     object->listed = 0;
-                    reinterpret_cast<LibFlagState8D*>(object->list)->func_00478F90();
+                    object->list->mark_payloads_dirty();
                     LibModel* model = object->list->model;
-                    model->unk638 = reinterpret_cast<u32>(object);
+                    model->skin = object;
                     model->header_dirty = 1;
                 }
 
@@ -6482,12 +6468,10 @@ u32 LibListReceiver::get_node_count() const
     return node_count;
 }
 
-/**
- * @brief Set bit 1 of the flag byte at receiver offset 0x8D.
- */
-void LibFlagState8D::func_00478F90()
+/** @brief Make the list build both of its payload sets again. */
+void LibModelEntryList::mark_payloads_dirty()
 {
-    unk8d_1 = 1;
+    payloads_dirty = 1;
 }
 
 /**

@@ -1547,7 +1547,7 @@ void BootNewGameSettings::update()
             for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(girl_scene, g_empty_name)); model != 0;
                  model = static_cast<LibModel*>(lib_find_next_renderable_entry(girl_scene, model)))
             {
-                if (model->type_id == 0x100)
+                if (model->type_id == LIB_MODEL_TYPE)
                 {
                     girl_reflections[count] = new (0) BootReflectedModel;
                     girl_reflections[count]->build_from(g_renderer, model);

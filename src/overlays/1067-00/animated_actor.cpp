@@ -156,7 +156,7 @@ void FieldAnimatedActor::play_idle_motion()
         FieldMotionList* list = motion_list;
         list->loop_count = -1;
         list->callback = 0;
-        motion_list->flags |= MOTION_FLAG_100;
+        motion_list->flags |= MOTION_ROOT_MOTION;
     }
 }
 
@@ -718,9 +718,9 @@ s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other
 /**
  * @brief Start following the motion track. This class can't, so it does nothing.
  * @param flags TRACK_UPDATE_ bits.
- * @param value Lean scale, for characters.
+ * @param lean_scale How far a character leans into turns.
  */
-void FieldActor::start_track_mode(u8 flags, float value)
+void FieldActor::start_track_mode(u8 flags, float lean_scale)
 {
 }
 

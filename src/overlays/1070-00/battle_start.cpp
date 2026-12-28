@@ -394,7 +394,7 @@ void FieldBattleStart::update()
 
         if (info->resource_index != -1)
         {
-            g_field_context_ref->context->debug_state->missing_records.release_nodes();
+            g_field_context_ref->context->debug_state->warnings.release_nodes();
             g_field_context_ref->context->sounds->release_nodes();
             g_field_context_ref->context->effects->release_nodes();
             g_field_context_ref->context->event_shapes->release_nodes();

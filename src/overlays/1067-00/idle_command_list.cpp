@@ -234,7 +234,7 @@ void refresh_command_list_state(FieldIdleCommandList* list)
         list->wait_frames = 1;
         animation->restart_current(0);
 
-        animation->flags |= MOTION_FLAG_100;
+        animation->flags |= MOTION_ROOT_MOTION;
         list->running = 0;
         return;
     }
@@ -266,13 +266,13 @@ void start_queued_commands(FieldIdleCommandList* list, u32 flags)
         list->actor->set_move_state(MOVE_STATE_SCRIPTED);
         FieldMotionList* animation = list->actor->motion_list;
 
-        if (flags & IDLE_START_MOTION_FLAG_100)
+        if (flags & IDLE_START_ROOT_MOTION)
         {
-            animation->flags |= MOTION_FLAG_100;
+            animation->flags |= MOTION_ROOT_MOTION;
         }
         else
         {
-            animation->flags &= ~MOTION_FLAG_100;
+            animation->flags &= ~MOTION_ROOT_MOTION;
         }
 
         if (flags & IDLE_START_NOTIFY_LIST)
@@ -304,7 +304,7 @@ FieldIdleCommandList::~FieldIdleCommandList()
  * @brief Test whether nodes remain.
  * @return One when the list holds nodes.
  */
-s32 FieldIdleCommandList::is_finished()
+s32 FieldIdleCommandList::is_busy()
 {
     return node_count != 0;
 }

@@ -136,7 +136,7 @@ void FieldCommandList::update_nodes()
  * @brief Test the timer and remaining node count.
  * @return One when the timer is active or nodes remain.
  */
-s32 FieldCommandList::is_finished()
+s32 FieldCommandList::is_busy()
 {
     if (delay > 0.0f)
     {

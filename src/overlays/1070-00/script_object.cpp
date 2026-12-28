@@ -487,7 +487,7 @@ void FieldDisplayScript::resolve_field_object_display_position(float width, floa
 
         if (position.x < -64.0f || position.x > 704.0f || position.y < -64.0f || position.y > 512.0f)
         {
-            debug_record_missing_number(g_field_context_ref->context->debug_state, 0x3D, identifier, 0);
+            debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_POSITION_OFF_SCREEN, identifier, 0);
         }
 
         vu0_wait_microprogram();

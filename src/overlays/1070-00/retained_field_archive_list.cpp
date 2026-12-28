@@ -98,7 +98,7 @@ FieldArchiveLoader::~FieldArchiveLoader()
 
     if (ref_count)
     {
-        debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6D, resource_key, 0);
+        debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_ARCHIVE_STILL_IN_USE, resource_key, 0);
     }
     else if (kind == 'CHAR' && !persistent)
     {
@@ -118,7 +118,7 @@ FieldArchiveLoader::~FieldArchiveLoader()
 
             if ((object->type_flags & FIELD_TYPE_CHARACTER) && resource_key == object->resource_key && object->scene)
             {
-                debug_record_missing_number(g_field_context_ref->context->debug_state, 0x6D, resource_key, (void*)1);
+                debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_ARCHIVE_STILL_IN_USE, resource_key, 1);
                 break;
             }
         }

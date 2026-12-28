@@ -14,6 +14,7 @@
 class LibRenderer;
 
 #define LIB_RENDERER_BUFFER_SIZE 0x2000
+#define LIB_DRAW_LAYER_COUNT 32
 
 /** Second copy of the draw display that LibRenderer::set_display keeps; Lib's image code reads it. */
 #ifdef SO3_FIELD_1070
@@ -413,7 +414,7 @@ public:
     LibTransformOwner** buckets[11];
     u8 unk43d0[4];
     u8* unk43d4;
-    u8* unk43d8[32];
+    u8* unk43d8[LIB_DRAW_LAYER_COUNT];
     LibRendererPass* unk4458;
     LibRendererPass* unk445c;
     LibRendererPass* unk4460;
@@ -423,8 +424,8 @@ public:
     LibUpdateListObject unk4470[32];
     LibClass178C00 unk5770[32];
     LibClass178B70 unk8770[32];
-    LibRenderLayer layers[32];
-    class LibCamera* cameras[32];
+    LibRenderLayer layers[LIB_DRAW_LAYER_COUNT];
+    class LibCamera* cameras[LIB_DRAW_LAYER_COUNT];
     u8 unkc0f0[0x40];
     LibSpritePacket sprite_packets[32];
     LibDrawEnvPacket draw_envs[2][32];
