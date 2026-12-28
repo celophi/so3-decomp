@@ -32,6 +32,7 @@
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/actor_face.h"
 #include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/actor_look_at.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)
@@ -587,26 +588,26 @@ static inline void clear_shadow(FieldActorMotionTrack* shadow)
 }
 
 /**
- * @brief Reset the look-at helper to its defaults, with no target and no head or spine entry.
+ * @brief Reset the look-at helper to its defaults.
  * @param look Look-at helper to reset.
  */
 static inline void reset_look_at(FieldLookAtState* look)
 {
     look->head = 0;
     look->spine = 0;
-    look->index = 0;
+    look->target_id = 0;
     look->mode = 1;
     look->flags = 0;
-    look->gesture_angle = 0.0f;
+    look->gesture_offset = 0.0f;
     look->gesture_time = 0.0f;
     look->turn_speed = 1.0f;
     look->gesture_speed = 1.0f;
     look->tracking = 0;
-    look->nod_rising = 0;
-    look->nod_falling = 0;
+    look->shake_rising = 0;
+    look->shake_falling = 0;
     look->max_distance = 500.0f;
     look->head_angles.set(FieldVec4A(0.0f, 0.0f, 1.0f, 1.0f));
-    look->look_angles.set(FieldVec4A(0.0f, 0.0f, 1.0f, 1.0f));
+    look->spine_angles.set(FieldVec4A(0.0f, 0.0f, 1.0f, 1.0f));
     look->look_direction.set(FieldVec4A(0.0f, 0.0f, 1.0f, 1.0f));
     look->target_object = 0;
 }
@@ -619,8 +620,8 @@ static inline void restart_look_at(FieldPlayerActor* player)
 {
     if (player->look_at)
     {
-        reset_look_at(static_cast<FieldLookAtState*>(player->look_at));
-        static_cast<FieldLookAtState*>(player->look_at)->bind_to_actor(player);
+        reset_look_at(player->look_at);
+        player->look_at->bind_to_actor(player);
     }
 }
 
@@ -2368,7 +2369,7 @@ void FieldPlayerActor::update()
 
     if (look_at)
     {
-        static_cast<FieldLookAtState*>(look_at)->turn_head();
+        look_at->turn_head();
     }
 
     if (!actor_flags_set(this, ACTOR_FLAG_ON_EDGE))

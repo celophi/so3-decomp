@@ -34,6 +34,7 @@
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/actor_look_at.h"
 
 /**
  * @brief Script command: switch the event camera on (bit 0 of the flags) or off. Switching on saves the camera

@@ -66,6 +66,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/actor_look_at.h"
 
 extern const char g_npccharacter_cpp_name[];
 
@@ -1850,11 +1851,11 @@ void setup_actor_helpers(void* object)
             return;
         }
 
-        static_cast<FieldLookAtState*>(actor->look_at)->apply_look_at_settings(0, 0, 0, 0.0f, 1.0f, 1.0f);
+        actor->look_at->apply_look_at_settings(0, 0, 0, 0.0f, 1.0f, 1.0f);
     }
     else
     {
-        static_cast<FieldLookAtState*>(actor->look_at)->bind_to_actor(actor);
+        actor->look_at->bind_to_actor(actor);
     }
 
     FieldActorEyes* eyes = static_cast<FieldActorEyes*>(operator new(0x80, 985, g_npccharacter_cpp_name));
@@ -2106,25 +2107,25 @@ void setup_actor_helpers(void* object)
 #pragma pop
 
 /**
- * @brief Reset the look-at helper to its defaults, with no target and no head or spine entry.
+ * @brief Reset the look-at helper to its defaults.
  */
 void FieldLookAtState::reset_look_at()
 {
     head = 0;
     spine = 0;
-    index = 0;
+    target_id = 0;
     mode = 1;
     flags = 0;
-    gesture_angle = 0.0f;
+    gesture_offset = 0.0f;
     gesture_time = 0.0f;
     turn_speed = 1.0f;
     gesture_speed = 1.0f;
     tracking = 0;
-    nod_rising = 0;
-    nod_falling = 0;
+    shake_rising = 0;
+    shake_falling = 0;
     max_distance = 500.0f;
     head_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
-    look_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
+    spine_angles.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
     look_direction.set(FieldVec4B(0.0f, 0.0f, 1.0f, 1.0f));
     target_object = 0;
 }
@@ -3244,7 +3245,7 @@ void FieldCharacterActor::update()
 
     if (look_at)
     {
-        ((FieldLookAtState*)look_at)->turn_head();
+        look_at->turn_head();
     }
 
     if (reflection)
@@ -3376,7 +3377,7 @@ void FieldCharacterActor::unload(s32 mode)
  */
 void release_actor_helpers(FieldCharacterActor* actor, s32 mode)
 {
-    FieldLookAtState* look_at = static_cast<FieldLookAtState*>(actor->look_at);
+    FieldLookAtState* look_at = actor->look_at;
 
     if (look_at)
     {

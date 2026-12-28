@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1067-00/actor_look_at.h"
 #include "overlays/lib/texture_scroll_channel.h"
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/lib/animation.h"
@@ -14,34 +15,41 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/model_entries.h"
 
-enum LookAtFlags
-{
-    LOOK_AT_USE_SPINE = 0x1,
-    LOOK_AT_CAMERA = 0x2,
-    LOOK_AT_OBJECT = 0x4
-};
+#define NOD_UP_TIME 10.0f
+#define NOD_DOWN_TIME 25.0f
+#define NOD_BACK_TIME 40.0f
+#define NOD_DOWN_SPEED 3.1f
+#define NOD_BACK_SPEED 2.733f
+#define NOD_TIME_LIMIT 50.0f
 
-enum LookAtModes
-{
-    LOOK_AT_OFF = 0,
-    LOOK_AT_KIND_MASK = 0xF
-};
+#define SHAKE_OUT_TIME 10.0f
+#define SHAKE_ACROSS_TIME 30.0f
+#define SHAKE_BACK_TIME 50.0f
+#define SHAKE_END_TIME 60.0f
+#define SHAKE_SPEED 5.0f
 
-enum LookAtGestures
-{
-    LOOK_GESTURE_SHAKE = 1,
-    LOOK_GESTURE_NOD = 2
-};
+#define MIN_LOOK_DISTANCE 20.0f
+#define SHOULDER_MARGIN 0.15f
+#define LOOK_AHEAD 100.0f
+#define LOOK_AWAY_SIDE 80.0f
+#define GESTURE_LOOK_AHEAD 50.0f
+#define LOOK_TURN_STEP 0.1f
+#define HEAD_TURN_SHARE 0.9f
+#define SPINE_TURN_SHARE 0.4f
 
-enum
-{
-    EYE_CELLS_PER_ROW = 3
-};
+#define RIGHT_EYE_UV 2
+#define LEFT_EYE_UV 4
+#define EYE_CELLS_PER_ROW 3
+#define EYE_CELL_SHUT 2
+#define EYELID_STEP 20.0f
+#define EYELID_SHUT_WEIGHT 100.0f
+#define BLINK_SHUT_TIME -100.0f
+#define BLINK_END_TIME -200.0f
 
 /**
  * @brief Measure the vector's xyz length.
- * @param v Displacement vector.
- * @return Length of the xyz components.
+ * @param v Vector to measure.
+ * @return Length.
  */
 static inline float field_length(const FieldVec4B& v)
 {
@@ -51,11 +59,11 @@ static inline float field_length(const FieldVec4B& v)
 }
 
 /**
- * @brief Measure the sideways angle of a direction, or zero when it points almost straight ahead.
+ * @brief Measure how far a direction is from pointing straight sideways.
  * @param direction Direction in the actor's space.
- * @return atan(z / x), or zero when x is within 0.01 of zero.
+ * @return Angle in radians, or zero for a direction with no sideways part.
  */
-static inline float field_side_angle(const FieldVec4B& direction)
+static inline float angle_from_side(const FieldVec4B& direction)
 {
     if (direction.x > 0.01f || direction.x < -0.01f)
     {
@@ -66,10 +74,8 @@ static inline float field_side_angle(const FieldVec4B& direction)
 }
 
 /**
- * @brief Read a transform's position through its matrix rows.
- *
- * Same values as field_transform_position, but the rows are addressed from the pointer one at a time.
- * @param position Receives the position, with w set to one.
+ * @brief Read a transform's position.
+ * @param position Receives the position.
  * @param transform Transform to read.
  */
 static inline void field_transform_translation(FieldVec4B* position, const LibTransform* transform)
@@ -92,8 +98,183 @@ static inline void field_mark_moved(LibTransform* transform)
 }
 
 /**
- * @brief Turn the actor's head (and spine) toward the look-at target, adding any nod or shake gesture.
+ * @brief Find the point the actor looks at.
+ * @param look Look-at helper.
+ * @param kind LookAtKinds value.
+ * @param target Receives the point.
+ * @param active Cleared when there is nothing to look at.
  */
+static inline void find_look_target(const FieldLookAtState* look, u8 kind, FieldVec4B& target, bool& active)
+{
+    if (kind == LOOK_AT_OFF)
+    {
+        active = 0;
+    }
+    // TODO: I found nothing that sets target_object or this flag, so I think it is left over.
+    else if ((look->flags & LOOK_AT_OBJECT) && look->target_object)
+    {
+        target.set(look->target_object->position);
+        target.y += look->target_height;
+    }
+    else if (look->flags & LOOK_AT_CAMERA)
+    {
+        FieldCamera* camera = g_field_context_ref->context->camera;
+
+        if (look->target_id == LOOK_AT_CAMERA_POSITION)
+        {
+            target.set(camera->motion.current_position);
+        }
+        else
+        {
+            target.set(camera->focus.current_position);
+        }
+    }
+    else
+    {
+        FieldObject* object =
+            g_field_context_ref->context->object_manager->find_object_by_id(look->target_id, -1);
+
+        if (!object)
+        {
+            active = 0;
+        }
+        else if (object->type_flags & FIELD_TYPE_CHARACTER)
+        {
+            FieldCharacterActor* character = static_cast<FieldCharacterActor*>(object);
+
+            if (!get_look_at_head(character))
+            {
+                active = 0;
+            }
+            else
+            {
+                FieldExtraMatrixTransform* other = get_look_at_head(character);
+
+                // turn_head tests its own head the other way round.
+                if (other->matrix_ready)
+                {
+                    other->update_transform_matrix();
+                }
+
+                field_transform_position(other, &target);
+            }
+        }
+        else
+        {
+            target.set(object->position);
+        }
+    }
+}
+
+/**
+ * @brief Advance a nod or shake by a frame.
+ * @param look Look-at helper.
+ * @param gesture LookAtGestures value, or zero.
+ * @param offset Moved by the gesture.
+ */
+static inline void step_gesture(FieldLookAtState* look, u8 gesture, FieldVec4B& offset)
+{
+    float step = look->gesture_speed * field_ticks();
+
+    switch (gesture)
+    {
+    case LOOK_GESTURE_NOD:
+        if (look->gesture_time < NOD_TIME_LIMIT)
+        {
+            look->gesture_time += step;
+        }
+
+        if (look->gesture_time < NOD_UP_TIME)
+        {
+            look->gesture_offset += step;
+        }
+        else if (look->gesture_time < NOD_DOWN_TIME)
+        {
+            look->gesture_offset -= NOD_DOWN_SPEED * step;
+        }
+        else if (look->gesture_time < NOD_BACK_TIME)
+        {
+            look->gesture_offset += NOD_BACK_SPEED * step;
+        }
+        else
+        {
+            look->gesture_offset = 0.0f;
+            look->mode &= LOOK_AT_KIND_MASK;
+        }
+
+        offset.y += look->gesture_offset * field_ticks();
+        break;
+
+    case LOOK_GESTURE_SHAKE:
+        if (look->gesture_time < SHAKE_END_TIME)
+        {
+            look->gesture_time += step;
+        }
+
+        if (look->gesture_time < SHAKE_OUT_TIME || (look->gesture_time >= SHAKE_ACROSS_TIME && look->gesture_time < SHAKE_BACK_TIME))
+        {
+            if (!look->shake_rising)
+            {
+                look->shake_rising = 1;
+                look->shake_falling = 0;
+            }
+
+            look->gesture_offset += SHAKE_SPEED * step;
+        }
+        else if (look->gesture_time < SHAKE_END_TIME)
+        {
+            if (!look->shake_falling)
+            {
+                look->shake_falling = 1;
+                look->shake_rising = 0;
+            }
+
+            look->gesture_offset -= SHAKE_SPEED * step;
+        }
+        else
+        {
+            look->gesture_offset = 0.0f;
+            look->mode &= LOOK_AT_KIND_MASK;
+        }
+
+        offset.x += look->gesture_offset * field_ticks();
+        break;
+    }
+}
+
+/**
+ * @brief Measure how far a direction is from pointing straight sideways, in front or behind.
+ * @param direction Direction in the actor's space.
+ * @return Angle in radians.
+ */
+static inline float shoulder_angle(const FieldVec4B& direction)
+{
+    float angle = angle_from_side(direction);
+    angle = __s_abs(angle);
+    return angle;
+}
+
+/**
+ * @brief Start or stop following a target as it crosses the shoulder line.
+ * @param look Look-at helper.
+ * @param target Target in the actor's space.
+ */
+static inline void update_tracking(FieldLookAtState* look, const FieldVec4B& target)
+{
+    if (target.z <= 0.0f)
+    {
+        if (look->tracking && shoulder_angle(target) > SHOULDER_MARGIN)
+        {
+            look->tracking = 0;
+        }
+    }
+    else if (!look->tracking && shoulder_angle(target) > SHOULDER_MARGIN)
+    {
+        look->tracking = 1;
+    }
+}
+
+/** @brief Turn the head and spine by a frame. */
 void FieldLookAtState::turn_head()
 {
     if (!this->head)
@@ -113,133 +294,12 @@ void FieldLookAtState::turn_head()
 
     bool active = 1;
     u8 kind = mode & LOOK_AT_KIND_MASK;
-    u8 gesture = mode >> 4 & 0xF;
+    u8 gesture = mode >> LOOK_GESTURE_SHIFT & 0xF;
     FieldVec4B target;
 
-    if (kind == LOOK_AT_OFF)
-    {
-        active = 0;
-    }
-    else if ((this->flags & LOOK_AT_OBJECT) && target_object)
-    {
-        target.set(target_object->position);
-        target.y += target_height;
-    }
-    else if (this->flags & LOOK_AT_CAMERA)
-    {
-        FieldCamera* camera = g_field_context_ref->context->camera;
-
-        if (index == 0)
-        {
-            target.set(camera->motion.current_position);
-        }
-        else
-        {
-            target.set(camera->focus.current_position);
-        }
-    }
-    else
-    {
-        FieldObject* object =
-            g_field_context_ref->context->object_manager->find_object_by_id(index, -1);
-
-        if (!object)
-        {
-            active = 0;
-        }
-        else if (object->type_flags & FIELD_TYPE_CHARACTER)
-        {
-            FieldCharacterActor* character = static_cast<FieldCharacterActor*>(object);
-
-            if (!get_look_at_head(character))
-            {
-                active = 0;
-            }
-            else
-            {
-                FieldExtraMatrixTransform* other = get_look_at_head(character);
-
-                if (other->matrix_ready)
-                {
-                    other->update_transform_matrix();
-                }
-
-                field_transform_position(other, &target);
-            }
-        }
-        else
-        {
-            target.set(reinterpret_cast<FieldObject*>(object)->position);
-        }
-    }
-
+    find_look_target(this, kind, target, active);
     FieldVec4B offset(0.0f, 0.0f, 0.0f, 1.0f);
-    float step = gesture_speed * field_ticks();
-
-    switch (gesture)
-    {
-    case LOOK_GESTURE_SHAKE:
-        if (gesture_time < 50.0f)
-        {
-            gesture_time += step;
-        }
-
-        if (gesture_time < 10.0f)
-        {
-            gesture_angle += step;
-        }
-        else if (gesture_time < 25.0f)
-        {
-            gesture_angle -= 3.1f * step;
-        }
-        else if (gesture_time < 40.0f)
-        {
-            gesture_angle += 2.733f * step;
-        }
-        else
-        {
-            gesture_angle = 0.0f;
-            mode &= LOOK_AT_KIND_MASK;
-        }
-
-        offset.y += gesture_angle * field_ticks();
-        break;
-
-    case LOOK_GESTURE_NOD:
-        if (gesture_time < 60.0f)
-        {
-            gesture_time += step;
-        }
-
-        if (gesture_time < 10.0f || (gesture_time >= 30.0f && gesture_time < 50.0f))
-        {
-            if (!nod_rising)
-            {
-                nod_rising = 1;
-                nod_falling = 0;
-            }
-
-            gesture_angle += 5.0f * step;
-        }
-        else if (gesture_time < 60.0f)
-        {
-            if (!nod_falling)
-            {
-                nod_falling = 1;
-                nod_rising = 0;
-            }
-
-            gesture_angle -= 5.0f * step;
-        }
-        else
-        {
-            gesture_angle = 0.0f;
-            mode &= LOOK_AT_KIND_MASK;
-        }
-
-        offset.x += gesture_angle * field_ticks();
-        break;
-    }
+    step_gesture(this, gesture, offset);
 
     LibMatrix44Value rotation;
     FieldVec4B quaternion;
@@ -267,9 +327,9 @@ void FieldLookAtState::turn_head()
         target -= work;
         float distance = field_length(target);
 
-        if (!(distance <= max_distance) || distance < 20.0f)
+        if (!(distance <= max_distance) || distance < MIN_LOOK_DISTANCE)
         {
-            goal.z += 100.0f;
+            goal.z += LOOK_AHEAD;
         }
         else
         {
@@ -278,46 +338,21 @@ void FieldLookAtState::turn_head()
             vu0_wait_microprogram();
             vu0_store_vf1_vf4(&orientation);
             lib_transform_vector(&orientation, &target, &target);
-
-            if (target.z <= 0.0f)
-            {
-                if (this->tracking)
-                {
-                    // TODO: Taking the abs in place is the only form that keeps abs.s on the angle's own register;
-                    // check whether this was a separate helper.
-                    float angle = field_side_angle(target);
-                    angle = __s_abs(angle);
-
-                    if (angle > 0.15f)
-                    {
-                        this->tracking = 0;
-                    }
-                }
-            }
-            else if (!this->tracking)
-            {
-                float angle = field_side_angle(target);
-                angle = __s_abs(angle);
-
-                if (angle > 0.15f)
-                {
-                    this->tracking = 1;
-                }
-            }
+            update_tracking(this, target);
 
             if (this->tracking)
             {
-                if (kind == 2)
+                if (kind == LOOK_AT_AWAY)
                 {
                     if (target.x < 0.0f)
                     {
-                        goal.x += 80.0f;
-                        goal.z += 100.0f;
+                        goal.x += LOOK_AWAY_SIDE;
+                        goal.z += LOOK_AHEAD;
                     }
                     else
                     {
-                        goal.x -= 80.0f;
-                        goal.z += 100.0f;
+                        goal.x -= LOOK_AWAY_SIDE;
+                        goal.z += LOOK_AHEAD;
                     }
                 }
                 else
@@ -327,7 +362,7 @@ void FieldLookAtState::turn_head()
             }
             else
             {
-                goal.z += 100.0f;
+                goal.z += LOOK_AHEAD;
             }
         }
 
@@ -336,24 +371,24 @@ void FieldLookAtState::turn_head()
     }
     else
     {
-        goal.z += 100.0f;
+        goal.z += LOOK_AHEAD;
         this->tracking = 0;
     }
 
     FieldVec4B angles(goal);
     lib_normalize4(&goal.x);
-    work = goal - this->look_angles;
-    work *= this->turn_speed * (0.1f / field_length(work));
-    goal = this->look_angles + work;
+    work = goal - this->spine_angles;
+    work *= this->turn_speed * (LOOK_TURN_STEP / field_length(work));
+    goal = this->spine_angles + work;
     this->look_direction.set(goal);
     goal.z = 0.0f;
-    this->look_angles.set(goal);
+    this->spine_angles.set(goal);
     lib_normalize4(&angles.x);
-    angles *= 50.0f;
+    angles *= GESTURE_LOOK_AHEAD;
     angles += offset;
     lib_normalize4(&angles.x);
     work = angles - this->head_angles;
-    work *= this->turn_speed * (0.1f / field_length(work));
+    work *= this->turn_speed * (LOOK_TURN_STEP / field_length(work));
     angles = this->head_angles + work;
     angles.z = 0.0f;
     this->head_angles.set(angles);
@@ -370,55 +405,55 @@ void FieldLookAtState::turn_head()
     else
     {
         FieldVec4B turn(angles);
-        turn.x *= 0.9f;
+        turn.x *= HEAD_TURN_SHARE;
         this->head->set_look_rotation(&turn.x);
         turn.set(goal);
         turn.y = 0.0f;
-        turn.x *= 0.4f;
+        turn.x *= SPINE_TURN_SHARE;
         this->spine->set_look_rotation(&turn.x);
     }
 }
 
 /**
- * @brief Set what the actor looks at and how: the target, the look kind and gesture, and the speeds.
- * @param index Object ID to look at, or the camera position to use with the camera flag; -1 keeps the current one.
- * @param mode Look kind in the low nibble and gesture in the high nibble; a kind of 0xF only starts the gesture.
- * @param flags Look-at flags; switching the spine on or off resets the look angles.
- * @param reach Farthest distance the actor turns to its target from.
+ * @brief Set what the actor looks at and how.
+ * @param target_id Object ID, or a LookAtCameraPoints value with LOOK_AT_CAMERA; -1 keeps the current one.
+ * @param mode LookAtKinds value in the low nibble, LookAtGestures value in the high one.
+ * @param flags LookAtFlags bits.
+ * @param reach Farthest distance to a target the actor looks at.
  * @param turn_rate Speed the head turns at.
- * @param gesture_rate Speed of the nod or shake gesture.
+ * @param gesture_rate Speed of the nod or shake.
  */
-void FieldLookAtState::apply_look_at_settings(s32 index, u8 mode, u8 flags, float reach, float turn_rate,
+void FieldLookAtState::apply_look_at_settings(s32 target_id, u8 mode, u8 flags, float reach, float turn_rate,
                                             float gesture_rate)
 {
     if ((this->flags & LOOK_AT_USE_SPINE) != (flags & LOOK_AT_USE_SPINE))
     {
-        look_angles.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
+        spine_angles.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     }
 
-    if ((mode & LOOK_AT_KIND_MASK) != LOOK_AT_KIND_MASK)
+    if ((mode & LOOK_AT_KIND_MASK) != LOOK_AT_KEEP_KIND)
     {
         this->mode = mode;
 
-        if (index >= 0)
+        if (target_id >= 0)
         {
-            this->index = index;
+            this->target_id = target_id;
         }
     }
     else
     {
-        this->mode = (this->mode & LOOK_AT_KIND_MASK) | (mode & 0xF0);
+        this->mode = (this->mode & LOOK_AT_KIND_MASK) | (mode & LOOK_GESTURE_MASK);
     }
 
     this->flags = flags;
     max_distance = reach;
     gesture_time = 0;
-    gesture_angle = 0;
+    gesture_offset = 0;
     turn_speed = turn_rate;
     gesture_speed = gesture_rate;
     tracking = 0;
-    nod_rising = 0;
-    nod_falling = 0;
+    shake_rising = 0;
+    shake_falling = 0;
 }
 
 extern const char g_look_head_bone_name[];
@@ -426,8 +461,8 @@ extern const char g_look_spine_bone_name[];
 extern const char g_look_neck_bone_name[];
 
 /**
- * @brief Bind the look-at helper to an actor and find the actor's head and spine entries.
- * @param actor Actor whose entries to find; falls back to the neck when there is no spine entry.
+ * @brief Bind to an actor and find its head and spine; the neck stands in for a missing spine.
+ * @param actor Actor to bind to.
  */
 void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
 {
@@ -444,16 +479,31 @@ void FieldLookAtState::bind_to_actor(FieldAnimatedActor* actor)
 }
 
 /**
- * @brief Move both eyes' gaze toward new goals over a number of frames, or apply them at once.
- *
- * Applied at once, eye1_scroll takes the right eye's goal and eye2_scroll the left eye's, the other way round from
- * advance_frame, which corrects it the next frame. That never shows: these channels move by whole texels, and the
- * scripts' goals are either smaller than one or the same for both eyes.
+ * @brief Set one part of an eye's texture offset on a face model.
+ * @param model Face model.
+ * @param eye FieldEyeSides value.
+ * @param axis Zero for x, one for y.
+ * @param value New offset.
+ */
+static inline void set_eye_offset(LibModel* model, s32 eye, s32 axis, float value)
+{
+    if (eye != EYE_RIGHT)
+    {
+        model->uv_offsets[LEFT_EYE_UV + axis] = value;
+    }
+    else
+    {
+        model->uv_offsets[RIGHT_EYE_UV + axis] = value;
+    }
+}
+
+/**
+ * @brief Move both eyes' gaze over a number of frames.
  * @param left_x Left eye's x goal.
  * @param left_y Left eye's y goal.
  * @param right_x Right eye's x goal.
  * @param right_y Right eye's y goal.
- * @param frames Frames to take, or zero to apply the goals at once.
+ * @param frames Frames to take, or zero to move at once.
  */
 void FieldActorEyes::move_gaze(float left_x, float left_y, float right_x, float right_y, float frames)
 {
@@ -475,29 +525,8 @@ void FieldActorEyes::move_gaze(float left_x, float left_y, float right_x, float 
         {
             for (s32 i = 0; i < EYE_COUNT; i++)
             {
-                float x = gaze[i].x;
-                LibModel* model = this->model;
-
-                if (i != EYE_RIGHT)
-                {
-                    model->uv_offsets[4] = x;
-                }
-                else
-                {
-                    model->uv_offsets[2] = x;
-                }
-
-                float y = gaze[i].y;
-                model = this->model;
-
-                if (i != EYE_RIGHT)
-                {
-                    model->uv_offsets[5] = y;
-                }
-                else
-                {
-                    model->uv_offsets[3] = y;
-                }
+                set_eye_offset(this->model, i, 0, gaze[i].x);
+                set_eye_offset(this->model, i, 1, gaze[i].y);
             }
         }
         else if (uv_offset)
@@ -506,6 +535,7 @@ void FieldActorEyes::move_gaze(float left_x, float left_y, float right_x, float 
         }
         else
         {
+            // The eyes are the wrong way round here; advance_frame corrects them a frame later.
             LibTextureScrollChannel* eye1 = eye1_scroll;
 
             if (eye1)
@@ -533,10 +563,10 @@ void FieldActorEyes::move_gaze(float left_x, float left_y, float right_x, float 
 }
 
 /**
- * @brief Set the eye mode: open, closed, held at a weight, or blinking (modes 1 to 7, more often the higher).
- * @param rate Speed the eyelid moves at, or zero for one.
- * @param target Eyelid weight (and cell) the manual mode holds.
- * @param mode New eye mode.
+ * @brief Set the eye mode.
+ * @param rate Eyelid speed, or zero for the normal one.
+ * @param target Eyelid weight, or picture, that the manual mode holds.
+ * @param mode New FieldEyeModes value.
  */
 void FieldActorEyes::set_mode(float rate, float target, s32 mode)
 {
@@ -560,8 +590,8 @@ void FieldActorEyes::set_mode(float rate, float target, s32 mode)
 }
 
 /**
- * @brief Store a sub-target's whole-number offset.
- * @param target Sub-target to update.
+ * @brief Store a texture's offset in whole texels.
+ * @param target Channel to update.
  * @param x Horizontal offset.
  * @param y Vertical offset.
  */
@@ -572,29 +602,192 @@ static inline void field_set_offset(LibTextureScrollChannel* target, s32 x, s32 
 }
 
 /**
- * @brief Advance the eyes by a frame: move the gaze and apply it, show gaze_cell, run the blink and pick the eyelid
- * cell.
+ * @brief Move an eye's gaze by a frame.
+ * @param gaze Gaze to move.
+ * @param rate Its change per frame and its goal.
  */
+static inline void step_gaze(FieldVec4A& gaze, const FieldVec4A& rate)
+{
+    if (gaze.w > 0.0f)
+    {
+        gaze.w -= g_frame_ticks;
+
+        if (gaze.w <= 0.0f)
+        {
+            gaze.w = 0.0f;
+            gaze.x = rate.z;
+            gaze.y = rate.w;
+        }
+        else
+        {
+            gaze.x += rate.x * g_frame_ticks;
+            gaze.y += rate.y * g_frame_ticks;
+        }
+    }
+}
+
+/**
+ * @brief Move the eyelid morph by a frame.
+ * @param eyes Eyes to update.
+ */
+static inline void step_eyelid(FieldActorEyes* eyes)
+{
+    if (eyes->blink_timer < 0.0f)
+    {
+        float weight;
+        eyes->blink_timer -= eyes->blink_rate * (EYELID_STEP * g_frame_ticks);
+
+        if (eyes->blink_timer <= BLINK_END_TIME)
+        {
+            lib_morph_target_set_weight(eyes->morph, 0.0f);
+
+            // The second sign is flipped compared with the picture eyelids below, so the waits differ.
+            eyes->blink_timer = resident_random_range((EYE_MODE_CLOSED - eyes->mode) * 10 + 5, (eyes->mode - EYE_MODE_CLOSED) * 200 + 60);
+        }
+        else
+        {
+            if (eyes->mode == EYE_MODE_MANUAL)
+            {
+                eyes->blink_timer = BLINK_SHUT_TIME;
+                weight = eyes->eyelid_weight;
+
+                if (weight < eyes->eyelid_goal)
+                {
+                    weight += eyes->blink_rate * (EYELID_STEP * g_frame_ticks);
+
+                    if (weight > eyes->eyelid_goal)
+                    {
+                        weight = eyes->eyelid_goal;
+                    }
+                }
+                else if (weight > eyes->eyelid_goal)
+                {
+                    weight -= eyes->blink_rate * (EYELID_STEP * g_frame_ticks);
+
+                    if (weight < eyes->eyelid_goal)
+                    {
+                        weight = eyes->eyelid_goal;
+                    }
+                }
+            }
+            else if (eyes->blink_timer > BLINK_SHUT_TIME)
+            {
+                if (eyes->mode == EYE_MODE_OPEN)
+                {
+                    weight = EYELID_SHUT_WEIGHT - -1.0f * eyes->blink_timer;
+                }
+                else
+                {
+                    weight = -1.0f * eyes->blink_timer;
+                }
+            }
+            else
+            {
+                if (eyes->mode == EYE_MODE_CLOSED || eyes->mode == EYE_MODE_OPEN)
+                {
+                    eyes->blink_timer = BLINK_SHUT_TIME;
+                }
+
+                if (eyes->mode == EYE_MODE_OPEN)
+                {
+                    weight = 0.0f;
+                }
+                else
+                {
+                    weight = -BLINK_END_TIME + eyes->blink_timer;
+                }
+            }
+
+            lib_morph_target_set_weight(eyes->morph, weight);
+            eyes->eyelid_weight = weight;
+        }
+    }
+    else
+    {
+        eyes->blink_timer -= g_frame_ticks;
+    }
+}
+
+/**
+ * @brief Show the eyelid picture for this frame.
+ * @param eyes Eyes to update.
+ */
+static inline void step_eye_cell(FieldActorEyes* eyes)
+{
+    const LibImageSequenceHeader* sequence = eyes->cells->sequence;
+    u8 cell;
+
+    switch (eyes->mode)
+    {
+    case EYE_MODE_OPEN:
+        cell = eyes->eye_row * EYE_CELLS_PER_ROW;
+        break;
+
+    case EYE_MODE_CLOSED:
+        cell = eyes->eye_row * EYE_CELLS_PER_ROW + EYE_CELL_SHUT;
+        break;
+
+    case EYE_MODE_MANUAL:
+        cell = eyes->eyelid_goal;
+
+        if (cell >= EYE_CELLS_PER_ROW)
+        {
+            cell = EYE_CELL_SHUT;
+        }
+
+        break;
+
+    default:
+        if (eyes->blink_timer > 0.0f)
+        {
+            eyes->blink_timer -= g_frame_ticks;
+
+            if (eyes->blink_timer <= 0.0f)
+            {
+                eyes->blink_timer = 0.0f;
+            }
+
+            eyes->blink_frame = 0;
+        }
+        else if (eyes->blink_timer > BLINK_SHUT_TIME)
+        {
+            eyes->blink_frame++;
+
+            if (eyes->blink_frame >= EYE_CELLS_PER_ROW)
+            {
+                eyes->blink_frame--;
+                eyes->blink_timer = BLINK_SHUT_TIME;
+            }
+        }
+        else
+        {
+            eyes->blink_frame--;
+
+            if (eyes->blink_frame == 0)
+            {
+                eyes->blink_timer = resident_random_range((EYE_MODE_CLOSED - eyes->mode) * 10 + 5, (EYE_MODE_CLOSED - eyes->mode) * 200 + 60);
+            }
+        }
+
+        cell = eyes->eye_row * EYE_CELLS_PER_ROW + eyes->blink_frame;
+
+        if (cell >= sequence->entry_count)
+        {
+            cell = 0;
+        }
+
+        break;
+    }
+
+    eyes->cells->frame = cell;
+}
+
+/** @brief Advance the gaze and the eyelids by a frame. */
 void FieldActorEyes::advance_frame()
 {
     for (s32 i = 0; i < EYE_COUNT; i++)
     {
-        if (gaze[i].w > 0.0f)
-        {
-            gaze[i].w -= g_frame_ticks;
-
-            if (gaze[i].w <= 0.0f)
-            {
-                gaze[i].w = 0.0f;
-                gaze[i].x = gaze_rates[i].z;
-                gaze[i].y = gaze_rates[i].w;
-            }
-            else
-            {
-                gaze[i].x += gaze_rates[i].x * g_frame_ticks;
-                gaze[i].y += gaze_rates[i].y * g_frame_ticks;
-            }
-        }
+        step_gaze(gaze[i], gaze_rates[i]);
 
         if (gaze[i].x == 0.0f && gaze[i].y == 0.0f)
         {
@@ -603,29 +796,8 @@ void FieldActorEyes::advance_frame()
 
         if (this->model)
         {
-            float x = gaze[i].x;
-            LibModel* model = this->model;
-
-            if (i != EYE_RIGHT)
-            {
-                model->uv_offsets[4] = x;
-            }
-            else
-            {
-                model->uv_offsets[2] = x;
-            }
-
-            float y = gaze[i].y;
-            model = this->model;
-
-            if (i != EYE_RIGHT)
-            {
-                model->uv_offsets[5] = y;
-            }
-            else
-            {
-                model->uv_offsets[3] = y;
-            }
+            set_eye_offset(this->model, i, 0, gaze[i].x);
+            set_eye_offset(this->model, i, 1, gaze[i].y);
         }
         else if (uv_offset)
         {
@@ -655,155 +827,19 @@ void FieldActorEyes::advance_frame()
         channel->frame = gaze_cell;
     }
 
-    if (morph && mode != 10)
+    if (morph && mode != EYE_MODE_FROZEN)
     {
-        if (blink_timer < 0.0f)
-        {
-            float weight;
-            blink_timer -= blink_rate * (20.0f * g_frame_ticks);
-
-            if (blink_timer <= -200.0f)
-            {
-                lib_morph_target_set_weight(morph, 0.0f);
-                blink_timer = resident_random_range((8 - mode) * 10 + 5, (mode - 8) * 200 + 60);
-            }
-            else
-            {
-                if (mode == EYE_MODE_MANUAL)
-                {
-                    blink_timer = -100.0f;
-                    weight = eyelid_weight;
-
-                    if (weight < eyelid_goal)
-                    {
-                        weight += blink_rate * (20.0f * g_frame_ticks);
-
-                        if (weight > eyelid_goal)
-                        {
-                            weight = eyelid_goal;
-                        }
-                    }
-                    else if (weight > eyelid_goal)
-                    {
-                        weight -= blink_rate * (20.0f * g_frame_ticks);
-
-                        if (weight < eyelid_goal)
-                        {
-                            weight = eyelid_goal;
-                        }
-                    }
-                }
-                else if (blink_timer > -100.0f)
-                {
-                    if (mode == EYE_MODE_OPEN)
-                    {
-                        weight = 100.0f - -1.0f * blink_timer;
-                    }
-                    else
-                    {
-                        weight = -1.0f * blink_timer;
-                    }
-                }
-                else
-                {
-                    if (mode == EYE_MODE_CLOSED || mode == EYE_MODE_OPEN)
-                    {
-                        blink_timer = -100.0f;
-                    }
-
-                    if (mode == EYE_MODE_OPEN)
-                    {
-                        weight = 0.0f;
-                    }
-                    else
-                    {
-                        weight = 200.0f + blink_timer;
-                    }
-                }
-
-                lib_morph_target_set_weight(morph, weight);
-                eyelid_weight = weight;
-            }
-        }
-        else
-        {
-            blink_timer -= g_frame_ticks;
-        }
+        step_eyelid(this);
     }
 
     if (cells)
     {
-        const LibImageSequenceHeader* sequence = cells->sequence;
-        u8 cell;
-
-        switch (mode)
-        {
-        case EYE_MODE_OPEN:
-            cell = eye_row * EYE_CELLS_PER_ROW;
-            break;
-
-        case EYE_MODE_CLOSED:
-            cell = eye_row * EYE_CELLS_PER_ROW + 2;
-            break;
-
-        case EYE_MODE_MANUAL:
-            cell = eyelid_goal;
-
-            if (cell >= 3)
-            {
-                cell = 2;
-            }
-
-            break;
-
-        default:
-            if (blink_timer > 0.0f)
-            {
-                blink_timer -= g_frame_ticks;
-
-                if (blink_timer <= 0.0f)
-                {
-                    blink_timer = 0.0f;
-                }
-
-                blink_frame = 0;
-            }
-            else if (blink_timer > -100.0f)
-            {
-                blink_frame++;
-
-                if (blink_frame >= 3)
-                {
-                    blink_frame--;
-                    blink_timer = -100.0f;
-                }
-            }
-            else
-            {
-                blink_frame--;
-
-                if (blink_frame == 0)
-                {
-                    blink_timer = resident_random_range((8 - mode) * 10 + 5, (8 - mode) * 200 + 60);
-                }
-            }
-
-            cell = eye_row * EYE_CELLS_PER_ROW + blink_frame;
-
-            if (cell >= sequence->entry_count)
-            {
-                cell = 0;
-            }
-
-            break;
-        }
-
-        cells->frame = cell;
+        step_eye_cell(this);
     }
 }
 
 /**
- * @brief Start with the eyes blinking and the gaze centred.
+ * @brief Start with the eyes blinking and looking ahead.
  * @param actor Owning actor.
  * @return The constructed state.
  */
@@ -818,7 +854,7 @@ FieldActorEyes* FieldActorEyes::init_for_actor(FieldAnimatedActor* actor)
     eye1_scroll = 0;
     gaze_cells = 0;
     blink_rate = 1.0f;
-    blink_timer = -200.0f;
+    blink_timer = BLINK_END_TIME;
     eyelid_goal = 0.0f;
     mode = EYE_MODE_BLINK_NORMAL;
     blink_frame = 0;

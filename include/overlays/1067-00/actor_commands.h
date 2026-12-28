@@ -26,15 +26,6 @@ class LibModel;
 class LibUvOffsetEntry;
 struct LibMorphTarget;
 
-/** Eye modes of FieldActorEyes; the blinking modes 1 to 7 blink more often the higher they are. */
-enum FieldEyeModes
-{
-    EYE_MODE_OPEN = 0,
-    EYE_MODE_BLINK_NORMAL = 4,
-    EYE_MODE_CLOSED = 8,
-    EYE_MODE_MANUAL = 9
-};
-
 /** Kinds of the render channels on a face's materials; FieldMouthCells::mode is the kind of its channel. */
 enum FieldFaceChannels
 {
@@ -122,78 +113,6 @@ struct FieldTrackKeyRecord
     float position[3];
     float in_tangent[3];
     float out_tangent[3];
-};
-
-/** The character's own right and left eye, as indices of FieldActorEyes::gaze. */
-enum FieldEyeSides
-{
-    EYE_RIGHT,
-    EYE_LEFT,
-    EYE_COUNT
-};
-
-/**
- * Eyes of an actor: the gaze, which slides both eyes' textures (or the model's texture offset), the picture on those
- * textures and the eyelids. gaze[i] holds an eye's gaze (x, y) and the frames left (w); gaze_rates[i] holds the change
- * per frame (x, y) and the goal (z, w); i is a FieldEyeSides value. On a face model whose eyes share one texture
- * offset, both follow the right eye's gaze.
- */
-struct FieldActorEyes
-{
-    /**
-     * @brief Move both eyes' gaze toward new goals over a number of frames, or apply them at once.
-     *
-     * Applied at once, eye1_scroll takes the right eye's goal and eye2_scroll the left eye's, the other way round from
-     * advance_frame, which corrects it the next frame. That never shows: these channels move by whole texels, and the
-     * scripts' goals are either smaller than one or the same for both eyes.
-     * @param left_x Left eye's x goal.
-     * @param left_y Left eye's y goal.
-     * @param right_x Right eye's x goal.
-     * @param right_y Right eye's y goal.
-     * @param frames Frames to take, or zero to apply the goals at once.
-     */
-    void move_gaze(float left_x, float left_y, float right_x, float right_y, float frames);
-
-    /**
-     * @brief Set the eye mode: open, closed, held at a weight, or blinking (modes 1 to 7, more often the higher).
-     * @param rate Speed the eyelid moves at, or zero for one.
-     * @param target Eyelid weight (and cell) the manual mode holds.
-     * @param mode New eye mode.
-     */
-    void set_mode(float rate, float target, s32 mode);
-
-    /**
-     * @brief Advance the eyes by a frame: move the gaze and apply it, show gaze_cell, run the blink and pick the eyelid
-     * cell.
-     */
-    void advance_frame();
-
-    /**
-     * @brief Start with the eyes blinking and the gaze centred.
-     * @param actor Owning actor.
-     * @return The constructed state.
-     */
-    FieldActorEyes* init_for_actor(FieldAnimatedActor* actor);
-
-    FieldAnimatedActor* actor;
-    struct LibMorphTarget* morph;
-    LibImageSequenceChannel* cells;
-    LibModel* model;
-    LibUvOffsetEntry* uv_offset;
-    LibTextureScrollChannel* eye2_scroll;
-    LibTextureScrollChannel* eye1_scroll;
-    LibImageSequenceChannel* gaze_cells;
-    u32 gaze_cell;
-    float blink_timer;
-    float blink_rate;
-    float eyelid_goal;
-    float eyelid_weight;
-    u8 mode;
-    u8 blink_frame;
-    u8 eye_channel_kind;
-    u8 eye_row;
-    FieldVec4A gaze[EYE_COUNT];
-    FieldVec4A gaze_rates[EYE_COUNT];
 };
 
 /**
