@@ -184,7 +184,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     player->clear_commands();
     schedule_shadow_switch(player, player->saved_shadow_copies_shown);
-    player->actor_flags &= ~0x80048;
+    player->actor_flags &= ~(ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_IN_EVENT | ACTOR_FLAG_NO_FOOT_EFFECTS);
     player->select_step_sound_kind();
 
     if (player->motion_list)
@@ -890,7 +890,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 model->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
@@ -903,7 +903,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 if (model->get_draw_flags() & LIB_DRAW_CULLED)
                 {
@@ -923,7 +923,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 LibVector4* bounds = &model->bounding_sphere;
                 FieldVec4B offset;
@@ -1477,7 +1477,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
     if (!(this->mode & 0x8000))
     {
-        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->release_character_reflections();
         g_field_context_ref->context->object_manager->list_head()->release_objects(1);
         g_field_context_ref->context->effects->release_nodes();
     }
@@ -2611,13 +2611,13 @@ s32 FieldDisplayScript::pop_call_frame(u32 count)
 /** @brief End the player's event: clear ACTOR_FLAG_IN_EVENT. */
 void FieldPlayerActor::end_event()
 {
-    actor_flags &= ~0x40u;
+    actor_flags &= ~ACTOR_FLAG_IN_EVENT;
 }
 
 /** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
 void FieldActor::end_event()
 {
-    actor_flags &= ~0x40u;
+    actor_flags &= ~ACTOR_FLAG_IN_EVENT;
 }
 
 /**

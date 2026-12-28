@@ -260,7 +260,7 @@ public:
     LibVector4 orientation;
     LibVector4 scale;
     u8 transform_dirty;
-    u8 unk51;
+    u8 matrix_changed;
 };
 
 /** Texture and CLUT layout an image animation passes on to its draws, in GS TEX0 units. */

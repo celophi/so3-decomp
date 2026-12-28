@@ -191,7 +191,7 @@ const LibMatrix44Value* LibTransform::func_004BD420()
     {
         parent_transform->update_transform_matrix();
 
-        if (parent_transform->unk51)
+        if (parent_transform->matrix_changed)
         {
             transform_dirty = 1;
         }

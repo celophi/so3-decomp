@@ -847,7 +847,7 @@ void LibLinkNode::func_004264F0(const LibVector4* force, float step)
         LibTransform* transform = this->transform;
         transform->transform_dirty = 1;
         transform->matrix_ready = 0;
-        transform->unk51 = 0;
+        transform->matrix_changed = 0;
         transform->update_transform_matrix();
         position.x = transform->base_transform.m[0][3];
         position.y = transform->base_transform.m[1][3];
@@ -855,7 +855,7 @@ void LibLinkNode::func_004264F0(const LibVector4* force, float step)
         position.w = 1.0f;
         transform->transform_dirty = 1;
         transform->matrix_ready = 0;
-        transform->unk51 = 0;
+        transform->matrix_changed = 0;
         return;
     }
 
@@ -975,10 +975,10 @@ void LibLinkNodeArray::func_00426650(float rate)
 
             parent->transform_dirty = 1;
             parent->matrix_ready = 0;
-            parent->unk51 = 0;
+            parent->matrix_changed = 0;
             child->transform_dirty = 1;
             child->matrix_ready = 0;
-            child->unk51 = 0;
+            child->matrix_changed = 0;
         }
     }
 
@@ -1117,7 +1117,7 @@ void LibLinkNodeArray::update()
             LibTransform* transform = node->transform;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
-            transform->unk51 = 0;
+            transform->matrix_changed = 0;
             transform->update_transform_matrix();
             node->position.x = transform->base_transform.m[0][3];
             node->position.y = transform->base_transform.m[1][3];
@@ -1125,7 +1125,7 @@ void LibLinkNodeArray::update()
             node->position.w = 1.0f;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
-            transform->unk51 = 0;
+            transform->matrix_changed = 0;
             copy_vector(&node->orientation, &node->transform->orientation);
         }
 
@@ -1140,7 +1140,7 @@ void LibLinkNodeArray::update()
             LibTransform* transform = node->transform;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
-            transform->unk51 = 0;
+            transform->matrix_changed = 0;
             transform->update_transform_matrix();
             node->position.x = transform->base_transform.m[0][3];
             node->position.y = transform->base_transform.m[1][3];
@@ -1148,7 +1148,7 @@ void LibLinkNodeArray::update()
             node->position.w = 1.0f;
             transform->transform_dirty = 1;
             transform->matrix_ready = 0;
-            transform->unk51 = 0;
+            transform->matrix_changed = 0;
             node->velocity.x = inverse_step * (node->position.x - node->previous_position.x);
             node->velocity.y = inverse_step * (node->position.y - node->previous_position.y);
             node->velocity.z = inverse_step * (node->position.z - node->previous_position.z);
@@ -1563,10 +1563,10 @@ void LibLinkNodeArray::update()
 
                     child->transform_dirty = 1;
                     child->matrix_ready = 0;
-                    child->unk51 = 0;
+                    child->matrix_changed = 0;
                     parent->transform_dirty = 1;
                     parent->matrix_ready = 0;
-                    parent->unk51 = 0;
+                    parent->matrix_changed = 0;
                     child->update_transform_matrix();
                     (lib_get_parent_matrix(child))->func_004CEFD0(&inverse);
                     position.x = matrix_row(&child->base_transform, 0)->w;
@@ -1589,10 +1589,10 @@ void LibLinkNodeArray::update()
 
                     child->transform_dirty = 1;
                     child->matrix_ready = 0;
-                    child->unk51 = 0;
+                    child->matrix_changed = 0;
                     parent->transform_dirty = 1;
                     parent->matrix_ready = 0;
-                    parent->unk51 = 0;
+                    parent->matrix_changed = 0;
                 }
             }
 

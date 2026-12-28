@@ -69,14 +69,6 @@
 
 extern const char g_npccharacter_cpp_name[];
 
-/** Bits of FieldCharacterActor::update_mode, how MOVE_MODE_TRACK moves the actor. */
-enum
-{
-    TRACK_UPDATE_WALK = 0x1,
-    TRACK_UPDATE_FACE_MOVE = 0x2,
-    TRACK_UPDATE_KEEP_KEY_TABLE = 0x4
-};
-
 /** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
 class FieldAlternateModelNode : public FieldListObject
 {
@@ -274,7 +266,7 @@ void FieldDanglingSlot::swing_under_gravity()
     LibTransform* rotated = this->entry;
     rotated->transform_dirty = 1;
     rotated->matrix_ready = 0;
-    rotated->unk51 = 0;
+    rotated->matrix_changed = 0;
     this->entry->update_transform_matrix();
 }
 
@@ -685,11 +677,11 @@ void set_dangling_slot_count(FieldCharacterActor* object, s8 value)
 }
 
 /**
- * @brief Pass a value on to the marked entries of the actor's shadow, if it has one.
+ * @brief Show or hide the actor's reflection, if it has one.
  * @param object Character actor.
- * @param value Selects whether to clear or set the entries' target flag.
+ * @param value Whether to show it.
  */
-void set_shadow_target_flags(FieldCharacterActor* object, bool value)
+void set_character_reflection_visible(FieldCharacterActor* object, bool value)
 {
     if (object->reflection != 0)
     {
@@ -698,7 +690,7 @@ void set_shadow_target_flags(FieldCharacterActor* object, bool value)
 }
 
 /**
- * @brief Show or hide the actor, then its shadow's marked entries.
+ * @brief Show or hide the actor, then its reflection.
  * @param enable Nonzero to show the actor.
  * @param update Nonzero to store the setting on the actor.
  */
@@ -1361,11 +1353,11 @@ u8 character_query_move(FieldCharacterActor* actor, FieldShapeChannel* channel, 
 /**
  * @brief Launch an actor into the air unless it is already airborne.
  * @param object Actor to launch.
- * @param heading Heading it moves along.
+ * @param angle Angle from the way the actor faces, in radians; zero launches it straight ahead.
  * @param fall_speed Starting vertical speed.
- * @param forward_speed Speed along the heading.
+ * @param forward_speed Speed along that angle. The player ignores both outside events, where the pad moves it.
  */
-void launch_actor(FieldActor* object, float heading, float fall_speed, float forward_speed)
+void launch_actor(FieldActor* object, float angle, float fall_speed, float forward_speed)
 {
     s32 airborne = (object->actor_flags & ACTOR_FLAG_AIRBORNE) ? 1 : 0;
 
@@ -1373,7 +1365,7 @@ void launch_actor(FieldActor* object, float heading, float fall_speed, float for
     {
         object->fall_speed = fall_speed;
         object->forward_speed = forward_speed;
-        object->move_heading = heading;
+        object->launch_angle = angle;
         object->actor_flags |= ACTOR_FLAG_AIRBORNE;
     }
 }
@@ -1385,11 +1377,11 @@ void launch_actor(FieldActor* object, float heading, float fall_speed, float for
 void FieldCharacterActor::end_event()
 {
     actor_flags &= ~ACTOR_FLAG_IN_EVENT;
-    move_mode = event_move_mode;
+    move_mode = move_mode_before_event;
 
     if ((actor_flags & ACTOR_FLAG_NO_EVENT_TURN) == 0 && (actor_flags & ACTOR_FLAG_NO_TURN_BACK) == 0)
     {
-        set_rotation_and_facing(&event_rotation, 0.25f);
+        set_rotation_and_facing(&rotation_before_event, 0.25f);
     }
 
     event_face_timer = 15.0f;
@@ -1405,16 +1397,16 @@ void FieldCharacterActor::run_event_script()
 
     if (event_face_timer == 0.0f)
     {
-        event_rotation = rotation;
+        rotation_before_event = rotation;
     }
 
     if (move_mode == MOVE_MODE_PUSHED)
     {
-        event_move_mode = pushed_move_mode;
+        move_mode_before_event = pushed_move_mode;
     }
     else
     {
-        event_move_mode = move_mode;
+        move_mode_before_event = move_mode;
     }
 
     move_mode = MOVE_MODE_NONE;
@@ -1431,10 +1423,10 @@ void FieldCharacterActor::run_event_script()
 }
 
 /**
- * @brief Release the character's shadow, if it has one.
+ * @brief Release the character's reflection, if it has one.
  * @param object Character actor.
  */
-void field_character_release_shadow(void* object)
+void field_character_release_reflection(void* object)
 {
     FieldCharacterActor* owner = static_cast<FieldCharacterActor*>(object);
     FieldReflectionObject* attached = owner->reflection;
@@ -1665,11 +1657,10 @@ bool FieldCharacterActor::update_footsteps()
 }
 
 /**
- * @brief Give the actor a shadow when it has a scene, the map is outside 699 to 801 and its shape channel has shadow
- * shapes.
+ * @brief Give the actor a reflection when it has a scene, the map is outside 699 to 801 and has mirrors.
  * @param object Character actor.
  */
-void field_character_create_shadow(void* object)
+void field_character_create_reflection(void* object)
 {
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(object);
     FieldLoader* field = g_field_context_ref->context->loader;
@@ -2022,7 +2013,7 @@ void setup_actor_helpers(void* object)
         }
     }
 
-    field_character_create_shadow(actor);
+    field_character_create_reflection(actor);
     actor->head_entry = actor->scene ? reinterpret_cast<u32>(lib_find_named_entry(actor->scene, g_head_entry_name)) : 0;
 
     if (!actor->map_effect)
@@ -2242,8 +2233,8 @@ float FieldCharacterActor::query_ground_height()
         ahead.z += position.z;
         ahead.y = ground_height;
         FieldLoader* scene = g_field_context_ref->context->loader;
-        g_shape_test_mask = actor_kind == 0 ? 2 : 1;
-        g_second_shape_test_mask = 0xFF;
+        g_shape_test_mask = actor_kind == ACTOR_KIND_PLAYER ? SHAPE_MASK_PLAYER : SHAPE_MASK_NON_PLAYER;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         ground_ahead = scene->ground_height_at(&ahead, 0);
         previous_slope = slope;
         slope = atan2f(ground_height - ground_ahead, 5.0f);
@@ -2314,8 +2305,8 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
                 steer_hold = 3;
             }
 
-            g_shape_test_mask = 1;
-            g_second_shape_test_mask = 0xFF;
+            g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
+            g_second_shape_test_mask = SHAPE_MASK_ALL;
             FieldVec4B side(0.0f, 0.0f, 0.0f, 0.0f);
             FieldVec4B ahead(0.0f, 0.0f, 0.0f, 0.0f);
             float angle = steer_heading + steer_offset;
@@ -2522,11 +2513,11 @@ void FieldCharacterActor::step_motion()
     {
         FieldVec4B forward(0.0f, 0.0f, 0.0f, 0.0f);
         forward.z = forward_speed;
-        float cosine = lib_cosine(move_heading);
-        float sine = lib_sine(move_heading);
-        FieldVec4B heading(-sine, 0.0f, cosine, 1.0f);
+        float cosine = lib_cosine(launch_angle);
+        float sine = lib_sine(launch_angle);
+        FieldVec4B launch_direction(-sine, 0.0f, cosine, 1.0f);
         FieldVec4B angles(0.0f, 0.0f, 0.0f, 0.0f);
-        lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&heading), 0.0f);
+        lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&launch_direction), 0.0f);
         FieldVec4B quaternion;
         lib_quaternion_from_euler(&quaternion, &angles.x);
         LibMatrix44Value matrix = lib_quaternion_to_matrix(reinterpret_cast<const FieldVec4B&>(rotation)) * lib_quaternion_to_matrix(quaternion);
@@ -2955,7 +2946,7 @@ u8 FieldCharacterActor::update_overlapping_shapes(u8 kind)
     {
         context = g_field_context_ref->context;
 
-        if (!context->script->event_active && !context->action_prompt_active && run_contact_handler())
+        if (!context->script->event_active && !context->action_prompt_active && run_button_event())
         {
             result |= 2;
         }
@@ -3477,7 +3468,7 @@ FieldCharacterActor::FieldCharacterActor()
     smoothed_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     formation_rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     wander_target.w = 0.0f;
-    actor_kind = 1;
+    actor_kind = ACTOR_KIND_CHARACTER;
     ground_height = 0.0f;
     step_sound_kind = 0;
     step_ground_kind = 0;

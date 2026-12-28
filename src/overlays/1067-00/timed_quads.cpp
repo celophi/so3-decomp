@@ -159,7 +159,7 @@ static inline FieldVec4B offset_point(const FieldVec4B& point, const FieldVec4A&
 }
 
 /**
- * @brief Add a footprint quad under the first foot an actor has just lifted, faded by the actor's tint alpha.
+ * @brief Add a footprint quad under the first foot an actor has just lifted, with the alpha from the actor's footprint flags.
  * @param object Actor leaving the footprint.
  * @param height Height added to each corner.
  */
@@ -231,7 +231,7 @@ void FieldTimedQuadController::add_footprint(FieldActor* object, float height)
             reinterpret_cast<FieldVec4B&>(vertices[i]) = offset_point(base, corner);
         }
 
-        u8 alpha = actor->tint_flags >> 24;
+        u8 alpha = actor->footprint_flags >> 24;
 
         if (!alpha)
         {

@@ -30,7 +30,7 @@ public:
         chase_timer = 0;
         chase_interval = 0.0f;
         sight_range = 3.4028235e38f;
-        actor_kind = 2;
+        actor_kind = ACTOR_KIND_ENEMY;
         home.set(FieldVec4A(0.0f));
         last_player_position.set(FieldVec4A(0.0f));
         spawn_position.set(FieldVec4A(0.0f));

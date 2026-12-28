@@ -81,10 +81,10 @@ public:
 
     /**
      * @brief Start following the motion track, keeping the old state to return to.
-     * @param setting Track options; bit 1 also turns the actor along the track.
+     * @param flags TRACK_UPDATE_ bits; only TRACK_UPDATE_FACE_MOVE matters, turning the actor along the track.
      * @param value Unused.
      */
-    virtual void set_motion_state(u8 setting, float value);
+    virtual void start_track_mode(u8 flags, float value);
 
     /**
      * @brief Put the node and its descendants in a draw layer.

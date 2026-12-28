@@ -243,12 +243,12 @@ s32 FieldSetBreakFlagCommand::execute()
 }
 
 /**
- * @brief Restore the selected transform parts.
+ * @brief Put the selected parts of the light actor back to their first values.
  * @return Always one.
  */
-s32 FieldRestoreTransformCommand::execute()
+s32 FieldRestoreLightCommand::execute()
 {
-    (static_cast<FieldActorCommandList*>(owner)->actor)->restore_saved_transform(mask);
+    static_cast<FieldLightActor*>(static_cast<FieldActorCommandList*>(owner)->actor)->restore_initial_light(mask);
     return 1;
 }
 
@@ -310,8 +310,8 @@ s32 FieldAttachActorCommand::execute()
         parent = g_field_context_ref->context->object_manager->find_object_by_id(key & 0x7FFFFFFF, 0xFFFFFFFF);
     }
 
-    s32 keep_offset = (key & 0x80000000) != 0;
-    actor->attach_to_parent(parent, name[0] ? name : 0, 0, keep_offset);
+    s32 follow_position = (key & 0x80000000) != 0;
+    actor->attach_to_parent(parent, name[0] ? name : 0, 0, follow_position);
     return 1;
 }
 
@@ -650,7 +650,7 @@ s32 FieldSetActorFeaturesCommand::execute()
 
     if ((features & ACTOR_FLAG_NO_COLLISION) && enable)
     {
-        actor->actor_flags &= ~(ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_PUSHED_OUT);
+        actor->actor_flags &= ~(ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_MOVED_BY_MAP);
     }
 
     if (features & ACTOR_FEATURE_VISIBLE)
@@ -664,9 +664,9 @@ s32 FieldSetActorFeaturesCommand::execute()
         actor->set_visible(enable, 1);
     }
 
-    if ((features & 0x10000000) && (actor->type_flags & FIELD_TYPE_CHARACTER))
+    if ((features & ACTOR_FLAG_NO_REFLECTION) && (actor->type_flags & FIELD_TYPE_CHARACTER))
     {
-        set_shadow_target_flags(static_cast<FieldCharacterActor*>(actor), !enable);
+        set_character_reflection_visible(static_cast<FieldCharacterActor*>(actor), !enable);
     }
 
     if ((features & ACTOR_FEATURE_PROXY_ANIMATION) && (actor->type_flags & FIELD_TYPE_PROXY))
@@ -701,7 +701,7 @@ s32 FieldSetActorFeaturesCommand::execute()
                 LibManagedEntry* entries = table->entries;
                 LibTransformOwner* model = static_cast<LibTransformOwner*>(entries[index].handle);
 
-                if (entries[index].unk00 == 0 && entries[index].metadata->kind == 1)
+                if (entries[index].holds_model_entry == 0 && entries[index].metadata->kind == 1)
                 {
                     if (enable)
                     {
@@ -920,12 +920,12 @@ s32 FieldWaitLandingCommand::execute()
 }
 
 /**
- * @brief Launch the actor with the heading, fall speed and forward speed unless it is already airborne.
+ * @brief Launch the actor with the angle, fall speed and forward speed unless it is already airborne.
  * @return Always one.
  */
 s32 FieldJumpCommand::execute()
 {
-    launch_actor(static_cast<FieldActorCommandList*>(owner)->actor, heading, fall_speed, forward_speed);
+    launch_actor(static_cast<FieldActorCommandList*>(owner)->actor, angle, fall_speed, forward_speed);
     return 1;
 }
 
@@ -1204,7 +1204,7 @@ s32 FieldAppendTrackKeysCommand::execute()
 }
 
 /**
- * @brief Reset the actor's track and apply the setting.
+ * @brief Rebuild the actor's motion track and start following it.
  * @return One on completion, zero while the actor has no track.
  */
 s32 FieldStartTrackCommand::execute()
@@ -1215,8 +1215,8 @@ s32 FieldStartTrackCommand::execute()
 
     if (track != 0)
     {
-        track->rebuild(&actor->position.x, (setting & 4) != 0);
-        actor->set_motion_state(setting, value);
+        track->rebuild(&actor->position.x, (flags & TRACK_UPDATE_KEEP_KEY_TABLE) != 0);
+        actor->start_track_mode(flags, value);
         return 1;
     }
 
@@ -1326,7 +1326,7 @@ s32 FieldTurnCommand::execute()
 
     if (use_direction)
     {
-        if (!actor->has_actor_flags(2))
+        if (!actor->has_actor_flags(ACTOR_FLAG_FLYING))
         {
             direction.y = 0.0f;
         }
@@ -1448,7 +1448,7 @@ s32 FieldWaitMovementCommand::execute()
 
         if (!started)
         {
-            if (mover->has_actor_flags(0x40))
+            if (mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
             {
                 started_in_event = 1;
             }
@@ -1458,7 +1458,7 @@ s32 FieldWaitMovementCommand::execute()
             }
         }
 
-        if (!started_in_event && mover->has_actor_flags(0x40))
+        if (!started_in_event && mover->has_actor_flags(ACTOR_FLAG_IN_EVENT))
         {
             list->delay = 10.0f;
             return 0;
@@ -1481,7 +1481,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 2;
 
-            if (mover->move_mode == 2 && mover->has_actor_flags(0x8000))
+            if (mover->move_mode == 2 && mover->has_actor_flags(ACTOR_FLAG_STEERING))
             {
                 busy |= 2;
             }
@@ -1491,7 +1491,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 4;
 
-            if (!mover->has_actor_flags(0x20003000))
+            if (!mover->has_actor_flags(ACTOR_FLAG_MOVED_BY_MAP | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_HIT_OBJECT))
             {
                 busy |= 4;
             }
@@ -1501,7 +1501,7 @@ s32 FieldWaitMovementCommand::execute()
         {
             wanted |= 8;
 
-            if (!mover->has_actor_flags(0x4000))
+            if (!mover->has_actor_flags(ACTOR_FLAG_DEFLECTED))
             {
                 busy |= 8;
             }
@@ -1702,7 +1702,7 @@ FieldSetBreakFlagCommand::~FieldSetBreakFlagCommand()
 {
 }
 
-FieldRestoreTransformCommand::~FieldRestoreTransformCommand()
+FieldRestoreLightCommand::~FieldRestoreLightCommand()
 {
 }
 

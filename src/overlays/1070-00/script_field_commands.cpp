@@ -789,7 +789,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 model->draw_flags &= ~LIB_DRAW_HIDDEN;
             }
@@ -802,7 +802,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 if (model->get_draw_flags() & LIB_DRAW_CULLED)
                 {
@@ -822,7 +822,7 @@ void FieldSceneEntryVisibility::update()
             LibManagedEntry* entries = scene->entries;
             LibModel* model = static_cast<LibModel*>(entries[i].handle);
 
-            if (entries[i].unk00 == 0 && entries[i].metadata->kind == 1)
+            if (entries[i].holds_model_entry == 0 && entries[i].metadata->kind == 1)
             {
                 LibVector4* bounds = &model->bounding_sphere;
                 FieldVec4B offset;
@@ -1343,7 +1343,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
     change->done_callback = this;
     g_update_list->append_node(change, -1);
 
-    g_field_context_ref->context->object_manager->release_character_shadows();
+    g_field_context_ref->context->object_manager->release_character_reflections();
     g_field_context_ref->context->object_manager->list_head()->release_objects(1);
     g_field_context_ref->context->effects->release_nodes();
     g_field_context_ref->context->is_suspended = 1;

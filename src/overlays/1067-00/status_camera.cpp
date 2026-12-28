@@ -751,7 +751,7 @@ void FieldDiscChangeScreen::update()
 
         record->map_mode = disc_index;
         g_field_context_ref->context->controllers->release_nodes();
-        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->release_character_reflections();
         g_field_context_ref->context->object_manager->list_head()->release_objects(1);
         g_field_context_ref->context->effects->release_nodes();
         change->done_callback = &receiver;

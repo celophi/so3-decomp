@@ -114,11 +114,11 @@ static inline void apply_extra_matrix(LibTransform* object, const LibMatrix44Val
 /** @brief Update the object transformation, then apply the enabled extra matrices to the base and combined matrices. */
 void FieldExtraMatrixTransform::update_transform_matrix()
 {
-    u8 was_dirty = unk51;
+    u8 was_dirty = matrix_changed;
 
     LibTransform::update_transform_matrix();
 
-    if (was_dirty == 0 && unk51 == 1)
+    if (was_dirty == 0 && matrix_changed == 1)
     {
         if (mirror_enabled)
         {

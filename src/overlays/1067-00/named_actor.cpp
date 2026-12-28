@@ -77,7 +77,7 @@ void FieldLightingTask::apply_lighting(void* target)
         return;
     }
 
-    if (scene->entries[index].unk00 == 0)
+    if (scene->entries[index].holds_model_entry == 0)
     {
         LibModelBase* model = static_cast<LibModelBase*>(target);
 
@@ -162,7 +162,7 @@ void FieldNamedActor::set_model_draw_flag(void* target)
         return;
     }
 
-    if (scene->entries[index].unk00 == 0)
+    if (scene->entries[index].holds_model_entry == 0)
     {
         LibTransformOwner* object = static_cast<LibTransformOwner*>(target);
 
@@ -204,7 +204,7 @@ void FieldNamedActor::set_base_color_factor(void* target, const void* color_fact
         return;
     }
 
-    if (scene->entries[index].unk00 == 0)
+    if (scene->entries[index].holds_model_entry == 0)
     {
         LibColorModel* model = static_cast<LibColorModel*>(target);
 
@@ -356,7 +356,7 @@ void FieldNamedActor::set_model_hidden(void* target, s32 restore, bool saved)
         return;
     }
 
-    if (scene->entries[index].unk00 == 0)
+    if (scene->entries[index].holds_model_entry == 0)
     {
         LibTransformOwner* object = static_cast<LibTransformOwner*>(target);
 
@@ -997,7 +997,7 @@ void FieldNamedActor::apply_model_colors(void* target)
     LibScene* scene = static_cast<LibScene*>(g_field_context_ref->context->loader->current_object->scene);
     s32 index = lib_find_entry_index(scene, target);
 
-    if (scene->entries[index].unk00 == 0)
+    if (scene->entries[index].holds_model_entry == 0)
     {
         LibColorModel* model = static_cast<LibColorModel*>(target);
 

@@ -59,14 +59,14 @@ void LibClass177A80::func_004ABAC0(LibTransform* root)
     {
         root->transform_dirty = 1;
         root->matrix_ready = 0;
-        root->unk51 = 0;
+        root->matrix_changed = 0;
 
         for (s32 i = 0; i < count; i++)
         {
             LibTransform* bone = bones[i];
             bone->transform_dirty = 1;
             bone->matrix_ready = 0;
-            bone->unk51 = 0;
+            bone->matrix_changed = 0;
         }
     }
 
@@ -154,14 +154,14 @@ s32 LibClass177A80::func_slot1C(LibTransform* root)
     {
         root->transform_dirty = 1;
         root->matrix_ready = 0;
-        root->unk51 = 0;
+        root->matrix_changed = 0;
 
         for (s32 i = 0; i < count; i++)
         {
             LibTransform* bone = bones[i];
             bone->transform_dirty = 1;
             bone->matrix_ready = 0;
-            bone->unk51 = 0;
+            bone->matrix_changed = 0;
         }
     }
 

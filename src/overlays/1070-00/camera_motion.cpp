@@ -776,8 +776,8 @@ void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* posit
 }
 
 /**
- * @brief Test the actor gate and require its disable flag to be clear.
- * @return Whether the actor passes both tests.
+ * @brief Test whether the actor is loaded, past its activation delay and not hidden.
+ * @return True when it is.
  */
 bool FieldActor::is_active()
 {
@@ -1045,7 +1045,7 @@ void FieldCameraMotion::update_motion()
         FieldVec4B point = this->offset;
         lib_transform_vector(&yaw_matrix, &point, &point);
         g_shape_test_mask = 0x80;
-        g_second_shape_test_mask = 0xFF;
+        g_second_shape_test_mask = SHAPE_MASK_ALL;
         FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
         if (scene && focus)

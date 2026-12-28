@@ -235,7 +235,7 @@ s32 prepare_dying_model(Battle26E450Object6* self, BattleActor* actor)
         {
             LibManagedEntry* entry = &model->entries[index];
 
-            if (entry->unk00 == 0)
+            if (entry->holds_model_entry == 0)
             {
                 Battle26E450Object3* part = (Battle26E450Object3*)entry->handle;
                 u16 flags = part->unk20c;

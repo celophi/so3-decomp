@@ -149,7 +149,7 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 8:
-        context->object_manager->release_character_shadows();
+        context->object_manager->release_character_reflections();
         state++;
         break;
     case 0xA:

@@ -191,7 +191,7 @@ void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldAct
         FieldVec4A one(1.0f);
         track->append(&point, &one, &one, 2.0f);
         track->rebuild(&actor->position.x, 0);
-        actor->set_motion_state(0, 0.0f);
+        actor->start_track_mode(0, 0.0f);
         object->state = DOOR_STATE_APPROACH;
     }
     else
@@ -200,7 +200,7 @@ void open_door_for_actor(FieldDoor* object, const FieldVec4A* position, FieldAct
         play_open_sound(object);
     }
 
-    actor->actor_flags |= 0x10000;
+    actor->actor_flags |= ACTOR_FLAG_STOP_TRACK_ON_DEFLECT;
 }
 
 // TODO: The game inlines the whole FieldSceneEntrySound constructor chain here, two levels more than the unit's
@@ -496,7 +496,7 @@ void FieldDoor::update()
         if (motion->current && static_cast<u32>(motion->current->key) >> 16 < DOOR_MOTION_FIRST)
         {
             bind_motion_target(motion, static_cast<FieldAnimatedActor*>(actor)->root_entry);
-            actor->actor_flags &= ~0x10000;
+            actor->actor_flags &= ~ACTOR_FLAG_STOP_TRACK_ON_DEFLECT;
             state = DOOR_STATE_OPEN;
         }
     }
@@ -808,7 +808,7 @@ s32 bind_door_node(FieldDoor* object, void* node, LibEntryManager* entries, LibA
     {
         void* child = lib_get_entry_child(entries, index, i);
 
-        if (entries->entries[lib_find_entry_index(entries, child)].unk00 == 0)
+        if (entries->entries[lib_find_entry_index(entries, child)].holds_model_entry == 0)
         {
             lib_copy_handle_entry_name(entries, child, name);
 

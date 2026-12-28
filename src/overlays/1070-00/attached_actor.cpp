@@ -108,29 +108,27 @@ void FieldLightActor::release()
  * @brief Restore the light actor's first position, rotation, intensity or colour.
  * @param mask Bit 0 restores the position, bit 1 the rotation, bit 2 the intensity and bit 3 the colour.
  */
-void FieldActor::restore_saved_transform(u8 mask)
+void FieldLightActor::restore_initial_light(u8 mask)
 {
-    FieldLightActor* light_actor = static_cast<FieldLightActor*>(this);
-
     if (mask & 1)
     {
-        light_actor->position = light_actor->initial_position;
+        position = initial_position;
     }
 
     if (mask & 2)
     {
-        light_actor->rotation = light_actor->initial_rotation;
+        rotation = initial_rotation;
     }
 
     if (mask & 4)
     {
-        light_actor->intensity = light_actor->intensity_target = light_actor->initial_intensity;
+        intensity = intensity_target = initial_intensity;
     }
 
     if (mask & 8)
     {
-        light_actor->color = reinterpret_cast<const FieldVec4A&>(light_actor->initial_red);
-        light_actor->apply_blend_mode(0);
+        color = reinterpret_cast<const FieldVec4A&>(initial_red);
+        apply_blend_mode(0);
     }
 }
 

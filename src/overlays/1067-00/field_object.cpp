@@ -211,7 +211,7 @@ void FieldObject::force_model_draw_bucket(bool enabled)
         LibManagedEntry* entries = scene->entries;
         LibTransformOwner* model = static_cast<LibTransformOwner*>(entries[index].handle);
 
-        if (entries[index].unk00 == 0 && entries[index].metadata->kind == 1)
+        if (entries[index].holds_model_entry == 0 && entries[index].metadata->kind == 1)
         {
             if (enabled)
             {

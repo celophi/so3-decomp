@@ -46,7 +46,7 @@ LibOrientedTransform::LibOrientedTransform()
     scale.z = 1.0f;
     scale.w = 1.0f;
     transform_dirty = 1;
-    unk51 = 1;
+    matrix_changed = 1;
     clear_vector(&orientation);
     orientation.w = 1.0f;
 }

@@ -45,12 +45,6 @@ static const float FIELD_FRICTION = 0.9f;
 static const float WATER_DAMPING = 6000.0f;
 static const float AIR_DAMPING = 30.0f;
 
-/** Shape mask that lets a shape test meet every shape. */
-enum
-{
-    SHAPE_MASK_ALL = 0xFF
-};
-
 /**
  * @brief Do nothing; a plain rigid body has no reaction to a contact.
  * @param position Point on the other surface.
@@ -3992,7 +3986,7 @@ void FieldRigidBody::collide_with_map_shapes()
 
     flags->shape_masks[0] = 1;
     shape_root->shape_masks[1] = 1;
-    g_shape_test_mask = 1;
+    g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
     g_second_shape_test_mask = SHAPE_MASK_ALL;
     shapes = reinterpret_cast<FieldMapShapeChannel*>(static_cast<FieldActor*>(current)->shape_channel);
 
@@ -4186,8 +4180,8 @@ void FieldRigidBody::step_physics()
         return;
     }
 
-    g_shape_test_mask = 1;
-    g_second_shape_test_mask = 1;
+    g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
+    g_second_shape_test_mask = SHAPE_MASK_NON_PLAYER;
 
     if (asleep || time_step == 0.0f)
     {
@@ -4223,11 +4217,11 @@ void FieldRigidBody::resolve_collisions()
     previous_world_centre.set(*&world_centre);
     lib_transform_vector(transform_matrix, &local_centre, &world_centre);
     reinterpret_cast<s32*>(&contacts->average_correction)[3] = 0;
-    g_shape_test_mask = 1;
-    g_second_shape_test_mask = 1;
+    g_shape_test_mask = SHAPE_MASK_NON_PLAYER;
+    g_second_shape_test_mask = SHAPE_MASK_NON_PLAYER;
     collide_with_map_shapes();
 
-    if (!(actor_flags & 0x8000000))
+    if (!(actor_flags & ACTOR_FLAG_IGNORE_GROUND))
     {
         transform_shapes();
     }
@@ -4565,7 +4559,7 @@ void FieldRigidBody::wake_nearby_bodies()
 /** @brief Update the node list, then apply gravity and update the children while the body is active. */
 void FieldRigidBody::update()
 {
-    tint_flags = 0;
+    footprint_flags = 0;
     reinterpret_cast<FieldUpdateList*>(&commands)->update_nodes();
     this->time_step = g_frame_seconds;
     collided = 0;

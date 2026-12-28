@@ -390,7 +390,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
     {
         if (target_speed == 0.0f)
         {
-            if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_IN_PLACE) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
+            if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_ANIMATION) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
                 LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
                 LibMatrix44Value target_rotation = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(turn_target));
@@ -690,10 +690,10 @@ s32 FieldAnimatedActor::reload()
 }
 
 /**
- * @brief Default contact handler.
+ * @brief Run the event a button press starts where the actor stands. Only the player has any.
  * @return Always zero.
  */
-s32 FieldActor::run_contact_handler()
+s32 FieldActor::run_button_event()
 {
     return 0;
 }
@@ -716,11 +716,11 @@ s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other
 }
 
 /**
- * @brief Default scalar-setting handler.
- * @param setting Setting to ignore.
- * @param value Scalar to ignore.
+ * @brief Start following the motion track. This class can't, so it does nothing.
+ * @param flags TRACK_UPDATE_ bits.
+ * @param value Lean scale, for characters.
  */
-void FieldActor::set_motion_state(u8 setting, float value)
+void FieldActor::start_track_mode(u8 flags, float value)
 {
 }
 
@@ -733,11 +733,9 @@ bool FieldActor::is_moving() const
     return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
 }
 
-// TODO: The ctor never builds a list at 0xC4, but this calls through a vtable there, so I've left it as raw bytes
-// viewed as a FieldUpdateList until I find what fills it in.
-/** @brief Clear the list at offset 0xC4 and the word after it. */
+/** @brief Release the queued commands and clear the delay before the next one. */
 void FieldActor::clear_commands()
 {
-    reinterpret_cast<FieldUpdateList*>(&commands)->release_nodes();
+    commands.release_nodes();
     commands.delay = 0;
 }

@@ -818,7 +818,7 @@ static inline void reset_shapes(BattleScene* shapes)
     {
         LibManagedEntry* entry = &shapes->entries[i];
 
-        if (entry->unk00 == 0)
+        if (entry->holds_model_entry == 0)
         {
             Battle26BD50Shape* shape = ((Battle26BD50Shape*)entry->handle);
             shape->unk50 = 1;

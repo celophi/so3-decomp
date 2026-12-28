@@ -339,7 +339,7 @@ void FieldBattleStart::update()
         g_field_context_ref->context->sounds->stop_or_suspend_sounds();
         g_field_context_ref->context->script->destroy_attachments();
         g_field_context_ref->context->script->stop_voices(-1, 1);
-        g_field_context_ref->context->object_manager->release_character_shadows();
+        g_field_context_ref->context->object_manager->release_character_reflections();
         g_field_context_ref->context->effects->release_objects();
         field_controllers_release_resources(g_field_context_ref->context->controllers);
         FieldCamera* field_camera = g_field_context_ref->context->camera;

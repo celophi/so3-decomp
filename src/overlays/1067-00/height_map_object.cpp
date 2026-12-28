@@ -975,7 +975,7 @@ s32 FieldMapObject::collect_heights(const FieldVec4A* point, float* heights, s16
 
 /**
  * @brief Under the field heap, re-add the animation list, replay the map animation and recreate the doors, bind the
- *        shapes and character shadows, and add the light flickers.
+ *        shapes and character reflections, and add the light flickers.
  */
 void FieldMapObject::restore_visibility()
 {
@@ -999,7 +999,7 @@ void FieldMapObject::restore_visibility()
 
     if (shape_channel)
     {
-        g_field_context_ref->context->object_manager->create_character_shadows();
+        g_field_context_ref->context->object_manager->create_character_reflections();
     }
 
     add_light_flickers(this);
@@ -1172,7 +1172,7 @@ void FieldMapObject::load_scene_and_heights()
             bounds[found] = box;
             grid->transform_dirty = 1;
             grid->matrix_ready = 0;
-            grid->unk51 = 0;
+            grid->matrix_changed = 0;
             found++;
             grid = static_cast<LibHeightGridTransform*>(lib_scene_next_height_grid(scene, grid));
         }

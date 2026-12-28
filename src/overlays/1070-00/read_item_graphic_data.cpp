@@ -66,7 +66,7 @@ static inline void mark_transform_dirty(LibTransform* transform)
 {
     transform->transform_dirty = 1;
     transform->matrix_ready = 0;
-    transform->unk51 = 0;
+    transform->matrix_changed = 0;
 }
 
 /**
@@ -480,7 +480,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
                 {
                     LibManagedEntry* entry = &scene->entries[i];
 
-                    if (entry->unk00)
+                    if (entry->holds_model_entry)
                     {
                         continue;
                     }

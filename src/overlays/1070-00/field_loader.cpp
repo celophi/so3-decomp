@@ -319,7 +319,7 @@ void FieldLoaderStart::update()
             {
                 LibManagedEntry* entry = &scene->entries[i];
 
-                if (!entry->unk00 && entry->metadata->kind == 10)
+                if (!entry->holds_model_entry && entry->metadata->kind == 10)
                 {
                     LibImageModel* image = static_cast<FieldSceneImageEntry*>(entry->handle)->image;
 
@@ -343,7 +343,7 @@ void FieldLoaderStart::update()
                 {
                     LibManagedEntry* entry = &scene->entries[j];
 
-                    if (!entry->unk00 && entry->metadata->kind == 10)
+                    if (!entry->holds_model_entry && entry->metadata->kind == 10)
                     {
                         FieldSceneImageEntry* model = static_cast<FieldSceneImageEntry*>(entry->handle);
 
@@ -2307,7 +2307,7 @@ void FieldLoader::step_scene_load()
                 else if (load_options & LOAD_OPTION_RESTORED)
                 {
                     u32 flags = player->actor_flags;
-                    player->actor_flags = flags | 2;
+                    player->actor_flags = flags | ACTOR_FLAG_FLYING;
                     player->set_position(&saved->player_position);
                     player->actor_flags = flags;
                     memcpy(player->shape_contacts, saved->player_shape_contacts, 0x40);

@@ -145,7 +145,7 @@ void FieldProxyActor::set_node_tree_visible(LibTransform* node, u8 enable)
 {
     s32 index = lib_find_entry_index(node_scene, node);
 
-    if (!node_scene->entries[index].unk00)
+    if (!node_scene->entries[index].holds_model_entry)
     {
         switch (node->type_id)
         {
@@ -187,15 +187,15 @@ void FieldProxyActor::set_visible(u8 enable, s32 update)
 
 /**
  * @brief Start following the motion track, keeping the old state to return to.
- * @param setting Track options; bit 1 also turns the actor along the track.
+ * @param flags TRACK_UPDATE_ bits; only TRACK_UPDATE_FACE_MOVE matters, turning the actor along the track.
  * @param value Unused.
  */
-void FieldProxyActor::set_motion_state(u8 setting, float value)
+void FieldProxyActor::start_track_mode(u8 flags, float value)
 {
     previous_state = state;
     state = 3;
     track_finished = 0;
-    track_options = setting;
+    track_options = flags;
 }
 
 /** @brief Apply the motion step, then move the bound transform to the actor's position, rotation and scale. */
@@ -321,7 +321,7 @@ void FieldProxyActor::apply_node_tree_color(LibTransform* node)
 {
     s32 index = lib_find_entry_index(node_scene, node);
 
-    if (!node_scene->entries[index].unk00)
+    if (!node_scene->entries[index].holds_model_entry)
     {
         switch (node->type_id)
         {
@@ -517,7 +517,7 @@ void FieldProxyActor::step_motion()
         step.w = 1.0f;
         reinterpret_cast<FieldVec4B&>(velocity).set(step);
 
-        if (track_options & 2)
+        if (track_options & TRACK_UPDATE_FACE_MOVE)
         {
             face_direction(&step, 0.25f);
         }

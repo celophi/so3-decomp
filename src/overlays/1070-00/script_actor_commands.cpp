@@ -1164,11 +1164,11 @@ inline LibLookAtTransform::~LibLookAtTransform()
 }
 
 /**
- * @brief Queue a transform restore on the selected object's command list.
+ * @brief Queue putting the selected light actor back to its first values.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::queue_restore_transform(u32 count)
+s32 FieldDisplayScript::queue_restore_light(u32 count)
 {
     FieldActor* owner = static_cast<FieldActor*>(find_owner());
 
@@ -1178,7 +1178,7 @@ s32 FieldDisplayScript::queue_restore_transform(u32 count)
         return 1;
     }
 
-    FieldRestoreTransformCommand* command = new FieldRestoreTransformCommand(*current);
+    FieldRestoreLightCommand* command = new FieldRestoreLightCommand(*current);
 
     if (!command)
     {
@@ -1644,11 +1644,11 @@ s32 FieldDisplayScript::queue_set_face_morph(u32 count)
 }
 
 /**
- * @brief Set or clear the mask in the selected actor's tint flags, as the second operand's bit 0 says.
+ * @brief Set or clear the mask in the selected actor's footprint flags, as the second operand's bit 0 says.
  * @param count Argument count (unused).
  * @return Always one.
  */
-s32 FieldDisplayScript::set_tint_flags(u32 count)
+s32 FieldDisplayScript::set_footprint_flags(u32 count)
 {
     FieldActor* actor = (FieldActor*)find_owner();
 
@@ -1662,11 +1662,11 @@ s32 FieldDisplayScript::set_tint_flags(u32 count)
 
     if (*current & 1)
     {
-        actor->tint_flags |= mask;
+        actor->footprint_flags |= mask;
     }
     else
     {
-        actor->tint_flags &= ~mask;
+        actor->footprint_flags &= ~mask;
     }
 
     return 1;
@@ -2202,7 +2202,7 @@ s32 FieldDisplayScript::queue_wait_landing(u32 count)
 }
 
 /**
- * @brief Queue a jump with a heading in degrees, a fall speed and a forward speed on the selected actor.
+ * @brief Queue a jump on the selected actor: an angle in degrees from the way it faces, a fall speed and a forward speed.
  * @param count Argument count (unused).
  * @return Always one.
  */
@@ -2898,7 +2898,7 @@ s32 FieldDisplayScript::queue_append_track_keys(u32 count)
 }
 
 /**
- * @brief Queue a restart of the selected actor's motion track with an optional setting byte and scalar.
+ * @brief Queue a restart of the selected actor's motion track with optional TRACK_UPDATE_ flags and lean scale.
  * @param count Number of supplied operands.
  * @return Always one.
  */
@@ -2912,12 +2912,12 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
         return 1;
     }
 
-    u8 setting = 0;
+    u8 flags = 0;
     float value = 0.0f;
 
     if (count)
     {
-        setting = (u8)*current++;
+        flags = (u8)*current++;
     }
 
     if (count > 1)
@@ -2925,7 +2925,7 @@ s32 FieldDisplayScript::queue_start_track(u32 count)
         value = *(const float*)current++;
     }
 
-    FieldStartTrackCommand* command = new FieldStartTrackCommand(setting, value);
+    FieldStartTrackCommand* command = new FieldStartTrackCommand(flags, value);
 
     if (!command)
     {
@@ -3500,12 +3500,12 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
     if (flags & 0x4)
     {
-        actor->actor_flags |= 0x4;
+        actor->actor_flags |= ACTOR_FLAG_NO_DUST;
     }
 
     if (flags & 0x8)
     {
-        actor->actor_flags |= 0x80000;
+        actor->actor_flags |= ACTOR_FLAG_NO_FOOT_EFFECTS;
     }
 
     if (flags & 0x10)

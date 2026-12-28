@@ -30,14 +30,14 @@ public:
     FieldTrackActor()
     {
         type_flags |= FIELD_TYPE_TRACK;
-        actor_flags |= ACTOR_FLAG_FLYING | 0x4 | ACTOR_FLAG_NO_COLLISION;
+        actor_flags |= ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION;
 #ifdef SO3_FIELD_1070
         motion_track = ::new (19, g_dummy_character_h_name) FieldActorMotionTrack;
 #else
         motion_track = new FieldActorMotionTrack;
 #endif
         moving_on_track = 0;
-        actor_kind = 1;
+        actor_kind = ACTOR_KIND_CHARACTER;
     }
 
     virtual ~FieldTrackActor();
@@ -50,10 +50,10 @@ public:
 
     /**
      * @brief Start moving along the motion track.
-     * @param setting Unused.
+     * @param flags Unused.
      * @param value Unused.
      */
-    virtual void set_motion_state(u8 setting, float value);
+    virtual void start_track_mode(u8 flags, float value);
 
     /**
      * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.

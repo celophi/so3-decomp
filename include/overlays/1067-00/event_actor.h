@@ -62,7 +62,7 @@ public:
         notice_slot = -1;
         finish.owner = this;
         type_flags |= FIELD_TYPE_TREASURE_CHEST;
-        actor_flags |= 0x4000000;
+        actor_flags |= ACTOR_FLAG_TALK_LINE_OF_SIGHT;
     }
 
     virtual ~FieldTreasureChest();

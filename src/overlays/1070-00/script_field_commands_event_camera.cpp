@@ -234,7 +234,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     player->commands.release_nodes();
     player->commands.delay = 0.0f;
     schedule_shadow_switch(player, player->saved_shadow_copies_shown);
-    player->actor_flags &= ~0x80048;
+    player->actor_flags &= ~(ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_IN_EVENT | ACTOR_FLAG_NO_FOOT_EFFECTS);
     player->select_step_sound_kind();
 
     if (player->motion_list)

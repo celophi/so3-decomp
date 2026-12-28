@@ -255,8 +255,8 @@ void FieldListLinks::submit_character_entries()
     }
 }
 
-/** @brief Clear the tint flags of every listed actor. */
-void FieldObjectManager::clear_actor_tint_flags()
+/** @brief Clear the footprint flags of every listed actor. */
+void FieldObjectManager::clear_actor_footprint_flags()
 {
     FieldListLinks* node = list_head();
 
@@ -273,7 +273,7 @@ void FieldObjectManager::clear_actor_tint_flags()
 
         if (object->type_flags & FIELD_TYPE_ACTOR)
         {
-            static_cast<FieldActor*>(object)->tint_flags = 0;
+            static_cast<FieldActor*>(object)->footprint_flags = 0;
         }
     }
 }
@@ -422,14 +422,14 @@ void FieldObjectManager::on_notify(void* arg)
  *
  * Named actor bases without type bit 0x200, inactive actors, actors without
  * collision and actors without a shape channel are skipped.
- * @param self Object to skip; nothing is tested while it is invincible.
+ * @param self Object to skip; nothing is tested while it passes through objects.
  * @param arg0 First argument passed to collision_hits_segment.
  * @param arg1 Second argument passed to collision_hits_segment.
  * @return 1 when a test succeeds, otherwise 0.
  */
 bool FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1)
 {
-    if (self->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
+    if (self->has_actor_flags(ACTOR_FLAG_PASS_THROUGH_OBJECTS))
     {
         return 0;
     }
@@ -495,12 +495,12 @@ bool FieldListLinks::test_listed_shapes(FieldActor* self, void* arg0, void* arg1
  * shape channel are skipped. When the target is an enemy that ignores player
  * contact, players are skipped; enemies are skipped when they ignore player
  * contact themselves or the target is a player still repelling.
- * @param target In: object whose shape is tested; nothing is tested while it is invincible. Out: the object found.
+ * @param target In: object whose shape is tested; nothing is tested while it passes through objects. Out: the object found.
  * @return True when an object is found; it is also stored in last_match.
  */
 bool FieldObjectManager::find_overlapping_object(FieldActor** target)
 {
-    if ((*target)->has_actor_flags(ACTOR_FLAG_INVINCIBLE))
+    if ((*target)->has_actor_flags(ACTOR_FLAG_PASS_THROUGH_OBJECTS))
     {
         return false;
     }
@@ -717,7 +717,7 @@ void FieldObjectManager::update_nodes()
     active_node_buffer = 0;
 }
 
-/** @brief Keep the current position as the previous one and clear the velocity. */
+/** @brief Keep the current position as the previous one and clear the correction. */
 void FieldActor::step_motion()
 {
     begin_motion_frame();
@@ -972,8 +972,8 @@ FieldObject* FieldObjectManager::find_object_by_id(s32 key, u32 mask)
     return 0;
 }
 
-/** @brief Create the shadow of every listed character. */
-void FieldObjectManager::create_character_shadows()
+/** @brief Create the reflection of every listed character. */
+void FieldObjectManager::create_character_reflections()
 {
     FieldListLinks* node = list_head();
 
@@ -990,13 +990,13 @@ void FieldObjectManager::create_character_shadows()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            field_character_create_shadow(object);
+            field_character_create_reflection(object);
         }
     }
 }
 
-/** @brief Release the shadow of every listed character. */
-void FieldObjectManager::release_character_shadows()
+/** @brief Release the reflection of every listed character. */
+void FieldObjectManager::release_character_reflections()
 {
     FieldListLinks* node = list_head();
 
@@ -1013,7 +1013,7 @@ void FieldObjectManager::release_character_shadows()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            field_character_release_shadow(object);
+            field_character_release_reflection(object);
         }
     }
 }

@@ -117,7 +117,7 @@ public:
      * @brief Unless the actor is on an edge, test the field's conditional shapes with the buttons pressed this frame.
      * @return One when a shape dispatched its event, otherwise zero.
      */
-    virtual s32 run_contact_handler();
+    virtual s32 run_button_event();
 
     /**
      * @brief Run the base handler, then give both attached models the actor's blend mode and color modulation.
@@ -161,10 +161,10 @@ public:
                   FieldActor** target);
 
     /**
-     * @brief Find the first live actor touching the player and fire its contact handler.
+     * @brief Find the first live actor touching the player and run its touch script.
      * @return 1 when an actor was touched, otherwise 0.
      */
-    s32 fire_contact_handler();
+    s32 run_touch_event();
 
     /**
      * @brief Handle the player's action button.
@@ -240,7 +240,7 @@ public:
     LibListObject* strip_setup;
     float shadow_switch_delay;
     u32 unk600;
-    float invincible_time;
+    float pass_through_time;
     float knockback_time;
     u8 unk60c[4];
     FieldVec4A knockback_velocity;
