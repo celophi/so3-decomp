@@ -7,7 +7,37 @@
 
 struct LibMorphTarget;
 
-/** Fade of a morph target's weight toward a goal over a number of frames, with vtable D_1570C0; the vtable follows the data. */
+/** Mouth shapes; those above zero are also the numbers of the mouth morphs. */
+enum FieldMouthShapes
+{
+    MOUTH_SHAPE_CLOSED = 0,
+    MOUTH_SHAPE_AH = 1,
+    MOUTH_SHAPE_EE = 2,
+    MOUTH_SHAPE_OO = 3,
+    MOUTH_SHAPE_OH = 4
+};
+
+/** Mouth drawn as a picture, for actors without mouth morphs. */
+struct FieldMouthCells
+{
+    /** @brief Show the picture for the mouth's row and shape. */
+    void apply_mouth_cell();
+
+    /** @brief Open or close a stepped mouth by one picture. */
+    void step_stage();
+
+    LibImageSequenceChannel* channel;
+    float timer;
+    u8 mode;
+    u8 row;
+    u8 shape;
+    u8 stage;
+    u8 shown_shape;
+    u8 holding : 1;
+    u8 close_fully : 1;
+};
+
+/** Fade of a morph target's weight toward a goal over a number of frames. */
 class FieldMorphFade
 {
 public:
@@ -27,7 +57,7 @@ public:
 
     /**
      * @brief Start fading toward a weight; does nothing while the game is paused.
-     * @param goal_weight Weight to reach.
+     * @param goal_weight Weight to reach, from 0 to 100.
      * @param frames Frames to take, or zero to set the weight at once.
      */
     void begin_fade(float goal_weight, float frames)
@@ -50,7 +80,7 @@ public:
         }
     }
 
-    /** @brief Step the fade by a frame and apply the weight while it is positive. */
+    /** @brief Step the fade by a frame. */
     void step_fade()
     {
         if (remaining > 0.0f)
@@ -77,37 +107,36 @@ public:
 
     /**
      * @brief Start fading toward a weight; does nothing while the game is paused.
-     * @param goal_weight Weight to reach.
+     * @param goal_weight Weight to reach, from 0 to 100.
      * @param frames Frames to take, or zero to set the weight at once.
      */
     virtual void start(float goal_weight, float frames);
 
-    /** @brief Step the fade by a frame and apply the weight while it is positive. */
+    /** @brief Step the fade by a frame. */
     virtual void update();
 };
 
-/** Morph fade that latches once started and only restarts after the target's weight has dropped to zero, with vtable D_1570B0. */
-class FieldLatchedMorphFade : public FieldMorphFade
+/** Fade of a mouth morph. It leaves the mouth alone while an animation is moving it. */
+class FieldMouthMorphFade : public FieldMorphFade
 {
 public:
-    /** @brief Start unlatched. */
-    FieldLatchedMorphFade()
+    /** @brief Start without control of the mouth. */
+    FieldMouthMorphFade()
     {
-        latched = 0;
+        controls_target = 0;
     }
 
     /**
-     * @brief Start fading toward a weight unless a fade is latched and the target's weight is still positive.
-     * @param goal_weight Weight to reach.
+     * @brief Start fading toward a weight, unless an animation is moving the mouth.
+     * @param goal_weight Weight to reach, from 0 to 100.
      * @param frames Frames to take, or zero to set the weight at once.
      */
     virtual void start(float goal_weight, float frames);
 
-    /** @brief Step the fade, then release the latch once the target's weight is zero or less. */
+    /** @brief Step the fade, and give up control once the weight is zero. */
     virtual void update();
 
-    u8 latched : 1;
-    u8 unk18_1_7 : 7;
+    u8 controls_target : 1;
 };
 
 #endif

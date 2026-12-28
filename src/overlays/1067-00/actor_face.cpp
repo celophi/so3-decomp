@@ -3,10 +3,70 @@
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/field_random.h"
 
-/**
- * @brief Pick the mouth's cell from its row and shape and show it: one kind flaps between two cells
- * while a shape is set, another steps toward the shape a few frames at a time and back.
- */
+#define MOUTH_FLAP_UPDATES 16
+#define MOUTH_ROW_CELLS 4
+#define MOUTH_5_SHAPES_ROW_CELLS 5
+#define MOUTH_WIDEST_STAGE 3
+#define MOUTH_WIDEST_STAGE_AH_EE 2
+#define MOUTH_HOLD_TICKS 6.0f
+#define MOUTH_CLOSE_TICKS 4.0f
+
+/** @brief Open or close a stepped mouth by one picture. */
+inline void FieldMouthCells::step_stage()
+{
+    timer = 0.0f;
+
+    if (shape == MOUTH_SHAPE_CLOSED)
+    {
+        holding = 0;
+
+        if (stage > 0)
+        {
+            stage--;
+        }
+
+        timer = MOUTH_CLOSE_TICKS;
+        shown_shape = MOUTH_SHAPE_CLOSED;
+    }
+    else if (holding && shown_shape == shape)
+    {
+        stage--;
+        s8 last = 1;
+
+        if (close_fully)
+        {
+            last = 0;
+        }
+
+        if (stage <= last)
+        {
+            holding = 0;
+            close_fully = (field_random() & 1) != 0;
+        }
+
+        timer = MOUTH_CLOSE_TICKS;
+    }
+    else
+    {
+        shown_shape = shape;
+        stage++;
+        s8 widest = MOUTH_WIDEST_STAGE;
+
+        if (shape == MOUTH_SHAPE_AH || shape == MOUTH_SHAPE_EE)
+        {
+            widest = MOUTH_WIDEST_STAGE_AH_EE;
+        }
+
+        if (stage >= widest)
+        {
+            stage = widest;
+            timer = MOUTH_HOLD_TICKS;
+            holding = 1;
+        }
+    }
+}
+
+/** @brief Show the picture for the mouth's row and shape. */
 void FieldMouthCells::apply_mouth_cell()
 {
     if (channel == 0)
@@ -18,9 +78,9 @@ void FieldMouthCells::apply_mouth_cell()
 
     if (mode == FACE_CHANNEL_MOUTH_FLAP)
     {
-        if (shape > 0)
+        if (shape > MOUTH_SHAPE_CLOSED)
         {
-            cell = (g_field_context_ref->context->update_count & 0x1F) / 16;
+            cell = (g_field_context_ref->context->update_count & (2 * MOUTH_FLAP_UPDATES - 1)) / MOUTH_FLAP_UPDATES;
         }
         else
         {
@@ -37,21 +97,21 @@ void FieldMouthCells::apply_mouth_cell()
         case FACE_CHANNEL_MOUTH_4_SHAPES:
             column = shape;
 
-            if (column >= 4)
+            if (column >= MOUTH_ROW_CELLS)
             {
-                column = 3;
+                column = MOUTH_ROW_CELLS - 1;
             }
 
-            columns = 4;
+            columns = MOUTH_ROW_CELLS;
             break;
 
         case FACE_CHANNEL_MOUTH_5_SHAPES:
             column = shape;
-            columns = 5;
+            columns = MOUTH_5_SHAPES_ROW_CELLS;
             break;
 
         case FACE_CHANNEL_MOUTH_STEPPED:
-            if ((shape == 0 && stage == 0) || shown_shape != shape)
+            if ((shape == MOUTH_SHAPE_CLOSED && stage == 0) || shown_shape != shape)
             {
                 holding = 0;
                 timer = 0.0f;
@@ -64,61 +124,11 @@ void FieldMouthCells::apply_mouth_cell()
             }
             else
             {
-                timer = 0.0f;
-
-                if (shape == 0)
-                {
-                    holding = 0;
-
-                    if (stage > 0)
-                    {
-                        stage--;
-                    }
-
-                    timer = 4.0f;
-                    shown_shape = 0;
-                }
-                else if (holding && shown_shape == shape)
-                {
-                    stage--;
-                    s8 last = 1;
-
-                    if (close_fully)
-                    {
-                        last = 0;
-                    }
-
-                    if (stage <= last)
-                    {
-                        holding = 0;
-                        close_fully = (field_random() & 1) != 0;
-                    }
-
-                    timer = 4.0f;
-                }
-                else
-                {
-                    shown_shape = shape;
-                    stage++;
-                    s8 limit = 3;
-
-                    if (shape == 1 || shape == 2)
-                    {
-                        limit = 2;
-                    }
-
-                    if (stage >= limit)
-                    {
-                        stage = limit;
-                        timer = 6.0f;
-                        holding = 1;
-                    }
-                }
-
+                step_stage();
                 column = stage;
             }
 
-            columns = 4;
+            columns = MOUTH_ROW_CELLS;
             break;
         }
 
@@ -128,32 +138,32 @@ void FieldMouthCells::apply_mouth_cell()
     channel->frame = cell;
 }
 
-/** @brief Step the fade, then release the latch once the target's weight is zero or less. */
-void FieldLatchedMorphFade::update()
+/** @brief Step the fade, and give up control once the weight is zero. */
+void FieldMouthMorphFade::update()
 {
     step_fade();
 
-    if (latched && target->weight <= 0.0f)
+    if (controls_target && target->weight <= 0.0f)
     {
-        latched = 0;
+        controls_target = 0;
     }
 }
 
 /**
- * @brief Start fading toward a weight unless a fade is latched and the target's weight is still positive.
- * @param goal_weight Weight to reach.
+ * @brief Start fading toward a weight, unless an animation is moving the mouth.
+ * @param goal_weight Weight to reach, from 0 to 100.
  * @param frames Frames to take, or zero to set the weight at once.
  */
-void FieldLatchedMorphFade::start(float goal_weight, float frames)
+void FieldMouthMorphFade::start(float goal_weight, float frames)
 {
-    if (latched || g_frame_ticks == 0.0f || target->weight <= 0.0f)
+    if (controls_target || g_frame_ticks == 0.0f || target->weight <= 0.0f)
     {
-        latched = 1;
+        controls_target = 1;
         begin_fade(goal_weight, frames);
     }
 }
 
-/** @brief Step the fade by a frame and apply the weight while it is positive. */
+/** @brief Step the fade by a frame. */
 void FieldMorphFade::update()
 {
     step_fade();
@@ -161,7 +171,7 @@ void FieldMorphFade::update()
 
 /**
  * @brief Start fading toward a weight; does nothing while the game is paused.
- * @param goal_weight Weight to reach.
+ * @param goal_weight Weight to reach, from 0 to 100.
  * @param frames Frames to take, or zero to set the weight at once.
  */
 void FieldMorphFade::start(float goal_weight, float frames)
