@@ -593,7 +593,7 @@ void choose_formation(BattleSetup* self, Battle1E2240Object* encounter)
 
     while (formation_index < formation_count)
     {
-        if (*(u8*)&encounter->unk00 == self->files->buffer->unk0D4)
+        if (*(u8*)&encounter->unk00 == self->files->buffer->formation)
         {
             break;
         }

@@ -385,8 +385,8 @@ bool BattleSystemSetup::compact_loaded_files()
     switch (file_step)
     {
     case 0:
-        files->func_003F4BF0();
-        s32 battle_id = files->buffer->unk0D0;
+        files->sort_files();
+        s32 battle_id = files->buffer->battle_id;
 
         if ((s32)resident_get_resource_size(g_resource_archive, files->get_file_key(LibBattleSetup::FILE_ENEMIES)) >= 0x139000 || battle_id == 0x56)
         {

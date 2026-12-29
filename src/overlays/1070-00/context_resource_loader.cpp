@@ -177,7 +177,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 
                     FieldResourceLoadTask* loader = reinterpret_cast<FieldResourceLoadTask*>(node);
 
-                    if ((loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && this != loader && loader->poll_request_release() == 1)
+                    if ((loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && this != loader && loader->poll_request_release() == FIELD_RELEASE_FREED)
                     {
                         busy = 1;
                     }

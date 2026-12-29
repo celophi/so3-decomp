@@ -393,7 +393,7 @@ public:
      * Skipped while context flags or the focus object block it. Otherwise runs
      * update_nodes, then finds the enemy with a battle group nearest to the
      * player. The context's FieldBattleResourcePreloader, created on first use,
-     * is updated through set_resource_selection when its battle differs from
+     * is updated through select_battle when its battle differs from
      * that enemy's.
      */
     virtual void update();
@@ -516,6 +516,14 @@ enum
     FIELD_OBJECT_ID_SUSPENDED = 0x80000000
 };
 
+/** What poll_request_release did with a loader's buffers. */
+enum
+{
+    FIELD_RELEASE_NOTHING_HELD = 0,
+    FIELD_RELEASE_FREED = 1,
+    FIELD_RELEASE_STILL_HELD = 2
+};
+
 /**
  * @brief Shared lifecycle for resource loaders registered with the field context.
  *
@@ -569,7 +577,7 @@ public:
 
     /**
      * @brief Poll cancellation and release request buffers when cleanup can proceed.
-     * @return One if a buffer was present before cleanup, two if a buffer remains pending, otherwise zero.
+     * @return A FIELD_RELEASE value.
      */
     virtual s32 poll_request_release() = 0;
 

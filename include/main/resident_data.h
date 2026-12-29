@@ -93,6 +93,16 @@ struct ResidentContextSounds
 };
 
 /** Partial field context reached through g_field_context_ref. */
+/** Bits that scripts set in ResidentContext::battle_options to give Fayt and Sophia a story outfit in battle. */
+enum BattleOutfitOption
+{
+    BATTLE_OPTION_FAYT_HOLIDAY = 0x2,
+    BATTLE_OPTION_FAYT_SIMULATOR = 0x4,
+    BATTLE_OPTION_SOPHIA_SIMULATOR = 0x8,
+    BATTLE_OPTION_FAYT_HOLIDAY_UNUSED = 0x10,
+    BATTLE_OPTION_SOPHIA_HOLIDAY = 0x20
+};
+
 struct ResidentContext
 {
     /**

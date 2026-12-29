@@ -3,102 +3,88 @@
 
 #include "types.h"
 #include "overlays/lib/battle_setup.h"
-#include "overlays/1067-00/timed_quads.h"
+#include "overlays/1067-00/object_lists.h"
 
-/** Resources of the battle program, read into the preloader's first request. */
+/** The battle program and its common file, which the first request reads together. */
 enum
 {
 #ifdef SO3_FIELD_1070
-    FIELD_BATTLE_RESOURCE_MAIN = 0xC1F,
-    FIELD_BATTLE_RESOURCE_DATA = 0xC20
+    FIELD_BATTLE_RESOURCE_PROGRAM = 0xC1F,
+    FIELD_BATTLE_RESOURCE_COMMON = 0xC20
 #else
-    FIELD_BATTLE_RESOURCE_MAIN = 0xD7E,
-    FIELD_BATTLE_RESOURCE_DATA = 0xD7F
+    FIELD_BATTLE_RESOURCE_PROGRAM = 0xD7E,
+    FIELD_BATTLE_RESOURCE_COMMON = 0xD7F
 #endif
 };
 
 enum
 {
-    BATTLE_PRELOAD_REQUEST_COUNT = 26
+    BATTLE_PRELOAD_REQUEST_COUNT = LibBattleSetup::FILE_COUNT
 };
 
 /**
- * @brief Sum the sizes of the two battle program resources, each rounded up to a 2,048-byte boundary.
- * @return Combined aligned size.
+ * @brief Add up the sizes of the battle program and its common file, in whole disc sectors.
+ * @return Size in bytes.
  */
-u32 sum_aligned_resource_sizes();
+u32 battle_program_size();
 
-/**
- * @brief Prepare the battle overlay, archive and selected resources while in the field.
- *
- * The field context owns one 0x7D8-byte preloader and lists it with the other
- * resource loaders. Its 26 requests follow resource_plan; the first buffer
- * holds resources 0xD7E and 0xD7F for the battle transition.
- */
+/** Loader that reads the next battle's files while the player still walks around. */
 class FieldBattleResourcePreloader : public FieldResourcePreloader
 {
 public:
-    /** @brief Allocate 26 request records and initialize the preload state and selection sentinels. */
+    /** @brief Make the request records, with no battle selected yet. */
     FieldBattleResourcePreloader()
     {
         FieldResourcePreloader::reset_requests();
         allocate_requests(BATTLE_PRELOAD_REQUEST_COUNT);
         refresh_pending = 0;
-        include_optional_resource = 0;
+        include_music = 0;
         load_kind = FIELD_LOAD_KIND_BATTLE;
         start_delay = 0;
         battle_id = -1;
-        battle_level = -1;
-        battle_mode = -1;
+        battle_area = -1;
+        tutorial_id = -1;
     }
 
     /** @brief Clear the field context's pointer to this object, then destroy it. */
     virtual ~FieldBattleResourcePreloader();
 
     /**
-     * @brief Start pending battle reads when the field state and available memory permit.
-     * @param flag One to request cancellation, zero to continue loading.
+     * @brief Read the next file when nothing else is loading and there is enough memory.
+     * @param cancel One to cancel the reads, zero to go on.
      */
-    virtual void update_requests(s32 flag);
+    virtual void update_requests(s32 cancel);
 
-    /**
-     * @brief Mark the current read complete and advance to the next pending request.
-     *
-     * Waits for callback_ready and any field resource block to clear. A pending
-     * cancellation clears the request's completion flag. A pending refresh
-     * reconciles the records against the new selection before advancing.
-     */
+    /** @brief Finish the current read and go to the next file. */
     virtual void advance_requests();
 
-    /** @brief Rebuild the resource selection and cancel reads whose file keys changed. */
+    /** @brief List the selected battle's files again, and cancel the reads that it no longer needs. */
     void rebuild_requests();
 
     /** @brief Forget the finished reads of the requests that have no buffer any more. */
     void forget_unbuffered_reads();
 
-#ifdef SO3_FIELD_1070
     /**
-     * @brief Skip the requests that are loaded or have no file, and finish the preload when none is left.
+     * @brief Skip the files that are done or not needed, and finish the preload when none is left.
      * @return True when every request is done.
      */
     bool skip_finished_requests();
-#endif
 
     /**
-     * @brief Reconcile request records with the supplied resource plan.
-     * @param source Plan whose file keys replace the current selection.
+     * @brief Point the requests at a new list of files, keeping the ones that stay the same.
+     * @param source New list.
      */
     void reconcile_requests(LibBattleSetup* source);
 
     /**
-     * @brief Select the battle to preload and rebuild the requests for it.
+     * @brief Select the battle to preload and list its files.
      * @param id Battle id.
-     * @param level Battle level.
+     * @param area Battle area.
      * @param formation Enemy formation.
-     * @param mode Battle mode, or -1 for none.
-     * @param include_optional Whether to load the optional resource in slot 2.
+     * @param tutorial Battle tutorial, or -1 for none.
+     * @param with_music Whether to preload the start of the battle music too.
      */
-    void set_resource_selection(s32 id, s32 level, u8 formation, s8 mode, bool include_optional);
+    void select_battle(s32 id, s32 area, u8 formation, s8 tutorial, bool with_music);
 
     /**
      * @brief Read the selected battle id.
@@ -110,12 +96,12 @@ public:
     }
 
     /**
-     * @brief Read the selected battle level.
-     * @return Selected level.
+     * @brief Read the selected battle area.
+     * @return Selected area.
      */
-    s32 selected_level()
+    s32 selected_area()
     {
-        return battle_level;
+        return battle_area;
     }
 
     /**
@@ -129,31 +115,12 @@ public:
 
     LibBattleSetup resource_plan;
     s32 battle_id;
-    s32 battle_level;
+    s32 battle_area;
     s32 start_delay;
     u8 battle_formation;
-    s8 battle_mode;
+    s8 tutorial_id;
     u8 refresh_pending : 1;
-    bool include_optional_resource : 1;
-    u8 unk7d6_2_7 : 6;
-};
-
-/**
- * Controller that leaves footprints: each update it has its timed quad controller put a quad under every flagged actor
- * on the ground. Vtable D_155610 in main data.
- */
-class FieldFootprintController : public FieldController
-{
-public:
-    /** @brief Create the timed quad controller and add it to the context's object list. */
-    FieldFootprintController();
-
-    virtual ~FieldFootprintController();
-
-    /** @brief Have the quad controller put a footprint under every flagged actor on the ground. */
-    virtual void update();
-
-    FieldTimedQuadController* quads;
+    bool include_music : 1;
 };
 
 #endif

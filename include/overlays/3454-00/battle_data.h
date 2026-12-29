@@ -787,7 +787,7 @@ struct BattleStatus
             u8 has_announced_bonus : 1;
             u8 has_shown_final_hit : 1;
             u8 has_alternate_fayt_weapon : 1;
-            u8 locks_cliff_weapon : 1;
+            u8 locks_sophia_weapon : 1;
             u8 has_alternate_fayt_steps : 1;
             u8 locks_fayt_weapon : 1;
             u8 bit6 : 2;

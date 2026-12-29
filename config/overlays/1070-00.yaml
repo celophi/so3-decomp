@@ -93,7 +93,7 @@ segments:
       - [0x384D0, cpp, battle_resource_preloader]
       - [0x3A2B0, cpp, target_shapes]
       - [0x3EB20, cpp, field_transition]
-      - [0x3F130, cpp, battle_resource_preloader_footprint]
+      - [0x3F130, cpp, footprint_controller]
       - [0x3F460, cpp, object_lists]
       - [0x422F0, cpp, resource_requests]
       - [0x458C0, cpp, pad_vibration]

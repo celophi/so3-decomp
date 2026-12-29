@@ -117,14 +117,14 @@ public:
 struct LibBattleSetupData
 {
     LibBattleFile entries[0x1A];
-    s32 unk0D0;
-    s32 unk0D4;
-    s32 unk0D8;
+    s32 battle_id;
+    s32 formation;
+    s32 area;
     u32 unk0DC;
     u8 unk0E0[3][0xC4];
     u8 unk32C[3][0x114];
     s16 music;
-    s16 unk66A;
+    s16 tutorial_id;
     // The older Field build (1070-00) doesn't have this value.
 #ifndef SO3_FIELD_1070
     s16 unk66C;
@@ -168,19 +168,38 @@ public:
         FILE_COUNT
     };
 
+    /** Places where prepare() puts the files; sort_files() then moves them to their File places. */
+    enum PreparedFile
+    {
+        PREPARED_COMMON,
+        PREPARED_STAGE,
+        PREPARED_MUSIC,
+        PREPARED_FIRST_MEMBER,
+        PREPARED_ENEMIES = 24,
+        PREPARED_SOUND_BANK
+    };
+
+    /** Outfits that the story puts on Fayt and Sophia for a battle. */
+    enum OutfitFlag
+    {
+        OUTFIT_FAYT_HOLIDAY = 0x1,
+        OUTFIT_FAYT_SIMULATOR = 0x2,
+        OUTFIT_SOPHIA_SIMULATOR = 0x4,
+        OUTFIT_SOPHIA_HOLIDAY = 0x8,
+        OUTFIT_FAYT_HOLIDAY_UNUSED = 0x10
+    };
+
     /** @brief Initialize the buffer and its entry table. */
     LibBattleSetup();
 
     /**
-     * @brief Set the battle up: store the settings, copy (or, for a preset battle, rebuild) the three party records,
-     *        then fill the entry list: two fixed tracks, the area's track, each member's voice and six battle skill
-     *        sounds, the battle ID's track and an override from D_004EB980.
+     * @brief Store the battle's settings, set up a preset party and list the files that the battle needs.
      * @param id Battle ID.
-     * @param kind Battle kind.
-     * @param area Area; 0x32 sometimes becomes 0x34.
-     * @param flags Option bits.
+     * @param formation Enemy formation.
+     * @param area Battle area; 0x32 sometimes becomes 0x34.
+     * @param outfits OutfitFlag bits.
      */
-    void prepare(s32 id, s32 kind, s32 area, u8 flags);
+    void prepare(s32 id, s32 formation, s32 area, u8 outfits);
 
     /**
      * @brief Build a party slot's record at its level and learn the codes of its row.
@@ -199,8 +218,8 @@ public:
      */
     void func_003F49E0(s32 value);
 
-    /** @brief Put the 26 entries in the order of the table at D_004EC0D0. */
-    void func_003F4BF0();
+    /** @brief Move the files from their PreparedFile places to their File places. */
+    void sort_files();
 
     /** @brief Copy the buffer's three records into resident entries 2 and 3. */
     void func_003F4DE0();

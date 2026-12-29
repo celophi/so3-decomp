@@ -774,7 +774,7 @@ s32 start_equipment_change(BattleEquipmentChange* self, BattlePlayerActor* actor
         return 0;
     }
 
-    if (type == 2 && g_battle->status->unk09_bits.locks_cliff_weapon)
+    if (type == 2 && g_battle->status->unk09_bits.locks_sophia_weapon)
     {
         return 0;
     }

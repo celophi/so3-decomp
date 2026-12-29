@@ -53,13 +53,13 @@ void FieldBattleStart::release()
 }
 
 /**
- * @brief Sum the sizes of the two battle program resources, each rounded up to a 2,048-byte boundary.
- * @return Combined aligned size.
+ * @brief Add up the sizes of the battle program and its common file, in whole disc sectors.
+ * @return Size in bytes.
  */
-u32 sum_aligned_resource_sizes()
+u32 battle_program_size()
 {
-    return ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_MAIN) + 0x7FF) & ~0x7FF)
-        + ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_DATA) + 0x7FF) & ~0x7FF);
+    return ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_PROGRAM) + 0x7FF) & ~0x7FF)
+        + ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_COMMON) + 0x7FF) & ~0x7FF);
 }
 
 /**
@@ -97,8 +97,8 @@ static inline ResidentResourceQueue* resource_queue()
  */
 static inline u32 battle_resource_size()
 {
-    return ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_MAIN) + 0x7FF) & ~0x7FF) +
-           ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_DATA) + 0x7FF) & ~0x7FF);
+    return ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_PROGRAM) + 0x7FF) & ~0x7FF) +
+           ((resident_get_resource_size(g_resource_archive, FIELD_BATTLE_RESOURCE_COMMON) + 0x7FF) & ~0x7FF);
 }
 
 /**
@@ -151,13 +151,13 @@ static inline void reset_storage(FieldLoaderStorage* storage)
 }
 
 /**
- * @brief Test whether the preloader holds a battle mode.
+ * @brief Report whether the preloaded battle is a tutorial.
  * @param preloader Battle preloader.
- * @return True for a mode of zero or more.
+ * @return True when it has a tutorial id.
  */
-static inline bool has_battle_mode(const FieldBattleResourcePreloader* preloader)
+static inline bool has_tutorial(const FieldBattleResourcePreloader* preloader)
 {
-    if (preloader->battle_mode < 0)
+    if (preloader->tutorial_id < 0)
     {
         return false;
     }
@@ -166,18 +166,18 @@ static inline bool has_battle_mode(const FieldBattleResourcePreloader* preloader
 }
 
 /**
- * @brief Build the LibBattleSetup option bits from the field context's word at offset 0xD0.
- * @return Bits 0, 1, 2, 4 and 3 for context bits 1, 2, 3, 4 and 5.
+ * @brief Convert the script's outfit options for LibBattleSetup::prepare.
+ * @return LibBattleSetup::OutfitFlag bits.
  */
-static inline u8 settings_option_flags()
+static inline u8 outfit_flags()
 {
     u32 options = g_field_context_ref->context->battle_options;
     u32 bits = 0;
-    bits |= (options & 0x2) ? 0x1 : 0;
-    bits |= (options & 0x4) ? 0x2 : 0;
-    bits |= (options & 0x8) ? 0x4 : 0;
-    bits |= (options & 0x10) ? 0x10 : 0;
-    bits |= (options & 0x20) ? 0x8 : 0;
+    bits |= (options & BATTLE_OPTION_FAYT_HOLIDAY) ? LibBattleSetup::OUTFIT_FAYT_HOLIDAY : 0;
+    bits |= (options & BATTLE_OPTION_FAYT_SIMULATOR) ? LibBattleSetup::OUTFIT_FAYT_SIMULATOR : 0;
+    bits |= (options & BATTLE_OPTION_SOPHIA_SIMULATOR) ? LibBattleSetup::OUTFIT_SOPHIA_SIMULATOR : 0;
+    bits |= (options & BATTLE_OPTION_FAYT_HOLIDAY_UNUSED) ? LibBattleSetup::OUTFIT_FAYT_HOLIDAY_UNUSED : 0;
+    bits |= (options & BATTLE_OPTION_SOPHIA_HOLIDAY) ? LibBattleSetup::OUTFIT_SOPHIA_HOLIDAY : 0;
     return bits;
 }
 
@@ -300,7 +300,7 @@ void FieldBattleStart::update()
 
         if (resource_buffer)
         {
-            resident_queue_resource_request(g_resource_queue, FIELD_BATTLE_RESOURCE_MAIN, resource_buffer, 0x80000001, 0x34BC1, &receiver, size, 0, 1);
+            resident_queue_resource_request(g_resource_queue, FIELD_BATTLE_RESOURCE_PROGRAM, resource_buffer, 0x80000001, 0x34BC1, &receiver, size, 0, 1);
             resources_missing = false;
             return;
         }
@@ -308,7 +308,7 @@ void FieldBattleStart::update()
 
     if (resource_buffer)
     {
-        if (!resident_find_resource_request(resource_queue(), FIELD_BATTLE_RESOURCE_MAIN, reinterpret_cast<u32>(resource_buffer), 0x80000001,
+        if (!resident_find_resource_request(resource_queue(), FIELD_BATTLE_RESOURCE_PROGRAM, reinterpret_cast<u32>(resource_buffer), 0x80000001,
                                             battle_resource_size(), 0))
         {
             receiver.on_notify(0);
@@ -435,20 +435,20 @@ void FieldBattleStart::update()
         reset_storage(storage);
         storage->transition = transition;
         FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
-        u32 buffer = reinterpret_cast<u32>(lib_allocate_highest(aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA), 0));
+        u32 buffer = reinterpret_cast<u32>(lib_allocate_highest(aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON), 0));
         u32 source = reinterpret_cast<u32>(resource_buffer);
         source = source ? source : preloader->requests->buffer_base;
-        u32 data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_MAIN);
-        memcpy(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_DATA));
+        u32 data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_PROGRAM);
+        memcpy(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON));
         LibBattleSetup* setup = &storage->battle_setup;
         setup->reset();
 
-        if (preloader && has_battle_mode(preloader))
+        if (preloader && has_tutorial(preloader))
         {
-            setup->buffer->unk66A = preloader->battle_mode;
+            setup->buffer->tutorial_id = preloader->tutorial_id;
         }
 
-        setup->prepare(id, formation, level, settings_option_flags());
+        setup->prepare(id, formation, area, outfit_flags());
         setup->set_music(g_field_context_ref->context->battle_music);
         u32 options = flags >> 8;
 
@@ -480,7 +480,7 @@ void FieldBattleStart::update()
                 preloader->requests[i].release_when_done = false;
             }
 
-            printf(g_read_battle_data_format, preloader->selected_level(), preloader->selected_id(), preloader->selected_formation());
+            printf(g_read_battle_data_format, preloader->selected_area(), preloader->selected_id(), preloader->selected_formation());
         }
 
         s32 index = g_field_context_ref->context->loader->map_index;
@@ -526,7 +526,7 @@ void FieldBattleStart::update()
         storage->add_position(position);
         g_field_context_ref->context->battle_program = reinterpret_cast<void*>(source);
 
-        if (!preloader || preloader->battle_mode < 0)
+        if (!preloader || preloader->tutorial_id < 0)
         {
             LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
             set_checked_counter(settings, checked_counter(settings) + 1);
@@ -534,7 +534,7 @@ void FieldBattleStart::update()
 
         if (preloader)
         {
-            if (id == preloader->selected_id() && level == preloader->selected_level() && preloader->requests)
+            if (id == preloader->selected_id() && area == preloader->selected_area() && preloader->requests)
             {
                 delete[] preloader->requests;
                 preloader->requests = 0;
@@ -595,11 +595,11 @@ static inline void fade_field_music(s16 track, u32 flags)
  * @param position Unused.
  * @param id Battle id.
  * @param formation Enemy formation.
- * @param level Battle level.
+ * @param area Battle area.
  * @param flags Battle flags (BATTLE_FLAG_KEEP_MUSIC, BATTLE_FLAG_KEEP_SETUP); bits 8 and up go to the battle as its
  *        options.
  */
-FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags)
+FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 area, u32 flags)
 {
     receiver.done = false;
     s32 variable = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->variables[24];
@@ -626,7 +626,7 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
 
     this->id = id;
     this->formation = formation;
-    this->level = level;
+    this->area = area;
     this->flags = flags;
     unk39_0 = false;
     field_released = false;
@@ -686,7 +686,7 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
     }
     else
     {
-        preloader->set_resource_selection(id, level, formation, preloader->battle_mode, preloader->include_optional_resource);
+        preloader->select_battle(id, area, formation, preloader->tutorial_id, preloader->include_music);
 
         if (preloader->current_request > 0 && !preloader->requests->buffer_address())
         {

@@ -720,7 +720,7 @@ void FieldObjectManager::queue_object_releases(s32 only_keyed)
  * Skipped while context flags or the focus object block it. Otherwise runs
  * update_nodes, then finds the enemy with a battle group nearest to the
  * player. The context's FieldBattleResourcePreloader, created on first use,
- * is updated through set_resource_selection when its battle differs from
+ * is updated through select_battle when its battle differs from
  * that enemy's.
  */
 void FieldObjectManager::update()
@@ -809,11 +809,11 @@ void FieldObjectManager::update()
 
     s32 current_id = preloader->battle_id;
 
-    if (nearest->battle_id != current_id || !same_area(preloader->battle_level, nearest) || !same_kind(preloader->battle_formation, nearest))
+    if (nearest->battle_id != current_id || !same_area(preloader->battle_area, nearest) || !same_kind(preloader->battle_formation, nearest))
     {
         s32 id = nearest->battle_id;
         u8 kind = nearest->battle_formation;
-        preloader->set_resource_selection(id, (nearest->battle_area == -1 ? g_field_context_ref->context->battle_area : nearest->battle_area), kind, -1, 1);
+        preloader->select_battle(id, (nearest->battle_area == -1 ? g_field_context_ref->context->battle_area : nearest->battle_area), kind, -1, 1);
     }
 }
 

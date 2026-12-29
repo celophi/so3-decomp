@@ -32,6 +32,12 @@ void lib_settle_c_heap(void);
  */
 void* lib_memalign(u32 alignment, u32 size);
 
+/**
+ * @brief Find, to within a few bytes, the largest block the heap can hand out below 0x1FE0000.
+ * @return Block size.
+ */
+s32 lib_largest_free_block(void);
+
 /** @brief Free the shared font (archive resources 8 and 9) and remove it from the entry table. */
 void lib_release_shared_font(void);
 
