@@ -263,17 +263,8 @@ public:
         key = 0;
     }
 
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Required storage.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     virtual ~FieldScriptAttachment()
@@ -306,17 +297,8 @@ public:
 class FieldDisplayEffectRequest : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate from the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     virtual ~FieldDisplayEffectRequest();

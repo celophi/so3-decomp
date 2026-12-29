@@ -13,22 +13,8 @@
 
 class LibDisplay;
 
-/**
- * @brief Allocate an object, recording where the allocation was made.
- * @param size Size in bytes.
- * @param line Source line of the allocation.
- * @param file Source file name.
- * @return The block, or null when the heap is full.
- */
 void* operator new(u32 size, s32 line, const char* file);
 
-/**
- * @brief Allocate an array, recording where the allocation was made.
- * @param size Size in bytes.
- * @param line Source line of the allocation.
- * @param file Source file name.
- * @return The block, or null when the heap is full.
- */
 void* operator new[](u32 size, s32 line, const char* file);
 
 /**

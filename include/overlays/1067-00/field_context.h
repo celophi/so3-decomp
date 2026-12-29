@@ -72,17 +72,8 @@ void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_c
 class FieldOccluderList : public FieldUpdateList
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object)
     {
         lib_free(object);

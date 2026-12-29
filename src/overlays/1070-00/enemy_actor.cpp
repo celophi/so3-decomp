@@ -122,17 +122,8 @@ void set_enemy_ignores_player(FieldEnemyActor* actor, u8 enabled)
 class FieldPatrolPoint : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate the object's storage through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Destroy the object. */

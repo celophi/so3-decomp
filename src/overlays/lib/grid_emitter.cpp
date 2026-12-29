@@ -71,11 +71,6 @@ void LibImageModel::destroy()
 #pragma push
 #pragma auto_inline on
 
-/**
- * @brief Free an array whose construction failed, the same way as operator delete[](void*).
- * @param object Array storage, or null.
- * @param heap Heap selector the array was allocated with.
- */
 void LibGridObject::operator delete[](void* object, s32 heap)
 {
     if (g_field_allocation_heap)
@@ -91,10 +86,6 @@ void LibGridObject::operator delete[](void* object, s32 heap)
     }
 }
 
-/**
- * @brief Free an array through the heap at g_field_allocation_heap when one is set, otherwise through operator delete.
- * @param object Array storage, or null.
- */
 void LibGridObject::operator delete[](void* object)
 {
     if (g_field_allocation_heap)
@@ -110,11 +101,6 @@ void LibGridObject::operator delete[](void* object)
     }
 }
 
-/**
- * @brief Free an object whose construction failed, the same way as operator delete(void*).
- * @param object Object storage, or null.
- * @param heap Heap selector the object was allocated with.
- */
 void LibGridObject::operator delete(void* object, s32 heap)
 {
     if (g_field_allocation_heap)
@@ -130,10 +116,6 @@ void LibGridObject::operator delete(void* object, s32 heap)
     }
 }
 
-/**
- * @brief Free an object through the heap at g_field_allocation_heap when one is set, otherwise through operator delete.
- * @param object Object storage, or null.
- */
 void LibGridObject::operator delete(void* object)
 {
     if (g_field_allocation_heap)
@@ -150,12 +132,6 @@ void LibGridObject::operator delete(void* object)
 }
 #pragma pop
 
-/**
- * @brief Allocate an array from the heap at g_field_allocation_heap when one is set, otherwise through operator new.
- * @param size Size in bytes.
- * @param heap Heap selector passed on to operator new.
- * @return The allocation.
- */
 void* LibGridObject::operator new[](u32 size, s32 heap)
 {
     if (g_field_allocation_heap)
@@ -166,12 +142,6 @@ void* LibGridObject::operator new[](u32 size, s32 heap)
     return ::operator new(size, heap);
 }
 
-/**
- * @brief Allocate an object from the heap at g_field_allocation_heap when one is set, otherwise through operator new.
- * @param size Size in bytes.
- * @param heap Heap selector passed on to operator new.
- * @return The allocation.
- */
 void* LibGridObject::operator new(u32 size, s32 heap)
 {
     if (g_field_allocation_heap)

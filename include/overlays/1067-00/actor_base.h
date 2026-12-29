@@ -154,10 +154,6 @@ class FieldObject;
 class FieldActor : public FieldShapedObject
 {
 public:
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Initialize the actor fields and its embedded command list. */

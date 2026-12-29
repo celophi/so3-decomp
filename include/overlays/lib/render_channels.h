@@ -201,12 +201,6 @@ public:
         return !(texture_slot == -1 || clut_slot == -1);
     }
 
-    /**
-     * @brief Allocate the cache through the resident allocator, or place it at the scratchpad.
-     * @param size Object size in bytes.
-     * @param heap Heap selector, or EE_SCRATCHPAD.
-     * @return The allocated storage.
-     */
     static void* operator new(u32 size, s32 heap)
     {
         if (heap == EE_SCRATCHPAD)
@@ -221,11 +215,6 @@ public:
 #endif
     }
 
-    /**
-     * @brief Release the storage when construction fails, unless it is the scratchpad.
-     * @param object Storage to release.
-     * @param heap Heap selector passed to operator new.
-     */
     static void operator delete(void* object, s32 heap)
     {
         if (object != (void*)EE_SCRATCHPAD)
@@ -234,10 +223,6 @@ public:
         }
     }
 
-    /**
-     * @brief Release the storage unless it is the scratchpad.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object)
     {
         if (object != (void*)EE_SCRATCHPAD)

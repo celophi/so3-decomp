@@ -22,10 +22,6 @@ class FieldItemPanel : public FieldListObject, public FieldCallback
     public:
         static void* operator new(u32 size);
 
-        /**
-         * @brief Release storage through the Lib heap.
-         * @param object Storage to release.
-         */
         static void operator delete(void* object);
 
         FieldItemPanel();

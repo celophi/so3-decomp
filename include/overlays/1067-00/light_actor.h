@@ -30,17 +30,8 @@ struct FieldLightState
 class FieldLightActor : public FieldProxyActor
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start with no light, nothing to aim at and no fade. */

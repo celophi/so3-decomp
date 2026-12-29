@@ -393,10 +393,6 @@ class FieldSoundList : public FieldListObject, public FieldUpdateList
 public:
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     FieldSoundList();
@@ -621,17 +617,8 @@ public:
 class FieldSceneEntrySound : public FieldEmitterSound
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start without the entry looked up; the sound is suspended rather than stopped. */
@@ -661,17 +648,8 @@ public:
 class FieldScriptPlacedSound : public FieldPlacedSound
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Make the sound suspend rather than stop. */

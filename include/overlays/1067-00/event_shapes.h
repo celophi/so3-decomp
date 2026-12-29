@@ -132,14 +132,8 @@ public:
     virtual void update_outline();
 #endif
 
-    /**
-     * @brief Allocate storage through the Lib heap selection routine.
-     * @param size Byte count to allocate.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /** @brief Release storage through the Lib heap selection routine. */
     static void operator delete(void* object);
 };
 
@@ -339,11 +333,6 @@ public:
 class FieldEventShapeList : public FieldUpdateList
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
     FieldEventShapeList()
@@ -353,10 +342,6 @@ public:
     /** @brief Release every listed shape and the inherited list state. */
     virtual ~FieldEventShapeList();
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /**

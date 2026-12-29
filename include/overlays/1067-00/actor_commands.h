@@ -472,17 +472,8 @@ inline s32 retry_next_frame(FieldActorCommandList* list)
 class FieldActorCommandSound : public FieldSoundObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Keep the sound when it is stopped. */

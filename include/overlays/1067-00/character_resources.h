@@ -78,17 +78,8 @@ s32 stream_decode_budget(const ResidentContextRef* object);
 class FieldLoaderManager : public FieldListObject, public FieldUpdateList
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object)
     {
         lib_free(object);

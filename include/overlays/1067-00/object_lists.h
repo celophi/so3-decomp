@@ -358,10 +358,6 @@ public:
     /** @brief Detach the root transform, then destroy the object. */
     virtual ~FieldObjectManager();
 
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object)
     {
         lib_free(object);

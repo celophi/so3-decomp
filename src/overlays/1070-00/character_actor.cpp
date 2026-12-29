@@ -74,17 +74,8 @@ extern const char g_npccharacter_cpp_name[];
 class FieldAlternateModelNode : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start with no model and both flags clear. */
@@ -1779,11 +1770,6 @@ static inline LibRenderChannel* find_actor_channel(FieldCharacterActor* actor, u
 class FieldLookAt : public FieldLookAtState
 {
     public:
-        /**
-         * @brief Allocate through the Lib heap.
-         * @param size Allocation size.
-         * @return Storage or null.
-         */
         static void* operator new(u32 size);
 
         /**

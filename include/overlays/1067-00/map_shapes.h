@@ -177,17 +177,8 @@ public:
 class FieldShapeEntry : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Required storage.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start with a cleared shape, label and attachment. */

@@ -6,20 +6,8 @@
 #include "ee.h"
 
 #ifdef __cplusplus
-/**
- * @brief Allocate memory from the current heap, or from the default allocator when none is set.
- * @param size Number of bytes to allocate.
- * @param unused Second argument passed by callers; the resident implementation ignores it.
- * @return The allocated memory.
- */
 void* operator new(u32 size, s32 unused);
 
-/**
- * @brief Allocate array memory from the current heap, or from the default allocator when none is set.
- * @param size Number of bytes to allocate.
- * @param unused Second argument passed by callers; the resident implementation ignores it.
- * @return The allocated memory.
- */
 void* operator new[](u32 size, s32 unused);
 
 /** Partial resident allocation header containing its two ownership markers. */

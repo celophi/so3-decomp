@@ -13,17 +13,8 @@ class FieldContextResourceLoader;
 class FieldMapReload : public FieldListObject, public FieldCallback
 {
 public:
-    /**
-     * @brief Allocate storage through the Lib heap.
-     * @param size Byte count.
-     * @return Object storage.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Drop the field's objects, resources and saved records and queue a change request for the current map. */

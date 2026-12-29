@@ -167,17 +167,8 @@ public:
 class FieldActorMotionTrack : public FieldMotionTrack
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
 #ifndef SO3_FIELD_1070

@@ -179,20 +179,11 @@ struct FieldDoorSetting
 class FieldSavedState
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Object size in bytes.
-     * @return The storage.
-     */
     static void* operator new(u32 size);
 
     /** @brief Construct the script context and object lists and copy the field context's links. */
     FieldSavedState();
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     u32 unk00;

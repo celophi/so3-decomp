@@ -311,17 +311,8 @@ public:
 
     virtual ~FieldHeapSceneResourceLoader();
 
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 };
 
@@ -367,11 +358,6 @@ public:
 class FieldMapChange : public FieldCallback
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
     /** @brief Start with no loader, at the first step, with every flag clear. */
@@ -466,17 +452,8 @@ struct FieldShapeLabel
 class FieldOccluder : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start with no occluder and no id. */

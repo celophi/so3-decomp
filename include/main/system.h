@@ -117,10 +117,6 @@ struct ResidentSystem
 
     ~ResidentSystem();
 
-    /**
-     * @brief Free the system through the resident heap.
-     * @param memory Allocation, or null.
-     */
     static void operator delete(void* memory) throw()
     {
         resident_delete(memory);

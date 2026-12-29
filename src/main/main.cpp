@@ -375,12 +375,6 @@ void ResidentListener::notify(void* data)
 {
 }
 
-/**
- * @brief Allocate memory from the current heap, or from the default allocator when none is set.
- * @param size Number of bytes to allocate.
- * @param unused Second argument passed by callers; the resident implementation ignores it.
- * @return The allocated memory.
- */
 void* operator new(u32 size, s32 unused)
 {
     if (g_allocation_heap != 0)
@@ -391,12 +385,6 @@ void* operator new(u32 size, s32 unused)
     return ::operator new(size);
 }
 
-/**
- * @brief Allocate array memory from the current heap, or from the default allocator when none is set.
- * @param size Number of bytes to allocate.
- * @param unused Second argument passed by callers; the resident implementation ignores it.
- * @return The allocated memory.
- */
 void* operator new[](u32 size, s32 unused)
 {
     if (g_allocation_heap != 0)
@@ -407,10 +395,6 @@ void* operator new[](u32 size, s32 unused)
     return ::operator new(size);
 }
 
-/**
- * @brief Release resident heap allocations or use the default free routine.
- * @param memory Allocation to release, or null.
- */
 void operator delete(void* memory) throw()
 {
     if (memory != 0)
@@ -429,10 +413,6 @@ void operator delete(void* memory) throw()
     }
 }
 
-/**
- * @brief Release resident heap arrays or use the default free routine.
- * @param memory Allocation to release, or null.
- */
 void operator delete[](void* memory) throw()
 {
     if (memory != 0)
