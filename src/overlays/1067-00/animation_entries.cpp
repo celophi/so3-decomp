@@ -1,4 +1,3 @@
-#include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -14,16 +13,14 @@ FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
     }
 }
 
-/** @brief Load the animation when it is due, then advance it until it ends. */
+/** @brief Load the animation once the map is active, then play it to its end. */
 void FieldKeyedAnimationEntry::update()
 {
     if (pending)
     {
         LibAnimation* loaded;
         void* aligned;
-        FieldObject* current;
-
-        current = g_field_context_ref->context->loader->current_object;
+        FieldObject* current = g_field_context_ref->context->loader->current_object;
 
         if (current->activation_delay <= 0.0f)
         {
@@ -45,7 +42,7 @@ void FieldKeyedAnimationEntry::update()
         frame += g_frame_ticks;
         lib_animation_apply_frame(animation, frame, 1);
 
-        if (!(frame < animation->length))
+        if (frame >= animation->length)
         {
             playing = false;
         }
@@ -53,8 +50,8 @@ void FieldKeyedAnimationEntry::update()
 }
 
 /**
- * @brief Play the animation again from frame zero.
- * @param value Integer the entry stores as a float.
+ * @brief Play the animation from the start.
+ * @param value Stored, but nothing reads it.
  */
 void FieldKeyedAnimationEntry::restart(s32 value)
 {
@@ -65,9 +62,9 @@ void FieldKeyedAnimationEntry::restart(s32 value)
 }
 
 /**
- * @brief Start with no animation, waiting to load the given resource.
- * @param data Animation resource, aligned to 128 bytes when loaded.
- * @param key Key the owner looks this entry up by.
+ * @brief Wait to load an animation.
+ * @param data Animation resource.
+ * @param key Number that scripts start the animation by.
  */
 FieldKeyedAnimationEntry::FieldKeyedAnimationEntry(void* data, u32 key)
 {
@@ -84,7 +81,7 @@ FieldKeyedAnimationEntry::FieldKeyedAnimationEntry(void* data, u32 key)
     pending = true;
 }
 
-/** @brief Update the listed nodes, then advance the animation frame. */
+/** @brief Update the entries, then advance the map's own animation. */
 void FieldMapAnimationList::update()
 {
     LibUpdateList& list = *this;
@@ -97,9 +94,9 @@ void FieldMapAnimationList::update()
 }
 
 /**
- * @brief Load an animation from a resource, bind it to a scene and start playing it.
- * @param data Animation resource, aligned to 128 bytes before use.
- * @param scene Scene the animation channels bind to.
+ * @brief Load the map's own animation and start playing it.
+ * @param data Animation resource.
+ * @param scene Scene that the animation moves.
  */
 void FieldMapAnimationList::load_and_play_animation(void* data, void* scene)
 {

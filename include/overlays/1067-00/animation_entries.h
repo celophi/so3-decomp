@@ -7,35 +7,33 @@
 
 struct LibAnimation;
 
-/**
- * Keyed animation entry with vtable D_151240 in main data. It loads its animation once the current object's
- * activation delay has run out, then plays it.
- */
+/** An extra animation of a map, which scripts start by its key. */
 class FieldKeyedAnimationEntry : public FieldListObject
 {
 public:
     /**
-     * @brief Start with no animation, waiting to load the given resource.
-     * @param data Animation resource, aligned to 128 bytes when loaded.
-     * @param key Key the owner looks this entry up by.
+     * @brief Wait to load an animation.
+     * @param data Animation resource.
+     * @param key Number that scripts start the animation by.
      */
     FieldKeyedAnimationEntry(void* data, u32 key);
 
     /**
-     * @brief Play the animation again from frame zero.
-     * @param value Integer the entry stores as a float.
+     * @brief Play the animation from the start.
+     * @param value Stored, but nothing reads it.
      */
     void restart(s32 value);
 
     /** @brief Destroy the animation. */
     virtual ~FieldKeyedAnimationEntry();
 
-    /** @brief Load the animation when it is due, then advance it until it ends. */
+    /** @brief Load the animation once the map is active, then play it to its end. */
     virtual void update();
 
     LibAnimation* animation;
     void* data;
     float frame;
+    // TODO: I don't know what these two are for. The game sets them but never reads them.
     u32 unk20;
     float unk24;
     u32 key;
@@ -43,7 +41,7 @@ public:
     u8 pending : 1;
 };
 
-/** A map object's animation list: plays the map's own animation and keeps its keyed entries, vtable D_151260. */
+/** A map's own animation, and the list of its extra ones. */
 class FieldMapAnimationList : public FieldListObject, public FieldUpdateList
 {
 public:
@@ -54,7 +52,7 @@ public:
         frame = 0.0f;
     }
 
-    /** @brief Stop and destroy the animation, then release the listed nodes. */
+    /** @brief Destroy the animation and release the entries. */
     virtual ~FieldMapAnimationList();
 
     /**
@@ -63,13 +61,13 @@ public:
      */
     virtual s32 get_default_list_kind();
 
-    /** @brief Update the listed nodes, then advance the animation frame. */
+    /** @brief Update the entries, then advance the map's own animation. */
     virtual void update();
 
     /**
-     * @brief Load an animation from a resource, bind it to a scene and start playing it.
-     * @param data Animation resource, aligned to 128 bytes before use.
-     * @param scene Scene the animation channels bind to.
+     * @brief Load the map's own animation and start playing it.
+     * @param data Animation resource.
+     * @param scene Scene that the animation moves.
      */
     void load_and_play_animation(void* data, void* scene);
 
