@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/height_map_object.h"
@@ -107,7 +108,7 @@ inline void FieldImageUploadBatch::release_entry(s32 index)
     if (buffer != 0)
     {
         FieldImageFile* file =
-            reinterpret_cast<FieldImageFile*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+            reinterpret_cast<FieldImageFile*>(align_128(buffer));
         const u32* key = reinterpret_cast<const u32*>(file->header.name);
         g_texture_cache->release_texture(key[0], key[1]);
     }
@@ -417,7 +418,7 @@ void FieldStatusPanel::update()
         return;
     }
 
-    FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (g_frame_ticks > 0.0f)
     {
@@ -441,7 +442,7 @@ void FieldStatusPanel::update()
             section->variables[14]--;
         }
 
-        LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 2));
+        LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS));
         FieldActor* player = g_field_context_ref->context->player;
         bool hurt = false;
 
@@ -472,7 +473,7 @@ void FieldStatusPanel::update()
         }
 
         LibFactorCounts* factors =
-            &reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->factor_counts;
+            &reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->factor_counts;
 
         if (lib_factor_counted(factors, 0x133) && has_velocity(player))
         {
@@ -824,7 +825,7 @@ void FieldStatusPanel::create_widgets()
 
     if (!system_slot)
     {
-        system_slot = lib_load_resource_slot(g_field_runtime, reinterpret_cast<void*>((resource + 0x7F) & ~0x7F));
+        system_slot = lib_load_resource_slot(g_field_runtime, reinterpret_cast<void*>(align_128(resource)));
 
         if (!system_slot)
         {

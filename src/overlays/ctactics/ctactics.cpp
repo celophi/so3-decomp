@@ -1,4 +1,5 @@
 #include "overlays/ctactics/ctactics.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/grid_marker.h"
@@ -434,7 +435,7 @@ struct TacticsAlignedResource
  */
 static inline TacticsAlignedResource* aligned_resource(void* buffer)
 {
-    return reinterpret_cast<TacticsAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<TacticsAlignedResource*>(align_128(buffer));
 }
 
 /** Coordinate value and next link in an owned list. */

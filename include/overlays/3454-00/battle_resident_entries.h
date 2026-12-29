@@ -13,7 +13,7 @@
  */
 static inline FieldLoaderStorage* get_loader_storage()
 {
-    return (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+    return (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE);
 }
 
 /**
@@ -22,7 +22,7 @@ static inline FieldLoaderStorage* get_loader_storage()
  */
 static inline FieldSavedState* get_saved_field()
 {
-    return (FieldSavedState*)resident_find_entry(resident_get_entry_table(resident_get_system()), 5);
+    return (FieldSavedState*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SAVED_FIELD);
 }
 
 #endif

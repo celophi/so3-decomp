@@ -498,7 +498,7 @@ bool ItemCreationTargetPrefix::pay_cost()
 {
     bool paid = false;
     LibSystemSettings* record =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     u16 checksum = record->checksum;
     s32 fol;
 

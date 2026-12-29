@@ -107,6 +107,7 @@
 #include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/music_loader.h"
 #include "ee.h"
+#include "align.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/1067-00/actor_commands.h"
 #include "overlays/1067-00/track_actor.h"
@@ -354,7 +355,7 @@ void FieldRisingMessageWindow::init(FieldCallback* receiver, u32 source, s32 key
 
         if (music->music >= 0)
         {
-            resident_sound_flush_command_18(g_sound);
+            resident_sound_push_music(g_sound);
         }
 
         music->pending_music = music->music;
@@ -730,7 +731,7 @@ void FieldTreasureChest::update()
 
             if (data)
             {
-                notice_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+                notice_slot = lib_load_resource_slot(g_field_runtime, align_128(data));
                 notice_window = new (209, g_treasure_box_cpp_name) FieldNotifyingMessageWindow;
                 init_window(notice_window, &finish, notice_slot, 0x23);
                 static_cast<LibRenderer*>(g_renderer)->append_node(static_cast<LibCallbackTransform*>(notice_window), -1);
@@ -893,7 +894,7 @@ void FieldTreasureChest::open_chest(u8 player_opens)
     if (chest_flags & CHEST_FLAG_FOL)
     {
         LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(
-            resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+            resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
         u16 checksum = record->checksum;
         u32 fol;
 
@@ -924,7 +925,7 @@ void FieldTreasureChest::open_chest(u8 player_opens)
     if (reward_result >= 0 && opened_flag >= 0)
     {
         FieldRuntimeValues* section =
-            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
         s32 index = opened_flag;
 
         if (index < 0x800)
@@ -951,7 +952,7 @@ bool FieldTreasureChest::is_opened()
     }
 
     FieldRuntimeValues* section =
-        (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     s32 index = opened_flag;
     s32 result;
 

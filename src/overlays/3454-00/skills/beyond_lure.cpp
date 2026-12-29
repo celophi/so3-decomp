@@ -1,4 +1,5 @@
 #include "overlays/3454-00/skills/beyond_lure.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -82,7 +83,7 @@ void reset_beyond_lure(BattlePeppitaActor* self)
         }
         else
         {
-            bounds = (Battle2BABD0Object3*)(block->unk1c != 0 ? address + 0x10 : ((address + 0x7F) & ~0x7F) + 0x10);
+            bounds = (Battle2BABD0Object3*)(block->unk1c != 0 ? address + 0x10 : align_128(address) + 0x10);
         }
 
         bounds->unk18 -= 800.0f;
@@ -95,7 +96,7 @@ void reset_beyond_lure(BattlePeppitaActor* self)
         }
         else
         {
-            shadow_bounds = (Battle2BABD0Object5*)(shadow_block->unk1c != 0 ? shadow_address + 0x10 : ((shadow_address + 0x7F) & ~0x7F) + 0x10);
+            shadow_bounds = (Battle2BABD0Object5*)(shadow_block->unk1c != 0 ? shadow_address + 0x10 : align_128(shadow_address) + 0x10);
         }
 
         shadow_bounds->unk18 -= 800.0f;
@@ -183,7 +184,7 @@ void stop_beyond_lure(BattlePeppitaActor* self)
         }
         else
         {
-            bounds = (Battle2BADB0Object3*)(block->unk1c != 0 ? address + 0x10 : ((address + 0x7F) & ~0x7F) + 0x10);
+            bounds = (Battle2BADB0Object3*)(block->unk1c != 0 ? address + 0x10 : align_128(address) + 0x10);
         }
 
         bounds->unk18 -= 800.0f;
@@ -196,7 +197,7 @@ void stop_beyond_lure(BattlePeppitaActor* self)
         }
         else
         {
-            shadow_bounds = (Battle2BADB0Object5*)(shadow_block->unk1c != 0 ? shadow_address + 0x10 : ((shadow_address + 0x7F) & ~0x7F) + 0x10);
+            shadow_bounds = (Battle2BADB0Object5*)(shadow_block->unk1c != 0 ? shadow_address + 0x10 : align_128(shadow_address) + 0x10);
         }
 
         shadow_bounds->unk18 -= 800.0f;
@@ -338,7 +339,7 @@ static inline Battle2BB1B0Material* get_material(const Battle2BB1B0Block* block)
         return (Battle2BB1B0Material*)(address + 0x10);
     }
 
-    return (Battle2BB1B0Material*)((address + 0x7F & ~0x7F) + 0x10);
+    return (Battle2BB1B0Material*)(align_128(address) + 0x10);
 }
 
 /**

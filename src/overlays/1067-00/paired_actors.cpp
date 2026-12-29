@@ -2317,7 +2317,7 @@ void FieldBoardGame::update()
     }
 
     FieldRuntimeValues* entry =
-        reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+        reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (!board_ready)
     {

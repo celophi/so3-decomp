@@ -404,7 +404,7 @@ void FieldNamedActor::finish_breaking()
     if ((settings & NAMED_ACTOR_DROPS_ITEM) && test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {
         FieldRuntimeValues* section =
-            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
         if (section->fixed.item_drops_left > 0 &&
             g_field_context_ref->context->item_panel->spawn_item_drop(get_position()))
@@ -874,7 +874,7 @@ static inline void set_flag_and_notify(FieldNamedActor* actor)
     if (actor->break_flag != -1)
     {
         FieldRuntimeValues* values =
-            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
         set_packed_flag(values, actor->break_flag, 1);
     }
 

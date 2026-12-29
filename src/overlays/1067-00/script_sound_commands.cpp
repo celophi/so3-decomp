@@ -3,6 +3,7 @@
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/script_object.h"
 #include "vu0.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "overlays/lib/image_model.h"
 #include "main/main.h"
@@ -414,7 +415,7 @@ s32 FieldDisplayScript::select_music_track(u32 count)
 
     if (music->music >= 0)
     {
-        resident_sound_flush_command_18(g_sound);
+        resident_sound_push_music(g_sound);
     }
 
     music->pending_music = music->music;
@@ -598,7 +599,7 @@ static inline bool load_attachment_resource(FieldDiscNotice& attachment)
             return false;
         }
 
-        attachment.resource_slot = lib_load_resource_slot(g_field_runtime, (void*)((size + 0x7F) & ~0x7F));
+        attachment.resource_slot = lib_load_resource_slot(g_field_runtime, (void*)align_128(size));
     }
 
     return true;
@@ -872,7 +873,7 @@ void FieldSparkEffectBase::setup_model(LibImageModel* target)
 
     if (data)
     {
-        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 2);
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(align_128(data)), 2);
     }
 }
 

@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/cshop/cshop.h"
 #include "overlays/lib/character.h"
 #include "overlays/lib/resource_widget_inlines.h"
@@ -163,7 +164,7 @@ extern ShopInventoryState* g_game_state;
  */
 static inline FieldRuntimeValues* shop_runtime_flags()
 {
-    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 }
 
 /**
@@ -1976,7 +1977,7 @@ s32 ShopItemDetailWindow::create_widgets(u32 associated)
     item_model->replace_camera(g_menu_runtime->field_camera);
     item_model->attach_display();
 
-    if (reinterpret_cast<ShopDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
+    if (reinterpret_cast<ShopDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen != 0)
     {
         item_model->start_orbit(0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
     }
@@ -3729,7 +3730,7 @@ s32 ShopState::init_windows()
  */
 static inline ShopAlignedResource* aligned_shop_resource(void* buffer)
 {
-    return reinterpret_cast<ShopAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<ShopAlignedResource*>(align_128(buffer));
 }
 
 /**

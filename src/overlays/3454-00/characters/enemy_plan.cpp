@@ -3048,7 +3048,7 @@ struct Battle28EC90Object
 void BattleEnemyActor::apply_enemy_difficulty()
 {
     u8 difficulty;
-    Battle28EC90Object* settings = (Battle28EC90Object*)resident_find_entry((resident_get_entry_table(resident_get_system())), 1);
+    Battle28EC90Object* settings = (Battle28EC90Object*)resident_find_entry((resident_get_entry_table(resident_get_system())), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     Battle28EC90Object* checked_settings = settings;
     support_spell_chance = 5;
     void* checksum_start = checked_settings->unk26;

@@ -527,7 +527,7 @@ void BootMusicPlayer::create_images()
         images[14]->set_rectangle(393, 241, 98, 180, GS_RGBA_NEUTRAL, 0);
     }
 
-    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen)
+    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen)
     {
         if (images[1] != 0)
         {
@@ -689,7 +689,7 @@ void BootMusicPlayer::update()
     LibSystemSettings* resource;
     s32 i;
     BootInput* input = g_boot_program.input;
-    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (step)
     {
@@ -1327,7 +1327,7 @@ BootMusicPlayer::BootMusicPlayer()
 {
     resource_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_MUSIC_PLAYER));
     resident_queue_resource_request(g_resource_queue, BOOT_RES_MUSIC_PLAYER, resource_data,
-                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     playing = 0;
     image_buffers[0] = 0;
     image_buffers[1] = 0;

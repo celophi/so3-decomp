@@ -1,4 +1,5 @@
 #include "overlays/3454-00/battle_occlusion_fader.h"
+#include "align.h"
 #include "overlays/3454-00/battle_resident_entries.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -576,9 +577,9 @@ void BattleApp::end()
     release_packed_quaternion_track_pool(g_quaternion_track_pool);
     u8 outcome = status->unk07_bits.outcome;
 
-    if (g_battle->unk2c_bits.bit6 && outcome == 2)
+    if (g_battle->unk2c_bits.bit6 && outcome == BATTLE_OUTCOME_ESCAPED)
     {
-        outcome = 1;
+        outcome = BATTLE_OUTCOME_LOST;
     }
 
     s32* allocations = heap_allocations;
@@ -633,7 +634,7 @@ void BattleApp::end()
 
     if (unk1e4_bits.bit1)
     {
-        ((LibProtectedValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 7))->reset();
+        ((LibProtectedValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_BONUS_VALUES))->reset();
     }
 
     g_link_ground = 0;
@@ -916,7 +917,7 @@ void BattleApp::set_up()
         pads->set_vibration_enabled(1, 0);
     }
 
-    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
+    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen != 0)
     {
         status->unk08_bits.is_widescreen = 1;
     }
@@ -928,7 +929,7 @@ void BattleApp::set_up()
     status->end_fade_time = 50.0f;
     status->time_scale = 1.0f;
     status->phase = 0;
-    status->unk07_bits.outcome = 3;
+    status->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
     g_display_manager->set_display_effect(0, 0, 0, 0, 2, 0xFFFFFF);
     g_renderer->manager = g_display_manager;
     g_renderer->light_list = g_light_list;
@@ -969,7 +970,7 @@ void BattleApp::run()
  */
 static inline s32 block_limit(const BattleApp* app, u32 size)
 {
-    if (((app->heap_size >> 9) + 0x7F & ~0x7F) < size)
+    if (align_128(app->heap_size >> 9) < size)
     {
         return BattleApp::SMALL_TRIAL_COUNT;
     }
@@ -987,7 +988,7 @@ static inline s32 block_limit(const BattleApp* app, u32 size)
  */
 s32 BattleApp::find_high_block(u32 size, s32 alignment, u32* blocks)
 {
-    u32 smallest_size = (heap_size >> 13) + 0x7F & ~0x7F;
+    u32 smallest_size = align_128(heap_size >> 13);
 
     if (size < smallest_size)
     {
@@ -1088,7 +1089,7 @@ s32 BattleApp::allocate_high_block(u32 size, s32 alignment)
 {
     u32 small_table[SMALL_TRIAL_COUNT];
 
-    if (((heap_size >> 9) + 0x7F & ~0x7F) < size)
+    if (align_128(heap_size >> 9) < size)
     {
         return find_high_block(size, alignment, small_table);
     }
@@ -1107,7 +1108,7 @@ s32 BattleApp::find_low_block(u32 size, s32 alignment, u32* blocks)
 {
     s32 block_count;
     probe_block(0x6000);
-    u32 smallest_size = (heap_size >> 13) + 0x7F & ~0x7F;
+    u32 smallest_size = align_128(heap_size >> 13);
 
     if (size < smallest_size)
     {
@@ -1174,7 +1175,7 @@ s32 BattleApp::allocate_low_block(u32 size, s32 alignment)
 {
     u32 small_table[SMALL_TRIAL_COUNT];
 
-    if (((heap_size >> 9) + 0x7F & ~0x7F) < size)
+    if (align_128(heap_size >> 9) < size)
     {
         return find_low_block(size, alignment, small_table);
     }

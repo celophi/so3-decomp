@@ -83,7 +83,7 @@ void* resident_heap_resize(void* memory, s32 size)
     ResidentHeapBlock* rest;
     s32 alignment = block->owner->alignment;
     ResidentHeapBlock* anchor = block->owner->free_anchor;
-    s32 rounded = -alignment & (size + 0x1F + alignment);
+    s32 rounded = -alignment & (size + (RESIDENT_HEAP_HEADER_SIZE - 1) + alignment);
 
     if (block->size == rounded)
     {
@@ -92,7 +92,7 @@ void* resident_heap_resize(void* memory, s32 size)
 
     if (rounded < block->size)
     {
-        if (block->physical_previous->allocated && block->size - rounded < alignment + 0x20)
+        if (block->physical_previous->allocated && block->size - rounded < alignment + RESIDENT_HEAP_HEADER_SIZE)
         {
             return memory;
         }
@@ -158,7 +158,7 @@ void* resident_heap_resize(void* memory, s32 size)
  */
 void resident_heap_release(void* memory)
 {
-    ResidentHeapBlock* block = (ResidentHeapBlock*)((u8*)memory - 0x20);
+    ResidentHeapBlock* block = (ResidentHeapBlock*)((u8*)memory - RESIDENT_HEAP_HEADER_SIZE);
     ResidentHeapBlock* previous_free = block->owner->free_anchor;
     ResidentHeapBlock* next_free;
 
@@ -236,11 +236,11 @@ void* resident_heap_allocate_top(ResidentHeap* heap, s32 size)
 
     anchor = heap->free_anchor;
     alignment = heap->alignment;
-    rounded = -alignment & (size + 0x1F + alignment);
+    rounded = -alignment & (size + (RESIDENT_HEAP_HEADER_SIZE - 1) + alignment);
 
     for (block = anchor->free_previous; block != anchor; block = block->free_previous)
     {
-        if (block->size >= rounded && block->size - rounded > alignment + 0x20)
+        if (block->size >= rounded && block->size - rounded > alignment + RESIDENT_HEAP_HEADER_SIZE)
         {
             ResidentHeapBlock* taken = (ResidentHeapBlock*)((u8*)block + block->size - rounded);
             taken->size = rounded;
@@ -284,7 +284,7 @@ void* resident_heap_allocate(void* receiver, s32 size)
 
     alignment = heap->alignment;
     anchor = heap->free_anchor;
-    rounded = -alignment & (size + 0x1F + alignment);
+    rounded = -alignment & (size + (RESIDENT_HEAP_HEADER_SIZE - 1) + alignment);
 
     for (block = anchor->free_next; block != anchor; block = block->free_next)
     {
@@ -293,7 +293,7 @@ void* resident_heap_allocate(void* receiver, s32 size)
             ResidentHeapBlock* rest = (ResidentHeapBlock*)((u8*)block + rounded);
             s32 remaining = block->size - rounded;
 
-            if (remaining > alignment + 0x20)
+            if (remaining > alignment + RESIDENT_HEAP_HEADER_SIZE)
             {
                 rest->size = remaining;
                 rest->allocated = 0;
@@ -384,7 +384,7 @@ u32 resident_heap_set_range(ResidentHeap* heap, void* address, u32 size)
 u32 resident_heap_create_memory(ResidentHeap* heap, u32 size)
 {
     heap->free_anchor = &heap->head;
-    heap->memory = malloc(size + heap->alignment + 0x20);
+    heap->memory = malloc(size + heap->alignment + RESIDENT_HEAP_HEADER_SIZE);
 
     if (heap->memory == 0)
     {

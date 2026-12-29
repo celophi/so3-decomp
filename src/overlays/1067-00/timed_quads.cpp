@@ -10,6 +10,7 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/transform_vu0.h"
 #include "vu0.h"
+#include "align.h"
 
 /**
  * @brief Delete a rendering buffer and clear its owning pointer.
@@ -410,7 +411,7 @@ void FieldTimedQuadController::update()
 
             if (data)
             {
-                texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
+                texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(align_128(data)));
             }
 
             attached_object = new (0) FieldFootprintModel;

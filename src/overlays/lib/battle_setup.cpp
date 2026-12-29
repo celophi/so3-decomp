@@ -276,8 +276,8 @@ void LibBattleSetup::sort_files()
 void LibBattleSetup::func_003F4DE0()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    u8* first = reinterpret_cast<u8*>(resident_find_entry(table, 2));
-    u8* second = reinterpret_cast<u8*>(resident_find_entry(table, 3));
+    u8* first = reinterpret_cast<u8*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+    u8* second = reinterpret_cast<u8*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -341,7 +341,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
     char names[2][0x40];
     s32 used[6];
     LibBattleSetupData* data = buffer;
-    bool preset = (data->unk0DC & 0x80) != 0;
+    bool preset = (data->setup_flags & BATTLE_SETUP_VERSUS) != 0;
 
     if (area == 0x32 && (resident_next_random_word() & 0xFFFF) < 0x4C2C)
     {
@@ -366,8 +366,8 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
     if (data->tutorial_id >= 0 || preset)
     {
         ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-        LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
-        LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
+        LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+        LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
 
         if (preset)
         {
@@ -433,7 +433,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
 
     data->entries[PREPARED_STAGE].file_key = area + 0xD85;
 
-    if (data->unk673_1 || (data->unk0DC & 2))
+    if (data->unk673_1 || (data->setup_flags & BATTLE_SETUP_KEEP_FIELD_MUSIC))
     {
         data->entries[PREPARED_MUSIC].file_key = -1;
     }
@@ -444,8 +444,8 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
 
     entry += PREPARED_FIRST_MEMBER;
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
-    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
+    LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
     u32 options = outfits;
     u32 fayt_holiday = options & (OUTFIT_FAYT_HOLIDAY | OUTFIT_FAYT_HOLIDAY_UNUSED);
     u32 fayt_simulator = options & OUTFIT_FAYT_SIMULATOR;
@@ -683,7 +683,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
         id = 0;
     }
 
-    if (!(data->unk0DC & 0x80))
+    if (!(data->setup_flags & BATTLE_SETUP_VERSUS))
     {
         entry->file_key = id + 0xDBD;
         entry++;
@@ -697,7 +697,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
     entry->file_key = -1;
     data->unk66F = 0;
 
-    if (!(data->unk0DC & 0x80))
+    if (!(data->setup_flags & BATTLE_SETUP_VERSUS))
     {
         for (u32 i = 0; i < 0x14A; i++)
         {

@@ -2561,7 +2561,7 @@ static inline u8 read_flag(FieldRuntimeValues* values, s32 bit)
  */
 s32 FieldScript::game_flag_command(u32 first, u32 second)
 {
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if (first & 0x80000000)
     {
@@ -2668,7 +2668,7 @@ static inline u32 read_script_value(FieldScript* object, s32 key)
         return object->result;
     }
 
-    values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     switch (key & SCRIPT_KEY_KIND_MASK)
     {
@@ -2717,7 +2717,7 @@ void FieldScript::write_script_variable(s32 key, u32 value)
         return;
     }
 
-    values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     switch (key & SCRIPT_KEY_KIND_MASK)
     {

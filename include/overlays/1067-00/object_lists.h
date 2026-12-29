@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_1067_00_OBJECT_LISTS_H
 
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/screen_rect_inlines.h"
 #include "main/resident_data.h"
 #include "main/object_list.h"
@@ -1209,7 +1210,7 @@ public:
             return buffer_base;
         }
 
-        return (buffer_base + 0x7F) & ~0x7F;
+        return ALIGN_128(buffer_base);
     }
 
     /**
@@ -1222,12 +1223,12 @@ public:
     }
 
     /**
-     * @brief Set the record's byte capacity, rounded up to a 2048-byte block.
+     * @brief Set the record's byte capacity, rounded up to whole disc sectors.
      * @param capacity Requested capacity in bytes.
      */
     void set_capacity(u32 capacity)
     {
-        byte_capacity = (capacity + 0x7FF) & ~0x7FF;
+        byte_capacity = round_up_to_sector(capacity);
     }
 
     /**

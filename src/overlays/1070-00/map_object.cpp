@@ -128,6 +128,7 @@
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/tooltip_frame.h"
 #include "gs.h"
+#include "align.h"
 #include "main/decode_stream.h"
 #include "overlays/1067-00/field_archive.h"
 #include "main/heap.h"
@@ -336,7 +337,7 @@ s32 FieldShapedObject::allocate_shape_channel()
 void FieldShapedObject::set_shape_resource(void* resource)
 {
     shape_resource = resource;
-    shape_data = (void*)(((u32)resource + 0x7F) & ~0x7F);
+    shape_data = align_128(resource);
     const LibResourceChunkHeader* chunk = static_cast<const LibResourceChunkHeader*>(shape_data);
 
     if (*reinterpret_cast<const u8*>(chunk + 1) != 2)

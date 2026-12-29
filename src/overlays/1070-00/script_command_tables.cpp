@@ -160,8 +160,8 @@ s32 FieldScript::has_factor_item_equipped()
 {
     result = 0;
     void* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
-    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
+    LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++, equipment++)
     {
@@ -261,7 +261,7 @@ extern FieldMapCellRun g_revealed_field_690;
  */
 s32 reveal_preset_maps(void* object)
 {
-    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     s32 i = g_revealed_field_690.first_map_cell;
     s32 end = i + g_revealed_field_690.map_cell_count;
@@ -323,9 +323,9 @@ static inline void set_checked_difficulty(LibSystemSettings* settings, u8 diffic
 s32 FieldScript::change_difficulty()
 {
     s32 value = variables[0];
-    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(
-        resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
     if (value > 0)
     {
@@ -360,7 +360,7 @@ s32 FieldScript::change_difficulty()
 s32 FieldScript::assign_party_slots()
 {
     u32* slots = variables;
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -451,7 +451,7 @@ s32 FieldScript::add_glow_burst()
  */
 s32 FieldScript::store_party_ids()
 {
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
     s32 count = 0;
 
     for (s32 i = 0; i < 3; i++)
@@ -613,7 +613,7 @@ s32 add_footstep_dust(void* object)
  */
 s32 clear_temporary_flags_command()
 {
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     memset(values->bit_flags, 0, sizeof(values->bit_flags));
     return 1;
 }

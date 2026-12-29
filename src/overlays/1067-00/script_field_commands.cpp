@@ -1476,7 +1476,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
     g_shared_camera_image = 0;
     FieldLoaderStorage* storage =
-        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
+        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE));
 
     if (!(this->mode & 0x8000))
     {
@@ -1484,15 +1484,15 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
         memset(storage->positions, 0, sizeof(storage->positions));
         storage->position_count = 0;
         storage->command_count = 0;
-        storage->battle_result = 0;
+        storage->battle_result = BATTLE_OUTCOME_WON;
         storage->battle_setup.reset();
-        storage->state = 5;
+        storage->state = FIELD_START_NEW_SCENE;
         g_field_context_ref->context->camera->reset_to_default(0);
         g_field_context_ref->context->controllers->release_nodes();
     }
     else
     {
-        storage->state = 2;
+        storage->state = FIELD_START_AFTER_BATTLE;
     }
 
     g_field_context_ref->context->sounds->stop_sounds();
@@ -2141,7 +2141,7 @@ s32 FieldDisplayScript::open_event_skip_window(u32 count)
         return 0;
     }
 
-    if (!((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->event_skip)
+    if (!((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->event_skip)
     {
         result = 0;
     }

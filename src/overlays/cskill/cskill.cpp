@@ -2,6 +2,7 @@
 #include "include_asm.h"
 #include "sdk/main/libc_00137250.h"
 #include "clamp.h"
+#include "align.h"
 #include "overlays/cskill/text.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/grid_marker.h"
@@ -1661,7 +1662,7 @@ u8 func_4095C0(s32 code, LibCharacterRecord* entry, SkillCharacterEquipment* det
  */
 static inline SkillAlignedResource* aligned_skill_resource(void* buffer)
 {
-    return reinterpret_cast<SkillAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<SkillAlignedResource*>(align_128(buffer));
 }
 
 /**

@@ -10,6 +10,7 @@
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "ee.h"
+#include "align.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/lib/vector_inlines.h"
 
@@ -217,7 +218,7 @@ void FieldFountainEffect::setup_model(LibImageModel* target)
             break;
         }
 
-        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), image);
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(align_128(data)), image);
     }
 }
 

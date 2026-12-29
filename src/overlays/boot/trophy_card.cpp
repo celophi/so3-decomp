@@ -941,7 +941,7 @@ s32 BootBattleTrophyCard::initialize()
     card->open_slot(1, 1, 0);
     card_step = BOOT_TROPHY_CARD_IDLE;
     reset_slot(0);
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (settings == 0)
     {

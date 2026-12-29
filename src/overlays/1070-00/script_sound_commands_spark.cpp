@@ -3,6 +3,7 @@ extern const char g_particleobject_h_name_2[];
 #define LIB_PARTICLE_OBJECT_FILE g_particleobject_h_name_2
 
 #include "main/resident_data.h"
+#include "align.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/lib/grid_frame_vu0.h"
@@ -94,7 +95,7 @@ void FieldSparkEffectBase::setup_model(LibImageModel* target)
 
     if (data)
     {
-        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 2);
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(align_128(data)), 2);
     }
 }
 

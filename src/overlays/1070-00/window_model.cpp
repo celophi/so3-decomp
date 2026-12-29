@@ -350,7 +350,7 @@ s32 FieldStatusModelWindow::request_resources(s32 first_key, s32 second_key)
         return 0;
     }
 
-    if (!resident_queue_resource_request(g_resource_queue, first_key, (void*)state->first_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, 1))
+    if (!resident_queue_resource_request(g_resource_queue, first_key, (void*)state->first_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, RESIDENT_REQUEST_READ))
     {
         delete[] (u8*)state->first_buffer_address;
         state->first_buffer_address = 0;
@@ -359,7 +359,7 @@ s32 FieldStatusModelWindow::request_resources(s32 first_key, s32 second_key)
         return 0;
     }
 
-    if (!resident_queue_resource_request(g_resource_queue, second_key, (void*)state->second_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, 1))
+    if (!resident_queue_resource_request(g_resource_queue, second_key, (void*)state->second_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, RESIDENT_REQUEST_READ))
     {
         delete[] (u8*)state->second_buffer_address;
         state->second_buffer_address = 0;
@@ -397,7 +397,7 @@ s32 FieldStatusModelWindow::request_resource(s32 key)
 
     state->second_buffer_address = 0;
 
-    if (!resident_queue_resource_request(g_resource_queue, key, (void*)state->first_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, 1))
+    if (!resident_queue_resource_request(g_resource_queue, key, (void*)state->first_buffer_address, MODEL_REQUEST_TAG, 1, 0, 0, 0, RESIDENT_REQUEST_READ))
     {
         delete[] (u8*)state->first_buffer_address;
         state->first_buffer_address = 0;

@@ -340,7 +340,7 @@ void create_enemies(BattleSetup* self)
     u8 drops_in[8];
     bool only_some_drop = false;
 
-    if (g_battle->status->encounter_kind == 2)
+    if (g_battle->status->encounter_kind == BATTLE_ENCOUNTER_AMBUSH)
     {
         if ((resident_next_random_word() & 0xFFFF) < 18000)
         {
@@ -502,7 +502,7 @@ void create_enemies(BattleSetup* self)
 
     switch (g_battle->status->encounter_kind)
     {
-    case 1:
+    case BATTLE_ENCOUNTER_REAR_ATTACK:
     {
         float left = 3.4028235e38f;
         float right = -3.4028235e38f;
@@ -532,7 +532,7 @@ void create_enemies(BattleSetup* self)
 
         break;
     }
-    case 2:
+    case BATTLE_ENCOUNTER_AMBUSH:
         self->only_some_enemies_drop = only_some_drop;
 
         for (s32 index = 0; index < enemy_count; index++)
@@ -547,7 +547,7 @@ void create_enemies(BattleSetup* self)
         }
 
         break;
-    case 3:
+    case BATTLE_ENCOUNTER_SURROUNDED:
         for (s32 index = 0; index < enemy_count; index++)
         {
             self->enemy_positions[index].x = D_3D83E0[index].unk00;

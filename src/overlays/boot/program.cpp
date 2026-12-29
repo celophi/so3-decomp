@@ -190,7 +190,7 @@ void BootOpeningMovie::update()
     s32 x;
     s32 y;
     BootInput* input = g_boot_program.input;
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     s32 width;
     s32 height;
     s32 anchor;
@@ -521,7 +521,7 @@ BootOpeningMovie::BootOpeningMovie()
     resident_exchange_allocation_heap(heap);
     player->decoder.state->set_scale(1.0f, 1.0f);
     player->decoder.state->set_words(0x800, 0x800, 1);
-    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (resource->widescreen != 0)
     {
@@ -655,7 +655,7 @@ void BootProgram::select_projection()
 /** @brief Set the projections' aspect and field of view for the 4:3 or widescreen setting. */
 inline void BootProgram::apply_projection_aspect()
 {
-    LibSystemSettings* resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     LibDisplay* dimensions;
 
     if (resource->widescreen != 0)
@@ -825,15 +825,15 @@ void BootProgram::run()
     image = (BootProgramImage*)memalign(0x40, size);
     // Leaving the u32 conversion implicit moves the clamp's copy of size; the explicit cast keeps it.
     resident_queue_resource_request(resident_system_get_resource_queue(resident_get_system()), BOOT_PROGRAM_MAIN_CODE_RESOURCE, image,
-                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, (u32)size, 0, BOOT_RESOURCE_READ);
+                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, (u32)size, 0, RESIDENT_REQUEST_READ);
     delete[] buffer;
 
     saved_widescreen = BOOT_SAVED_WIDESCREEN_UNSET;
     fresh = true;
 
-    if (resident_find_entry(resident_get_entry_table(resident_get_system()), 1) != 0)
+    if (resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS) != 0)
     {
-        saved_widescreen = ((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen;
+        saved_widescreen = ((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen;
         lib_free_system_data();
         fresh = false;
     }
@@ -865,7 +865,7 @@ void BootProgram::run()
     check_main_code();
     lib_allocate_system_data();
     create_pools_and_projection();
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (saved_widescreen != BOOT_SAVED_WIDESCREEN_UNSET)
     {

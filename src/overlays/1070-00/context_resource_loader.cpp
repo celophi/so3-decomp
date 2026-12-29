@@ -316,13 +316,13 @@ void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 pol
         break;
     }
 
-    if ((s32)resident_get_resource_size(g_resource_archive, g_field_resources[this->resource_index].file_key) > 0x800)
+    if ((s32)resident_get_resource_size(g_resource_archive, g_field_resources[this->resource_index].file_key) > DISC_SECTOR_SIZE)
     {
         append_file_request(g_field_resources[this->resource_index].file_key, FIELD_RECORD_BASE_FILE);
     }
 
     FieldSceneResourceRequest* record = append_file_request(g_field_resources[this->resource_index].file_key + 1, FIELD_RECORD_MAP_FILE);
-    record->byte_capacity = (g_field_resources[this->resource_index].byte_count + 0x7FF) & ~0x7FF;
+    record->byte_capacity = round_up_to_sector(g_field_resources[this->resource_index].byte_count);
 
     if (load_auxiliary)
     {

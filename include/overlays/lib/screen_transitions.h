@@ -67,6 +67,22 @@ public:
     u8 unk2c4_3_7 : 5;
 };
 
+/** LibScreenWarp::stage values. */
+enum LibScreenWarpStage
+{
+    SCREEN_WARP_START_CAPTURE = 0,
+    SCREEN_WARP_CAPTURING = 1,
+    SCREEN_WARP_RUNNING = 2,
+    SCREEN_WARP_FINISHED = 3
+};
+
+/** LibScreenWarp::style values. */
+enum LibScreenWarpStyle
+{
+    SCREEN_WARP_SWIRL = 0,
+    SCREEN_WARP_RINGS = 1
+};
+
 /**
  * Transform owner that sends a DMA chain built at 0x150 and draws through a display of its own, with vtable
  * D_172120 in main data. It runs a timed transition (func_003F1160) on itself and on the held LibExpandingRings.
@@ -170,7 +186,7 @@ public:
 
     LibDisplay* display;
     LibPacketBuffer* packet;
-    void* unk9c;
+    void* strips;
     LibScreenGridPoint* unka0;
     LibExpandingRings* held;
     LibClass171F40* capture;
@@ -193,12 +209,12 @@ public:
     u32* unkec;
     u32* unkf0;
     u8 unkf4[4];
-    u8 unkf8;
+    u8 stage;
     u8 style;
     u8 unkfa;
     u8 unkfb;
-    u32 unkfc;
-    s32 unk100;
+    u32 strip_size;
+    s32 strip_count;
     u32 unk104;
     u8 unk108[0x48];
     u8 chain[0x840];

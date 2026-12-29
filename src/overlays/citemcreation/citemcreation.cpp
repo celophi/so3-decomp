@@ -10,6 +10,7 @@
 #include "main/resident_data.h"
 #include "include_asm.h"
 #include "clamp.h"
+#include "align.h"
 #include "overlays/citemcreation/citemcreation.h"
 #include "overlays/citemcreation/item_creation_windows.h"
 #include "overlays/citemcreation/item_creation_state.h"
@@ -14240,7 +14241,7 @@ void ItemCreationSelection::func_slot10()
 void func_00369510(ItemCreationSelection* object)
 {
     s32 enabled;
-    FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (flags != 0)
     {
@@ -16321,7 +16322,7 @@ void ItemCreationSelectedDisplayState::update()
         resource_window->animating = 1;
         resource_window->replace_camera(reinterpret_cast<ItemCreationRuntime643CGeometry*>(g_menu_runtime)->unk1c);
         resource_window->attach_display();
-        ItemCreationRuntimeSection1* section = reinterpret_cast<ItemCreationRuntimeSection1*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        ItemCreationRuntimeSection1* section = reinterpret_cast<ItemCreationRuntimeSection1*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
         if (pending_resource_key > 487)
         {
@@ -16848,7 +16849,7 @@ struct ItemCreationBufferHeader
  */
 static inline ItemCreationBufferHeader* buffer_header(void* buffer)
 {
-    return reinterpret_cast<ItemCreationBufferHeader*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7FU);
+    return reinterpret_cast<ItemCreationBufferHeader*>(align_128(buffer));
 }
 
 /**
@@ -16931,7 +16932,7 @@ static inline LibInventorRecord* saved_inventor_record(u8 index)
  */
 u8 ItemCreationSelectedDisplayState::setup()
 {
-    unk40 = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    unk40 = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (!unk40)
     {

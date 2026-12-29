@@ -107,7 +107,7 @@
 
 extern const char g_battle_camp_init_cpp_name[];
 
-/** 0x5C-byte zeroed record stored in the resident entry table under key 0x9525090, which lib frees again. */
+/** 0x5C-byte zeroed record stored in the resident entry table under RESIDENT_ENTRY_BATTLE_MENU_POSITIONS, which lib frees again. */
 struct FieldBlockEntry
 {
     u8 unk00[0x5C];
@@ -121,7 +121,7 @@ u32 create_field_block_entry()
 {
     FieldBlockEntry* entry = ::new (17, g_battle_camp_init_cpp_name) FieldBlockEntry;
     memset(entry, 0, sizeof(FieldBlockEntry));
-    return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, 0x9525090);
+    return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, RESIDENT_ENTRY_BATTLE_MENU_POSITIONS);
 }
 
 /** @brief Destroy the context loader. */

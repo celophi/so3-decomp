@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "ee.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/image_capture.h"
@@ -153,21 +154,21 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     cursor[11] = GS_REGISTER_ZBUF_2;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 12));
     u32 texture = g_texture_cache->find_texture(
-        reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E, 0x40, 0xFF,
+        reinterpret_cast<LibImageInfo*>(align_128(buffer)), 0x4A6F686E, 0x40, 0xFF,
         0, 1, 0);
 
     if (texture < 2)
     {
         g_texture_cache->release_unstamped();
         texture = g_texture_cache->find_texture(
-            reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E, 0x40,
+            reinterpret_cast<LibImageInfo*>(align_128(buffer)), 0x4A6F686E, 0x40,
             0xFF, 0, 1, 0);
 
         if (texture < 2)
         {
             g_texture_cache->reset();
             texture = g_texture_cache->find_texture(
-                reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F), 0x4A6F686E,
+                reinterpret_cast<LibImageInfo*>(align_128(buffer)), 0x4A6F686E,
                 0x40, 0xFF, 0, 1, 0);
         }
     }
@@ -185,7 +186,7 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     float scale_y;
     g_display->get_area_scale(&scale_x, &scale_y);
     FieldCaptureStrip* strip =
-        reinterpret_cast<FieldCaptureStrip*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+        reinterpret_cast<FieldCaptureStrip*>(align_128(buffer));
     s32 i;
     s32 left = 0x800 - g_display->display_area.width / 2;
     s32 top = 0x800 - g_display->display_area.height / 2;
@@ -296,7 +297,7 @@ void FieldTextureTransition::update()
             float scale_x;
             float scale_y;
             g_display->get_area_scale(&scale_x, &scale_y);
-            u8* texture = reinterpret_cast<u8*>((reinterpret_cast<u32>(buffer) + 0x7F & ~0x7F) | 0x20000000);
+            u8* texture = reinterpret_cast<u8*>(align_128(reinterpret_cast<u32>(buffer)) | 0x20000000);
             u32 image_size = (strip_size - 0x80) >> 4;
 
             for (s32 i = 0; i < strip_count; i++)

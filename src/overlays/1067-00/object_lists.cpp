@@ -1171,7 +1171,7 @@ void FieldResourcePreloader::start_current_read()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
@@ -1844,7 +1844,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
         {
             FlushCache(0);
             FieldPreloadRequest* record = &requests[current_request];
-            void* buffer = allocate_preload_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_preload_buffer(round_up_to_sector(record->byte_capacity), 1);
 
             if (buffer)
             {

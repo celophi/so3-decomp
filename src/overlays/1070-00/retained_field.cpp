@@ -149,7 +149,7 @@ void FieldSavedState::release_retained_resource()
 {
     delete door_settings;
     door_settings = 0;
-    list4.release_nodes();
+    player_shapes.release_nodes();
     list0.release_nodes();
     list1.release_nodes();
     list2.release_nodes();
@@ -435,7 +435,7 @@ FieldSavedState::FieldSavedState()
 
         if (player->shape_channel)
         {
-            move_shape_entries(static_cast<FieldMapShapeChannel*>(player->shape_channel), &list4);
+            move_shape_entries(static_cast<FieldMapShapeChannel*>(player->shape_channel), &player_shapes);
         }
 
         player_color_modulation = player->color_modulation;
@@ -574,7 +574,7 @@ FieldSavedState::FieldSavedState()
     action_prompt_disabled = g_field_context_ref->context->action_prompt_disabled;
     glow_enabled = static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled;
     blur_enabled = static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled;
-    resident_store_entry(resident_get_entry_table(resident_get_system()), this, 5);
+    resident_store_entry(resident_get_entry_table(resident_get_system()), this, RESIDENT_ENTRY_SAVED_FIELD);
 }
 
 /**

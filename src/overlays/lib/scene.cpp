@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/lib/height_grid.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -1749,7 +1750,7 @@ struct LibSceneSpokeRayRecord
 
 /** An entry's data in a scene's resource: after the 16-byte header of the 128-byte aligned resource. */
 #define LIB_SCENE_ENTRY_DATA(scene, metadata) \
-    (reinterpret_cast<u8*>((reinterpret_cast<u32>((scene)->data) + 127) & ~127) + (metadata)->data_position + 0x10)
+    (reinterpret_cast<u8*>(align_128((scene)->data)) + (metadata)->data_position + 0x10)
 
 /** Kind-22 entry data: the ray list header, then the ray records. */
 struct LibSceneRayListRecord
@@ -4555,7 +4556,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
         return 0;
     }
 
-    u8* block = reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127);
+    u8* block = reinterpret_cast<u8*>(align_128(scene->data));
 
     for (;;)
     {
@@ -4791,7 +4792,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         }
 
                                         model->attach_draw_buffer(reinterpret_cast<LibDrawBuffer*>(scene->entries[i].unk04));
-                                        model->borrow_mesh(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                        model->borrow_mesh(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                            metadata->data_position);
                                         owns_buffer = 1;
                                     }
@@ -4873,7 +4874,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                         }
 
                                         model->attach_draw_buffer(reinterpret_cast<LibDrawBuffer*>(scene->entries[i].unk04));
-                                        model->borrow_mesh(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                        model->borrow_mesh(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                            metadata->data_position);
                                         owns_buffer = 1;
                                     }
@@ -5781,7 +5782,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -5816,7 +5817,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -5850,7 +5851,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -5884,7 +5885,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -5918,7 +5919,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -5952,7 +5953,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -5986,7 +5987,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)
@@ -6020,7 +6021,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 
                                     scene->entries[i].holds_model_entry = 1;
                                     scene->entries[i].handle = object;
-                                    object->set_borrowed_data(reinterpret_cast<u8*>((reinterpret_cast<u32>(scene->data) + 127) & ~127) +
+                                    object->set_borrowed_data(reinterpret_cast<u8*>(align_128(scene->data)) +
                                                               metadata->data_position);
 
                                     if (metadata->link >= 0)

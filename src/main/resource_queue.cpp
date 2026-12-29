@@ -33,7 +33,7 @@ extern "C" s32 resident_update_resource_queue(ResidentResourceQueue* queue)
  */
 extern "C" void resident_stop_resource_read(ResidentResourceQueue* queue)
 {
-    queue->unk30 = 0;
+    queue->reading_sound = 0;
 
     ResidentArchive* archive = queue->archive;
 
@@ -63,7 +63,7 @@ extern "C" bool resident_promote_object_request(ResidentResourceQueue* queue)
             return false;
         }
 
-        if (queue->requests[index].request_kind == 4)
+        if (queue->requests[index].request_kind == RESIDENT_REQUEST_OBJECT)
         {
             queue->requests[queue->requests[0].next].previous = index;
             queue->requests[index].next = queue->requests[queue->requests[0].next].next;
@@ -150,7 +150,7 @@ extern "C" void resident_start_next_resource_request(ResidentResourceQueue* queu
 
             if (!unk69)
             {
-                queue->unk30 = 1;
+                queue->reading_sound = 1;
                 queue->requests[index].context->notify(&queue->requests[index]);
                 queue->status = 1;
                 queue->requests[index].state = 1;
@@ -186,12 +186,12 @@ extern "C" void resident_start_next_resource_request(ResidentResourceQueue* queu
 
     switch (queue->requests[index].request_kind)
     {
-    case 0:
+    case RESIDENT_REQUEST_NONE:
         queue->status = 1;
         queue->requests[index].state = 1;
         break;
 
-    case 1:
+    case RESIDENT_REQUEST_READ:
         if (resident_archive_select_resource(queue->archive, queue->requests[index].file_key))
         {
             resident_archive_start_read_unchecked(queue->archive, queue->requests[index].buffer, queue->requests[index].byte_count);
@@ -201,7 +201,7 @@ extern "C" void resident_start_next_resource_request(ResidentResourceQueue* queu
 
         break;
 
-    case 2:
+    case RESIDENT_REQUEST_SELECT:
         if (resident_archive_select_counted(queue->archive, queue->requests[index].file_offset, queue->requests[index].file_key))
         {
             queue->status = 1;
@@ -210,7 +210,7 @@ extern "C" void resident_start_next_resource_request(ResidentResourceQueue* queu
 
         break;
 
-    case 3:
+    case RESIDENT_REQUEST_READ_RANGE:
         if (resident_archive_is_idle(queue->archive) &&
             resident_archive_select_counted(queue->archive, queue->requests[index].file_offset, queue->requests[index].file_key))
         {
@@ -221,10 +221,10 @@ extern "C" void resident_start_next_resource_request(ResidentResourceQueue* queu
 
         break;
 
-    case 4:
+    case RESIDENT_REQUEST_OBJECT:
         if (!archive_claim_unk1d(queue->archive))
         {
-            queue->unk30 = 1;
+            queue->reading_sound = 1;
             queue->status = 1;
             queue->requests[index].state = 1;
             queue->requests[index].context->notify(&queue->requests[index]);
@@ -253,8 +253,8 @@ static inline void notify_completion(ResidentResourceQueue* queue)
 /**
  * @brief Finish the active request once the archive is done with it.
  *
- * Reads (kinds one and three) wait for the archive's read to end, and kind four waits for unk30 to clear. A finished
- * request notifies its completion callback with the request and leaves the queued list.
+ * Reads wait for the archive's read to end, and object requests wait for reading_sound to clear. A
+ * finished request notifies its completion callback with the request and leaves the queued list.
  *
  * @param queue Resident resource queue.
  * @return True when a request finished, so another pass may start more work.
@@ -272,16 +272,16 @@ extern "C" bool resident_finish_resource_request(ResidentResourceQueue* queue)
     {
         switch (queue->requests[queue->active_request].request_kind)
         {
-        case 0:
+        case RESIDENT_REQUEST_NONE:
             queue->status = 0;
             break;
 
-        case 2:
+        case RESIDENT_REQUEST_SELECT:
             queue->status = 0;
             notify_completion(queue);
             break;
 
-        case 1:
+        case RESIDENT_REQUEST_READ:
             if (!busy)
             {
                 queue->status = 0;
@@ -290,7 +290,7 @@ extern "C" bool resident_finish_resource_request(ResidentResourceQueue* queue)
 
             break;
 
-        case 3:
+        case RESIDENT_REQUEST_READ_RANGE:
             if (!busy)
             {
                 queue->status = 0;
@@ -299,8 +299,8 @@ extern "C" bool resident_finish_resource_request(ResidentResourceQueue* queue)
 
             break;
 
-        case 4:
-            if (!queue->unk30)
+        case RESIDENT_REQUEST_OBJECT:
+            if (!queue->reading_sound)
             {
                 queue->status = 0;
                 notify_completion(queue);
@@ -361,7 +361,7 @@ void ResidentResourceQueue::update()
 {
     (void)semaphore.wait();
 
-    if (unk30)
+    if (reading_sound)
     {
         archive->disc_thread.unk70++;
     }
@@ -434,7 +434,7 @@ extern "C" s32 resident_find_resource_request(ResidentResourceQueue* queue, s32 
 }
 
 /**
- * @brief Queue a request of kind four, which carries an object instead of a read.
+ * @brief Queue a request that carries an object instead of a read.
  * @param queue Resident resource queue.
  * @param priority Lower values run first; minus one inserts at the front.
  * @param context Object the request carries.
@@ -466,7 +466,7 @@ extern "C" bool resident_queue_object_request(ResidentResourceQueue* queue, s32 
     queue->requests[index].file_key = 0;
     queue->requests[index].buffer = 0;
     queue->requests[index].priority = priority;
-    queue->requests[index].request_kind = 4;
+    queue->requests[index].request_kind = RESIDENT_REQUEST_OBJECT;
     queue->requests[index].completion_callback = static_cast<ResidentListener*>(completion_callback);
     queue->requests[index].context = context;
     queue->requests[index].byte_count = 0;
@@ -508,7 +508,7 @@ extern "C" bool resident_queue_object_request(ResidentResourceQueue* queue, s32 
 }
 
 /**
- * @brief Queue a request of kind three, which reads from an offset into the file.
+ * @brief Queue a read that starts at an offset into the file.
  * @param queue Resident resource queue.
  * @param file_key Nonzero file key for the request.
  * @param buffer Destination buffer.
@@ -523,7 +523,7 @@ extern "C" bool resident_queue_resource_range_request(ResidentResourceQueue* que
                               u32 tag, s32 priority, void* completion_callback)
 {
     return resident_queue_resource_request(queue, file_key, buffer, tag, priority, completion_callback, byte_count,
-                                           file_offset, 3);
+                                           file_offset, RESIDENT_REQUEST_READ_RANGE);
 }
 
 /**
@@ -536,21 +536,21 @@ static inline void cancel_active_read(ResidentResourceQueue* queue)
     {
         switch (queue->requests[queue->active_request].request_kind)
         {
-        case 0:
-        case 2:
+        case RESIDENT_REQUEST_NONE:
+        case RESIDENT_REQUEST_SELECT:
             queue->requests[queue->active_request].state = 0;
             queue->status = 0;
             break;
 
-        case 1:
-        case 3:
+        case RESIDENT_REQUEST_READ:
+        case RESIDENT_REQUEST_READ_RANGE:
             queue->requests[queue->active_request].state = 0;
             resident_archive_stop_ring_read(queue->archive);
             queue->cancel_pending = 1;
             queue->status = 0;
             break;
 
-        case 4:
+        case RESIDENT_REQUEST_OBJECT:
             break;
         }
     }
@@ -628,8 +628,8 @@ extern "C" void resident_cancel_resource_requests(ResidentResourceQueue* queue, 
  * @param priority Lower values run first; minus one inserts at the front.
  * @param completion_callback Optional callback object notified when the request finishes.
  * @param byte_count Read length passed to the resource backend.
- * @param file_offset Offset applied when selecting a file for request kinds two and three.
- * @param request_kind Request kind.
+ * @param file_offset Offset into the file, used by RESIDENT_REQUEST_SELECT and RESIDENT_REQUEST_READ_RANGE.
+ * @param request_kind One of ResidentRequestKind.
  * @return True when queued, or false when the file key is zero or no request slot remains.
  */
 extern "C" bool resident_queue_resource_request(ResidentResourceQueue* queue, s32 file_key, void* buffer, u32 tag, s32 priority,
@@ -774,7 +774,7 @@ ResidentResourceQueue::ResidentResourceQueue()
     unk2e = 0;
     archive = resident_get_archive(resident_get_system());
     cancel_pending = 0;
-    unk30 = 0;
+    reading_sound = 0;
     unk2c = 0;
 
     SemaParam param;

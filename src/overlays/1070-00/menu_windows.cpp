@@ -127,6 +127,7 @@
 #include "overlays/lib/render_channels.h"
 #include "overlays/lib/tooltip_frame.h"
 #include "gs.h"
+#include "align.h"
 #include "main/decode_stream.h"
 #include "overlays/1067-00/field_archive.h"
 #include "main/heap.h"
@@ -1308,7 +1309,7 @@ void FieldMenuListWindow::set_input_active(u8 value)
  */
 s32 FieldDictionaryTermWindow::create_widgets(u32 slot)
 {
-    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (runtime_values == 0)
     {
@@ -1665,7 +1666,7 @@ static inline float shifted_position(float origin, float offset)
  */
 s32 FieldDictionaryListWindow::create_list_widgets(u32 associated)
 {
-    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (runtime_values == 0)
     {
@@ -2049,7 +2050,7 @@ s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
     marker->tracking = 1;
     lib_container_attach_widget(FieldMenuWindow::window_container, marker);
     highlight_category(this, 0);
-    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    runtime_values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
     return runtime_values != 0;
 }
 
@@ -4119,8 +4120,8 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 u8 FieldMainMenuPartyWindow::load_characters()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, LIB_ENTRY_RECORD_OUTPUTS));
-    record_inputs = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, LIB_ENTRY_RECORD_INPUTS));
+    records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+    record_inputs = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
 
     if (!records || !record_inputs)
     {
@@ -4748,7 +4749,7 @@ static inline bool runtime_flags_set(const FieldRuntimeValues* values, s32 index
  */
 s32 FieldMainMenuCommandWindow::create_widgets(u32 slot)
 {
-    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     bool first = runtime_flags_set(values, 0x12, 4);
     bool shown = runtime_flags_set(values, 0x12, 8);
@@ -4934,7 +4935,7 @@ s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
 
     if (table)
     {
-        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS));
+        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
         if (settings)
         {
@@ -5064,7 +5065,7 @@ struct FieldAlignedResource
  */
 static inline FieldAlignedResource* aligned_resource(void* buffer)
 {
-    return reinterpret_cast<FieldAlignedResource*>((reinterpret_cast<u32>(buffer) + 127) & ~127);
+    return reinterpret_cast<FieldAlignedResource*>(align_128(buffer));
 }
 
 /**

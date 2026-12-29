@@ -66,7 +66,7 @@ void FieldInventionInfoEnter::update()
         {
             context->loader_manager->release_all_requests();
             g_saved_field_state = new FieldSavedState;
-            resident_remove_entry(resident_get_entry_table(resident_get_system()), 5);
+            resident_remove_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SAVED_FIELD);
             g_field_context_ref->context->sounds->stop_or_suspend_sounds();
 
             {

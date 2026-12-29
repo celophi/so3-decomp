@@ -19,6 +19,7 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "clamp.h"
+#include "align.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/widget_aggregate_inlines.h"
@@ -30,7 +31,6 @@
 #include "main/input.h"
 
 #define LIB_GAME_DATA_RESOURCE 10
-#define LIB_ENTRY_VALUE_TABLE 0x76505730
 #define LIB_VALUE_TABLE_COUNT 51
 
 extern LibGameState* g_game_state;
@@ -43,7 +43,7 @@ struct LibWorkshopDefaults
     u8 unk03;
 };
 
-/** 0xA0-byte table the game keeps in the resident entry table under LIB_ENTRY_VALUE_TABLE. */
+/** 0xA0-byte table the game keeps in the resident entry table under RESIDENT_ENTRY_RANKING. */
 struct LibValueTable
 {
     u32 unk00;
@@ -222,7 +222,7 @@ static inline s32 collect_unequipped(const void* state, ItemCreationAllocationRe
 static inline void lower_factor_counts(const ItemCreationAllocationRecord* record)
 {
     LibFactorCounts* counts =
-        &reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS))->factor_counts;
+        &reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->factor_counts;
 
     for (s32 i = 0; i < 8; i++)
     {
@@ -242,7 +242,7 @@ static inline void lower_factor_counts(const ItemCreationAllocationRecord* recor
 static inline void raise_factor_counts(const ItemCreationAllocationRecord* record)
 {
     LibFactorCounts* counts =
-        &reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS))->factor_counts;
+        &reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->factor_counts;
 
     for (s32 i = 0; i < 8; i++)
     {
@@ -325,7 +325,7 @@ void lib_load_game_tables(void)
     FlushCache(0);
     u8* data = static_cast<u8*>(memalign(0x80, resident_get_resource_size(g_resource_archive, 0x42C)));
     FlushCache(0);
-    resident_queue_resource_request(g_resource_queue, 0x42C, data, 0x80002000, 0x34BC0, 0, 0, 0, 1);
+    resident_queue_resource_request(g_resource_queue, 0x42C, data, 0x80002000, 0x34BC0, 0, 0, 0, RESIDENT_REQUEST_READ);
 
     while (resident_find_resource_request(g_resource_queue, 0x42C, (u32)data, 0x80002000, 0xFFFFFFFF, 0))
     {
@@ -366,8 +366,8 @@ void lib_load_game_tables(void)
 void lib_free_value_table(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    void* entry = reinterpret_cast<void*>(resident_find_entry(table, LIB_ENTRY_VALUE_TABLE));
-    resident_remove_entry(table, LIB_ENTRY_VALUE_TABLE);
+    void* entry = reinterpret_cast<void*>(resident_find_entry(table, RESIDENT_ENTRY_RANKING));
+    resident_remove_entry(table, RESIDENT_ENTRY_RANKING);
     operator delete(entry);
 }
 
@@ -386,7 +386,7 @@ u32 lib_create_value_table()
         table->order[i] = i == 0 ? LIB_VALUE_TABLE_COUNT : i;
     }
 
-    return resident_store_entry(resident_get_entry_table(resident_get_system()), table, LIB_ENTRY_VALUE_TABLE);
+    return resident_store_entry(resident_get_entry_table(resident_get_system()), table, RESIDENT_ENTRY_RANKING);
 }
 
 /**
@@ -662,7 +662,7 @@ s32 lib_allocate_game_state()
     }
 
     D_001B64EC = buffer;
-    g_item_catalog = reinterpret_cast<ItemCreationCategoryDefinition*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    g_item_catalog = reinterpret_cast<ItemCreationCategoryDefinition*>(align_128(buffer));
     // The catalog's byte size is added as an element count, so this points far past the buffer.
     D_001B64F4 = g_item_catalog + sizeof(ItemCreationCategoryDefinition) * ITEM_TYPE_COUNT;
     g_game_state = new (0) LibGameState;
@@ -752,7 +752,7 @@ u8 LibGameState::run_inventions()
 {
     u8 created = 0;
     LibSystemSettings* settings =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     s32 fol = settings_fol(settings);
 
     for (s32 i = 0; i < working_inventor_count; i++)
@@ -1028,7 +1028,7 @@ void LibGameState::pay_ranking_rewards()
     if (total > 0)
     {
         LibSystemSettings* settings =
-            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
         s32 fol = settings_fol(settings);
         set_settings_fol(settings, fol + total);
     }

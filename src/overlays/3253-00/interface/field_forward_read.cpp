@@ -1,4 +1,5 @@
 #include "overlays/3253-00/interface/field_forward_read.h"
+#include "align.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3253-00/system/debug_memory.h"
 #include "overlays/3253-00/outside_functions.h"
@@ -217,7 +218,7 @@ bool read_field_files(Battle251B40Object* self)
                 {
                     FlushCache(0);
                     self->unk14[i].unk02 = 1;
-                    self->unk14[i].unk10 = (memory + 0x7F) & ~0x7F;
+                    self->unk14[i].unk10 = align_128(memory);
                 }
                 else
                 {
@@ -236,7 +237,7 @@ bool read_field_files(Battle251B40Object* self)
                             {
                                 heap->release(spare);
                                 self->unk14[i].unk02 = 1;
-                                self->unk14[i].unk10 = (memory + 0x7F) & ~0x7F;
+                                self->unk14[i].unk10 = align_128(memory);
                             }
                             else
                             {

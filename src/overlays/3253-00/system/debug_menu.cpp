@@ -1169,7 +1169,7 @@ void BattleDebugMenu::update()
                         }
                     }
 
-                    g_battle->status->unk07_bits.outcome = 0;
+                    g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_WON;
                 }
                 else
                 {

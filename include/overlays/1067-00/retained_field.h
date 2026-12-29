@@ -193,7 +193,7 @@ public:
     FieldUpdateList list1;
     FieldUpdateList list2;
     FieldUpdateList list3;
-    FieldUpdateList list4;
+    FieldUpdateList player_shapes;
     FieldUpdateList list5;
     FieldVec4A player_color_modulation;
     FieldVec4A return_position;

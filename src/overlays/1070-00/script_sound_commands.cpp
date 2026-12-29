@@ -458,7 +458,7 @@ s32 FieldDisplayScript::select_music_track(u32 count)
 
     if (music->music >= 0)
     {
-        resident_sound_flush_command_18(g_sound);
+        resident_sound_push_music(g_sound);
     }
 
     music->pending_music = music->music;

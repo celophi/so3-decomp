@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/1067-00/shape_channel.h"
 #include "overlays/1067-00/map_object.h"
 
@@ -159,7 +160,7 @@ s32 FieldShapedObject::allocate_shape_channel()
 void FieldShapedObject::set_shape_resource(void* resource)
 {
     shape_resource = resource;
-    shape_data = (void*)(((u32)resource + 0x7F) & ~0x7F);
+    shape_data = align_128(resource);
 }
 
 /** @brief Start with no shape resource or channel, a radius of 50 and a height of 180, and mark the object type. */

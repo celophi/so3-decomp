@@ -5,6 +5,23 @@
 #include "ee.h"
 #include "sdk/main/libkernl_00121940.h"
 
+/** Keys of the resident entry table. */
+enum ResidentEntry
+{
+    RESIDENT_ENTRY_SYSTEM_SETTINGS = 1,
+    RESIDENT_ENTRY_CHARACTER_RECORDS = 2,
+    RESIDENT_ENTRY_CHARACTER_EQUIPMENT = 3,
+    RESIDENT_ENTRY_RUNTIME_VALUES = 4,
+    RESIDENT_ENTRY_SAVED_FIELD = 5,
+    RESIDENT_ENTRY_LOADER_STORAGE = 6,
+    RESIDENT_ENTRY_BONUS_VALUES = 7,
+    RESIDENT_ENTRY_UNUSED = 8,
+    RESIDENT_ENTRY_PADDING = 9,
+    RESIDENT_ENTRY_BATTLE_MENU_POSITIONS = 0x9525090,
+    RESIDENT_ENTRY_SHARED_FONT = 0x25466887,
+    RESIDENT_ENTRY_RANKING = 0x76505730
+};
+
 /** Sixteen keyed full-word entries in the resident system. */
 struct ResidentEntryTable
 {

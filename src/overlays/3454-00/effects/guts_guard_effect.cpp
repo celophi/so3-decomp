@@ -1,4 +1,5 @@
 #include "overlays/3454-00/effects/guts_guard_effect.h"
+#include "align.h"
 #include "overlays/3454-00/system/battle_setup.h"
 #include "overlays/3454-00/characters/character_manager.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -575,7 +576,7 @@ void shoot_counter_aura(Battle3A76E0Object11* self)
 
             if (shape_copy != 0)
             {
-                memcpy((void*)((shape_copy + 0x7F) & ~0x7F), (void*)shape_data, shape_size);
+                memcpy((void*)align_128(shape_copy), (void*)shape_data, shape_size);
             }
 
             has_failed2 = 1;
@@ -1969,7 +1970,7 @@ s32 create_guts_guard_model(BattleGutsGuard* self)
 
         if (shape_copy != 0)
         {
-            memcpy((void*)((shape_copy + 0x7F) & ~0x7F), (void*)shape_data, shape_size);
+            memcpy((void*)align_128(shape_copy), (void*)shape_data, shape_size);
         }
 
         u8 ready = sphere->func_slot50(battle_get_indexed_entry(&file_list, 4), shape_copy, 1);

@@ -210,9 +210,9 @@ FieldMapReload::FieldMapReload()
 
     g_shared_camera_image = 0;
     FieldLoaderStorage* storage =
-        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
+        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE));
     storage->reset();
-    storage->state = 5;
+    storage->state = FIELD_START_NEW_SCENE;
     g_field_context_ref->context->object_manager->release_character_reflections();
     g_field_context_ref->context->object_manager->list_head()->release_objects(1);
     g_field_context_ref->context->effects->release_nodes();

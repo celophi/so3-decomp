@@ -113,6 +113,43 @@ public:
     u8* decoy;
 };
 
+/** Bits of LibBattleSetupData::setup_flags. */
+enum BattleSetupFlags
+{
+    BATTLE_SETUP_LOSS_CONTINUES = 0x1,
+    BATTLE_SETUP_KEEP_FIELD_MUSIC = 0x2,
+    BATTLE_SETUP_KEEP_BATTLE_MUSIC = 0x4,
+    BATTLE_SETUP_NO_RESULT_MUSIC = 0x8,
+    BATTLE_SETUP_NO_REWARDS = 0x10,
+    BATTLE_SETUP_NO_RESULT_VOICES = 0x20,
+    BATTLE_SETUP_NO_ESCAPE = 0x40,
+    BATTLE_SETUP_VERSUS = 0x80,
+    BATTLE_SETUP_GUARD_ENEMIES_0 = 0x100,
+    BATTLE_SETUP_GUARD_ENEMIES_1 = 0x200,
+    BATTLE_SETUP_GUARD_ENEMIES_2 = 0x400,
+    BATTLE_SETUP_GUARD_ENEMIES_3 = 0x800,
+    BATTLE_SETUP_DUMMY_MEMORY = 0x80000000
+};
+
+/** How a battle ended; versus draws, time-outs and quits, and finished tutorials have no winner. */
+enum BattleOutcome
+{
+    BATTLE_OUTCOME_WON = 0,
+    BATTLE_OUTCOME_LOST = 1,
+    BATTLE_OUTCOME_ESCAPED = 2,
+    BATTLE_OUTCOME_NO_WINNER = 3
+};
+
+/** How the two sides meet when a battle starts. */
+enum BattleEncounterKind
+{
+    BATTLE_ENCOUNTER_NORMAL = 0,
+    BATTLE_ENCOUNTER_REAR_ATTACK = 1,
+    BATTLE_ENCOUNTER_AMBUSH = 2,
+    BATTLE_ENCOUNTER_SURROUNDED = 3,
+    BATTLE_ENCOUNTER_KIND_MASK = 3
+};
+
 /** Partially known 0x680-byte backing buffer for LibBattleSetup. */
 struct LibBattleSetupData
 {
@@ -120,7 +157,7 @@ struct LibBattleSetupData
     s32 battle_id;
     s32 formation;
     s32 area;
-    u32 unk0DC;
+    u32 setup_flags;
     u8 unk0E0[3][0xC4];
     u8 unk32C[3][0x114];
     s16 music;
@@ -129,7 +166,7 @@ struct LibBattleSetupData
 #ifndef SO3_FIELD_1070
     s16 unk66C;
 #endif
-    u8 unk66E;
+    u8 encounter_kind;
     u8 unk66F;
     u8 unk670;
     // The older battle build (3253-00) doesn't have these two values.

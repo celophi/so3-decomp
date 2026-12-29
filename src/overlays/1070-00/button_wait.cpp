@@ -55,7 +55,7 @@ enum
 /** Partial resident entry 4 with the field's busy and menu flags. */
 static inline FieldRuntimeValues* field_resident_flags()
 {
-    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 }
 
 /**

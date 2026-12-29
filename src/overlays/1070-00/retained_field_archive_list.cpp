@@ -67,6 +67,7 @@
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/grid_effect.h"
@@ -522,7 +523,7 @@ static inline u8* field_decode_resource(FieldArchiveLoader* entry)
     }
 
     resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)entry->buffer,
-                                   (void*)(((u32)buffer + 0x7F) & ~0x7F), 0);
+                                   align_128(buffer), 0);
     return buffer;
 }
 

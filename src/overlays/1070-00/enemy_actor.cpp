@@ -319,7 +319,7 @@ void FieldEnemyActor::step_motion()
         return;
     }
 
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if ((field_debug_options(g_field_context_ref->context->debug_state) & 0x80) || values->fixed.enemies_halted > 0)
     {

@@ -43,9 +43,9 @@ inline FieldMenuRuntime::FieldMenuRuntime(FieldMenuManager* manager)
     camera = 0;
     buffers = 0;
     this->manager = manager;
-    settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
-    characters = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 2));
-    equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 3));
+    settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
+    characters = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS));
+    equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
     owner = 0;
     request = 0;
     unk18 = 0;
@@ -1258,7 +1258,7 @@ void FieldMenuOwner::set_pixel_aspect(LibListObject* target)
     }
 
     LibSystemSettings* settings =
-        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     LibCamera* camera = static_cast<LibCamera*>(target);
 
     if (settings->widescreen)
@@ -1898,7 +1898,7 @@ void FieldMenuOwner::prepare(s32 requested_menu, u32 argument)
  */
 FieldMenuOwner::FieldMenuOwner(s32 requested_menu, u32 argument)
 {
-    resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if (requested_menu == FIELD_MENU_MAIN)
     {

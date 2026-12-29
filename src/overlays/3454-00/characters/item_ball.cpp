@@ -1,4 +1,5 @@
 #include "overlays/3454-00/characters/item_ball.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
@@ -348,9 +349,9 @@ s32 set_up_item_ball(BattleItemBall* self, s32 unused, s32 thrower)
         return 0;
     }
 
-    memcpy((void*)((buffer + 0x7F) & ~0x7F), (void*)shape, shape_size);
+    memcpy((void*)align_128(buffer), (void*)shape, shape_size);
 
-    if (set_up_attack_ball((Battle26CB40Object2*)self, model, motion, ((s32)self->shape_buffer + 0x7F) & ~0x7F, 0) == 0)
+    if (set_up_attack_ball((Battle26CB40Object2*)self, model, motion, align_128((s32)self->shape_buffer), 0) == 0)
     {
         return 0;
     }

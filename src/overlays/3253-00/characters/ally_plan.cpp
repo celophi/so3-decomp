@@ -318,7 +318,7 @@ s32 BattleActor::list_party_by_relationship(BattleActor** members)
 {
     s32 count;
     void* settings;
-    settings = (void*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), 1);
+    settings = (void*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     count = collect_actors(this, members);
 
     if (count == 0)

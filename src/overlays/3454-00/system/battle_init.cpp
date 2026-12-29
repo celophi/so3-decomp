@@ -1,4 +1,5 @@
 #include "overlays/3454-00/system/battle_init.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -130,7 +131,7 @@ void queue_announcer_voice(BattleSetup* self)
                 FlushCache(0);
                 self->announcer_voice_allocation = block;
                 BattleApp* app = self->app;
-                buffer = (block + 0x7F) & ~0x7F;
+                buffer = align_128(block);
                 app->used_packet_memory += block_size;
             }
         }
@@ -607,7 +608,7 @@ void create_enemies(Battle1E1870Object9* self)
     u8 drops_in[8];
     bool only_some_drop = false;
 
-    if (g_battle->status->encounter_kind == 2)
+    if (g_battle->status->encounter_kind == BATTLE_ENCOUNTER_AMBUSH)
     {
         if ((resident_next_random_word() & 0xFFFF) < 18000)
         {
@@ -710,19 +711,19 @@ void create_enemies(Battle1E1870Object9* self)
         {
             s32 setup_flags = g_battle->status->setup_flags;
 
-            if (setup_flags & 0x100 && ((id & 0xFFFF) == 0x256 || (id & 0xFFFF) == 0x257 || (id & 0xFFFF) == 0x272 || (id & 0xFFFF) == 0x273))
+            if (setup_flags & BATTLE_SETUP_GUARD_ENEMIES_0 && ((id & 0xFFFF) == 0x256 || (id & 0xFFFF) == 0x257 || (id & 0xFFFF) == 0x272 || (id & 0xFFFF) == 0x273))
             {
                 is_guarded = true;
             }
-            else if (setup_flags & 0x200 && ((id & 0xFFFF) == 0x258 || (id & 0xFFFF) == 0x259 || (id & 0xFFFF) == 0x274 || (id & 0xFFFF) == 0x275))
+            else if (setup_flags & BATTLE_SETUP_GUARD_ENEMIES_1 && ((id & 0xFFFF) == 0x258 || (id & 0xFFFF) == 0x259 || (id & 0xFFFF) == 0x274 || (id & 0xFFFF) == 0x275))
             {
                 is_guarded = true;
             }
-            else if (setup_flags & 0x400 && ((id & 0xFFFF) == 0x252 || (id & 0xFFFF) == 0x253 || (id & 0xFFFF) == 0x26E || (id & 0xFFFF) == 0x26F))
+            else if (setup_flags & BATTLE_SETUP_GUARD_ENEMIES_2 && ((id & 0xFFFF) == 0x252 || (id & 0xFFFF) == 0x253 || (id & 0xFFFF) == 0x26E || (id & 0xFFFF) == 0x26F))
             {
                 is_guarded = true;
             }
-            else if (setup_flags & 0x800 && ((id & 0xFFFF) == 0x254 || (id & 0xFFFF) == 0x255 || (id & 0xFFFF) == 0x270 || (id & 0xFFFF) == 0x271))
+            else if (setup_flags & BATTLE_SETUP_GUARD_ENEMIES_3 && ((id & 0xFFFF) == 0x254 || (id & 0xFFFF) == 0x255 || (id & 0xFFFF) == 0x270 || (id & 0xFFFF) == 0x271))
             {
                 is_guarded = true;
             }
@@ -803,7 +804,7 @@ void create_enemies(Battle1E1870Object9* self)
 
     switch (g_battle->status->encounter_kind)
     {
-    case 1:
+    case BATTLE_ENCOUNTER_REAR_ATTACK:
     {
         float left = 3.4028235e38f;
         float right = -3.4028235e38f;
@@ -833,7 +834,7 @@ void create_enemies(Battle1E1870Object9* self)
 
         break;
     }
-    case 2:
+    case BATTLE_ENCOUNTER_AMBUSH:
         self->unk49_bits.bit2 = only_some_drop;
 
         for (s32 index = 0; index < enemy_count; index++)
@@ -848,7 +849,7 @@ void create_enemies(Battle1E1870Object9* self)
         }
 
         break;
-    case 3:
+    case BATTLE_ENCOUNTER_SURROUNDED:
         for (s32 index = 0; index < enemy_count; index++)
         {
             self->unk430[index].x = D_3DC2A0[index].unk00;

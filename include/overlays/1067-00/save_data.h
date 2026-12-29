@@ -465,9 +465,9 @@ public:
     LibCharacterEquipment* equipment;
     FieldRuntimeValues* runtime_values;
     struct FieldLoaderStorage* loader_storage;
-    u32 resident_entry_9525090;
+    u32 battle_menu_positions;
     void* game_state;
-    u32 resident_entry_76505730;
+    u32 ranking;
     s32 settings_size;
     s32 data_size;
     u8* data_buffer;

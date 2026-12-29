@@ -1,4 +1,5 @@
 #include "overlays/3454-00/battle_setup.h"
+#include "align.h"
 #include "overlays/3454-00/battle_occlusion_fader.h"
 #include "overlays/3454-00/battle_resident_entries.h"
 #include "overlays/3454-00/battle_script.h"
@@ -251,7 +252,7 @@ inline void BattleSystemSetup::copy_files_step(BattleApp* app, LibBattleSetup* f
 
                 if (block != 0)
                 {
-                    memcpy((void*)((block + 0x7F) & ~0x7F), source, size);
+                    memcpy((void*)align_128(block), source, size);
                     files->set_file_buffer(file, block, 1);
                     operator delete(source);
                     is_first = false;

@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/light_actor.h"
@@ -2281,9 +2282,9 @@ s32 FieldDisplayScript::create_actor_at(u32 count)
     position.x = (float)(s32)*current++;
     position.y = (float)(s32)*current++;
     position.z = (float)(s32)*current;
-    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE);
 
-    if (storage->state == 1)
+    if (storage->state == FIELD_START_SAVED_POSITIONS)
     {
         position_count = (u8)storage->position_count;
 
@@ -2472,9 +2473,9 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
         actor->transform_locked = 1;
     }
 
-    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE);
 
-    if (storage->state == 1)
+    if (storage->state == FIELD_START_SAVED_POSITIONS)
     {
         s32 size = (u8)storage->position_count;
 
@@ -2515,7 +2516,7 @@ s32 FieldDisplayScript::create_enemy_actor(u32 count)
         flag = current[8];
     }
 
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if (values && flag != -1)
     {
@@ -2639,7 +2640,7 @@ void FieldSceneResourceLoader::start_current_read()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
@@ -2672,7 +2673,7 @@ static inline u32 request_buffer_address(FieldSceneResourceRequest* record)
         return record->buffer_base;
     }
 
-    return (record->buffer_base + 127) & ~0x7F;
+    return align_128(record->buffer_base);
 }
 
 /**
@@ -2829,7 +2830,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
-            void* buffer = allocate_scene_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_scene_buffer(round_up_to_sector(record->byte_capacity), 1);
 
             if (buffer)
             {

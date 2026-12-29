@@ -1345,10 +1345,10 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
     g_shared_camera_image = 0;
     FieldLoaderStorage* storage =
-        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
+        reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE));
 
     storage->reset();
-    storage->state = 5;
+    storage->state = FIELD_START_NEW_SCENE;
     g_field_context_ref->context->camera->reset_to_default(0);
     g_field_context_ref->context->sounds->stop_sounds();
     g_field_context_ref->context->script->stop_voices(-1, 1);

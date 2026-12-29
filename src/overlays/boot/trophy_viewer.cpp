@@ -610,7 +610,7 @@ static inline void move_grid_cursor(BootBattleTrophyViewer* viewer)
 void BootBattleTrophyViewer::update()
 {
     BootInput* input = g_boot_program.get_input();
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     s32 card_states[2];
     card_states[0] = input->slot1_raw_state;
     card_states[1] = input->slot2_raw_state;
@@ -1622,7 +1622,7 @@ BootBattleTrophyViewer::BootBattleTrophyViewer()
 {
     resource_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_TROPHY_VIEWER));
     resident_queue_resource_request(g_resource_queue, BOOT_RES_TROPHY_VIEWER, resource_data,
-                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     heap_padding = new (0) u8[resident_random_below(0x400) * 4 + 0x400];
     image_blocks[0] = 0;
     image_blocks[1] = 0;

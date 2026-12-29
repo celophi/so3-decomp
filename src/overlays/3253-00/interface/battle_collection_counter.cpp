@@ -299,7 +299,7 @@ void count_encounter_kind(BattleTrophies* self, s32 encounter_kind, float height
 
     switch (encounter_kind)
     {
-    case 1:
+    case BATTLE_ENCOUNTER_REAR_ATTACK:
     {
         set_checked_count(record, record->unk3C, 0);
         set_checked_count(record, record->encoded_surrounded_streak, 0);
@@ -322,7 +322,7 @@ void count_encounter_kind(BattleTrophies* self, s32 encounter_kind, float height
         break;
     }
 
-    case 2:
+    case BATTLE_ENCOUNTER_AMBUSH:
     {
         set_checked_count(record, record->encoded_rear_attack_streak, 0);
         set_checked_count(record, record->encoded_surrounded_streak, 0);
@@ -345,7 +345,7 @@ void count_encounter_kind(BattleTrophies* self, s32 encounter_kind, float height
         break;
     }
 
-    case 3:
+    case BATTLE_ENCOUNTER_SURROUNDED:
     {
         set_checked_count(record, record->encoded_rear_attack_streak, 0);
         set_checked_count(record, record->unk3C, 0);
@@ -684,7 +684,7 @@ s32 construct_battle_trophies(Battle23DAE0Object6* trophies)
     trophies->unkb8 = 0;
     trophies->unk24 = 0;
     trophies->unk15 = 0;
-    trophies->unk18 = (LibSystemSettings*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), 1);
+    trophies->unk18 = (LibSystemSettings*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     trophies->unk1c = &trophies->unk18->trophy_flags;
     LibTrophyFlags* saved_flags = trophies->unk1c;
     seed = saved_flags->checksum_seed;

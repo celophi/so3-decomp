@@ -180,7 +180,7 @@ void FieldEnemyActor::step_motion()
         return;
     }
 
-    if (((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->fixed.enemies_halted > 0)
+    if (((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES))->fixed.enemies_halted > 0)
     {
         const FieldVec4A* still = &FieldVec4A(0.0f);
         move.set(*still);

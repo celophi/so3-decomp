@@ -25,7 +25,7 @@
  */
 static inline LibSystemSettings* boot_settings()
 {
-    return (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    return (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 }
 
 /**

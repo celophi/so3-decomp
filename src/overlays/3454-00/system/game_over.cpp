@@ -1,4 +1,5 @@
 #include "overlays/3454-00/system/game_over.h"
+#include "align.h"
 #include "overlays/3454-00/battle_decompressor.h"
 #include "overlays/3454-00/interface/screen_mask.h"
 #include "overlays/3454-00/system/packet_helpers.h"
@@ -98,7 +99,7 @@ void load_game_over_texture(void* object)
             if (allocation != 0)
             {
                 self->unk118 = (void*)allocation;
-                self->unk114 = (void*)((allocation + 0x7F) & ~0x7F);
+                self->unk114 = (void*)align_128(allocation);
                 self->unk124 = decompressor->queue_request((s32)file, (s32)self->unk114, 0, 1);
                 self->unk11c++;
                 return;

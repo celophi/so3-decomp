@@ -1,4 +1,5 @@
 #include "overlays/3454-00/interface/camp.h"
+#include "align.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/interface/battle_camp.h"
 #include "overlays/3454-00/characters/character_element.h"
@@ -54,7 +55,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
     if (buffer != 0)
     {
         FlushCache(0);
-        self->unk1c = (buffer + 0x7F) & ~0x7F;
+        self->unk1c = align_128(buffer);
         self->unk18 = buffer;
         return;
     }
@@ -68,7 +69,7 @@ void allocate_menu_texture_buffer(Battle220C30Object* self)
         if (buffer != 0)
         {
             FlushCache(0);
-            self->unk1c = (buffer + 0x7F) & ~0x7F;
+            self->unk1c = align_128(buffer);
             self->unk18 = buffer;
         }
     }

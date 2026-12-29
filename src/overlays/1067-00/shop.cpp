@@ -180,7 +180,7 @@ s32 shop_sell_item(ShopTransaction* transaction, s16 identifier)
 
     u32 price = transaction_sale_price(transaction, identifier);
     LibSystemSettings* record =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     u32 fol = checked_fol(record);
 
     fol += price;
@@ -216,7 +216,7 @@ void shop_complete_purchase(ShopTransaction* transaction)
     }
 
     LibSystemSettings* record =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     u32 fol = checked_fol(record);
 
     fol -= transaction->purchase_total;
@@ -317,7 +317,7 @@ s32 shop_increase_quantity(ShopTransaction* transaction, u32 code)
     }
 
     LibSystemSettings* record =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     u32 fol = checked_fol(record);
 
     if (fol < price + transaction->purchase_total)

@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "main/stream_output.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "main/sif.h"
@@ -948,7 +949,7 @@ s32 resident_stream_thread_receive_pass(ResidentStreamThread* stream)
                 {
                     resident_stop_resource_read(resident_system_get_resource_queue(resident_get_system()));
                     resident_cancel_resource_requests(resident_system_get_resource_queue(resident_get_system()), 0, 0,
-                                                      0, 0xFFFFFFFF, 4);
+                                                      0, 0xFFFFFFFF, RESIDENT_REQUEST_OBJECT);
                     stream->unkB4[1] = 0;
                 }
 
@@ -1312,7 +1313,7 @@ ResidentStreamThread::~ResidentStreamThread()
 ResidentStreamThread::ResidentStreamThread(ResidentSoundStream* stream)
 {
     allocation = new (0) u8[0x122C0];
-    u32 base = ((u32)allocation + 0x7F) & ~0x7F;
+    u32 base = align_128((u32)allocation);
 
     output_buffers[0] = (u8*)base;
     output_buffers[1] = (u8*)(base + 0x3080);

@@ -170,7 +170,7 @@ void ResidentSoundBankSet::update()
                 }
 
                 resident_queue_resource_request(queue, loads[load_index].file_key, buffer, 6, 0x34BC0, 0,
-                                                0, 0, 1);
+                                                0, 0, RESIDENT_REQUEST_READ);
                 load_step = 1;
                 break;
 

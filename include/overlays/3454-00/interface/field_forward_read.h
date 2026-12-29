@@ -38,7 +38,7 @@ public:
         file_count = 0;
         next_file = 0;
         file_reader = (s32)g_battle->app->file_reader;
-        requested_files = (void*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+        requested_files = (void*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE);
         is_finished = 0;
         has_all_memory = 0;
         memset(files, 0, sizeof(files));

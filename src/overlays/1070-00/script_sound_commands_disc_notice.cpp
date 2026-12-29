@@ -58,6 +58,7 @@
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1070-00/debug_build.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/script_actor_commands.h"
@@ -205,7 +206,7 @@ static inline bool load_attachment_resource(FieldDiscNotice& attachment)
             return false;
         }
 
-        attachment.resource_slot = lib_load_resource_slot(g_field_runtime, (void*)((size + 0x7F) & ~0x7F));
+        attachment.resource_slot = lib_load_resource_slot(g_field_runtime, (void*)align_128(size));
     }
 
     return true;

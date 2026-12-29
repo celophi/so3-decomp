@@ -202,11 +202,11 @@ void FieldProgramExit::on_notify(void* arg)
 FieldProgramExit::FieldProgramExit()
 {
     receiver.done = 0;
-    u32 size = (resident_get_resource_size(g_resource_archive, 2) + 0x7FF) & ~0x7FF;
+    s32 size = round_up_to_sector(resident_get_resource_size(g_resource_archive, 2));
     void* previous_heap = resident_exchange_allocation_heap(0);
     buffer = new (30, g_title_switcher_cpp_name) u8[size];
     resident_exchange_allocation_heap(previous_heap);
-    resident_queue_resource_request(g_resource_queue, 2, buffer, 0x80000001, 0x34BC1, &receiver, size, 0, 1);
+    resident_queue_resource_request(g_resource_queue, 2, buffer, FIELD_PROGRAM_REQUEST_TAG, FIELD_PROGRAM_REQUEST_PRIORITY, &receiver, size, 0, RESIDENT_REQUEST_READ);
 
     FieldChangeRequest* fade = new FieldChangeRequest(-1, FIELD_CHANGE_RELEASE_LOADER_NODES);
     fade->done_callback = this;

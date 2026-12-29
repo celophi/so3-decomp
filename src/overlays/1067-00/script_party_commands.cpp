@@ -71,7 +71,7 @@ s32 FieldScript::store_zero_result(u32 count)
 s32 FieldScript::store_party_size(u32 count)
 {
     s32 total = 0;
-    LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++)
     {
@@ -193,7 +193,7 @@ s32 FieldScript::equip_item(u32 count)
 
     result = 0;
     void* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
     s32 index = 0;
 
     if (character)
@@ -212,7 +212,7 @@ s32 FieldScript::equip_item(u32 count)
         }
     }
 
-    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
 
     if (flags & 1)
     {
@@ -387,7 +387,7 @@ enum
  */
 void recover_party(FieldScript* object, u32 word, float value)
 {
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
     bool missing = false;
 
     for (s32 i = 0; i < 8; i++)
@@ -760,8 +760,8 @@ s32 FieldScript::restore_party(u32 count)
     }
 
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
-    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
@@ -771,7 +771,7 @@ s32 FieldScript::restore_party(u32 count)
         }
     }
 
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
     settings->unk21 = unk59c;
     revive_party();
     party_saved = 0;
@@ -791,14 +791,14 @@ s32 FieldScript::save_party(u32 count)
     }
 
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
 
     for (s32 i = 0; i < 8; i++)
     {
         variables[32 + i] = records[i].character_id;
     }
 
-    unk59c = ((LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS))->unk21;
+    unk59c = ((LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS))->unk21;
     party_saved = 1;
     return 1;
 }
@@ -818,8 +818,8 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
     }
 
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
-    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
 
     if (records[slot].stat_limit_type == 0 && records[slot].character_id == character_id)
     {
@@ -841,7 +841,7 @@ s32 FieldScript::swap_party_slot(s32 slot, s32 character_id)
         }
     }
 
-    FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES);
     LibCharacterRecord* saved_records = reserve->reserve_records;
 
     for (s32 i = 0; i < 10; i++)
@@ -888,7 +888,7 @@ s32 FieldScript::swap_party_character(u32 count)
  */
 void FieldScript::revive_party()
 {
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
@@ -932,15 +932,15 @@ void FieldScript::remove_from_party(s32 character_id)
     }
 
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
-    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
         if (records[i].stat_limit_type == 0 && records[i].character_id == character_id)
         {
             revive_party();
-            FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+            FieldRuntimeValues* reserve = (FieldRuntimeValues*)resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES);
             s32 free_index = -1;
             LibCharacterRecord* saved_records = reserve->reserve_records;
             LibCharacterEquipment* saved_equipment = (LibCharacterEquipment*)((u8*)reserve + FIELD_RESERVE_EQUIPMENT_OFFSET);

@@ -127,7 +127,7 @@ void BootInstaller::show_tip_image(s32 index)
                                    (void*)RESIDENT_ALIGN_RESOURCE(tip_image_buffer), index);
     tip_image = new (0) BootImage;
     tip_image->set_texture((const LibImageResource*)RESIDENT_ALIGN_RESOURCE(tip_image_buffer), 0);
-    resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     tip_image->set_rectangle(0, 1, 288, 201, GS_RGBA_NEUTRAL, 0);
     tip_image->model->set_translation(-296.0f, -64.0f, 0.0f);
 }
@@ -183,7 +183,7 @@ void BootInstaller::update_choice_images()
         images[5]->set_rectangle(30, 359, 76, 38, GS_RGBA_NEUTRAL, 0);
     }
 
-    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen)
+    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen)
     {
         if (images[4] != 0)
         {
@@ -313,7 +313,7 @@ void BootInstaller::place_screen_images()
         images[3]->set_rectangle(27, 400, 438, 49, GS_RGBA_NEUTRAL, 0);
     }
 
-    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen)
+    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen)
     {
         if (images[1] != 0)
         {
@@ -374,7 +374,7 @@ void BootInstaller::update()
     s32 percent;
     BootInput* input;
     input = g_boot_program.input;
-    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (step)
     {
@@ -382,13 +382,13 @@ void BootInstaller::update()
         if (resident_poll_resource_queue(g_resource_queue) != 0)
         {
             resident_queue_resource_request(g_resource_queue, BOOT_RES_SOUND, sound_data,
-                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
             resident_queue_resource_request(g_resource_queue, BOOT_RES_SYSTEM_FILES, system_file_data,
-                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
             resident_queue_resource_request(g_resource_queue, BOOT_RES_NAVIGATOR_FILES, navigator_file_data,
-                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
             resident_queue_resource_request(g_resource_queue, BOOT_RES_TIP_IMAGES, tip_image_data,
-                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
             clear_to_menu_background();
             g_renderer->prepend_node(new (0) LibColorFade, -1);
             screen_images_loaded = 0;
@@ -1159,7 +1159,7 @@ BootInstaller::BootInstaller()
     s32 i;
     screen_image_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_SCREEN_IMAGES));
     resident_queue_resource_request(g_resource_queue, BOOT_RES_SCREEN_IMAGES, screen_image_data,
-                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     sound_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_SOUND));
     tip_image_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_TIP_IMAGES));
     step = BOOT_INSTALL_WAIT_FOR_RESOURCES;

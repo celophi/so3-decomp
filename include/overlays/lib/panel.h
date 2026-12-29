@@ -14,8 +14,6 @@ struct LibPanel;
 struct N54Owner84_004BD360;
 struct ResidentResourceHeader;
 
-#define LIB_ENTRY_SHARED_FONT 0x25466887
-
 /**
  * The four corner colours of a window gradient, packed as 0xAABBGGRR; the settings keep the player's window colours as
  * one.

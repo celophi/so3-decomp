@@ -32,7 +32,7 @@ void BattleTrophyRecorder::update()
         record->clock = clock;
     }
 
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     s32 key = settings->trophy_flags.trophy_key ^ 0x23DACE93;
     s32 entry = D_3DE5E0[trophy] ^ 0x943FED16;
     record->trophy_key = entry ^ key;
