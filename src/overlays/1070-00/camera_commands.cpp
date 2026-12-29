@@ -1,97 +1,12 @@
-#include "include_asm.h"
-#include "overlays/lib/render_channels.h"
+#include "overlays/1067-00/field_frame.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/camera_motion.h"
-#include "overlays/lib/heap_probe.h"
-#include "vu0.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/script_object.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/quaternion.h"
-#include "overlays/lib/look_at_transform.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/save_data.h"
-#include "angle.h"
-#include "overlays/1067-00/field_settings.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/menu_windows.h"
-#include "types.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/named_actor.h"
-#include "overlays/1067-00/field_save.h"
-#include "overlays/1067-00/field_duration.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/string_label.h"
-#include "overlays/1067-00/grid_marker.h"
-#include "main/system.h"
-#include "main/object.h"
-#include "overlays/lib/field_runtime.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/1067-00/text_marker.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/draw_widget.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/lib/resource_widget_inlines.h"
-#include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/lib/message_window_inlines.h"
-#include "overlays/lib/movement_widget_inlines.h"
-#include "main/sound.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/experience_table.h"
-#include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/1067-00/selection_widgets.h"
-#include "overlays/lib/character.h"
-#include "overlays/lib/marker.h"
-#include "overlays/1067-00/field_object.h"
-#include "overlays/lib/vector.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/scene_objects.h"
-#include "overlays/1067-00/scene_particles.h"
-#include "overlays/1067-00/delayed_link_list.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "overlays/lib/transform.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/scene.h"
-#include "overlays/lib/light_list.h"
-#include "main/decode.h"
-#include "main/heap.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/lib/animation_channels.h"
 #include "overlays/1067-00/camera_commands.h"
-#include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/resource_channel.h"
-#include "overlays/lib/message_window.h"
-#include "overlays/1067-00/field_message_windows.h"
-#include "overlays/lib/animation.h"
-#include "overlays/lib/quaternion_inlines.h"
-#include "main/entry_table.h"
-#include "main/utility.h"
-#include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/object_lists.h"
-#include "overlays/1067-00/battle_resource_preloader.h"
-#include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/shape_channel.h"
-#include "overlays/1067-00/field_delta.h"
-#include "clamp.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/tracks.h"
-#include "overlays/lib/quaternion_track.h"
-#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/script_object.h"
 #include "overlays/1070-00/debug_build.h"
-#include "main/release_queue.h"
-#include "overlays/lib/counted_list.h"
-
-extern const char g_spline_controller_h_name[];
-
-extern const char g_spline_controller_h_name_2[];
 
 /**
  * @brief Return the field camera.
@@ -102,7 +17,16 @@ static inline FieldCamera* field_camera()
     return g_field_context_ref->context->camera;
 }
 
-/** @brief Destroy the command and detach its inherited node. */
+/**
+ * @brief Return the motion a command's list belongs to.
+ * @param command Command in the list.
+ * @return The list's motion.
+ */
+static inline FieldTransformMotion* list_motion(const FieldCommandNode* command)
+{
+    return static_cast<FieldMotionCommandList*>(command->owner)->motion;
+}
+
 FieldZoomCurveCommand::~FieldZoomCurveCommand()
 {
 }
@@ -115,33 +39,23 @@ FieldZoomCurveCommand::~FieldZoomCurveCommand()
 s32 FieldZoomCurveCommand::execute()
 {
     FieldCamera* camera = field_camera();
-    s32 count = point_count + 2;
     FieldEasedValue* curve = camera->motion.zoom_curve;
+    s32 capacity = point_count + 2;
     FieldTimingPoint* point;
     s32 i;
-    FieldCameraMotion* zoom_motion = &camera->motion;
-    curve->FieldComponentCurve::count = 0;
-    delete[] curve->FieldComponentCurve::points;
-    curve->FieldComponentCurve::points = 0;
-    curve->FieldComponentCurve::points = new (37, g_spline_controller_h_name_2) FieldVec4B[count];
-
-    if (!curve->FieldComponentCurve::points)
-    {
-        debug_report_error(40, g_spline_controller_h_name, 0xA11E, 0, 0, 0, 0);
-    }
-
-    (&curve->curve())->add_point(0.0f, 0.0f);
+    FieldCameraMotion* motion = &camera->motion;
+    curve->allocate_points(capacity);
+    curve->add_point(0.0f, 0.0f);
     point = points;
 
-    for (i = 0; i < point_count; i++)
+    for (i = 0; i < point_count; i++, point++)
     {
-        (&curve->curve())->add_point(point->position, point->value);
-        point++;
+        curve->add_point(point->position, point->value);
     }
 
-    (&curve->curve())->add_point(1.0f, 1.0f);
-    (&curve->curve())->build_spline();
-    curve->start(zoom_motion->zoom, zoom, duration);
+    curve->add_point(1.0f, 1.0f);
+    curve->build_spline();
+    curve->start(motion->zoom, zoom, duration);
     return 1;
 }
 
@@ -167,7 +81,7 @@ s32 FieldSetZoomCommand::execute()
 
 /**
  * @brief Ease the camera offset to a new length at its current elevation angle: the ground distance and the height
- * get the length's cosine and sine parts. Puts the camera back in its default mode.
+ * get the length's cosine and sine parts. Puts the camera back in orbit mode.
  * @return Always one.
  */
 s32 FieldSetOffsetLengthCommand::execute()
@@ -178,8 +92,8 @@ s32 FieldSetOffsetLengthCommand::execute()
     float distance = length * lib_cosine(angle);
     float height = length * lib_sine_degree9(angle);
     motion->set_distance_target(distance, duration);
-    static_cast<FieldTransformMotion*>(motion)->set_height_target(height, duration);
-    camera->mode = 0;
+    motion->set_height_target(height, duration);
+    camera->mode = CAMERA_MODE_ORBIT;
     return 1;
 }
 
@@ -189,7 +103,7 @@ s32 FieldSetOffsetLengthCommand::execute()
  */
 s32 FieldWaitMotionCommand::execute()
 {
-    if (static_cast<FieldMotionCommandList*>(owner)->motion->is_busy())
+    if (list_motion(this)->is_busy())
     {
         static_cast<FieldMotionCommandList*>(owner)->delay = 1.0f;
         return 0;
@@ -199,25 +113,25 @@ s32 FieldWaitMotionCommand::execute()
 }
 
 /**
- * @brief Ease the camera's ground distance to the target and put the camera back in its default mode.
+ * @brief Ease the camera's ground distance to the target and put the camera back in orbit mode.
  * @return Always one.
  */
 s32 FieldSetDistanceCommand::execute()
 {
     FieldCamera* camera = field_camera();
     camera->motion.set_distance_target(distance, duration);
-    camera->mode = 0;
+    camera->mode = CAMERA_MODE_ORBIT;
     return 1;
 }
 
 /**
- * @brief Ease the list motion's height to the target and put the camera back in its default mode.
+ * @brief Ease the list motion's height to the target and put the camera back in orbit mode.
  * @return Always one.
  */
 s32 FieldSetHeightCommand::execute()
 {
-    static_cast<FieldMotionCommandList*>(owner)->motion->set_height_target(height, duration);
-    field_camera()->mode = 0;
+    list_motion(this)->set_height_target(height, duration);
+    field_camera()->mode = CAMERA_MODE_ORBIT;
     return 1;
 }
 
@@ -241,14 +155,14 @@ s32 FieldSetRollCommand::execute()
 }
 
 /**
- * @brief Turn the camera's yaw by the angle and put the camera back in its default mode.
+ * @brief Turn the camera's yaw by the angle and put the camera back in orbit mode.
  * @return Always one.
  */
 s32 FieldTurnYawCommand::execute()
 {
     FieldCamera* camera = field_camera();
-    turn_yaw(&camera->motion, angle, duration);
-    camera->mode = 0;
+    camera->motion.turn_yaw(angle, duration);
+    camera->mode = CAMERA_MODE_ORBIT;
     return 1;
 }
 
@@ -263,7 +177,7 @@ s32 FieldEventDelayCommand::execute()
         return 0;
     }
 
-    static_cast<FieldMotionCommandList*>(owner)->delay = (float)delay_frames;
+    static_cast<FieldMotionCommandList*>(owner)->delay = delay_frames;
     return 1;
 }
 
@@ -278,43 +192,31 @@ s32 FieldStartMotionTrackCommand::execute()
         return 0;
     }
 
-    static_cast<FieldMotionCommandList*>(owner)->motion->start_interpolation();
+    list_motion(this)->start_track();
     return 1;
 }
 
 /**
- * @brief Append a keyed node holding three vectors to the track, taking the vectors by reference.
+ * @brief Append a key to a track, taking the vectors by reference.
  * @param track Track to append to.
- * @param first First vector.
- * @param second Second vector.
- * @param third Third vector.
- * @param key Node key.
+ * @param position Point the track passes through.
+ * @param in_tangent Direction the track arrives with.
+ * @param out_tangent Direction the track leaves with.
+ * @param key Frames from the previous key.
  */
-static inline void append_track_key(FieldMotionTrack* track, const FieldVec4A& first, const FieldVec4A& second,
-                                    const FieldVec4A& third, float key)
+static inline void append_track_key(FieldMotionTrack* track, const FieldVec4A& position, const FieldVec4A& in_tangent,
+                                    const FieldVec4A& out_tangent, float key)
 {
-    track->append(&first, &second, &third, key);
+    track->append(&position, &in_tangent, &out_tangent, key);
 }
 
 /**
- * Script record of one camera track key: its whole-number key and the three points FieldSetMotionTrackCommand appends
- * under it.
- */
-struct FieldCameraTrackKeyRecord
-{
-    u32 key;
-    float first[3];
-    float second[3];
-    float third[3];
-};
-
-/**
- * @brief Rebuild the owner's track from the retained records, then apply the second buffer.
- * @return One when complete, zero while the field holds its messages back or the owner has no track.
+ * @brief Wait for an event, then put the camera in free mode and rebuild the track from the keys and its timing.
+ * @return One when done, zero while waiting for an event or while the motion has no track.
  */
 s32 FieldSetMotionTrackCommand::execute()
 {
-    FieldCameraTrackKeyRecord* record;
+    FieldCameraTrackKey* record;
     s32 i;
 
     if (!g_field_context_ref->context->script->event_active)
@@ -322,30 +224,29 @@ s32 FieldSetMotionTrackCommand::execute()
         return 0;
     }
 
-    field_camera()->mode = 1;
-    FieldCameraMotionTrack* track = static_cast<FieldMotionCommandList*>(owner)->motion->track;
+    field_camera()->mode = CAMERA_MODE_FREE;
+    FieldCameraMotionTrack* track = list_motion(this)->track;
     track->clear();
 
     if (track)
     {
-        record = static_cast<FieldCameraTrackKeyRecord*>(records);
+        record = static_cast<FieldCameraTrackKey*>(records);
 
-        for (i = 0; i < record_count; i++)
+        for (i = 0; i < record_count; i++, record++)
         {
-            float key = record->key;
-            FieldVec4A first;
-            first = FieldVec4A(record->first[0], record->first[1], record->first[2], 1.0f);
-            FieldVec4A second;
-            second = FieldVec4A(record->second[0], record->second[1], record->second[2], 1.0f);
-            FieldVec4A third;
-            third = FieldVec4A(record->third[0], record->third[1], record->third[2], 1.0f);
-            append_track_key(track, first, second, third, key);
-            record++;
+            float ticks = record->ticks;
+            FieldVec4A position;
+            position = FieldVec4A(record->position[0], record->position[1], record->position[2], 1.0f);
+            FieldVec4A in_tangent;
+            in_tangent = FieldVec4A(record->in_tangent[0], record->in_tangent[1], record->in_tangent[2], 1.0f);
+            FieldVec4A out_tangent;
+            out_tangent = FieldVec4A(record->out_tangent[0], record->out_tangent[1], record->out_tangent[2], 1.0f);
+            append_track_key(track, position, in_tangent, out_tangent, ticks);
         }
 
-        if (timing_pairs)
+        if (timing_points)
         {
-            track->set_timing(timing_pairs, timing_pair_count, timing_first, timing_second);
+            track->set_timing(timing_points, timing_point_count, timing_duration, timing_length);
         }
 
         return 1;
@@ -356,7 +257,8 @@ s32 FieldSetMotionTrackCommand::execute()
 }
 
 /**
- * @brief Apply the retained motion vector when resident state is ready.
+ * @brief During an event, put the camera in free mode and set the motion's target position; without
+ * CAMERA_POSITION_EASE the motion jumps there.
  * @return Always one.
  */
 s32 FieldSetTargetPositionCommand::execute()
@@ -367,81 +269,69 @@ s32 FieldSetTargetPositionCommand::execute()
     }
 
     FieldCamera* camera = field_camera();
-    camera->mode = 1;
-    FieldTransformMotion* motion = static_cast<FieldMotionCommandList*>(owner)->motion;
+    camera->mode = CAMERA_MODE_FREE;
+    FieldTransformMotion* motion = list_motion(this);
     motion->target_position = position;
 
-    if (motion->kind == 1)
+    if (motion->kind == MOTION_KIND_FOCUS)
     {
         motion->motion_flags &= ~CAMERA_FOLLOWING_TARGET;
     }
 
-    if (!(options & 1))
+    if (!(options & CAMERA_POSITION_EASE))
     {
         motion->current_position = position;
-        resident_sound_set_listener(g_sound, camera->active_camera, 75.0f, 1000.0f);
+        resident_sound_set_listener(g_sound, camera->active_camera, PLACED_LISTENER_OFFSET, LISTENER_RANGE);
         camera->view_dirty = 1;
     }
 
     return 1;
 }
 
-/** @brief Destroy the command node. */
 FieldSetNearFogCommand::~FieldSetNearFogCommand()
 {
 }
 
-/** @brief Destroy the command node. */
 FieldSetZoomCommand::~FieldSetZoomCommand()
 {
 }
 
-/** @brief Destroy the command node. */
 FieldSetOffsetLengthCommand::~FieldSetOffsetLengthCommand()
 {
 }
 
-/** @brief Destroy the command node. */
 FieldWaitMotionCommand::~FieldWaitMotionCommand()
 {
 }
 
-/** @brief Destroy the command node. */
 FieldSetDistanceCommand::~FieldSetDistanceCommand()
 {
 }
 
-/** @brief Destroy the command node. */
 FieldSetHeightCommand::~FieldSetHeightCommand()
 {
 }
 
-/** @brief Destroy the command node. */
 FieldSetRollCommand::~FieldSetRollCommand()
 {
 }
 
-/** @brief Destroy the command and detach its inherited node. */
 FieldTurnYawCommand::~FieldTurnYawCommand()
 {
 }
 
-/** @brief Destroy the timer command and its inherited node. */
 FieldEventDelayCommand::~FieldEventDelayCommand()
 {
 }
 
-/** @brief Destroy the command and its inherited node. */
 FieldStartMotionTrackCommand::~FieldStartMotionTrackCommand()
 {
 }
 
-/** @brief Destroy the keys command and its inherited node. */
 FieldSetMotionTrackCommand::~FieldSetMotionTrackCommand()
 {
 }
 
-/** @brief Destroy the vector command and its inherited node. */
 FieldSetTargetPositionCommand::~FieldSetTargetPositionCommand()
 {
 }

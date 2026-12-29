@@ -93,9 +93,9 @@
 #include "types.h"
 
 /** @brief Start moving along the track and stop following the object. */
-void FieldFollowMotion::start_interpolation()
+void FieldFollowMotion::start_track()
 {
-    FieldTransformMotion::start_interpolation();
+    FieldTransformMotion::start_track();
     motion_flags &= ~CAMERA_FOLLOWING_TARGET;
 }
 
@@ -167,7 +167,7 @@ bool FieldFollowMotion::is_busy() const
 void FieldFollowMotion::set_target(void* target, u32 option)
 {
     followed_actor = static_cast<FieldActor*>(target);
-    interpolating = 0;
+    on_track = 0;
 
     if (target == 0)
     {
@@ -314,7 +314,7 @@ void FieldFollowMotion::move_to_target(u32 snap)
         field_target_position(target, &position);
     }
 
-    if ((u8)g_field_context_ref->context->camera->mode == 3)
+    if ((u8)g_field_context_ref->context->camera->mode == CAMERA_MODE_BEHIND_TARGET)
     {
         field_add_target_offset(&target_offset, followed_actor, &position);
     }

@@ -152,7 +152,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
         g_update_list->append_node(command, -1);
     }
 
-    motion->motion_flags &= ~0x81;
+    motion->motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
     motion->turn_duration = 10.0f;
     motion->script_flag = 1;
     motion->commands->release_nodes();
@@ -174,7 +174,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     }
     else
     {
-        look->motion_flags |= 0x10;
+        look->motion_flags |= CAMERA_FOLLOWING_TARGET;
     }
 
     look->commands->release_nodes();
@@ -211,7 +211,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     g_field_context_ref->context->menu_camera->button_delay = 60.0f;
     move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
-    resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
+    resident_sound_set_listener(g_sound, motion->attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
     create_action_prompt(1);
     release_link_shapes(1);
     release_link_colliders(1);
@@ -1024,7 +1024,7 @@ s32 FieldDisplayScript::add_map_flags(u32 count)
 
     if (flags & 0x2000000)
     {
-        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->motion.attached_transform, 300.0f, 1000.0f);
+        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->motion.attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
     }
 
     return 1;

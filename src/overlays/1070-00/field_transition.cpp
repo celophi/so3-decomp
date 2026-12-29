@@ -184,7 +184,7 @@ void FieldReturnTransition::update()
         camera->reset_to_default(1);
         FieldVec4A axis(0.0f, (g_field_context_ref->context->script)->return_camera_heading, 0.0f, 1.0f);
         camera->motion.set_rotation(axis);
-        queue_named_camera_switch(camera, g_return_camera_name, 3);
+        queue_named_camera_switch(camera, g_return_camera_name, ATTACH_PLACE_CAMERA | ATTACH_EASE_TURN);
         camera->focus.move_to_target(1);
         camera->motion.update_placement();
         camera->mode = saved_camera_mode;
@@ -231,7 +231,7 @@ s32 start_timed_transition(FieldReturnTransition* object, s32 effect, const Fiel
     g_field_context_ref->context->script->event_active = 1;
     g_field_context_ref->context->transition_active = 1;
     object->saved_camera_mode = g_field_context_ref->context->camera->mode;
-    g_field_context_ref->context->camera->mode = 1;
+    g_field_context_ref->context->camera->mode = CAMERA_MODE_FREE;
     g_field_context_ref->context->player->actor_flags |= ACTOR_FLAG_NO_COLLISION;
     return 1;
 }

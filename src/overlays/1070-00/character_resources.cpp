@@ -46,7 +46,6 @@
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/camera_commands.h"
 #include "overlays/1067-00/field_frame.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/quaternion.h"

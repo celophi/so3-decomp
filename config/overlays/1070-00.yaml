@@ -75,7 +75,7 @@ segments:
       - [0x19130, cpp, field_object]
       - [0x1B880, cpp, camera_motion]
       - [0x1E4E0, cpp, event_actor]
-      - [0x20F00, cpp, camera_commands_transform_motion]
+      - [0x20F00, cpp, transform_motion]
       - [0x218B0, cpp, character_resources]
       - [0x23FA0, cpp, transform_list]
       - [0x240D0, cpp, model_actor]

@@ -12,15 +12,33 @@ class LibVramCaptureList;
 class LibTransform;
 
 /**
+ * @brief Queue a switch to a camera of the current scene.
+ * @param object Field camera.
+ * @param handle Camera to switch to.
+ * @param flags FieldAttachFlags; only ATTACH_EASE_ALL uses the duration.
+ * @param duration Frames the change takes.
+ * @return One when queued, zero when the camera is already active.
+ */
+s32 queue_camera_switch(void* object, void* handle, u32 flags, float duration);
+
+/**
  * @brief Queue a switch to the current scene's camera with a name.
  * @param camera Field camera.
  * @param name Camera name, up to 16 characters.
- * @param flags Switch options.
+ * @param flags FieldAttachFlags.
  * @return Always one.
  */
 s32 queue_named_camera_switch(FieldCamera* camera, const char* name, u32 flags);
 
 class FieldVec4B;
+
+/** How FieldCameraMotion places the camera each frame. */
+enum FieldCameraMode
+{
+    CAMERA_MODE_ORBIT = 0,
+    CAMERA_MODE_FREE = 1,
+    CAMERA_MODE_BEHIND_TARGET = 3
+};
 
 /**
  * The field's camera controller (the field context's camera): its own LibCamera and look-at transform, the camera

@@ -398,16 +398,6 @@ s32 FieldPlayerActor::can_act(s32 confirm)
 }
 
 /**
- * @brief Bind an entry handle and copy its name, unless the handle is the one already excluded.
- * @param object Receiver.
- * @param handle Entry handle to bind.
- * @param flags Flags retained with the handle.
- * @param scale Scalar retained with the handle.
- * @return One when bound, zero when the handle is excluded.
- */
-s32 queue_camera_switch(void* object, void* handle, u32 flags, float scale);
-
-/**
  * @brief Test whether a sphere moved by the actor's transform touches the record of an earlier shape hit.
  * @param actor Actor whose transform moves the sphere.
  * @param sphere Aligned sphere: centre in xyz, radius in w.
@@ -445,7 +435,7 @@ void FieldPlayerActor::resolve_collisions()
 
         if (entry)
         {
-            queue_camera_switch(g_field_context_ref->context->camera, entry, 4, 45.0f);
+            queue_camera_switch(g_field_context_ref->context->camera, entry, ATTACH_EASE_ALL, 45.0f);
         }
     }
 
@@ -2385,7 +2375,7 @@ void FieldPlayerActor::update()
             angle = acosf(angle);
             turn_duration = 0.5f * angle / PI;
 
-            if (g_field_context_ref->context->camera->mode == 3)
+            if (g_field_context_ref->context->camera->mode == CAMERA_MODE_BEHIND_TARGET)
             {
                 turn_duration *= 6.0f;
             }
@@ -2394,7 +2384,7 @@ void FieldPlayerActor::update()
                 turn_duration *= 3.0f;
             }
         }
-        else if (g_field_context_ref->context->camera->mode == 3)
+        else if (g_field_context_ref->context->camera->mode == CAMERA_MODE_BEHIND_TARGET)
         {
             turn_duration = 0.0f;
         }
@@ -2402,21 +2392,21 @@ void FieldPlayerActor::update()
 
     FieldCameraMotion* view = &g_field_context_ref->context->camera->motion;
 
-    if (!(view->motion_flags & 0x80 ? true : false))
+    if (!(view->motion_flags & CAMERA_AIM_TURN ? true : false))
     {
         ResidentContext* context = g_field_context_ref->context;
 
-        if (context->camera->mode != 3)
+        if (context->camera->mode != CAMERA_MODE_BEHIND_TARGET)
         {
             u32 held = context->input->held[0];
 
             if (held & 0x400)
             {
-                turn_yaw(view, 2.0943952f * field_frame_seconds(), 10.0f);
+                view->turn_yaw(2.0943952f * field_frame_seconds(), 10.0f);
             }
             else if (held & 0x800)
             {
-                turn_yaw(view, -2.0943952f * field_frame_seconds(), 10.0f);
+                view->turn_yaw(-2.0943952f * field_frame_seconds(), 10.0f);
             }
             else if (context->input->pressed[0] & 8)
             {

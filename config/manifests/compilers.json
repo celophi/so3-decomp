@@ -91,7 +91,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p", "-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1070-00/camera_commands_transform_motion.cpp",
+      "source": "src/overlays/1070-00/transform_motion.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
@@ -652,6 +652,10 @@
     },
     {
       "source": "src/overlays/1067-00/camera_commands.cpp",
+      "flags": ["-inline", "level=5"]
+    },
+    {
+      "source": "src/overlays/1067-00/transform_motion.cpp",
       "flags": ["-inline", "level=5"]
     },
     {

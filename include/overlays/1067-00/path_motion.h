@@ -78,13 +78,13 @@ public:
     virtual bool advance(FieldVec4B* output, s32 unused);
 
     /**
-     * @brief Append a keyed node holding three vectors to the list.
-     * @param first First vector.
-     * @param second Second vector.
-     * @param third Third vector.
-     * @param key Node key.
+     * @brief Append a key to the list that build_track builds the track from.
+     * @param position Point the track passes through.
+     * @param in_tangent Direction the track arrives with.
+     * @param out_tangent Direction the track leaves with.
+     * @param key Frames from the previous key; for an actor, its move speed.
      */
-    void append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key);
+    void append(const FieldVec4A* position, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent, float key);
 
     FieldHermiteVectorTrackBase* track;
     float time;
@@ -103,7 +103,7 @@ public:
     FieldCameraMotionTrack()
     {
         timing_curve = 0;
-        timing_pairs = 0;
+        timing_points = 0;
     }
 
     FieldComponentCurve* timing_curve;
@@ -111,17 +111,17 @@ public:
     float track_key;
     float length_scale;
     float travelled;
-    FieldTimingPoint* timing_pairs;
-    s32 timing_count;
+    FieldTimingPoint* timing_points;
+    s32 timing_point_count;
     float approach_steps;
     float approach_step_length;
 
-    /** @brief Release interpolation storage, then destroy the inherited list. */
+    /** @brief Release the timing, then destroy the inherited list. */
     virtual ~FieldCameraMotionTrack();
 
     /**
-     * @brief Build interpolation storage and append the listed vectors.
-     * @param key Running sort value updated for each node.
+     * @brief Rebuild the timing curve from the timing points, framed by (0, 0) and (1, 1), then build the track.
+     * @param key Running sort value, updated for each node.
      */
     virtual void build_track(float* key);
 
@@ -140,20 +140,20 @@ public:
      */
     virtual bool advance(FieldVec4B* output, s32 unused);
 
-    /** @brief Clear the inherited list and release interpolation storage. */
+    /** @brief Clear the inherited list and release the timing. */
     virtual void clear();
 
-    /** @brief Release the owned vector array and component allocation. */
+    /** @brief Free the timing curve and its points. */
     void release_timing();
 
     /**
      * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
-     * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+     * @param points Timing curve points between (0, 0) and (1, 1); the track frees them.
      * @param count Number of points.
      * @param duration Time the motion takes.
      * @param length Track length covered over the duration.
      */
-    void set_timing(void* pairs, s32 count, float duration, float length);
+    void set_timing(FieldTimingPoint* points, s32 count, float duration, float length);
 
     /**
      * @brief Sample the track at a position along it.

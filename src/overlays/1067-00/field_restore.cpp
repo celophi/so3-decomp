@@ -82,7 +82,7 @@ void FieldInventionInfoReturn::update()
         FieldCamera* camera = g_field_context_ref->context->camera;
         memcpy(camera->camera_name, saved->camera_name, 0x10);
         camera->camera_name[0x10] = 0;
-        camera->mode = 0;
+        camera->mode = CAMERA_MODE_ORBIT;
         loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, PLAYER_FILE_NEVER);
         loader->completion_callback = this;
 
@@ -197,7 +197,7 @@ void FieldInventionInfoReturn::update()
     {
         FieldCamera* camera = g_field_context_ref->context->camera;
 
-        if (camera->mode == 1)
+        if (camera->mode == CAMERA_MODE_FREE)
         {
             if (camera->is_switching())
             {

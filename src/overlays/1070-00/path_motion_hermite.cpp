@@ -248,13 +248,13 @@ void FieldMotionTrack::rebuild(const float* first, s32 reuse)
 }
 
 /**
- * @brief Append a keyed node holding three vectors to the list.
- * @param first First vector.
- * @param second Second vector.
- * @param third Third vector.
- * @param key Node key.
+ * @brief Append a key to the list that build_track builds the track from.
+ * @param position Point the track passes through.
+ * @param in_tangent Direction the track arrives with.
+ * @param out_tangent Direction the track leaves with.
+ * @param key Frames from the previous key; for an actor, its move speed.
  */
-void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
+void FieldMotionTrack::append(const FieldVec4A* position, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent, float key)
 {
     FieldMotionKeyNode* node = new (33, g_move_hermite_controller_cpp_name) FieldMotionKeyNode;
 
@@ -264,9 +264,9 @@ void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second,
         return;
     }
 
-    node->value = *first;
-    node->in_tangent = *second;
-    node->out_tangent = *third;
+    node->value = *position;
+    node->in_tangent = *in_tangent;
+    node->out_tangent = *out_tangent;
     node->key = key;
     append_node(node, -1);
 }

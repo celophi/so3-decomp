@@ -94,10 +94,6 @@
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/script_actor_commands.h"
 
-extern const char g_spline_controller_h_name[];
-
-extern const char g_spline_controller_h_name_2[];
-
 extern const char g_controllerpool_h_name_3[];
 
 extern const char g_move_camera_controller_cpp_name[];
@@ -222,33 +218,33 @@ FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<Fiel
 
 /**
  * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
- * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+ * @param points Timing curve points between (0, 0) and (1, 1); the track frees them.
  * @param count Number of points.
  * @param duration Time the motion takes.
  * @param length Track length covered over the duration.
  */
-void FieldCameraMotionTrack::set_timing(void* pairs, s32 count, float duration, float length)
+void FieldCameraMotionTrack::set_timing(FieldTimingPoint* points, s32 count, float duration, float length)
 {
     this->duration = duration;
     length_scale = length / duration;
     travelled = 0;
     track_key = 0;
-    timing_count = count;
-    timing_pairs = static_cast<FieldTimingPoint*>(pairs);
+    timing_point_count = count;
+    timing_points = points;
 }
 
-/** @brief Release the owned vector array and component allocation. */
+/** @brief Free the timing curve and its points. */
 void FieldCameraMotionTrack::release_timing()
 {
     delete timing_curve;
     timing_curve = 0;
-    ::operator delete(timing_pairs);
-    timing_pairs = 0;
+    ::operator delete(timing_points);
+    timing_points = 0;
 }
 
 /**
- * @brief Build interpolation storage, then append the listed vectors.
- * @param key Running sort value updated for each node.
+ * @brief Rebuild the timing curve from the timing points, framed by (0, 0) and (1, 1), then build the track.
+ * @param key Running sort value, updated for each node.
  */
 void FieldCameraMotionTrack::build_track(float* key)
 {
@@ -258,40 +254,28 @@ void FieldCameraMotionTrack::build_track(float* key)
         timing_curve = 0;
     }
 
-    if (timing_pairs)
+    if (timing_points)
     {
         timing_curve = new (142, g_move_camera_controller_cpp_name) FieldComponentCurve;
-        s32 capacity;
-        FieldComponentCurve* array = timing_curve;
 
-        if (!array)
+        if (!timing_curve)
         {
             debug_report_error(145, g_move_camera_controller_cpp_name, 0xA0DB, 0, 0, 0, 0);
             return;
         }
 
-        if (!array)
+        if (!timing_curve)
         {
             return;
         }
 
-        capacity = timing_count + 2;
-        array->count = 0;
-        delete[] array->points;
-        array->points = 0;
-        array->points = new (37, g_spline_controller_h_name_2) FieldVec4B[capacity];
-
-        if (!array->points)
-        {
-            debug_report_error(40, g_spline_controller_h_name, 0xA11E, 0, 0, 0, 0);
-        }
-
+        timing_curve->allocate_points(timing_point_count + 2);
         timing_curve->add_point(0.0f, 0.0f);
-        FieldTimingPoint* pair = timing_pairs;
+        FieldTimingPoint* point = timing_points;
 
-        for (s32 i = 0; i < timing_count; i++, pair++)
+        for (s32 i = 0; i < timing_point_count; i++, point++)
         {
-            timing_curve->add_point(pair->position, pair->value);
+            timing_curve->add_point(point->position, point->value);
         }
 
         timing_curve->add_point(1.0f, 1.0f);

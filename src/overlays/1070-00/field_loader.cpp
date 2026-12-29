@@ -128,6 +128,7 @@
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/occluder_manager.h"
 #include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/camera_commands.h"
 
 extern const char g_read_file_data_h_name[];
 extern const char g_map_manager_cpp_name[];
@@ -2145,11 +2146,11 @@ void FieldLoader::step_scene_load()
 
         if (load_options & LOAD_OPTION_KEEP_STATE)
         {
-            queue_named_camera_switch(camera, camera->camera_name, 3);
+            queue_named_camera_switch(camera, camera->camera_name, ATTACH_PLACE_CAMERA | ATTACH_EASE_TURN);
         }
         else
         {
-            queue_named_camera_switch(camera, camera_name, 3);
+            queue_named_camera_switch(camera, camera_name, ATTACH_PLACE_CAMERA | ATTACH_EASE_TURN);
         }
 
         reset_depth_range(camera);
@@ -2203,7 +2204,7 @@ void FieldLoader::step_scene_load()
 
                 g_field_context_ref->context->item_panel->slide_x = -140.0f;
 
-                controller->mode = 0;
+                controller->mode = CAMERA_MODE_ORBIT;
                 saved->release_retained_resource();
                 show_title = false;
             }
@@ -2300,7 +2301,7 @@ void FieldLoader::step_scene_load()
                 object->shape_heights = saved->shape_heights != 0;
                 set_map_flags(object, saved->player_map_flags);
 
-                if (controller->mode == 1)
+                if (controller->mode == CAMERA_MODE_FREE)
                 {
                     controller->motion.commands->append_node(new FieldSetTargetPositionCommand(0, saved->camera_position), -1);
                     controller->focus.commands->append_node(new FieldSetTargetPositionCommand(0, saved->focus_position), -1);
@@ -2314,16 +2315,16 @@ void FieldLoader::step_scene_load()
                     memcpy(player->shape_contacts, saved->player_shape_contacts, 0x40);
                     controller->focus.move_to_target(1);
 
-                    if (saved->camera_mode == 3)
+                    if (saved->camera_mode == CAMERA_MODE_BEHIND_TARGET)
                     {
-                        controller->mode = 3;
+                        controller->mode = CAMERA_MODE_BEHIND_TARGET;
                         motion->target_offset = saved->camera_offset;
                         follow->target_offset = saved->focus_offset;
                     }
 
-                    if (saved->camera_mode == 1)
+                    if (saved->camera_mode == CAMERA_MODE_FREE)
                     {
-                        controller->mode = 1;
+                        controller->mode = CAMERA_MODE_FREE;
                         controller->motion.commands->append_node(new FieldSetTargetPositionCommand(0, saved->camera_position), -1);
                         controller->focus.commands->append_node(new FieldSetTargetPositionCommand(0, saved->focus_position), -1);
                     }
