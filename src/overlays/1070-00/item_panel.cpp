@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/lib/model_entries.h"
 #include "main/resident_data.h"
 #include "overlays/lib/panel.h"
@@ -171,7 +172,7 @@ enum FieldDropChainFlag
  */
 static inline FieldRuntimeValues* resident_entry4()
 {
-    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    return reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 }
 
 /**
@@ -574,7 +575,7 @@ void FieldItemPanel::update()
         map_area = resource->map_area;
     }
 
-    FieldRuntimeValues* entry = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* entry = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
     s32* count = &entry->fixed.drop_count;
     float* timer = &entry->fixed.chain_timer;
     s16* history = entry->fixed.recent_maps;
@@ -779,7 +780,7 @@ void FieldItemPanel::update()
                 return;
             }
 
-            texture_index = lib_draw_buffer_add_texture(buffer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
+            texture_index = lib_draw_buffer_add_texture(buffer, reinterpret_cast<LibImageResource*>(align_128(data)));
             LibModel* object = model;
             object->draw_flags |= LIB_DRAW_FLAG_0400;
             object->light_mask = 0;

@@ -1,6 +1,7 @@
 class BattleFaintLightModelEntry;
 
 #include "overlays/3454-00/effects/general_laser_object.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -859,7 +860,7 @@ struct Battle3C6D60Object9
         return (Battle3C6D60Object2*)(unk08 + 0x10);
     }
 
-    return (Battle3C6D60Object2*)(((unk08 + 0x7F) & ~0x7F) + 0x10);
+    return (Battle3C6D60Object2*)(align_128(unk08) + 0x10);
     }
 };
 struct Battle3C6D60Object11

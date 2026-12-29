@@ -629,7 +629,7 @@ FieldSaveLoadTask::FieldSaveLoadTask()
     header_count = 0;
     transfer_step = -1;
     single_slot = 0;
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     save_id = settings->save_id;
     header_index = 0;
     found_save = 0;

@@ -1,4 +1,5 @@
 #include "overlays/3454-00/effects/guts_guard_object.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
@@ -617,7 +618,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
 
     if (shape_data != 0)
     {
-        bind_shape_resource((FieldShapeResource*)self->unk110, (void*)((shape_data + 0x7F) & ~0x7F));
+        bind_shape_resource((FieldShapeResource*)self->unk110, (void*)align_128(shape_data));
         bind_shape_transforms((FieldShapeResource*)self->unk110, (LibScene*)self->unk540);
     }
 
@@ -633,7 +634,7 @@ s32 load_guts_guard_model(Battle3A70E0Object9* self, s32 model_data, s32 shape_d
 
     self->unk220 = (Battle3A70E0Object5*)lib_find_renderable_entry((LibEntryManager*)self->unk540, g_gg01_text);
     self->unk224 = (s32)operator new[](0x1FD0, 0);
-    s32 palettes = (self->unk224 + 0x7F) & ~0x7F;
+    s32 palettes = align_128((u32)self->unk224);
     memcpy((void*)palettes, (void*)(model_data + 0x14100), 0x1F50);
     s32 image_id = self->unk174->unk558 * 3 + 100;
     Battle3A70E0Object6* first_palette = (Battle3A70E0Object6*)(palettes + D_3E4B10[0]);

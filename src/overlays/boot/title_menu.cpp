@@ -218,7 +218,7 @@ void BootTitleMenu::animate_items(u8 snap)
  */
 void BootTitleMenu::get_cursor_position(float* x, float* y)
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     LibModel* node = find_menu_item(this, selected);
 
     if (node == 0)
@@ -333,7 +333,7 @@ void BootTitleMenu::update()
 {
     LibSystemSettings* settings;
     BootInput* input = g_boot_program.input;
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (step)
     {
@@ -589,9 +589,9 @@ BootTitleMenu::BootTitleMenu(s32 initial_item)
 {
     step = BOOT_TITLE_LOAD_SCENE;
     scene_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_TITLE_SCENE));
-    resident_queue_resource_request(g_resource_queue, BOOT_RES_TITLE_SCENE, scene_data, BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+    resident_queue_resource_request(g_resource_queue, BOOT_RES_TITLE_SCENE, scene_data, BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     game_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_GAME_DATA));
-    resident_queue_resource_request(g_resource_queue, BOOT_RES_GAME_DATA, game_data, BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+    resident_queue_resource_request(g_resource_queue, BOOT_RES_GAME_DATA, game_data, BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     scene = 0;
     cursor = 0;
     pulse_up = 0;

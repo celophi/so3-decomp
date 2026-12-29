@@ -1,4 +1,5 @@
 #include "overlays/3253-00/interface/battle_end.h"
+#include "align.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
@@ -769,7 +770,7 @@ void unpack_save_icon(Battle253560Object6* self)
             if (allocation != 0)
             {
                 self->unk98 = allocation;
-                self->unk9c = (allocation + 0x7F) & ~0x7F;
+                self->unk9c = align_128(allocation);
                 self->unk90 = decompressor->queue_request((s32)source, self->unk9c, 0, 1);
                 self->unk88++;
                 return;
@@ -1316,7 +1317,7 @@ void give_battle_rewards(Battle253C80Object4* self)
 
     s32 outcome = g_battle->status->unk07 & 7;
 
-    if (outcome == 0)
+    if (outcome == BATTLE_OUTCOME_WON)
     {
         void* bonus_values = (void*)(s32)g_battle->bonus_values;
 
@@ -1342,7 +1343,7 @@ void give_battle_rewards(Battle253C80Object4* self)
 
     window = self->unka0;
 
-    if (window != 0 && outcome == 0 && self->unk101_bits.bit1 == 0)
+    if (window != 0 && outcome == BATTLE_OUTCOME_WON && self->unk101_bits.bit1 == 0)
     {
         window->unk20.unk00 = report.unk00;
         window->unk20.unk04 = report.unk04;
@@ -1623,7 +1624,7 @@ void BattleEnd::stop_battle_actors(s32 is_final)
 {
     bool keeps_conditions;
 
-    if ((g_battle->status->unk07 & 7) == 1 && !(unkfd & 1))
+    if ((g_battle->status->unk07 & 7) == BATTLE_OUTCOME_LOST && !(unkfd & 1))
     {
         keeps_conditions = true;
     }
@@ -1747,7 +1748,7 @@ void update_end_music(Battle254820Object* self)
         {
             if (self->unk100_bits.bit2 != 0)
             {
-                if ((g_battle->status->unk07 & 7) == 1)
+                if ((g_battle->status->unk07 & 7) == BATTLE_OUTCOME_LOST)
                 {
                     music_id = 0x12;
                 }
@@ -2483,7 +2484,7 @@ void BattleEnd::update()
         {
             self->unk58 = 0.0f;
 
-            if (((BattleStatus*)g_battle->status)->unk07_bits.outcome != 1 && g_battle->dying_boss_count <= 0)
+            if (((BattleStatus*)g_battle->status)->unk07_bits.outcome != BATTLE_OUTCOME_LOST && g_battle->dying_boss_count <= 0)
             {
                 self->unkfc_2 = 1;
             }
@@ -2522,7 +2523,7 @@ void BattleEnd::update()
 
         if (!(self->unk58 < self->unk5c) && (self->unk38 <= 0 || self->unk38 > 2) && (self->unk3c <= 0 || self->unk3c > 2) && g_battle->dying_boss_count <= 0)
         {
-            if (((BattleStatus*)g_battle->status)->unk07_bits.outcome != 1)
+            if (((BattleStatus*)g_battle->status)->unk07_bits.outcome != BATTLE_OUTCOME_LOST)
             {
                 self->unkfc_2 = 1;
             }
@@ -2538,7 +2539,7 @@ void BattleEnd::update()
             s32 kind = ((BattleStatus*)g_battle->status)->unk07_bits.outcome;
             u8 split = 0;
 
-            if (kind == 0)
+            if (kind == BATTLE_OUTCOME_WON)
             {
                 clear_marks();
                 ((BattleEnd*)self)->place_winning_party();
@@ -2553,7 +2554,7 @@ void BattleEnd::update()
                     self->unk60 = 0.0f;
                 }
             }
-            else if (kind == 1)
+            else if (kind == BATTLE_OUTCOME_LOST)
             {
                 self->unkfc_2 = 1;
 
@@ -2583,11 +2584,11 @@ void BattleEnd::update()
                     }
                 }
             }
-            else if (kind == 3)
+            else if (kind == BATTLE_OUTCOME_NO_WINNER)
             {
                 self->unk60 = 15.0f;
             }
-            else if (kind == 2)
+            else if (kind == BATTLE_OUTCOME_ESCAPED)
             {
                 self->unk60 = 10.0f;
             }
@@ -2602,12 +2603,12 @@ void BattleEnd::update()
     {
         s32 kind = ((BattleStatus*)g_battle->status)->unk07_bits.outcome;
 
-        if (self->unk9c != 0 && (kind == 0 || kind == 2 || kind == 3))
+        if (self->unk9c != 0 && (kind == BATTLE_OUTCOME_WON || kind == BATTLE_OUTCOME_ESCAPED || kind == BATTLE_OUTCOME_NO_WINNER))
         {
             switch (self->unk18)
             {
             case 0:
-                if (kind == 0 && !self->unkfd_1)
+                if (kind == BATTLE_OUTCOME_WON && !self->unkfd_1)
                 {
                     if (is_equal(self->unk9c->unk154, 0))
                     {
@@ -2851,7 +2852,7 @@ void BattleEnd::update()
             }
             else
             {
-                s32 size = ((Battle255530Archive*)resident_find_entry(resident_get_entry_table(resident_get_system()), 5))->unk874;
+                s32 size = ((Battle255530Archive*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SAVED_FIELD))->unk874;
                 time = 40.0f;
 
                 if (size < 0x1B0)
@@ -3022,7 +3023,7 @@ BattleEnd::BattleEnd()
     s32 result_actor_index;
     BattleStatus* status = g_battle->status;
 
-    if (!(status->setup_flags & 4))
+    if (!(status->setup_flags & BATTLE_SETUP_KEEP_BATTLE_MUSIC))
     {
         unkfc_bits.bit0 = 0;
     }
@@ -3031,7 +3032,7 @@ BattleEnd::BattleEnd()
         unkfc_bits.bit0 = 1;
     }
 
-    if (status->setup_flags & 1)
+    if (status->setup_flags & BATTLE_SETUP_LOSS_CONTINUES)
     {
         unkfd_bits.bit0 = 1;
     }
@@ -3043,12 +3044,12 @@ BattleEnd::BattleEnd()
     s32 outcome = g_battle->status->unk07 & 7;
     unkfd_bits.bit1 = 1;
 
-    if (!(status->setup_flags & 0x10) && outcome == 0)
+    if (!(status->setup_flags & BATTLE_SETUP_NO_REWARDS) && outcome == BATTLE_OUTCOME_WON)
     {
         unkfd_bits.bit1 = 0;
     }
 
-    if (!(confirm_buttons & 1) && !(status->setup_flags & 8) && outcome != 2 && outcome != 3)
+    if (!(confirm_buttons & 1) && !(status->setup_flags & BATTLE_SETUP_NO_RESULT_MUSIC) && outcome != BATTLE_OUTCOME_ESCAPED && outcome != BATTLE_OUTCOME_NO_WINNER)
     {
         unkfc_bits.bit1 = 1;
     }
@@ -3059,7 +3060,7 @@ BattleEnd::BattleEnd()
 
     s32 battle_id = g_battle->status->battle_id;
 
-    if ((battle_id == 0xF6 || battle_id == 0xF5) && outcome == 0)
+    if ((battle_id == 0xF6 || battle_id == 0xF5) && outcome == BATTLE_OUTCOME_WON)
     {
         unkfd_bits.bit4 = 1;
     }
@@ -3068,7 +3069,7 @@ BattleEnd::BattleEnd()
         unkfd_bits.bit4 = 0;
     }
 
-    if (outcome == 2 || outcome == 3)
+    if (outcome == BATTLE_OUTCOME_ESCAPED || outcome == BATTLE_OUTCOME_NO_WINNER)
     {
         added_exit_frames = 0x23;
     }
@@ -3077,7 +3078,7 @@ BattleEnd::BattleEnd()
         added_exit_frames = 0;
     }
 
-    if (outcome == 1)
+    if (outcome == BATTLE_OUTCOME_LOST)
     {
         if (unkfd & 1)
         {
@@ -3092,7 +3093,7 @@ BattleEnd::BattleEnd()
         }
     }
 
-    if (outcome != 0)
+    if (outcome != BATTLE_OUTCOME_WON)
     {
         ((Battle256CC0Object3*)g_battle->app)->unk8c->is_closing = 1;
     }
@@ -3129,7 +3130,7 @@ BattleEnd::BattleEnd()
 
     party_hp = 0;
 
-    if (outcome == 0)
+    if (outcome == BATTLE_OUTCOME_WON)
     {
         BattleCharacterManager* characters = ((Battle256CC0Object3*)g_battle->app)->unk70;
 
@@ -3224,7 +3225,7 @@ BattleEnd::BattleEnd()
         }
     }
 
-    if (speaker_count > 0 && file_reader != 0 && !(status->setup_flags & 0x20))
+    if (speaker_count > 0 && file_reader != 0 && !(status->setup_flags & BATTLE_SETUP_NO_RESULT_VOICES))
     {
         unkfc_bits.bit6 = 1;
     }
@@ -3233,14 +3234,14 @@ BattleEnd::BattleEnd()
         unkfc_bits.bit6 = 0;
     }
 
-    if (party_hp > 0 && status->setup_flags & 0x20)
+    if (party_hp > 0 && status->setup_flags & BATTLE_SETUP_NO_RESULT_VOICES)
     {
         party_hp = 0;
     }
 
     delay = 12.0f;
 
-    if (outcome == 2 || outcome == 3)
+    if (outcome == BATTLE_OUTCOME_ESCAPED || outcome == BATTLE_OUTCOME_NO_WINNER)
     {
         report_time = 35.0f;
         unkfc_bits.bit3 = 1;
@@ -3251,7 +3252,7 @@ BattleEnd::BattleEnd()
         g_battle->status->time_scale = 0.3f;
         report_time = 34.0f;
 
-        if (outcome == 1)
+        if (outcome == BATTLE_OUTCOME_LOST)
         {
             report_time += 20.0f;
             delay += 6.0f;
@@ -3277,7 +3278,7 @@ BattleEnd::BattleEnd()
         check_win_trophies(trophies, reinterpret_cast<BattleActor*>(unkb4[0]));
     }
 
-    if (outcome == 2)
+    if (outcome == BATTLE_OUTCOME_ESCAPED)
     {
         count_escape(trophies);
     }

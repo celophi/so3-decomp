@@ -41,6 +41,7 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1070-00/debug_build.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/grid_effect.h"
@@ -446,7 +447,7 @@ void FieldTimedQuadController::update()
 
             if (data)
             {
-                texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(((u32)data + 0x7F) & ~0x7F));
+                texture_index = lib_draw_buffer_add_texture(renderer, reinterpret_cast<LibImageResource*>(align_128(data)));
             }
 
             attached_object = new (41, g_foot_mark_bump_map_cpp_name) FieldFootprintModel;

@@ -1,4 +1,5 @@
 #include "overlays/3454-00/system/data_utility.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -432,7 +433,7 @@ void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 
         motion_allocation = (s32)operator new[](size + 0x100, 0);
         FlushCache(0);
         s32 source = motions;
-        motions = (motion_allocation + 0x7F) & ~0x7F;
+        motions = align_128(motion_allocation);
         memcpy((void*)motions, (void*)source, size + 0x48);
     }
 

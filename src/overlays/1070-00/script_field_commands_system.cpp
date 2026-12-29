@@ -252,8 +252,8 @@ s32 FieldDisplayScript::set_transition_packet(u32 count)
 s32 FieldDisplayScript::open_event_skip_window(u32 count)
 {
     void* table = resident_get_entry_table(resident_get_system());
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, 1);
-    resident_find_entry(table, 8);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
+    resident_find_entry(table, RESIDENT_ENTRY_UNUSED);
 
     if (!settings->event_skip)
     {

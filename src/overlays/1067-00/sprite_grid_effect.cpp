@@ -6,6 +6,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "vu0.h"
+#include "align.h"
 #include "main/object.h"
 #include "overlays/lib/grid_emitter.h"
 #include "overlays/lib/renderer.h"
@@ -454,7 +455,7 @@ void FieldPrecipitationEffect::setup_model(LibImageModel* target)
 
     if (data)
     {
-        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 0);
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(align_128(data)), 0);
     }
 }
 

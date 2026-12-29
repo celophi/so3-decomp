@@ -1029,18 +1029,18 @@ void lib_free_system_data(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
 
-    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS));
+    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS));
     delete settings;
-    LibResourceRecordC4* outputs = reinterpret_cast<LibResourceRecordC4*>(resident_find_entry(table, LIB_ENTRY_RECORD_OUTPUTS));
+    LibResourceRecordC4* outputs = reinterpret_cast<LibResourceRecordC4*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
     delete[] outputs;
-    LibResourceRecord114* inputs = reinterpret_cast<LibResourceRecord114*>(resident_find_entry(table, LIB_ENTRY_RECORD_INPUTS));
+    LibResourceRecord114* inputs = reinterpret_cast<LibResourceRecord114*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
     delete[] inputs;
-    u8* padding = reinterpret_cast<u8*>(resident_find_entry(table, LIB_ENTRY_PADDING));
+    u8* padding = reinterpret_cast<u8*>(resident_find_entry(table, RESIDENT_ENTRY_PADDING));
     delete[] padding;
-    resident_remove_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
-    resident_remove_entry(table, LIB_ENTRY_RECORD_OUTPUTS);
-    resident_remove_entry(table, LIB_ENTRY_RECORD_INPUTS);
-    resident_remove_entry(table, LIB_ENTRY_PADDING);
+    resident_remove_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
+    resident_remove_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    resident_remove_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
+    resident_remove_entry(table, RESIDENT_ENTRY_PADDING);
     lib_free_game_state();
 }
 #pragma pop
@@ -1085,17 +1085,17 @@ void lib_allocate_system_data(void)
 
     entry8 = 0;
     table = resident_get_entry_table(resident_get_system());
-    entry8 = reinterpret_cast<u8*>(resident_find_entry(table, LIB_ENTRY_08));
+    entry8 = reinterpret_cast<u8*>(resident_find_entry(table, RESIDENT_ENTRY_UNUSED));
 
     if (entry8 == 0)
     {
         entry8 = reinterpret_cast<u8*>(new (0) u64);
         memset(entry8, 0, sizeof(u64));
-        resident_store_entry(table, entry8, LIB_ENTRY_08);
+        resident_store_entry(table, entry8, RESIDENT_ENTRY_UNUSED);
     }
 
     u8* padding = new (0) u8[resident_random_below(16) * sizeof(u32) + 16];
-    resident_store_entry(table, padding, LIB_ENTRY_PADDING);
+    resident_store_entry(table, padding, RESIDENT_ENTRY_PADDING);
 
     for (j = 0; j < 4; j++)
     {
@@ -1119,9 +1119,9 @@ void lib_allocate_system_data(void)
         }
     }
 
-    resident_store_entry(table, settings, LIB_ENTRY_SYSTEM_SETTINGS);
-    resident_store_entry(table, outputs, LIB_ENTRY_RECORD_OUTPUTS);
-    resident_store_entry(table, inputs, LIB_ENTRY_RECORD_INPUTS);
+    resident_store_entry(table, settings, RESIDENT_ENTRY_SYSTEM_SETTINGS);
+    resident_store_entry(table, outputs, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    resident_store_entry(table, inputs, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
     outputs[0].func_00458700(&inputs[0], 1);
     outputs[1].func_00458700(&inputs[1], 0);
     outputs[2].func_00458700(&inputs[2], 0);

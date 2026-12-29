@@ -1,4 +1,5 @@
 #include "overlays/3454-00/effects/effect_global.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -25,7 +26,7 @@ static inline s32 copy_aligned(s32 data, s32 size)
 
     if (copy != 0)
     {
-        memcpy((void*)((copy + 0x7F) & ~0x7F), (void*)data, size);
+        memcpy((void*)align_128(copy), (void*)data, size);
     }
 
     return copy;

@@ -126,11 +126,11 @@ void BattleState::init(BattleApp* app)
     viewport_width = viewport_right - viewport_left;
     viewport_height = viewport_bottom - viewport_top;
     ResidentEntryTable* entries = resident_get_entry_table(resident_get_system());
-    settings = (LibSystemSettings*)resident_find_entry(entries, 1);
-    party_records = (LibCharacterRecord*)resident_find_entry(entries, 2);
-    party_equipment = (LibCharacterEquipment*)resident_find_entry(entries, 3);
-    bonus_values = (LibProtectedValues*)resident_find_entry(entries, 7);
-    field_values = (FieldRuntimeValues*)resident_find_entry(entries, 4);
+    settings = (LibSystemSettings*)resident_find_entry(entries, RESIDENT_ENTRY_SYSTEM_SETTINGS);
+    party_records = (LibCharacterRecord*)resident_find_entry(entries, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    party_equipment = (LibCharacterEquipment*)resident_find_entry(entries, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
+    bonus_values = (LibProtectedValues*)resident_find_entry(entries, RESIDENT_ENTRY_BONUS_VALUES);
+    field_values = (FieldRuntimeValues*)resident_find_entry(entries, RESIDENT_ENTRY_RUNTIME_VALUES);
 }
 
 /** @brief Start with the frame time of the current frame. */

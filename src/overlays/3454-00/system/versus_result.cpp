@@ -1,4 +1,5 @@
 #include "overlays/3454-00/system/versus_result.h"
+#include "align.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
 #include "overlays/3454-00/system/packet_helpers.h"
 #include "overlays/3454-00/battle_decompressor.h"
@@ -107,7 +108,7 @@ void load_versus_result_texture(void* object)
             if (allocation != 0)
             {
                 banner->unke8 = (void*)allocation;
-                banner->unke4 = (void*)((allocation + 0x7F) & ~0x7F);
+                banner->unke4 = (void*)align_128(allocation);
                 banner->unkec = decompressor->queue_request((s32)packed_image, (s32)banner->unke4, 0, 1);
                 banner->unke1++;
                 return;

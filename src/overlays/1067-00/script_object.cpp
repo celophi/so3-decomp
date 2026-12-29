@@ -53,7 +53,7 @@ s32 FieldScript::ignore_opcode_b7(u32 count)
  */
 char* FieldDisplayScript::get_character_name(s32 index)
 {
-    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     return section->names[index - 1];
 }
 
@@ -80,7 +80,7 @@ void FieldDisplayScript::refresh_field_character_state()
             resident_sound_bank_set_cancel(set);
         }
 
-        LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+        LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
 
         for (s32 i = 0; i < 3; i++)
         {

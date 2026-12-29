@@ -25,6 +25,7 @@ extern const char g_particleobject_h_name_2[];
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
+#include "align.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "overlays/1067-00/dust_effect.h"
@@ -863,7 +864,7 @@ void FieldFootstepDustEffect::setup_model(LibImageModel* target)
 
     if (data)
     {
-        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 1);
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(align_128(data)), 1);
     }
 }
 

@@ -18,6 +18,16 @@ typedef struct ResidentListener ResidentListener;
 typedef struct ResidentResourceQueueListener ResidentResourceQueueListener;
 #endif
 
+/** What a queued request does when its turn comes. */
+enum ResidentRequestKind
+{
+    RESIDENT_REQUEST_NONE = 0,
+    RESIDENT_REQUEST_READ = 1,
+    RESIDENT_REQUEST_SELECT = 2,
+    RESIDENT_REQUEST_READ_RANGE = 3,
+    RESIDENT_REQUEST_OBJECT = 4
+};
+
 /** One entry of the resource queue's request table; entry 0 is the head of the queued list. */
 struct ResidentResourceRequest
 {
@@ -79,7 +89,7 @@ public:
     u8 status;
     u8 unk2e;
     u8 cancel_pending;
-    u8 unk30;
+    u8 reading_sound;
     ResidentResourceQueueListener listener;
 
     /** @brief Create the semaphore, register with the archive and allocate a 256-entry request table. */
@@ -141,15 +151,15 @@ void resident_cancel_resource_requests(ResidentResourceQueue* queue, s32 file_ke
  * @param priority Lower values run first; minus one inserts at the front.
  * @param completion_callback Optional callback object notified when the request finishes.
  * @param byte_count Read length passed to the resource backend.
- * @param file_offset Offset applied when selecting a file for request kinds two and three.
- * @param request_kind Request kind.
+ * @param file_offset Offset into the file, used by RESIDENT_REQUEST_SELECT and RESIDENT_REQUEST_READ_RANGE.
+ * @param request_kind One of ResidentRequestKind.
  * @return True when queued, or false when the file key is zero or no request slot remains.
  */
 bool resident_queue_resource_request(ResidentResourceQueue* queue, s32 file_key, void* buffer, u32 tag, s32 priority,
                                      void* completion_callback, u32 byte_count, s32 file_offset, u8 request_kind);
 
 /**
- * @brief Queue a request of kind three, which reads from an offset into the file.
+ * @brief Queue a read that starts at an offset into the file.
  * @param queue Resident resource queue.
  * @param file_key Nonzero file key for the request.
  * @param buffer Destination buffer.
@@ -164,7 +174,7 @@ bool resident_queue_resource_range_request(ResidentResourceQueue* queue, s32 fil
                    s32 priority, void* completion_callback);
 
 /**
- * @brief Queue a request of kind four, which carries an object instead of a read.
+ * @brief Queue a request that carries an object instead of a read.
  * @param queue Resident resource queue.
  * @param priority Lower values run first; minus one inserts at the front.
  * @param context Object the request carries.

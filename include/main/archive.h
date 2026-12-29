@@ -15,6 +15,7 @@ typedef struct ResidentArchiveWorker ResidentArchiveWorker;
 
 struct ResidentArchive;
 #define RESIDENT_RESOURCE_COUNT 0x1800
+#define DISC_SECTOR_SIZE 0x800
 
 /** Clock bytes the archive's clock query fills. */
 struct ResidentClock
@@ -410,6 +411,16 @@ void resident_archive_start_hard_disk(ResidentArchive* archive);
  * @return Resource size in bytes.
  */
 u32 resident_get_resource_size(const ResidentArchive* archive, s32 key);
+
+/**
+ * @brief Round a size up to whole disc sectors, since the disc can't read part of one.
+ * @param size Size in bytes.
+ * @return Rounded size in bytes.
+ */
+static inline u32 round_up_to_sector(u32 size)
+{
+    return (size + (DISC_SECTOR_SIZE - 1)) & ~(DISC_SECTOR_SIZE - 1);
+}
 
 /**
  * @brief Get the position of a resource in the archive.

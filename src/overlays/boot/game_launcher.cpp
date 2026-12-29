@@ -39,7 +39,7 @@ void BootGameLauncher::update()
 {
     LibSystemSettings* settings;
     BootInput* input = g_boot_program.input;
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     u32 previous;
 
     switch (step)
@@ -115,7 +115,7 @@ void BootGameLauncher::update()
             player->decoder.state->set_scale(1.0f, 1.0f);
             player->decoder.state->set_words(0x800, 0x800, 1);
 
-            if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen)
+            if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen)
             {
                 player->decoder.state->widescreen = 1;
             }
@@ -152,7 +152,7 @@ void BootGameLauncher::update()
     case BOOT_LAUNCH_LOAD_PROGRAM:
         program = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_LAUNCH_PROGRAM_RESOURCE));
         resident_queue_resource_request(g_resource_queue, BOOT_LAUNCH_PROGRAM_RESOURCE, program,
-                                        BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                        BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
         step++;
         break;
     case BOOT_LAUNCH_HAND_OFF:

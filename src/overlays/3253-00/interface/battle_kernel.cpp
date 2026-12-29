@@ -530,25 +530,25 @@ bool battle_check_outcome(BattleKernel* self)
     if (enemy_count <= 0)
     {
         is_decided = true;
-        g_battle->status->unk07_bits.outcome = 0;
+        g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_WON;
     }
 
     if (g_battle->status->unk07_bits.is_escaping != 0 && escaped_count == party_count)
     {
         is_decided = true;
-        g_battle->status->unk07_bits.outcome = 2;
+        g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_ESCAPED;
     }
 
     if (party_count <= 0)
     {
         is_decided = true;
-        g_battle->status->unk07_bits.outcome = 1;
+        g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_LOST;
     }
 
     if (g_battle->unk2c_bits.is_tutorial != 0 && g_battle->unk2c_bits.is_tutorial_finished != 0)
     {
         is_decided = true;
-        g_battle->status->unk07_bits.outcome = 3;
+        g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
     }
 
     if (is_decided)
@@ -1352,7 +1352,7 @@ void close_battle_interface(BattleKernel* self)
 
     bool is_bonus_lost = 0;
 
-    if ((g_battle->status->unk07 & 7) == 2)
+    if ((g_battle->status->unk07 & 7) == BATTLE_OUTCOME_ESCAPED)
     {
         LibProtectedValues* bonus_values = g_battle->bonus_values;
 

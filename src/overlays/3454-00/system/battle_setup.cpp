@@ -1,4 +1,5 @@
 #include "overlays/3454-00/system/battle_setup.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
@@ -312,7 +313,7 @@ void set_up_next_enemy(Battle1E96B0Object8* self)
     {
         s32 enemy_index = self->unk58;
 
-        if (enemy_index == 0 && ((BattleState*)g_battle)->status->encounter_kind != 0 && self->unk49_bits.bit2 == 0)
+        if (enemy_index == 0 && ((BattleState*)g_battle)->status->encounter_kind != BATTLE_ENCOUNTER_NORMAL && self->unk49_bits.bit2 == 0)
         {
             void* banner = operator new(0x120, 0);
 
@@ -400,11 +401,11 @@ void set_up_next_enemy(Battle1E96B0Object8* self)
 
                 switch (((BattleState*)g_battle)->status->encounter_kind)
                 {
-                case 1:
+                case BATTLE_ENCOUNTER_REAR_ATTACK:
                     x -= 4000.0f;
                     break;
-                case 2:
-                case 3:
+                case BATTLE_ENCOUNTER_AMBUSH:
+                case BATTLE_ENCOUNTER_SURROUNDED:
                     x -= 3000.0f;
                     break;
                 }
@@ -756,16 +757,6 @@ static inline u8* texture_pixels(BattleDataFile* image)
 }
 
 /**
- * @brief Round an address up to 128 bytes.
- * @param block Address.
- * @return The rounded address.
- */
-static inline s32 align_block(s32 block)
-{
-    return (block + 0x7F) & ~0x7F;
-}
-
-/**
  * @brief Allocate a block from a heap, or with allocate_high_block when there is none.
  * @param heap Heap, or zero.
  * @param self Object whose battle object allocates.
@@ -849,7 +840,7 @@ void load_common_file(Battle1EA1A0Object6* self)
                     s32 allocation = (s32)operator new[](packed_file->unk08 + 0x80, 0);
                     FlushCache(0);
                     self->unkec[index] = (void*)allocation;
-                    unpacked_files[index] = align_block(allocation);
+                    unpacked_files[index] = align_128(allocation);
                     self->unk6c[index] =
                         decompressor->queue_request((s32)common_archive.find_entry(index), unpacked_files[index], 0, 0);
                 }
@@ -979,7 +970,7 @@ void load_common_file(Battle1EA1A0Object6* self)
                         allocation = self->app->allocate_high_block((u32)image_size + 0x4880, 0x80);
                     }
 
-                    BattleDataFile* image_copy = (BattleDataFile*)align_block(allocation);
+                    BattleDataFile* image_copy = (BattleDataFile*)align_128(allocation);
                     FlushCache(0);
                     memcpy(image_copy, (void*)image_file, (u32)image_size);
                     u8* image_base = image_copy->unk10;
@@ -996,7 +987,7 @@ void load_common_file(Battle1EA1A0Object6* self)
                             u8* face_pixels = texture_pixels(face_file);
                             s32 face_allocation = allocate_block(packet_heap, self, image_size + 0x80);
 
-                            s32 face_copy = align_block(face_allocation);
+                            s32 face_copy = align_128(face_allocation);
                             FlushCache(0);
                             memcpy((void*)face_copy, (void*)face_file, (u32)image_size);
                             upload_battle_texture(face_copy, face_allocation, 0x1B, 0,
@@ -1037,7 +1028,7 @@ void load_common_file(Battle1EA1A0Object6* self)
                         extra_allocation = self->app->allocate_high_block((u32)extra_size + 0x80, 0x80);
                     }
 
-                    extra_copy = (extra_allocation + 0x7F) & ~0x7F;
+                    extra_copy = align_128((u32)extra_allocation);
                     FlushCache(0);
                     memcpy((void*)extra_copy, (void*)extra_file, (u32)extra_size);
                     upload_battle_texture(extra_copy, extra_allocation, 0x1B, 0, (u16)(palette_address + 12), 0, 0, 0, 0, 0, 0);
@@ -1317,7 +1308,7 @@ void update_file_loading(Battle1EAFE0Object8* self)
                 if (unpacked_block != 0)
                 {
                     FlushCache(0);
-                    self->unk308[file_index] = decompressor->queue_request((s32)packed_file, (unpacked_block + 0x7F) & ~0x7F, 0, 1);
+                    self->unk308[file_index] = decompressor->queue_request((s32)packed_file, align_128(unpacked_block), 0, 1);
                     file_state++;
 
                     if (file_index >= 26)
@@ -1509,7 +1500,7 @@ void queue_battle_files(Battle1EB870Object2* self)
                                     FlushCache(0);
                                     self->unk20c[file_index] = block;
                                     BattleApp* app = self->app;
-                                    buffer = (block + 0x7F) & ~0x7F;
+                                    buffer = align_128(block);
                                     app->used_packet_memory += block_size;
                                 }
                             }
@@ -1812,7 +1803,7 @@ void read_battle_settings(Battle1EBBB0Object19* self)
     s32 music_id = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk668;
     Battle1EBBB0Object24 music_ids = D_3DC1F0;
 
-    if (status->setup_flags & 0x80)
+    if (status->setup_flags & BATTLE_SETUP_VERSUS)
     {
         ((BattleState*)g_battle)->unk2c_bits.is_versus = 1;
         ((BattleState*)g_battle)->unk2d_bits.player_count = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk671;
@@ -1873,7 +1864,7 @@ void read_battle_settings(Battle1EBBB0Object19* self)
         FieldRuntimeValues* flags = ((BattleState*)g_battle)->field_values;
         bool is_music_marked = false;
 
-        if (status->setup_flags & 2)
+        if (status->setup_flags & BATTLE_SETUP_KEEP_FIELD_MUSIC)
         {
             if (resident_sound_is_music_playing(g_sound, -1))
             {
@@ -1913,12 +1904,12 @@ void read_battle_settings(Battle1EBBB0Object19* self)
     }
     else
     {
-        if (*(s32*)((u8*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), 5) + 0x874) == 0xF7)
+        if (*(s32*)((u8*)resident_find_entry((void*)(s32)resident_get_entry_table((ResidentSystem*)(s32)resident_get_system()), RESIDENT_ENTRY_SAVED_FIELD) + 0x874) == 0xF7)
         {
             status->unk08_bits.is_escape_disabled = 0;
             ((BattleState*)g_battle)->unk2c_bits.bit6 = 1;
         }
-        else if (status->setup_flags & 0x40)
+        else if (status->setup_flags & BATTLE_SETUP_NO_ESCAPE)
         {
             status->unk08_bits.is_escape_disabled = 1;
         }
@@ -1947,7 +1938,7 @@ void read_battle_settings(Battle1EBBB0Object19* self)
         ((BattleState*)g_battle)->bonus_values->reset();
     }
 
-    if (status->setup_flags & 2)
+    if (status->setup_flags & BATTLE_SETUP_KEEP_FIELD_MUSIC)
     {
         self->unk49_bits.bit1 = 0;
         self->unk24 = 4;
@@ -2085,9 +2076,9 @@ static inline void add_entry(Battle1EC700Object2* target, s32 file, s32 data, Ba
 
 static inline bool is_enabled(Battle1EC700Object4* self)
 {
-    if (((BattleState*)g_battle)->status->encounter_kind != 0)
+    if (((BattleState*)g_battle)->status->encounter_kind != BATTLE_ENCOUNTER_NORMAL)
     {
-        if (self->unk49_bits.bit2 != 0 && ((BattleState*)g_battle)->status->encounter_kind == 2)
+        if (self->unk49_bits.bit2 != 0 && ((BattleState*)g_battle)->status->encounter_kind == BATTLE_ENCOUNTER_AMBUSH)
         {
             return false;
         }
@@ -2371,13 +2362,13 @@ void update_battle_transition(Battle1ECB40Object8* self)
         {
             switch (((BattleState*)g_battle)->status->encounter_kind)
             {
-            case 1:
+            case BATTLE_ENCOUNTER_REAR_ATTACK:
                 opening_kind = 1;
                 break;
-            case 3:
+            case BATTLE_ENCOUNTER_SURROUNDED:
                 opening_kind = 2;
                 break;
-            case 2:
+            case BATTLE_ENCOUNTER_AMBUSH:
                 opening_kind = 3;
                 break;
             default:
@@ -2539,7 +2530,7 @@ static inline u8 music_waiting(ResidentSound* sound, u8 disabled)
         return 0;
     }
 
-    return sound->unk452;
+    return sound->stream_start_pending;
 }
 
 /**
@@ -2961,7 +2952,7 @@ void update_battle_setup(Battle1ED3E0Object12* self)
     {
         g_update_list->insert_node_after((void*)(s32)g_update_list, self->app->kernel, -1);
 
-        if (g_battle->status->encounter_kind == 2 && self->unk49_bits.bit2 != 0)
+        if (g_battle->status->encounter_kind == BATTLE_ENCOUNTER_AMBUSH && self->unk49_bits.bit2 != 0)
         {
             void* banner_storage = operator new(0x120, 0);
 
@@ -2980,7 +2971,7 @@ void update_battle_setup(Battle1ED3E0Object12* self)
             g_battle->app->unk1e4_bits.has_advantage_banner = 1;
         }
 
-        if (g_battle->status->encounter_kind == 2)
+        if (g_battle->status->encounter_kind == BATTLE_ENCOUNTER_AMBUSH)
         {
             BattleCharacterManager* characters = self->app->characters;
 
@@ -3005,7 +2996,7 @@ void update_battle_setup(Battle1ED3E0Object12* self)
             {
                 if (battle_get_side(actor, 0) == 0)
                 {
-                    if (g_battle->status->encounter_kind != 0)
+                    if (g_battle->status->encounter_kind != BATTLE_ENCOUNTER_NORMAL)
                     {
                         store_fury(actor->record, 0.0f);
                         delay_fury_recovery((ObjAAAA0*)actor, 60.0f);
@@ -3455,10 +3446,10 @@ void* construct_battle_setup(Battle1EE070Object8* self, BattleApp* app)
     self->unk56 = 0;
     self->unk58 = 0;
     self->unk8c = 0;
-    self->unkd4 = resident_find_entry((resident_get_entry_table(resident_get_system())), 6);
+    self->unkd4 = resident_find_entry((resident_get_entry_table(resident_get_system())), RESIDENT_ENTRY_LOADER_STORAGE);
     void* battle_setup = (void*)(self->unkd4 + 4);
     self->unkd8 = (s32)battle_setup;
-    Battle1EE070Object5* field_resources = (Battle1EE070Object5*)resident_find_entry((resident_get_entry_table(resident_get_system())), 5);
+    Battle1EE070Object5* field_resources = (Battle1EE070Object5*)resident_find_entry((resident_get_entry_table(resident_get_system())), RESIDENT_ENTRY_SAVED_FIELD);
     app->sound_bank_set = field_resources->unk8a4;
     self->unkdc = field_resources->unk8a4;
     D_1B6524 = self->unkdc;
@@ -3471,7 +3462,7 @@ void* construct_battle_setup(Battle1EE070Object8* self, BattleApp* app)
         file_allocation++;
         file_allocation->unk00 = file_buffer;
         ((LibBattleSetup*)battle_setup)
-            ->set_file_buffer(file_index, (file_buffer + 0x7F) & ~0x7F, ((LibBattleSetup*)battle_setup)->file_buffer_owned(file_index));
+            ->set_file_buffer(file_index, align_128(file_buffer), ((LibBattleSetup*)battle_setup)->file_buffer_owned(file_index));
     }
 
     for (s32 file_index2 = 0; file_index2 < 0x1A; file_index2++)

@@ -2,17 +2,31 @@
 #define SO3_OVERLAYS_1067_00_BATTLE_START_H
 
 #include "types.h"
+#include "overlays/lib/battle_setup.h"
 #include "overlays/lib/screen_transitions.h"
 #include "overlays/1067-00/object_lists.h"
 
-/** Bits of the battle flags FieldBattleStart takes. */
+#define FIELD_DEFAULT_BATTLE_MUSIC 0x37
+
+#define FIELD_PROGRAM_REQUEST_TAG 0x80000001
+#define FIELD_PROGRAM_REQUEST_PRIORITY 0x34BC1
+
+/** Battle flags of the script's battle command: a BattleEncounterKind in the low byte, BattleSetupFlags above it. */
 enum FieldBattleFlags
 {
-    BATTLE_FLAG_KEEP_MUSIC = 0x200,
-    BATTLE_FLAG_KEEP_SETUP = 0x8000
+    BATTLE_FLAG_LOSS_CONTINUES = BATTLE_SETUP_LOSS_CONTINUES << 8,
+    BATTLE_FLAG_KEEP_FIELD_MUSIC = BATTLE_SETUP_KEEP_FIELD_MUSIC << 8,
+    BATTLE_FLAG_VERSUS = BATTLE_SETUP_VERSUS << 8,
+    BATTLE_FLAG_GUARD_ENEMIES_0 = BATTLE_SETUP_GUARD_ENEMIES_0 << 8,
+    BATTLE_FLAG_GUARD_ENEMIES_1 = BATTLE_SETUP_GUARD_ENEMIES_1 << 8,
+    BATTLE_FLAG_GUARD_ENEMIES_2 = BATTLE_SETUP_GUARD_ENEMIES_2 << 8,
+    BATTLE_FLAG_GUARD_ENEMIES_3 = BATTLE_SETUP_GUARD_ENEMIES_3 << 8
 };
 
-/** Completion receiver that only records that it was called, with vtable D_15AD20 in main data. */
+class FieldBattleResourcePreloader;
+class FieldSavedState;
+
+/** Completion receiver that only records that it was called. */
 class FieldCalledFlagCallback : public FieldCallback
 {
 public:
@@ -23,16 +37,9 @@ public:
     virtual void on_notify(void* arg);
 
     u8 done : 1;
-    u8 unk04_1_7 : 7;
 };
 
-/**
- * @brief Battle start the script's battle command creates: it fades the field out, loads the battle program, puts
- * the field away and hands over to the battle. Vtable D_15ACF0 in main data.
- *
- * Its FieldCallback base hears when the field change has put the field away, and the receiver hears when the battle
- * program's read is done.
- */
+/** Starts a battle: loads the battle program, puts the field away and hands over. */
 class FieldBattleStart : public FieldListObject, public FieldCallback
 {
 public:
@@ -42,8 +49,7 @@ public:
      * @param id Battle id.
      * @param formation Enemy formation.
      * @param area Battle area.
-     * @param flags Battle flags (BATTLE_FLAG_KEEP_MUSIC, BATTLE_FLAG_KEEP_SETUP); bits 8 and up go to the battle as
-     *        its options.
+     * @param flags FieldBattleFlags.
      */
     FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 area, u32 flags);
 
@@ -67,19 +73,30 @@ public:
      */
     virtual void on_notify(void* arg);
 
-    FieldCalledFlagCallback receiver;
+    /**
+     * @brief Allocate the battle's heap, make it current and create the screen transition in it.
+     * @param saved Saved field state, which keeps the heap's block.
+     */
+    void create_transition(FieldSavedState* saved);
+
+    /**
+     * @brief Release the preloader, and its request list when it loaded this battle.
+     * @param preloader Battle preloader.
+     */
+    void drop_preloader(FieldBattleResourcePreloader* preloader);
+
+    FieldCalledFlagCallback program_read;
     LibScreenWarp* transition;
     s32 id;
     s32 area;
     u32 flags;
     s32 step;
-    void* resource_buffer;
+    void* program_buffer;
     u8 formation;
     u8 unk39_0 : 1;
     bool field_released : 1;
-    bool resources_missing : 1;
-    bool buffers_created : 1;
-    u8 unk39_4_7 : 4;
+    bool program_missing : 1;
+    bool transition_created : 1;
 };
 
 /**

@@ -104,16 +104,6 @@ struct LibSealedRecord
     u8 sealed;
 };
 
-/** Resident entry table keys of the saved system data. */
-enum
-{
-    LIB_ENTRY_SYSTEM_SETTINGS = 1,
-    LIB_ENTRY_RECORD_OUTPUTS = 2,
-    LIB_ENTRY_RECORD_INPUTS = 3,
-    LIB_ENTRY_08 = 8,
-    LIB_ENTRY_PADDING = 9
-};
-
 /**
  * @brief Get the node a number of links past a value list's first node.
  * @param object Value list.

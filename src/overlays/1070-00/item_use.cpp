@@ -207,8 +207,8 @@ static inline u16 checked_catalog_index(ItemCreationAllocationRecord* record)
 bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
-    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
 
     if (index >= 0 && (records[index].stat_limit_type != 0 || records[index].character_id == 0))
     {
@@ -479,8 +479,8 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                 if (usable)
                 {
-                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
+                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
                     s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
@@ -499,8 +499,8 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                 if (usable)
                 {
-                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
+                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
                     s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
@@ -518,8 +518,8 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                 if (usable)
                 {
-                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
-                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
+                    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
                     s32 last = values->variables[effect - 137];
                     s32 current = checked_counter(settings);
 
@@ -1962,7 +1962,7 @@ static inline void change_agility(LibCharacterRecord* record, s32 value)
  */
 static inline LibSystemSettings* find_settings()
 {
-    return (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    return (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 }
 
 /**
@@ -1971,7 +1971,7 @@ static inline LibSystemSettings* find_settings()
  */
 static inline FieldRuntimeValues* find_values()
 {
-    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 }
 
 /**
@@ -2019,8 +2019,8 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
     }
 
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, 2);
-    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    LibCharacterRecord* records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    LibCharacterEquipment* equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
 
     if (character >= 0 && (records[character].stat_limit_type != 0 || records[character].character_id == 0))
     {
@@ -2446,7 +2446,7 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 break;
             case 0x135:
             {
-                LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, 1);
+                LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
                 s32 id = records[character].character_id;
 
                 for (s32 i = 0; i < 10; i++)

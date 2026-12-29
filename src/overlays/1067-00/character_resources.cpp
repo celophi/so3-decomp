@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "main/archive.h"
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
@@ -64,7 +65,7 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
         void* previous_heap = resident_exchange_allocation_heap(0);
         u8* copy = new (0) u8[bundle->entries[0].size + 0x80];
         resident_exchange_allocation_heap(previous_heap);
-        memcpy(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
+        memcpy(align_128(copy),
                      reinterpret_cast<u8*>(bundle) + bundle->entries[0].offset,
                      bundle->entries[0].size);
         requests->release_buffer();
@@ -244,7 +245,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         }
 
         resident_start_stream_decode(g_resident_resource_decoder, &decode_stream, reinterpret_cast<ResidentResourceHeader*>(source),
-                                     reinterpret_cast<u8*>((reinterpret_cast<u32>(decode_buffer) + 0x7F) & ~0x7F), 0);
+                                     reinterpret_cast<u8*>(align_128(decode_buffer)), 0);
         request_state = 4;
     }
     case 4:
@@ -316,7 +317,7 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
             }
 
             FlushCache(0);
-            void* buffer = lib_allocate_highest((requests->byte_capacity + 0x7FF) & ~0x7FF, 0x80);
+            void* buffer = lib_allocate_highest(round_up_to_sector(requests->byte_capacity), 0x80);
 
             if (!buffer)
             {

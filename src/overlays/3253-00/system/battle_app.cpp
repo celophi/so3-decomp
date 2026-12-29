@@ -1,6 +1,7 @@
 class LibDisplay;
 
 #include "overlays/3454-00/battle_occlusion_fader.h"
+#include "align.h"
 #include "overlays/3454-00/battle_packets.h"
 #include "overlays/3454-00/battle_resident_entries.h"
 #include "overlays/3454-00/battle_setup.h"
@@ -670,7 +671,7 @@ void BattleApp::draw_debug_values()
     g_screen_text->set_style(0x80808080, 16, 16);
     ResidentResourceRequest* request = (ResidentResourceRequest*)resident_find_resource_request(g_resource_queue, 0, 0, 0, -1, 0);
 
-    if (request != 0 && request->request_kind == 4)
+    if (request != 0 && request->request_kind == RESIDENT_REQUEST_OBJECT)
     {
         g_screen_text->set_style(0x80804848, 22, 14);
         g_screen_text->set_position(left, 428.0f * scale_y / 2.0f);
@@ -1332,7 +1333,7 @@ void BattleApp::end()
 
     if (unk1e4_bits.bit1)
     {
-        ((LibProtectedValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 7))->reset();
+        ((LibProtectedValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_BONUS_VALUES))->reset();
     }
 
     g_link_ground = 0;
@@ -1527,7 +1528,7 @@ void BattleApp::set_up()
     printf(D_3DF720);
     printf(g_start_heap_rest_format, measure_largest_free_block());
     printf(D_3DF720);
-    printf(g_field_part_memory_addr_format, *(s32*)((s32)resident_find_entry(resident_get_entry_table(resident_get_system()), 5) + 0x880));
+    printf(g_field_part_memory_addr_format, *(s32*)((s32)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SAVED_FIELD) + 0x880));
     g_frame_seconds = 1.0f / 60.0f;
     g_frame_ticks = 1.0f;
     saved_positional_gain = g_sound->positional_gain;
@@ -1589,7 +1590,7 @@ void BattleApp::set_up()
     typed_keys = 0;
     LibBattleSetup* files = &get_loader_storage()->battle_setup;
 
-    if ((files->buffer->unk0DC & 0x80000000) || (resident_pad_get_held(g_input_system, 0) & 0x1000))
+    if ((files->buffer->setup_flags & BATTLE_SETUP_DUMMY_MEMORY) || (resident_pad_get_held(g_input_system, 0) & 0x1000))
     {
         typed_keys = new (822, g_battle_app_cpp_name) BattleTypedKeys;
         typed_keys->next_key = 0;
@@ -1603,12 +1604,12 @@ void BattleApp::set_up()
         func_00115CF0(typed_keys);
     }
 
-    if (files->buffer->unk0DC & 0x80000000)
+    if (files->buffer->setup_flags & BATTLE_SETUP_DUMMY_MEMORY)
     {
         unk202 = 1;
     }
 
-    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
+    if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen != 0)
     {
         status->unk08_bits.is_widescreen = 1;
     }
@@ -1620,7 +1621,7 @@ void BattleApp::set_up()
     status->end_fade_time = 50.0f;
     status->time_scale = 1.0f;
     status->phase = 0;
-    status->unk07_bits.outcome = 3;
+    status->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
     g_display_manager->set_display_effect(0, 0, 0, 0, 2, 0xFFFFFF);
     g_renderer->manager = g_display_manager;
     g_renderer->light_list = g_light_list;
@@ -1659,7 +1660,7 @@ void BattleApp::run()
  */
 static inline s32 block_limit(const BattleApp* app, u32 size)
 {
-    if (((app->heap_size >> 9) + 0x7F & ~0x7F) < size)
+    if (align_128(app->heap_size >> 9) < size)
     {
         return BattleApp::SMALL_TRIAL_COUNT;
     }
@@ -1677,7 +1678,7 @@ static inline s32 block_limit(const BattleApp* app, u32 size)
  */
 s32 BattleApp::find_high_block(u32 size, s32 alignment, u32* blocks)
 {
-    u32 smallest_size = (heap_size >> 13) + 0x7F & ~0x7F;
+    u32 smallest_size = align_128(heap_size >> 13);
 
     if (size < smallest_size)
     {
@@ -1778,7 +1779,7 @@ s32 BattleApp::allocate_high_block(u32 size, s32 alignment)
 {
     u32 small_table[SMALL_TRIAL_COUNT];
 
-    if (((heap_size >> 9) + 0x7F & ~0x7F) < size)
+    if (align_128(heap_size >> 9) < size)
     {
         return find_high_block(size, alignment, small_table);
     }
@@ -1797,14 +1798,14 @@ s32 BattleApp::find_low_block(u32 size, s32 alignment, u32* blocks)
 {
     s32 block_count;
     probe_block(0x6000);
-    u32 smallest_size = (heap_size >> 13) + 0x7F & ~0x7F;
+    u32 smallest_size = align_128(heap_size >> 13);
 
     if (size < smallest_size)
     {
         size = smallest_size;
     }
 
-    s32 limit = ((heap_size >> 9) + 0x7F & ~0x7F) < size ? SMALL_TRIAL_COUNT : TRIAL_COUNT;
+    s32 limit = align_128(heap_size >> 9) < size ? SMALL_TRIAL_COUNT : TRIAL_COUNT;
     u32* next_block = blocks;
 
     for (block_count = 0; block_count < limit; block_count++)
@@ -1864,7 +1865,7 @@ s32 BattleApp::allocate_low_block(u32 size, s32 alignment)
 {
     u32 small_table[SMALL_TRIAL_COUNT];
 
-    if (((heap_size >> 9) + 0x7F & ~0x7F) < size)
+    if (align_128(heap_size >> 9) < size)
     {
         return find_low_block(size, alignment, small_table);
     }

@@ -87,6 +87,7 @@
 #include "overlays/1067-00/field_sounds.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/1067-00/field_shapes.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/transform.h"
@@ -174,7 +175,7 @@ u8 FieldBufferSlots::attach_buffer_slot(void* allocation, s32 size, s32 index)
     void*& buffer = buffer_allocations[index];
     buffer_sizes[index] = size;
     buffer = allocation;
-    aligned_buffers[index] = (void*)(((u32)buffer + 127) & ~0x7F);
+    aligned_buffers[index] = align_128(buffer);
     return 1;
 }
 
@@ -196,7 +197,7 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
         return 0;
     }
 
-    FieldResourceRecord* record = (FieldResourceRecord*)(((u32)object->block_chain_allocation + 127) & ~0x7F);
+    FieldResourceRecord* record = (FieldResourceRecord*)align_128(object->block_chain_allocation);
 
     for (s32 position = 0; ; position++)
     {
@@ -247,7 +248,7 @@ void* field_get_aligned_allocation(const FieldBufferSlots* object, u8 index)
         return 0;
     }
 
-    return (void*)(((u32)object->allocations[index] + 127) & ~0x7F);
+    return align_128(object->allocations[index]);
 }
 
 /**

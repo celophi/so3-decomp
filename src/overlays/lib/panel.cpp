@@ -515,7 +515,6 @@ enum
 
 #define LIB_SHARED_FONT_REQUEST_TAG 0x80000000
 #define LIB_SHARED_FONT_REQUEST_PRIORITY 0x34BC0
-#define LIB_SHARED_FONT_REQUEST_READ 1
 #define LIB_SHARED_FONT_ALIGNMENT 0x80
 #define LIB_FONT_CHUNK_END 'END'
 
@@ -640,7 +639,7 @@ s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceHeader* sour
         return 0;
     }
 
-    resident_store_entry(resident_get_entry_table(resident_get_system()), font, LIB_ENTRY_SHARED_FONT);
+    resident_store_entry(resident_get_entry_table(resident_get_system()), font, RESIDENT_ENTRY_SHARED_FONT);
     u8* archive_data = 0;
     LibFontChunk* chunks;
 
@@ -660,9 +659,9 @@ s32 lib_load_shared_font(LibFontChunk* data_chunks, ResidentResourceHeader* sour
         chunks = (LibFontChunk*)archive_data;
         source = (ResidentResourceHeader*)(archive_data + chunk_size);
         resident_queue_resource_request(g_resource_queue, LIB_SHARED_FONT_CHUNKS_KEY, chunks, LIB_SHARED_FONT_REQUEST_TAG,
-                                        LIB_SHARED_FONT_REQUEST_PRIORITY, 0, 0, 0, LIB_SHARED_FONT_REQUEST_READ);
+                                        LIB_SHARED_FONT_REQUEST_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
         resident_queue_resource_request(g_resource_queue, LIB_SHARED_FONT_TEXTURES_KEY, source, LIB_SHARED_FONT_REQUEST_TAG,
-                                        LIB_SHARED_FONT_REQUEST_PRIORITY, 0, 0, 0, LIB_SHARED_FONT_REQUEST_READ);
+                                        LIB_SHARED_FONT_REQUEST_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
 
         while (resident_find_resource_request(g_resource_queue, LIB_SHARED_FONT_CHUNKS_KEY, (u32)chunks, LIB_SHARED_FONT_REQUEST_TAG,
                                               0xFFFFFFFF, 0))

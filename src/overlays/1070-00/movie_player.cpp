@@ -1585,7 +1585,7 @@ void FieldChangeMovie::on_notify(void* arg)
     }
 
     heap->report_used_blocks();
-    s32 widescreen = is_widescreen_selected(reinterpret_cast<FieldSettingsRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1)));
+    s32 widescreen = is_widescreen_selected(reinterpret_cast<FieldSettingsRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS)));
     set_movie_widescreen(player, widescreen);
     set_movie_scale(player, 1.0f, 1.0f);
     set_movie_words(player, 0x800, 0x800, 0xF42400);

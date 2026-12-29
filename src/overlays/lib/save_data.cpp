@@ -2222,7 +2222,7 @@ LibSystemSaveTask::LibSystemSaveTask()
     trophy_record_count = 0;
     icon_data = 0;
     settings = 0;
-    settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+    settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
     for (s32 i = 0; i < 37; i++)
     {

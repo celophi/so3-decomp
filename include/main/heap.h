@@ -29,6 +29,8 @@ struct ResidentHeapBlock
     u32 tag;
 };
 
+#define RESIDENT_HEAP_HEADER_SIZE ((s32)sizeof(ResidentHeapBlock))
+
 /** A resident allocation heap: blocks carved from one memory range, with up to eight child heaps to fall back on. */
 class ResidentHeap
 {

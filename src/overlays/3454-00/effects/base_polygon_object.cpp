@@ -1,4 +1,5 @@
 #include "overlays/3454-00/effects/base_polygon_object.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -919,7 +920,7 @@ u8 load_effect(Battle3B31B0Object2* self, void* model_data, s32 animation_data, 
 
     if (shape_data != 0)
     {
-        bind_shape_resource((FieldShapeResource*)self->unk2d0, (void*)((shape_data + 0x7F) & ~0x7F));
+        bind_shape_resource((FieldShapeResource*)self->unk2d0, (void*)align_128(shape_data));
         bind_shape_transforms((FieldShapeResource*)self->unk2d0, self->unk50);
 
         if (self->unk459 != 0)
@@ -1574,7 +1575,7 @@ u8 load_model_effect(Battle3B3C00Object2* self, void* model_data, s32 shape_data
 
     if (shape_data != 0)
     {
-        bind_shape_resource((FieldShapeResource*)self->unk110, (void*)((shape_data + 0x7F) & ~0x7F));
+        bind_shape_resource((FieldShapeResource*)self->unk110, (void*)align_128(shape_data));
         bind_shape_transforms((FieldShapeResource*)self->unk110, self->unk50);
     }
 

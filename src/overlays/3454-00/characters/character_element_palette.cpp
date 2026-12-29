@@ -1,4 +1,5 @@
 #include "overlays/3454-00/outside_functions.h"
+#include "align.h"
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
@@ -257,16 +258,6 @@ void memcpy_guess(void* object0, const void* object1, s32 value2);
 #define PICTURE_MAGIC 0x534946
 
 /**
- * @brief Round an address up to a texture boundary.
- * @param address Address.
- * @return Address on a 128 byte boundary.
- */
-static inline u8* align_texture(u8* address)
-{
-    return (u8*)(((s32)address + 0x7F) & ~0x7F);
-}
-
-/**
  * @brief Model of a resource.
  * @param resource Resource.
  * @return Model, or zero when it is not loaded.
@@ -285,7 +276,7 @@ static inline Battle281180Model* get_model(Battle281180Resource* resource)
         return (Battle281180Model*)(data + 0x10);
     }
 
-    return (Battle281180Model*)(align_texture(data) + 0x10);
+    return (Battle281180Model*)(align_128(data) + 0x10);
 }
 
 /**
@@ -490,7 +481,7 @@ void BattleActor::create_tint_palettes()
 
                             BattleTextureImage* source = image;
 
-                            image = (BattleTextureImage*)align_texture((u8*)palette->memory);
+                            image = (BattleTextureImage*)align_128((u8*)palette->memory);
                             memcpy(image, (void*)source, size);
                             palette->image = image;
                             palette->shown_colors = (BattlePaletteColor*)get_palette(image);

@@ -78,7 +78,7 @@ struct ResidentSound
     volatile u32 unk34;
     s32 current_music;
     s32 unk3c;
-    s32 unk40;
+    s32 music_key;
     u32 music_status[3][16];
     s32 unk104[3];
     u8 state;
@@ -91,7 +91,7 @@ struct ResidentSound
     struct ResidentRequestSlot* unk2F8[15];
     u32 unk334;
     u32 unk338;
-    s32 unk33c;
+    s32 pushed_music;
     s32 volume;
     s32 scaled_volume;
     u8 unk348;
@@ -127,7 +127,7 @@ struct ResidentSound
     s32 voice_indices[8];
     u8 output_mode;
     u8 unk451;
-    u8 unk452;
+    u8 stream_start_pending;
     u8 unk453;
     u32 unk454[32];
     s32 unk4d4;
@@ -515,8 +515,7 @@ extern "C" {
     s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, s32 value, s32 second);
 
     /**
-     * @brief Start the pending music (unk33c): stop every queued track, stop the one being faded (or the stream's
-     * current one), then queue the pending key as the track being started.
+     * @brief Play the pushed music again, once every other track has been stopped.
      * @param sound Sound system.
      * @param key Stored at unk3c with the new track.
      * @return One when the music was queued or music is disabled; zero when nothing is pending, the queue is busy or
@@ -549,11 +548,10 @@ s32 resident_sound_set_reverb(ResidentSound* sound, s32 preset);
 void resident_sound_set_volume_scale(ResidentSound* sound, s32 scale);
 
 /**
- * @brief Send stream command resident_stream_command_18 when music is enabled and a track is current, then copy unk40 to
- *        unk33C.
+ * @brief Push the playing music: the sound module saves its place, so it can be resumed later.
  * @param sound Sound system.
  */
-void resident_sound_flush_command_18(ResidentSound* sound);
+void resident_sound_push_music(ResidentSound* sound);
 
 /**
  * @brief Pop the stream result stack and resend the scaled volume.

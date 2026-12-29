@@ -195,7 +195,7 @@ static inline void sound_drop_music_track(ResidentSound* sound, s32 index)
     if (index == sound->current_music)
     {
         sound->current_music = -1;
-        sound->unk40 = 0;
+        sound->music_key = 0;
     }
 
     if (sound->current_music > index)
@@ -231,8 +231,7 @@ static inline void sound_remove_music_track(ResidentSound* sound, s32 index, s32
 }
 
 /**
- * @brief Start the pending music (unk33c): stop every queued track, stop the one being faded (or the stream's
- * current one), then queue the pending key as the track being started.
+ * @brief Play the pushed music again, once every other track has been stopped.
  * @param sound Sound system.
  * @param key Stored at unk3c with the new track.
  * @return One when the music was queued or music is disabled; zero when nothing is pending, the queue is busy or full.
@@ -244,7 +243,7 @@ s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
         return 1;
     }
 
-    if (sound->unk33c == 0)
+    if (sound->pushed_music == 0)
     {
         return 0;
     }
@@ -289,21 +288,20 @@ s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
         return 0;
     }
 
-    sound->unk40 = sound->unk33c;
+    sound->music_key = sound->pushed_music;
     sound->state = 7;
     sound->current_music = sound->music_count;
-    sound->music_keys[sound->music_count++] = sound->unk33c;
+    sound->music_keys[sound->music_count++] = sound->pushed_music;
     sound->unk3c = key;
-    sound->unk33c = 0;
+    sound->pushed_music = 0;
     return 1;
 }
 
 /**
- * @brief Send stream command resident_stream_command_18 when music is enabled and a track is current, then copy unk40 to
- *        unk33C.
+ * @brief Push the playing music: the sound module saves its place, so it can be resumed later.
  * @param sound Sound system.
  */
-void resident_sound_flush_command_18(ResidentSound* sound)
+void resident_sound_push_music(ResidentSound* sound)
 {
     if (sound->music_disabled)
     {
@@ -320,8 +318,8 @@ void resident_sound_flush_command_18(ResidentSound* sound)
         return;
     }
 
-    resident_stream_command_18(sound->stream, 0, 0, 0);
-    sound->unk33c = sound->unk40;
+    resident_stream_push_music(sound->stream, 0, 0, 0);
+    sound->pushed_music = sound->music_key;
 }
 
 /**
@@ -472,7 +470,7 @@ void resident_sound_switch_bank(ResidentSound* sound, s32 key)
         }
     }
 
-    resident_queue_resource_request(sound->resource_queue, key, sound->voice_table, 8, 0x34BC0, 0, 0x800, 0, 1);
+    resident_queue_resource_request(sound->resource_queue, key, sound->voice_table, 8, 0x34BC0, 0, 0x800, 0, RESIDENT_REQUEST_READ);
     sound->voice_file_key = key;
 }
 
@@ -839,7 +837,7 @@ s32 resident_sound_load_resource(ResidentSound* sound, s32 key)
         return 0;
     }
 
-    resident_queue_resource_request(sound->resource_queue, key, sound->unk400, 5, 0x34BC0, 0, 0, 0, 1);
+    resident_queue_resource_request(sound->resource_queue, key, sound->unk400, 5, 0x34BC0, 0, 0, 0, RESIDENT_REQUEST_READ);
     sound->state = RESIDENT_SOUND_LOADING;
     return 1;
 }
@@ -1043,7 +1041,7 @@ void resident_sound_push_stream_answer(void* reply)
 
     g_resident_sound->music_handles[g_resident_sound->unk34++] = handle;
     g_resident_sound->unk338 = handle;
-    g_resident_sound->unk452 = 0;
+    g_resident_sound->stream_start_pending = 0;
 }
 
 /**
@@ -1235,7 +1233,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
         case 3:
         {
-            const ResidentMusicEntry* entry = &sound->music_entries[sound->unk40 - 1];
+            const ResidentMusicEntry* entry = &sound->music_entries[sound->music_key - 1];
 
             if (sound->unk4d4 == 0)
             {
@@ -1299,7 +1297,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
         case 7:
         {
-            const ResidentMusicEntry* entry = &sound->music_entries[sound->unk40 - 1];
+            const ResidentMusicEntry* entry = &sound->music_entries[sound->music_key - 1];
             s32 volume = sound->unk3c;
 
             if (resident_stream_thread_request_1(sound->stream->thread, 0, resident_sound_push_stream_answer, 0,
@@ -2543,7 +2541,7 @@ s32 resident_sound_play_voice(ResidentSound* sound, s32 resource, ResidentSoundE
     sound->slots[slot].unk38 = placement;
     sound->slots[slot].unk06[0] = sound->unk451;
     resident_queue_resource_request(sound->resource_queue, resource, sound->slots[slot].buffer, SOUND_VOICE_READ_TAG,
-                                    SOUND_VOICE_READ_PRIORITY, 0, 0, 0, 1);
+                                    SOUND_VOICE_READ_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     sound->next_identifier = (sound->next_identifier + 1) & 0x7FFFFFFF;
     return sound->slots[slot].identifier;
 }
@@ -2616,7 +2614,7 @@ s32 resident_sound_play_voice_resource(ResidentSound* sound, s32 resource, s32 v
     sound->slots[slot].unk38 = 0;
     sound->slots[slot].unk06[0] = 0;
     resident_queue_resource_request(sound->resource_queue, resource, sound->slots[slot].buffer, SOUND_VOICE_READ_TAG,
-                                    SOUND_VOICE_READ_PRIORITY, 0, 0, 0, 1);
+                                    SOUND_VOICE_READ_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     sound->next_identifier = (sound->next_identifier + 1) & 0x7FFFFFFF;
     return sound->slots[slot].identifier;
 }
@@ -2862,7 +2860,7 @@ s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_o
         return 0;
     }
 
-    sound->unk40 = SOUND_RESOURCE_MUSIC_KEY;
+    sound->music_key = SOUND_RESOURCE_MUSIC_KEY;
     sound->state = 8;
     sound->unk368 = music;
     sound->current_music = sound->music_count;
@@ -2877,7 +2875,7 @@ s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_o
  * @param music Music number, from one.
  * @param stop_others Nonzero to stop the queued music first.
  * @param value Stored for the music; its use is unknown.
- * @param second Stored for streamed music; nonzero also sets a flag.
+ * @param second Stored for streamed music; nonzero also sets stream_start_pending.
  * @return One when the music was queued or music is disabled, otherwise zero.
  */
 s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, s32 value, s32 second)
@@ -2939,14 +2937,14 @@ s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, 
             return 0;
         }
 
-        sound->unk40 = music;
+        sound->music_key = music;
         sound->state = 3;
         sound->current_music = sound->music_count;
         sound->unk4d4 = second;
 
         if (second)
         {
-            sound->unk452 = 1;
+            sound->stream_start_pending = 1;
         }
     }
     else
@@ -2971,7 +2969,7 @@ s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, 
         }
 
         resident_queue_resource_request(sound->resource_queue, entry->resource, sound->unk400, SOUND_MUSIC_READ_TAG,
-                                        SOUND_VOICE_READ_PRIORITY, 0, 0, 0, 1);
+                                        SOUND_VOICE_READ_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
         sound->state = 2;
     }
 
@@ -3013,7 +3011,7 @@ void resident_sound_start(ResidentSound* sound)
     resident_stream_set_output_mode(sound->stream, 0, 0, 0, sound->output_mode);
     resident_stream_set_volume(sound->stream, 0, 0, 0, sound->volume);
     sound->unk350 = 0;
-    sound->unk452 = 0;
+    sound->stream_start_pending = 0;
 }
 
 /**
@@ -3085,7 +3083,7 @@ ResidentSound::ResidentSound()
     unk111 = 0;
     voice_table = (ResidentVoiceTable*)new (0) u8[0x800];
     voice_file_key = 0;
-    unk33c = 0;
+    pushed_music = 0;
     volume = 0x4000;
     scaled_volume = volume;
     reverb_preset = 0xFF;
@@ -3094,7 +3092,7 @@ ResidentSound::ResidentSound()
     unk334 = 0;
     unk348 = 0;
     unk4d4 = 0;
-    unk452 = 0;
+    stream_start_pending = 0;
     positional_gain = 1.0f;
     unk0c = 0;
 

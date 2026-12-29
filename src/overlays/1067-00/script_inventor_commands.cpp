@@ -110,7 +110,7 @@ void FieldScript::add_to_party(s32 character_id)
     bool changed;
 
     table = resident_get_entry_table(resident_get_system());
-    records = (LibCharacterRecord*)resident_find_entry(table, 2);
+    records = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
     free_index = -1;
 
     for (s32 index = 0; index < LIB_CHARACTER_RECORD_COUNT; index++)
@@ -131,12 +131,12 @@ void FieldScript::add_to_party(s32 character_id)
         return;
     }
 
-    equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
     previous = party;
     party[0] = records[0].character_id;
     party[1] = records[1].character_id;
     party[2] = records[2].character_id;
-    reserve = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    reserve = (FieldRuntimeValues*)resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES);
     saved_records = reserve->reserve_records;
 
     for (i = 0; i < 10; i++)
@@ -209,7 +209,7 @@ s32 FieldScript::add_fol(u32 count)
         amount = variables[0];
     }
 
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     amount += script_settings_fol(settings);
     script_set_settings_fol(settings, amount);
@@ -225,7 +225,7 @@ s32 FieldScript::add_fol(u32 count)
 s32 FieldScript::is_character_in_party(u32 count)
 {
     s32 character_id = *current;
-    LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), 2);
+    LibCharacterRecord* record = (LibCharacterRecord*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS);
 
     result = 0;
 
@@ -251,7 +251,7 @@ s32 FieldScript::is_character_in_party(u32 count)
  */
 s32 FieldScript::add_relationship_value(u32 count)
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (!settings)
     {
@@ -368,7 +368,7 @@ s32 FieldScript::sign_inventor(u32 count)
  */
 s32 FieldScript::store_sealed_flag(u32 count)
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     result = script_settings_sealed_flag(settings);
     result |= settings->widescreen ? 2 : 0;
@@ -392,7 +392,7 @@ s32 FieldScript::add_recent_keys(u32 count)
     {
         if (!test_script_flag(this, *current))
         {
-            FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
             script_add_recent_key(section, *current);
         }
     }

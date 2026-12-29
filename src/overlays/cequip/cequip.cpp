@@ -1,4 +1,5 @@
 #include "overlays/lib/character.h"
+#include "align.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/game_state.h"
@@ -145,7 +146,7 @@ static inline void release_owned(T*& resource);
  */
 static inline EquipAlignedResource* aligned_resource(void* buffer)
 {
-    return reinterpret_cast<EquipAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<EquipAlignedResource*>(align_128(buffer));
 }
 
 /**
@@ -2982,8 +2983,8 @@ EquipController::EquipController()
     unk58 = 0;
     unk5c = 0;
     void* table = resident_get_entry_table(resident_get_system());
-    unk58 = resident_find_entry(table, 2);
-    unk5c = resident_find_entry(table, 3);
+    unk58 = resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    unk5c = resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
     selected_slot = 0;
     tooltip = 0;
 }

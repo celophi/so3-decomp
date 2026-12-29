@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/1067-00/buffer_slots.h"
 #include "overlays/1067-00/field_change.h"
 #include "main/resident_data.h"
@@ -156,16 +157,6 @@ static inline bool field_has_slot_buffer(const FieldBufferSlots* slots, s32 inde
 }
 
 /**
- * @brief Align an allocation address upward to 128 bytes.
- * @param allocation Allocation address.
- * @return Aligned address.
- */
-static inline void* field_aligned_buffer(u8* allocation)
-{
-    return reinterpret_cast<void*>(((u32)allocation + 0x7F) & ~0x7F);
-}
-
-/**
  * @brief Advance along a resource chain and read the selected payload size.
  * @param source Resource pointer advanced while following relative links.
  * @param index Number of links to follow.
@@ -201,7 +192,7 @@ static inline s32 field_resource_size(FieldResourceRecord*& source, s32 index)
 static inline s32 field_decode_resource(FieldResourceLoader* loader, u8* allocation, s32 index)
 {
     ResidentResourceHeader* source = loader->requests->resource_header();
-    return resident_decode_resource_block(g_resident_resource_decoder, source, field_aligned_buffer(allocation), index);
+    return resident_decode_resource_block(g_resident_resource_decoder, source, align_128(allocation), index);
 }
 
 /**
@@ -621,7 +612,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 loader->requests->resource_header(), 1, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 1))
             {
                 if (allocation)
                 {
@@ -649,7 +640,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 loader->requests->resource_header(), 2, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 2))
             {
                 if (allocation)
                 {
@@ -677,7 +668,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 loader->requests->resource_header(), 3, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 3))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 3))
             {
                 if (allocation)
                 {
@@ -724,7 +715,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
             record->resource_header(), 4, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 4))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 4))
         {
             if (allocation)
             {
@@ -748,7 +739,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
             loader->requests->resource_header(), slot + 5, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 5))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), slot + 5))
         {
             if (allocation)
             {
@@ -775,7 +766,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 loader->requests->resource_header(), 43, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 43))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 43))
             {
                 if (allocation)
                 {
@@ -824,7 +815,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
                     loader->requests->resource_header(), resource_index, 1);
                 ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-                if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
+                if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), resource_index))
                 {
                     if (allocation)
                     {
@@ -854,7 +845,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
                     loader->requests->resource_header(), resource_index, 1);
                 ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-                if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
+                if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), resource_index))
                 {
                     if (allocation)
                     {
@@ -886,7 +877,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
                 loader->requests->resource_header(), resource_index, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), resource_index))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), resource_index))
             {
                 if (allocation)
                 {
@@ -927,7 +918,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), 1, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 1))
         {
             if (allocation)
             {
@@ -954,7 +945,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
             u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), slot + 2, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 2))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), slot + 2))
             {
                 if (allocation)
                 {
@@ -984,7 +975,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), 10, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 10))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 10))
         {
             if (allocation)
             {
@@ -1018,7 +1009,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
             u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), index, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), index))
             {
                 if (allocation)
                 {
@@ -1048,7 +1039,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
             u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), slot + 14, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 14))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), slot + 14))
             {
                 if (allocation)
                 {
@@ -1076,7 +1067,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
             u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, loader->requests->resource_header(), slot + 16, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), slot + 16))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), slot + 16))
             {
                 if (allocation)
                 {
@@ -1118,7 +1109,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             loader->requests->resource_header(), 1, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 1))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 1))
         {
             if (allocation)
             {
@@ -1144,7 +1135,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             loader->requests->resource_header(), 2, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 2))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 2))
         {
             if (allocation)
             {
@@ -1172,7 +1163,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
                 loader->requests->resource_header(), index, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), index))
             {
                 if (allocation)
                 {
@@ -1219,7 +1210,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             record->resource_header(), 11, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), 11))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), 11))
         {
             if (allocation)
             {
@@ -1248,7 +1239,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
                 loader->requests->resource_header(), index, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
 
-            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, field_aligned_buffer(allocation), index))
+            if (!resident_decode_resource_block(g_resident_resource_decoder, decoded_source, align_128(allocation), index))
             {
                 if (allocation)
                 {
@@ -1671,7 +1662,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
             if (buffer_allocation)
             {
                 free(buffer_allocation);
-                buffer_allocation = new(0) u8[(allocation_size + 0x7FF) & ~0x7FF];
+                buffer_allocation = new(0) u8[round_up_to_sector(allocation_size)];
             }
             else
             {
@@ -1853,7 +1844,7 @@ FieldKeyedResourceLoader::FieldKeyedResourceLoader(s32 key)
     FieldResourceRequest* record = append_resource_request(file_key, 0);
     initial_request_slot = record->slot_index;
     resident_get_resource_size(g_resource_archive, file_key);
-    u32 aligned_size = (resident_get_resource_size(g_resource_archive, file_key) + 0x7FF) & ~0x7FF;
+    u32 aligned_size = round_up_to_sector(resident_get_resource_size(g_resource_archive, file_key));
     record->set_capacity(aligned_size);
 }
 
@@ -1899,7 +1890,7 @@ void FieldResourceLoader::start_current_read()
     {
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0, RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
@@ -1983,7 +1974,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
         {
             FlushCache(0);
             FieldResourceRequest* record = &requests[current_request];
-            void* result = allocate_request_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* result = allocate_request_buffer(round_up_to_sector(record->byte_capacity), 1);
 
             if (result)
             {

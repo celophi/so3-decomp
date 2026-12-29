@@ -1,5 +1,6 @@
 #include "overlays/cconfig/config_controller.h"
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/cconfig/text.h"
 #include "main/resident_data.h"
 
@@ -543,7 +544,7 @@ static inline void set_option_color(ConfigIcon* object, u32 color)
  */
 static inline ConfigAlignedResource* aligned_config_resource(void* buffer)
 {
-    return reinterpret_cast<ConfigAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<ConfigAlignedResource*>(align_128(buffer));
 }
 
 /** @brief Set the preview drawing origin and mark its state dirty. */
@@ -4926,7 +4927,7 @@ void func_00351FD0(ConfigController* object)
 
         if (sections != 0)
         {
-            ConfigPreviewSection* values = reinterpret_cast<ConfigPreviewSection*>(resident_find_entry(sections, 1));
+            ConfigPreviewSection* values = reinterpret_cast<ConfigPreviewSection*>(resident_find_entry(sections, RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
             if (values != 0)
             {

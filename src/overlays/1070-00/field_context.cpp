@@ -247,7 +247,7 @@ inline FieldRuntimeValues::FieldRuntimeValues()
     strcpy(names[9], D_336218);
     memset(reserve_records, 0, sizeof(reserve_records));
     memset(reserve_equipment, 0, sizeof(reserve_equipment));
-    LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+    LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
     if (record != 0)
     {
@@ -990,25 +990,25 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             }
 
             void* directory = resident_get_entry_table(resident_get_system());
-            void* storage = reinterpret_cast<void*>(resident_find_entry(directory, 6));
-            resident_remove_entry(directory, 6);
+            void* storage = reinterpret_cast<void*>(resident_find_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE));
+            resident_remove_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE);
             FieldCharacterActor::operator delete(storage);
-            storage = reinterpret_cast<void*>(resident_find_entry(directory, 4));
-            resident_remove_entry(directory, 4);
+            storage = reinterpret_cast<void*>(resident_find_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES));
+            resident_remove_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES);
             FieldCharacterActor::operator delete(storage);
-            FieldSavedState* resource = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 5));
+            FieldSavedState* resource = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
 
             if (resource != 0)
             {
-                resident_remove_entry(directory, 5);
+                resident_remove_entry(directory, RESIDENT_ENTRY_SAVED_FIELD);
                 delete resource;
             }
 
-            LibBufferOwner* buffers = reinterpret_cast<LibBufferOwner*>(resident_find_entry(directory, 7));
+            LibBufferOwner* buffers = reinterpret_cast<LibBufferOwner*>(resident_find_entry(directory, RESIDENT_ENTRY_BONUS_VALUES));
 
             if (buffers != 0)
             {
-                resident_remove_entry(directory, 7);
+                resident_remove_entry(directory, RESIDENT_ENTRY_BONUS_VALUES);
                 delete buffers;
             }
 
@@ -1201,7 +1201,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
 
         if (used_size > 0)
         {
-            FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 6));
+            FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE));
 
             if (storage)
             {
@@ -1213,7 +1213,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
         context->resident_heap = 0;
         resident_exchange_allocation_heap(0);
         LibSystemSettings* resource =
-            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
         resource->continue_selected = 0;
         g_program_running = 1;
         g_link_arrays_use_retained = 0;
@@ -1355,7 +1355,7 @@ void field_initialize_context(ResidentContext* context)
     context->movie_manager = 0;
     context->unkde_3 = 0;
     context->scripted_battle.resource_index = -1;
-    context->scripted_battle.music = -1;
+    context->scripted_battle.music = AFTER_BATTLE_MUSIC_RESUME;
     context->battle_music = -1;
     context->battle_area = 0;
     g_frame_ticks = 1.0f;
@@ -1405,7 +1405,7 @@ void field_initialize_context(ResidentContext* context)
     resident_exchange_allocation_heap(0);
     resident_thread_set_running(g_scheduler, 1);
     void* directory = resident_get_entry_table(resident_get_system());
-    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 5));
+    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
 
     if (saved == 0)
     {
@@ -1419,9 +1419,9 @@ void field_initialize_context(ResidentContext* context)
         }
 
         lib_load_game_tables();
-        resident_store_entry(directory, buffers, 7);
-        LibCharacterRecord* output = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, LIB_ENTRY_RECORD_OUTPUTS));
-        LibCharacterEquipment* input = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(directory, LIB_ENTRY_RECORD_INPUTS));
+        resident_store_entry(directory, buffers, RESIDENT_ENTRY_BONUS_VALUES);
+        LibCharacterRecord* output = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, RESIDENT_ENTRY_CHARACTER_RECORDS));
+        LibCharacterEquipment* input = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(directory, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
         lib_init_character(output, input, 1);
         context->field_heap = new (253, g_fld_main_cpp_name) ResidentHeap;
 
@@ -1466,7 +1466,7 @@ void field_initialize_context(ResidentContext* context)
             debug_show_errors(0);
         }
 
-        resident_store_entry(directory, state, 4);
+        resident_store_entry(directory, state, RESIDENT_ENTRY_RUNTIME_VALUES);
     }
 
     g_screen_step_enabled = 1;
@@ -1528,7 +1528,7 @@ void field_initialize_context(ResidentContext* context)
             debug_show_errors(context->display);
         }
 
-        resident_store_entry(directory, state, 6);
+        resident_store_entry(directory, state, RESIDENT_ENTRY_LOADER_STORAGE);
     }
 
     context->input = new (356, g_fld_main_cpp_name) FieldInputState;
@@ -1546,7 +1546,7 @@ void field_initialize_context(ResidentContext* context)
     if (reference != 0)
     {
         reference->context = context;
-        reference->settings_record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reference->settings_record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     }
 
     g_field_context_ref = reference;
@@ -1905,7 +1905,7 @@ void field_initialize_context(ResidentContext* context)
     {
         start_screen_transition(context->script, 0, 0x80000000, 0, 0, 0, 0, 30.0f, 0.0f, 0.0f);
         void* created = 0;
-        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(directory, LIB_ENTRY_SYSTEM_SETTINGS));
+        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(directory, RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
         switch (settings->continue_selected)
         {
@@ -1928,13 +1928,13 @@ void field_initialize_context(ResidentContext* context)
     else
     {
         start_screen_transition(context->script, 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
-        FieldLoaderStorage* state = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
+        FieldLoaderStorage* state = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE));
 
         switch (state->state)
         {
-        case 3:
-            state->state = 2;
-        case 2:
+        case FIELD_START_AFTER_BATTLE_MOVED:
+            state->state = FIELD_START_AFTER_BATTLE;
+        case FIELD_START_AFTER_BATTLE:
         {
             FieldContextResourceLoader* loader = new FieldContextResourceLoader;
 
@@ -1972,7 +1972,7 @@ void field_initialize_context(ResidentContext* context)
             const u32 present_kinds = kinds;
             s32 added = 0;
 
-            if (!(present_kinds & 2) && (s32)resident_get_resource_size(g_resource_archive, g_field_resources[saved->resource_index].file_key) > 0x800)
+            if (!(present_kinds & 2) && (s32)resident_get_resource_size(g_resource_archive, g_field_resources[saved->resource_index].file_key) > DISC_SECTOR_SIZE)
             {
                 loader->append_file_request(g_field_resources[saved->resource_index].file_key, FIELD_RECORD_BASE_FILE);
                 added++;
@@ -1982,7 +1982,7 @@ void field_initialize_context(ResidentContext* context)
             {
                 FieldSceneResourceRequest* record = loader->append_file_request(g_field_resources[saved->resource_index].file_key + 1, FIELD_RECORD_MAP_FILE);
                 added++;
-                record->byte_capacity = (g_field_resources[saved->resource_index].byte_count + 0x7FF) & ~0x7FF;
+                record->byte_capacity = round_up_to_sector(g_field_resources[saved->resource_index].byte_count);
             }
 
             if (!(present_kinds & 4))

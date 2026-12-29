@@ -103,6 +103,7 @@
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1070-00/debug_lines.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/script_actor_commands.h"
@@ -475,7 +476,7 @@ void FieldMapWindow::draw_event_markers()
             s32 columns = map_image->width / MAP_CELL_PIXELS;
             s32 first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
             FieldRuntimeValues* section =
-                (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
             s32 cell = first_cell + (map_x / MAP_CELL_PIXELS + columns * (map_y / MAP_CELL_PIXELS));
 
             // TODO: Guessed address arithmetic; the game adds the byte index to the section before the field offset.
@@ -682,7 +683,7 @@ void FieldMapWindow::draw_actor_markers()
     FieldListLinks* node = list;
     s32 depth = this->depth + 2;
     LibSystemSettings* settings =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
     for (;;)
     {
@@ -722,7 +723,7 @@ void FieldMapWindow::draw_actor_markers()
             s32 columns = this->map_image->width / MAP_CELL_PIXELS;
             s32 first_cell = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
             FieldRuntimeValues* section =
-                (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+                (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
             const u8* flags = section->bit_flags;
             s32 cell = first_cell + ((s32)map_x / MAP_CELL_PIXELS + columns * ((s32)map_y / MAP_CELL_PIXELS));
@@ -733,7 +734,7 @@ void FieldMapWindow::draw_actor_markers()
             }
         }
 
-        FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
         u32 colour;
 
         if (actor->type_flags & FIELD_TYPE_ENEMY)
@@ -1362,7 +1363,7 @@ void FieldMapWindow::build_map_packet(const void* matrix)
     resident_packet_set_tex0_2(packet, clut_tex0);
     resident_packet_set_tex0_2(packet, tex0);
     chunk = reinterpret_cast<u8*>(header) + image->pixel_offset;
-    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if (this->map_image->flags & FIELD_MAP_IMAGE_EXPLORED_CELLS)
     {
@@ -1964,7 +1965,7 @@ void FieldMapWindow::update()
     else
     {
         FieldRuntimeValues* section =
-            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
         if (pressed_buttons(reinterpret_cast<u16*>(g_field_context_ref->settings_record)[7]))
         {
@@ -2014,7 +2015,7 @@ void FieldMapWindow::update()
         s32 first = g_field_resources[g_field_context_ref->context->loader->map_index].first_map_cell;
         s32 end = first + g_field_resources[g_field_context_ref->context->loader->map_index].map_cell_count;
         FieldRuntimeValues* section =
-            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
         if (timer > 10.0f)
         {
@@ -2084,7 +2085,7 @@ void FieldMapWindow::update()
                 if (data)
                 {
                     FieldMapCompletionWindow* window = new (327, g_minimap_cpp_name) FieldMapCompletionWindow;
-                    resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 0x7F) & ~0x7F));
+                    resource_slot = lib_load_resource_slot(g_field_runtime, align_128(data));
                     s32 slot = resource_slot;
                     window->text.pad_index = 0;
 
@@ -2156,7 +2157,7 @@ void FieldMapWindow::allocate_packet(s32 quadwords)
 void FieldMapWindow::setup_image(void* buffer, u32 unused)
 {
     image_buffer = static_cast<u8*>(buffer);
-    map_image = reinterpret_cast<FieldMapImage*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    map_image = reinterpret_cast<FieldMapImage*>(align_128(buffer));
     fade = -64.0f;
     explored_cells = 0;
 
@@ -2195,7 +2196,7 @@ void FieldMapWindow::setup_image(void* buffer, u32 unused)
         area_cells = 0;
         explored_cells = 0;
         FieldRuntimeValues* section =
-            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
         u8* flags = section->bit_flags;
 
         for (s32 i = 0; i < count; i++)

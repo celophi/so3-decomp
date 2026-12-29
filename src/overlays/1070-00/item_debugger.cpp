@@ -410,7 +410,7 @@ void FieldItemDebugger::update_shop()
     g_field_runtime->message_arguments[0] = g_game_state->unsellable_count;
     g_field_runtime->message_arguments[1] = g_game_state->sellable_count;
     LibSystemSettings* settings =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     g_field_runtime->message_arguments[2] = settings_fol(settings);
     s32 stock = 0;
     s32 room = 0;

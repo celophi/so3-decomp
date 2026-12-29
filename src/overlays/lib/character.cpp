@@ -4419,15 +4419,15 @@ u8 LibCharacterRecord::func_00407FC0(s32 index) const
 void lib_update_party_auras(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    u8* settings = (u8*)resident_find_entry(table, 1);
+    u8* settings = (u8*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
     LibCharacterEquipment* equipment;
     s32 flags;
     LibFactorCounts* factor_counts;
     u8 mask;
     s32 i;
 
-    resident_find_entry(table, 2);
-    equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
+    resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
     factor_counts = (LibFactorCounts*)(settings + 0xA8);
     flags = 0;
 

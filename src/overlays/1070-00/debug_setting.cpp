@@ -95,6 +95,7 @@
 #include "overlays/1067-00/retained_resource_loader.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "clamp.h"
+#include "align.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/character.h"
 #include "overlays/1067-00/shadow_object.h"
@@ -235,16 +236,6 @@ s32 func_00400CD0(LibExperienceTable* table, LibCharacterRecord* record, LibChar
 s32 func_00400A60(LibExperienceTable* table, LibCharacterRecord* record, LibCharacterEquipment* equipment);
 
 s32 func_00400620(LibExperienceTable* table, LibCharacterRecord* record, LibCharacterEquipment* equipment);
-
-/**
- * @brief Round an address up to 128 bytes.
- * @param address Address.
- * @return Aligned address.
- */
-static inline void* align_read_buffer(u8* address)
-{
-    return reinterpret_cast<void*>((reinterpret_cast<u32>(address) + 0x7F) & ~0x7F);
-}
 
 /**
  * @brief Clear a vector.
@@ -479,7 +470,7 @@ void FieldDebugResourceTask::update()
         }
 
         resident_queue_resource_request(g_resource_queue, FIELD_DEBUG_RESOURCE, compressed, FIELD_RESOURCE_READ_TAG, FIELD_RESOURCE_PRIORITY, &reader,
-                                        resident_get_resource_size(g_resource_archive, FIELD_DEBUG_RESOURCE), 0, 1);
+                                        resident_get_resource_size(g_resource_archive, FIELD_DEBUG_RESOURCE), 0, RESIDENT_REQUEST_READ);
         return;
     }
 
@@ -496,7 +487,7 @@ void FieldDebugResourceTask::update()
             return;
         }
 
-        if (!resident_decode_resource_block(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(compressed), align_read_buffer(decoded), 0))
+        if (!resident_decode_resource_block(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(compressed), align_128(decoded), 0))
         {
             delete compressed;
             compressed = 0;
@@ -508,7 +499,7 @@ void FieldDebugResourceTask::update()
 
         delete compressed;
         compressed = 0;
-        resource_slot = func_00460B50(g_field_runtime, align_read_buffer(decoded));
+        resource_slot = func_00460B50(g_field_runtime, align_128(decoded));
         view = new (932, g_debug_setting_cpp_name) FieldDebugResourceView;
         item_debugger_set_text_source(view, resource_slot);
         view->start();
@@ -538,8 +529,8 @@ void FieldDebugSettingReader::on_notify(void* arg)
 LibCharacterEquipment* FieldDebugSetting::find_equipment(s8 character)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
-    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
+    LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+    LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
@@ -549,7 +540,7 @@ LibCharacterEquipment* FieldDebugSetting::find_equipment(s8 character)
         }
     }
 
-    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(table, 4));
+    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES));
     records = values->reserve_records;
     equipment = values->reserve_equipment;
 
@@ -572,7 +563,7 @@ LibCharacterEquipment* FieldDebugSetting::find_equipment(s8 character)
 LibCharacterRecord* FieldDebugSetting::find_character(s8 character)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
+    LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
 
     for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
     {
@@ -582,7 +573,7 @@ LibCharacterRecord* FieldDebugSetting::find_character(s8 character)
         }
     }
 
-    records = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(table, 4))->reserve_records;
+    records = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES))->reserve_records;
 
     for (s32 i = 0; i < FIELD_RESERVE_CHARACTER_COUNT; i++)
     {
@@ -764,8 +755,8 @@ void FieldDebugSetting::update()
     }
     else
     {
-        FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
-        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
+        LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
         if (!font_ready || !font_data)
         {
@@ -776,7 +767,7 @@ void FieldDebugSetting::update()
         {
             rows_created = 1;
             void* heap = resident_exchange_allocation_heap(0);
-            font_slot = func_004609B0(g_field_runtime, align_read_buffer(font_data));
+            font_slot = func_004609B0(g_field_runtime, align_128(font_data));
             set_message_argument(g_field_runtime, 0, map);
             set_message_argument(g_field_runtime, 1, flag);
             set_message_argument(g_field_runtime, 2, sound_number);
@@ -900,7 +891,7 @@ void FieldDebugSetting::update()
                 break;
             case DEBUG_SETTING_FLAG:
             {
-                FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+                FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
                 bool changed = false;
 
                 if (pressed_buttons(0x3000))
@@ -1058,8 +1049,8 @@ void FieldDebugSetting::update()
                     if (cheat < DEBUG_CHEAT_ITEMS)
                     {
                         ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-                        LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
-                        LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
+                        LibCharacterRecord* record = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS));
+                        LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT));
 
                         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, record++, equipment++)
                         {
@@ -1197,7 +1188,7 @@ void FieldDebugSetting::update()
 
                 if (pressed_buttons(0x3000))
                 {
-                    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+                    LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
                     set_checked_fol(settings, fol + settings_fol(settings));
                     fol = 0;
                 }
@@ -2395,7 +2386,7 @@ FieldDebugSetting::FieldDebugSetting()
     }
 
     reader.owner = this;
-    difficulty = settings_difficulty(reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1)));
+    difficulty = settings_difficulty(reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS)));
     font_data = static_cast<u8*>(lib_memalign(0x80, resident_get_resource_size(g_resource_archive, FIELD_DEBUG_FONT)));
 
     if (!font_data)
@@ -2404,9 +2395,9 @@ FieldDebugSetting::FieldDebugSetting()
         return;
     }
 
-    resident_queue_resource_request(g_resource_queue, FIELD_DEBUG_FONT, reinterpret_cast<void*>((reinterpret_cast<u32>(font_data) + 0x7F) & ~0x7F),
+    resident_queue_resource_request(g_resource_queue, FIELD_DEBUG_FONT, reinterpret_cast<void*>(ALIGN_128(reinterpret_cast<u32>(font_data))),
                                     FIELD_RESOURCE_READ_TAG, FIELD_RESOURCE_PRIORITY, &reader, resident_get_resource_size(g_resource_archive, FIELD_DEBUG_FONT),
-                                    0, 1);
+                                    0, RESIDENT_REQUEST_READ);
     lib_container_init(this, 32.0f, 16.0f, 5, 0, 0.0f, 0);
     frame = new (75, g_debug_setting_cpp_name) LibAggregateFrame;
 

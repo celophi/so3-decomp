@@ -763,7 +763,7 @@ static inline u32 field_sound_state(FieldSoundList* sounds)
  */
 static inline u8 queue_reading_sound(const ResidentResourceQueue* queue)
 {
-    return queue->unk30;
+    return queue->reading_sound;
 }
 
 /**
@@ -1018,12 +1018,12 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                 case 0:
                 {
                     print_address(g_obj_data_base_text, g_image_registry);
-                    print_address(g_btl_com_text, resident_find_entry(table, 7));
+                    print_address(g_btl_com_text, resident_find_entry(table, RESIDENT_ENTRY_BONUS_VALUES));
                     print_address(g_fld_part_class_text, reinterpret_cast<u32>(g_field_context_ref->context->field_heap));
                     print_address(g_fld_part_text, reinterpret_cast<u32>(g_field_context_ref->context->field_heap->memory));
-                    print_address(g_ranking_text, resident_find_entry(table, 0x76505730));
-                    print_address(g_btl_camp_text, resident_find_entry(table, 0x9525090));
-                    print_address(g_sce_com_text, resident_find_entry(table, 4));
+                    print_address(g_ranking_text, resident_find_entry(table, RESIDENT_ENTRY_RANKING));
+                    print_address(g_btl_camp_text, resident_find_entry(table, RESIDENT_ENTRY_BATTLE_MENU_POSITIONS));
+                    print_address(g_sce_com_text, resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES));
                     print_address(g_fld_class_class_text, reinterpret_cast<u32>(g_field_context_ref->context->resident_heap));
                     print_address(g_fld_class_text, reinterpret_cast<u32>(g_field_context_ref->context->resident_heap->memory));
                     index = 9;
@@ -1266,7 +1266,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
                 case 21:
                 {
                     LibSystemSettings* settings =
-                        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+                        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
                     if (options & FIELD_DEBUG_WIDE_TV)
                     {

@@ -720,7 +720,7 @@ void FieldChangeMovie::update()
 
     if (!player_built && field_released)
     {
-        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->unk30)
+        if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->reading_sound)
         {
             return;
         }

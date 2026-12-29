@@ -26,6 +26,7 @@
 #include "main/utility.h"
 #include "overlays/1070-00/debug_build.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 
@@ -466,7 +467,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
         float shadow = 12.0f * (0.6f * base_scale);
         models[i] = new (1021, g_staffroll_cpp_name) FieldImageQuad;
         models[i]->centered = 1;
-        models[i]->set_texture((const LibImageResource*)(((u32)texture_buffer + 0x7F) & ~0x7F));
+        models[i]->set_texture((const LibImageResource*)align_128(texture_buffer));
         models[i]->set_rectangle((s32)g_credits_models[model].x, (s32)g_credits_models[model].y, (s32)g_credits_models[model].width,
                                          (s32)g_credits_models[model].height, 0x80101418, 0);
         models[i]->model->set_scale(scale * zoom, scale * zoom, 1.0f);
@@ -480,7 +481,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
     i = claim_model();
     models[i] = new (1035, g_staffroll_cpp_name) FieldImageQuad;
     models[i]->centered = 1;
-    models[i]->set_texture((const LibImageResource*)(((u32)texture_buffer + 0x7F) & ~0x7F));
+    models[i]->set_texture((const LibImageResource*)align_128(texture_buffer));
     models[i]->set_rectangle((s32)g_credits_models[model].x, (s32)g_credits_models[model].y, (s32)g_credits_models[model].width,
                                      (s32)g_credits_models[model].height, 0x80607880, 0);
     models[i]->model->set_scale(scale * zoom, scale * zoom, 1.0f);
@@ -1369,10 +1370,10 @@ void FieldCredits::update()
 
                 display->set_clear_color(0, 0, 0, 0x7F);
                 text_buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, resource, 0, 1);
-                resident_decode_resource_block(g_resident_resource_decoder, resource, (void*)(((u32)text_buffer + 0x7F) & ~0x7F), 0);
+                resident_decode_resource_block(g_resident_resource_decoder, resource, align_128(text_buffer), 0);
                 texture_buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, resource, 1, 1);
-                resident_decode_resource_block(g_resident_resource_decoder, resource, (void*)(((u32)texture_buffer + 0x7F) & ~0x7F), 1);
-                message_slot = func_00460B50(g_field_runtime, (void*)(((u32)text_buffer + 0x7F) & ~0x7F));
+                resident_decode_resource_block(g_resident_resource_decoder, resource, align_128(texture_buffer), 1);
+                message_slot = func_00460B50(g_field_runtime, align_128(text_buffer));
                 state = CREDITS_STATE_START;
             }
 
@@ -1573,7 +1574,7 @@ FieldCredits::FieldCredits(LibDisplay* display)
     state = CREDITS_STATE_LOAD;
     finished = 0;
     resource = (ResidentResourceHeader*)memalign(0x40, resident_get_resource_size(g_resource_archive, 0x3C));
-    resident_queue_resource_request(g_resource_queue, 0x3C, resource, 1, 0x34BC0, 0, 0, 0, 1);
+    resident_queue_resource_request(g_resource_queue, 0x3C, resource, 1, 0x34BC0, 0, 0, 0, RESIDENT_REQUEST_READ);
     text_buffer = 0;
     message_slot = 0;
 
@@ -1595,7 +1596,7 @@ FieldCredits::FieldCredits(LibDisplay* display)
         line_y[i] = -100.0f;
     }
 
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (settings->widescreen)
     {

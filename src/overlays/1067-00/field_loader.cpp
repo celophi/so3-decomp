@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1067-00/battle_start.h"
 #include "overlays/1067-00/event_shapes.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/battle_resource_preloader.h"
@@ -2077,9 +2078,9 @@ void FieldLoader::step_scene_load()
 
     FieldContextResourceLoader* request = static_cast<FieldContextResourceLoader*>(resource_loader);
     void* table = resident_get_entry_table(resident_get_system());
-    FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(table, 6));
-    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, 5));
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(table, RESIDENT_ENTRY_LOADER_STORAGE));
+    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, RESIDENT_ENTRY_SAVED_FIELD));
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES);
     bool fade_from_black;
     bool show_title;
     LibListSentinel* node;
@@ -2281,7 +2282,7 @@ void FieldLoader::step_scene_load()
         if (load_options & LOAD_OPTION_KEEP_STATE)
         {
             FieldMapShapeChannel* script = reinterpret_cast<FieldMapShapeChannel*>(object->shape_channel);
-            script->move_source_nodes(&saved->list4);
+            script->move_source_nodes(&saved->player_shapes);
             script->refresh_named_transforms();
 
             if (map_window)
@@ -2342,13 +2343,13 @@ void FieldLoader::step_scene_load()
             ResidentContext* context = g_field_context_ref->context;
             FieldCamera* controller = context->camera;
 
-            if (storage->battle_result == 1 && !(saved->battle_flags & 0x100))
+            if (storage->battle_result == BATTLE_OUTCOME_LOST && !(saved->battle_flags & BATTLE_FLAG_LOSS_CONTINUES))
             {
                 open_field_menu(context->menu_camera, 7, 2, 0.0f);
                 void* entries = resident_get_entry_table(resident_get_system());
-                LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(entries, 1));
+                LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(entries, RESIDENT_ENTRY_SYSTEM_SETTINGS));
                 settings->continue_selected = 1;
-                resident_find_entry(entries, 3);
+                resident_find_entry(entries, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
                 start_screen_transition(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
 
                 if (g_field_context_ref->context->item_panel)
@@ -2369,7 +2370,7 @@ void FieldLoader::step_scene_load()
                 {
                     switch (storage->battle_result)
                     {
-                    case 0:
+                    case BATTLE_OUTCOME_WON:
                     {
                         s32 flag = saved->enemy_battle_flag;
 
@@ -2381,16 +2382,16 @@ void FieldLoader::step_scene_load()
 
                         break;
                     }
-                    case 2:
+                    case BATTLE_OUTCOME_ESCAPED:
                         player->repel_time = 200.0f;
                         break;
                     }
 
                     LibBattleSetupData* battle = storage->battle_setup.buffer;
 
-                    if (!(battle->unk0DC & 4))
+                    if (!(battle->setup_flags & BATTLE_SETUP_KEEP_BATTLE_MUSIC))
                     {
-                        if (saved && saved->battle_music == -1)
+                        if (saved && saved->battle_music == AFTER_BATTLE_MUSIC_RESUME)
                         {
                             FieldSoundList* music = g_field_context_ref->context->sounds;
 
@@ -2411,13 +2412,13 @@ void FieldLoader::step_scene_load()
                             restore_previous_music(g_field_context_ref->context->sounds, 120);
                         }
                     }
-                    else if (!(battle->unk0DC & 2))
+                    else if (!(battle->setup_flags & BATTLE_SETUP_KEEP_FIELD_MUSIC))
                     {
                         s16 track = battle->music;
 
-                        if (track == -1)
+                        if (track == FIELD_MUSIC_NONE)
                         {
-                            track = 55;
+                            track = FIELD_DEFAULT_BATTLE_MUSIC;
                         }
 
                         g_field_context_ref->context->sounds->music = track;
@@ -2508,7 +2509,7 @@ void FieldLoader::step_scene_load()
 
             if (saved)
             {
-                resident_remove_entry(table, 5);
+                resident_remove_entry(table, RESIDENT_ENTRY_SAVED_FIELD);
                 delete saved;
             }
         }
@@ -2622,21 +2623,21 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     FieldSavedState* saved;
     ResidentContext* context = g_field_context_ref->context;
     void* directory = resident_get_entry_table(resident_get_system());
-    storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
-    saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, 5));
+    storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE));
+    saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
     load_options = request->load_options;
     map_object_index = g_field_resources[map_index].map_variant;
     fades_in = 0;
 
-    if (storage->state == 2 || storage->state == 6)
+    if (storage->state == FIELD_START_AFTER_BATTLE || storage->state == FIELD_START_AFTER_INVENTION_INFO)
     {
         has_scripts = 0;
         load_options |= LOAD_OPTION_KEEP_STATE;
 
-        if (storage->state == 6)
+        if (storage->state == FIELD_START_AFTER_INVENTION_INFO)
         {
             load_options |= LOAD_OPTION_RESTORED;
-            storage->state = 5;
+            storage->state = FIELD_START_NEW_SCENE;
         }
         else
         {
@@ -3243,7 +3244,7 @@ void FieldSceneResourceLoader::start_current_read_copy()
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
         resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0,
-                                        1);
+                                        RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
@@ -3354,7 +3355,7 @@ void FieldResourcePreloader::start_current_read_copy()
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
         resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner,
-                                        submitted_byte_count, 0, 1);
+                                        submitted_byte_count, 0, RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
@@ -3560,7 +3561,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
-            void* buffer = allocate_scene_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_scene_buffer(round_up_to_sector(record->byte_capacity), 1);
 
             if (buffer)
             {
@@ -3819,7 +3820,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
         {
             FlushCache(0);
             FieldPreloadRequest* record = &requests[current_request];
-            void* buffer = allocate_preload_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_preload_buffer(round_up_to_sector(record->byte_capacity), 1);
 
             if (buffer)
             {

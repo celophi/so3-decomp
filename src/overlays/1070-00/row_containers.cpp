@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/lib/widget_aggregate.h"
@@ -732,7 +733,7 @@ void FieldImageUploadBatch::build_packet(const void* matrix, void* context)
         if (entries[index].image_buffer)
         {
             FieldImageFile* file = reinterpret_cast<FieldImageFile*>(
-                (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
+                align_128(reinterpret_cast<u32>(entries[index].image_buffer)));
             s32 slot = index + 2;
             LibImageHeader* header = &file->header;
             LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
@@ -863,7 +864,7 @@ FieldImageUploadBatch::~FieldImageUploadBatch()
         if (entries[index].image_buffer != 0)
         {
             FieldImageFile* file = reinterpret_cast<FieldImageFile*>(
-                (reinterpret_cast<u32>(entries[index].image_buffer) + 0x7F) & ~0x7F);
+                align_128(reinterpret_cast<u32>(entries[index].image_buffer)));
             const u32* key = reinterpret_cast<const u32*>(file->header.name);
             g_texture_cache->release_texture(key[0], key[1]);
         }

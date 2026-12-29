@@ -400,14 +400,14 @@ u32 resident_stream_command_1b(struct ResidentSoundStream* stream, s32 value0, s
 u32 resident_stream_command_19(struct ResidentSoundStream* stream, void* reply, s32 arg2, s32 arg3);
 
 /**
- * @brief Send sound stream command 0x18 to the IOP.
+ * @brief Have the sound module save the playing stream's state (request 0x18, CsdPush).
  * @param stream Sound stream; unused.
  * @param reply Receives the reply, or null.
  * @param arg2 Command argument.
  * @param arg3 Command argument.
  * @return Request handle.
  */
-u32 resident_stream_command_18(struct ResidentSoundStream* stream, void* reply, s32 arg2, s32 arg3);
+u32 resident_stream_push_music(struct ResidentSoundStream* stream, void* reply, s32 arg2, s32 arg3);
 
 /**
  * @brief Read four values from the sound stream's IOP side.

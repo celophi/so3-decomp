@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "overlays/lib/scratchpad_texture_cache.h"
 #include "vu0.h"
+#include "align.h"
 #include "overlays/lib/shape_vu0.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/render_channels.h"
@@ -453,7 +454,7 @@ u16 func_00465520(void* manager, void* data)
         return 0;
     }
 
-    void* aligned = reinterpret_cast<void*>((reinterpret_cast<u32>(allocation) + 127) & ~127);
+    void* aligned = align_128(allocation);
     memcpy(aligned, header, header->size);
     func_00465610(manager, slot, aligned, allocation);
     FlushCache(0);
@@ -931,8 +932,8 @@ FieldRuntime::FieldRuntime(float width, float height, u16 reserved_width, u16 re
     resource_area_end = end;
     unk550 = remainder;
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    button_map = reinterpret_cast<ButtonMap*>(resident_find_entry(table, 1));
-    void** chunks = reinterpret_cast<void**>(resident_find_entry(table, 0x25466887));
+    button_map = reinterpret_cast<ButtonMap*>(resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS));
+    void** chunks = reinterpret_cast<void**>(resident_find_entry(table, RESIDENT_ENTRY_SHARED_FONT));
     display_chunks = chunks[1];
     LibResourceHeader* header = static_cast<LibResourceHeader*>(chunks[0]);
     LibManagedResourceSlot* slot = resource_slots;

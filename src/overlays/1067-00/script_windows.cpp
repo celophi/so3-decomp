@@ -334,7 +334,7 @@ void FieldScriptMessageWindow::update_state()
 
     if (events.page_wait && script->has_no_pending_field_work() && !(flags & 0x8000))
     {
-        resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
         s32 pressed = resident_pad_get_pressed(g_input_system, 0);
 
         switch (field_voice_mode(settings))
@@ -495,7 +495,7 @@ FieldScriptMessageWindow::~FieldScriptMessageWindow()
         parent->windows[slot] = 0;
     }
 
-    resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (!(flags & 0xC000) && (flags & MESSAGE_WINDOW_VOICED))
     {
@@ -507,7 +507,7 @@ FieldScriptMessageWindow::~FieldScriptMessageWindow()
         script->send_object_face_event(0, FieldScriptWindow::key, 1.0f);
     }
 
-    text.base_char_delay = text.char_delay = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4))->text_delay;
+    text.base_char_delay = text.char_delay = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES))->text_delay;
     field_redraw_if_only_window(script, this);
 }
 

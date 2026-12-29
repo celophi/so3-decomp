@@ -117,7 +117,7 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
     camera->requested_menu = requested_menu;
     camera->menu_argument = argument;
     void* directory = resident_get_entry_table(resident_get_system());
-    LibCharacterRecord* party = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, 2));
+    LibCharacterRecord* party = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(directory, RESIDENT_ENTRY_CHARACTER_RECORDS));
 
     for (s32 i = 0; i < 3; i++)
     {
@@ -125,13 +125,13 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
     }
 
     camera->menu_opened = 1;
-    FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, 6));
-    storage->state = 0;
+    FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE));
+    storage->state = FIELD_START_NONE;
     memset(storage->commands, 0, sizeof(storage->commands));
     memset(storage->positions, 0, sizeof(storage->positions));
     storage->position_count = 0;
     storage->command_count = 0;
-    storage->battle_result = 0;
+    storage->battle_result = BATTLE_OUTCOME_WON;
     storage->battle_setup.reset();
 
     FieldListLinks* list = g_field_context_ref->context->object_manager->list_head();
@@ -160,7 +160,7 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
         }
     }
 
-    FieldRuntimeValues* saved = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(directory, 4));
+    FieldRuntimeValues* saved = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES));
     FieldActor* focus = g_field_context_ref->context->player;
     LibMatrix44Value matrix;
     FieldVec4A placement;
@@ -294,7 +294,7 @@ void FieldMenuCamera::on_notify(void* arg)
     if (flags & FIELD_MENU_RESULT_CANCELLED)
     {
         LibSystemSettings* record =
-            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
         if (static_cast<u8>(record->continue_selected) == 1)
         {
@@ -326,7 +326,7 @@ void FieldMenuCamera::on_notify(void* arg)
 
         if (flags & FIELD_MENU_RESULT_RECORD_CANCELLED)
         {
-            FieldRuntimeValues* saved = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+            FieldRuntimeValues* saved = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
             saved->flags[0x107] = (saved->flags[0x107] & ~0x40) | 0x40;
         }
     }
@@ -367,7 +367,7 @@ void FieldMenuCamera::on_notify(void* arg)
     if (override_map_mode)
     {
         LibSystemSettings* record =
-            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+            reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
         record->map_mode = saved_map_mode;
         override_map_mode = false;
     }
@@ -493,7 +493,7 @@ void FieldMenuCamera::update()
             if (override_map_mode)
             {
                 LibSystemSettings* record =
-                    reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+                    reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
                 saved_map_mode = record->map_mode;
                 record->map_mode = 1;
             }

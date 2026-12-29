@@ -16,10 +16,21 @@ struct FieldLoaderCommand
     u8 unk06[2];
 };
 
+/** FieldLoaderStorage::state values: how the field starts next. */
+enum FieldStartState
+{
+    FIELD_START_NONE = 0,
+    FIELD_START_SAVED_POSITIONS = 1,
+    FIELD_START_AFTER_BATTLE = 2,
+    FIELD_START_AFTER_BATTLE_MOVED = 3,
+    FIELD_START_NEW_SCENE = 5,
+    FIELD_START_AFTER_INVENTION_INFO = 6
+};
+
 /**
- * Resident entry 6, kept while the field is away (in battle, for instance): the retained loader commands, the battle
- * setup and the field's return state. In state 1 the positions are actor positions saved while a menu is open, each
- * with the actor's object id in w.
+ * Resident entry 6, kept while the field is away: the loaded files the battle hands back, the battle setup and how the
+ * field starts next. The positions are actor positions while a menu is open (object id in w), and the files to read
+ * back while a battle runs (file key, size and FIELD_RECORD_* kind in x, y and z).
  */
 struct FieldLoaderStorage
 {
@@ -34,11 +45,11 @@ struct FieldLoaderStorage
         memset(positions, 0, sizeof(positions));
         position_count = 0;
         command_count = 0;
-        battle_result = 0;
+        battle_result = BATTLE_OUTCOME_WON;
         battle_setup.reset();
         transition = 0;
         state = 0;
-        battle_result = 0;
+        battle_result = BATTLE_OUTCOME_WON;
     }
 
     /** @brief Clear the commands and positions, and reset the battle setup. */
@@ -48,7 +59,7 @@ struct FieldLoaderStorage
         memset(positions, 0, sizeof(positions));
         position_count = 0;
         command_count = 0;
-        battle_result = 0;
+        battle_result = BATTLE_OUTCOME_WON;
         battle_setup.reset();
     }
 

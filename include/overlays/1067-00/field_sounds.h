@@ -683,7 +683,7 @@ public:
  */
 static inline FieldRuntimeValues* field_name_section()
 {
-    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 }
 
 #endif

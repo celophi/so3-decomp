@@ -417,7 +417,7 @@ void update_versus_pause(BattleVersusPause* self)
             if (quit != 0)
             {
                 g_battle->unk2d_bits.is_versus_quit = 1;
-                g_battle->status->unk07_bits.outcome = 3;
+                g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
                 g_battle->status->phase = 6;
                 resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
             }
@@ -1005,11 +1005,11 @@ bool battle_check_outcome(BattleKernel* self)
         {
             BattleStatus* target3 = g_battle->status;
             state6 = 1;
-            target3->unk07_bits.outcome = 3;
+            target3->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
         }
         else if (state4 <= 1)
         {
-            g_battle->status->unk07_bits.outcome = 0;
+            g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_WON;
 
             if (target2 != 0)
             {
@@ -1025,7 +1025,7 @@ bool battle_check_outcome(BattleKernel* self)
             if (target6->time_left <= 0.0f)
             {
                 state6 = 1;
-                target6->unk07_bits.outcome = 3;
+                target6->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
                 g_battle->unk2d_bits.is_time_over = 1;
             }
         }
@@ -1036,26 +1036,26 @@ bool battle_check_outcome(BattleKernel* self)
         {
             BattleStatus* target4 = g_battle->status;
             state6 = 1;
-            target4->unk07_bits.outcome = 0;
+            target4->unk07_bits.outcome = BATTLE_OUTCOME_WON;
         }
 
         if (g_battle->status->unk07_bits.is_escaping != 0 && state5 == state4)
         {
             state6 = 1;
-            g_battle->status->unk07_bits.outcome = 2;
+            g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_ESCAPED;
         }
 
         if (state4 <= 0)
         {
             state6 = 1;
-            g_battle->status->unk07_bits.outcome = 1;
+            g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_LOST;
         }
 
         if (g_battle->unk2c_bits.is_tutorial != 0 && g_battle->unk2c_bits.is_tutorial_finished != 0)
         {
             BattleStatus* target5 = g_battle->status;
             state6 = 1;
-            target5->unk07_bits.outcome = 3;
+            target5->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
         }
     }
 
@@ -1993,7 +1993,7 @@ void close_battle_interface(BattleKernel* self)
 
     bool is_bonus_lost = 0;
 
-    if ((((BattleStatus*)g_battle->status)->unk07 & 7) == 2)
+    if ((((BattleStatus*)g_battle->status)->unk07 & 7) == BATTLE_OUTCOME_ESCAPED)
     {
         void* bonus_values = (void*)(s32)g_battle->bonus_values;
 

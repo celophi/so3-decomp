@@ -3210,9 +3210,9 @@ s32 FieldDisplayScript::create_actor_at(u32 count)
     position.x = (float)(s32)*current++;
     position.y = (float)(s32)*current++;
     position.z = (float)(s32)*current;
-    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE);
 
-    if (storage->state == 1)
+    if (storage->state == FIELD_START_SAVED_POSITIONS)
     {
         position_count = (u8)storage->position_count;
 
@@ -3503,9 +3503,9 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
         actor->transform_locked = 1;
     }
 
-    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), 6);
+    FieldLoaderStorage* storage = (FieldLoaderStorage*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_LOADER_STORAGE);
 
-    if (storage->state == 1)
+    if (storage->state == FIELD_START_SAVED_POSITIONS)
     {
         s32 size = (u8)storage->position_count;
 
@@ -3544,7 +3544,7 @@ s32 FieldDisplayScript::create_enemy_actor(u32 count)
         flag = current[8];
     }
 
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if (values && flag != -1)
     {

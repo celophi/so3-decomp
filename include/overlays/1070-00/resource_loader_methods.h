@@ -11,7 +11,7 @@ void FIELD_LOADER::start_current_read()
     {
         FieldCallback* callback = this;
         u32 submitted_byte_count = record->byte_capacity;
-        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, callback, submitted_byte_count, 0, 1);
+        resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, callback, submitted_byte_count, 0, RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);

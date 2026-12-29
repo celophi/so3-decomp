@@ -21,6 +21,7 @@
 #include "overlays/lib/light_random.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "ee.h"
+#include "align.h"
 #include "sdk/main/libdma_0012B2C8.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
@@ -41,14 +42,12 @@ void lib_free_game_state(void)
     D_001B64F4 = 0;
 }
 
-#define LIB_ENTRY_FIELD_BLOCK 0x9525090
-
 /** @brief Remove the field block entry from the resident entry table and free it. */
 void lib_free_field_block_entry(void)
 {
     void* table = resident_get_entry_table(resident_get_system());
-    void* entry = reinterpret_cast<void*>(resident_find_entry(table, LIB_ENTRY_FIELD_BLOCK));
-    resident_remove_entry(table, LIB_ENTRY_FIELD_BLOCK);
+    void* entry = reinterpret_cast<void*>(resident_find_entry(table, RESIDENT_ENTRY_BATTLE_MENU_POSITIONS));
+    resident_remove_entry(table, RESIDENT_ENTRY_BATTLE_MENU_POSITIONS);
     ::operator delete(entry);
 }
 
@@ -649,7 +648,7 @@ void LibScreenWarp::func_003F1160(u8 mode, float duration, float rate)
         unkdc = (208.0f - unkc4) / duration;
     }
 
-    if (style == 1)
+    if (style == SCREEN_WARP_RINGS)
     {
         unkc0 = 1.0f;
         LibExpandingRings* target = held;
@@ -715,7 +714,7 @@ extern u64 g_additive_blend_alpha[];
  */
 void LibScreenWarp::func_003F1330(s32 mode)
 {
-    u32 buffer = reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F;
+    u32 buffer = align_128(reinterpret_cast<u32>(strips));
     // TODO: The original converts the width to float and sign-extends the height at run time, so they're locals.
     s32 width = 0x200;
     s16 height = 0x1A0;
@@ -743,7 +742,7 @@ void LibScreenWarp::func_003F1330(s32 mode)
         step = 0x40;
     }
 
-    for (s32 i = 0; i < this->unk100; i++)
+    for (s32 i = 0; i < this->strip_count; i++)
     {
         LibImageInfo* request = reinterpret_cast<LibImageInfo*>(buffer | 0x20000000);
         u64* cursor;
@@ -905,7 +904,7 @@ void LibScreenWarp::func_003F1330(s32 mode)
             }
         }
 
-        buffer += this->unkfc & ~0xF;
+        buffer += this->strip_size & ~0xF;
     }
 
     if (mode)
@@ -917,7 +916,7 @@ void LibScreenWarp::func_003F1330(s32 mode)
     packet->unk15 = 1;
     u32 color;
 
-    if (this->style == 0)
+    if (this->style == SCREEN_WARP_SWIRL)
     {
         resident_packet_set_alpha_2(this->packet, g_normal_blend_alpha[0]);
         color = (u32)(128.0f * this->unkc0) << 24 | 0x848484;
@@ -1030,7 +1029,7 @@ void LibScreenWarp::render()
 /**
  * @brief Rebuild the packet while the transition runs: a fading alpha from the elapsed share of the fade time, the
  *        capture texture looked up in the cache (releasing, then resetting it when there is no room), then the
- *        2 * unk100 + 1 grid points of the swirl, each turned by unkb0 and scaled by unkb8 around the display
+ *        2 * strip_count + 1 grid points of the swirl, each turned by unkb0 and scaled by unkb8 around the display
  *        centre, and the DMA chain closed over the packet.
  * @param matrix View matrix; unused.
  * @param context Packet building context; unused.
@@ -1040,12 +1039,12 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     packet_built = 0;
     dma_pending = 0;
 
-    if (unkf8 < 2 || unkf8 == 3)
+    if (stage < SCREEN_WARP_RUNNING || stage == SCREEN_WARP_FINISHED)
     {
         return;
     }
 
-    if (!packet || !unk9c)
+    if (!packet || !strips)
     {
         return;
     }
@@ -1098,7 +1097,7 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     *cursor++ = 0x30000;
     *cursor++ = 0x48;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
-    LibImageInfo* request = reinterpret_cast<LibImageInfo*>((reinterpret_cast<u32>(unk9c) + 0x7F) & ~0x7F);
+    LibImageInfo* request = reinterpret_cast<LibImageInfo*>(align_128(strips));
     LibTextureCache* cache = g_texture_cache;
     cache->stamp = 1;
     u32 texture = g_texture_cache->find_texture(request, 0x4A6F686E, 0x3F, 0x3F, 0, 1, 0);
@@ -1140,7 +1139,7 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     float x = -width / 2;
     float y = -height / 2 + unkc4;
 
-    for (s32 i = 0; i < unk100 * 2 + 1; i++)
+    for (s32 i = 0; i < strip_count * 2 + 1; i++)
     {
         float distance = x * x + y * y;
         distance = ee_sqrt_in_place(distance);
@@ -1231,11 +1230,11 @@ static float lib_transition_unused_scale(float value)
  */
 void LibScreenWarp::update()
 {
-    switch (unkf8)
+    switch (stage)
     {
     case 0:
     {
-        unkf8 = 1;
+        stage = SCREEN_WARP_CAPTURING;
 
         switch (style)
         {
@@ -1258,17 +1257,17 @@ void LibScreenWarp::update()
         float scale_x;
         float scale_y;
         g_display->get_area_scale(&scale_x, &scale_y);
-        u8* buffer = reinterpret_cast<u8*>((reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F) | 0x20000000);
-        u32 image_size = (unkfc - 0x90) >> 4;
+        u8* buffer = reinterpret_cast<u8*>(align_128(reinterpret_cast<u32>(strips)) | 0x20000000);
+        u32 image_size = (strip_size - 0x90) >> 4;
 
-        for (s32 i = 0; i < unk100; i++)
+        for (s32 i = 0; i < strip_count; i++)
         {
             LibImageInfo* request = reinterpret_cast<LibImageInfo*>(buffer);
             u64* packet = reinterpret_cast<u64*>(buffer + 0x10);
             request->width = 0x40;
             request->height = 0x1A0;
             request->psm = 2;
-            request->data_size = unkfc - 0x90;
+            request->data_size = strip_size - 0x90;
             request->width_log2 = 6;
             request->height_log2 = 9;
             memset(packet, 0, 0x80);
@@ -1293,7 +1292,7 @@ void LibScreenWarp::update()
                                     (u32)(g_display->vram_free_page << 13) >> 8, 8, 2, i * 0x40, 0, request->width, request->height);
             static_cast<LibRenderer*>(g_renderer)->append_node(strip, -1);
             capture->children[i] = strip;
-            buffer += unkfc & ~0xF;
+            buffer += strip_size & ~0xF;
         }
 
         break;
@@ -1380,17 +1379,17 @@ void LibScreenWarp::update()
         cursor[9] = GS_REGISTER_TEST_2;
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 10));
 
-        if (unk9c)
+        if (strips)
         {
             u32 address = g_texture_cache->find_texture(
-                reinterpret_cast<LibImageInfo*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                reinterpret_cast<LibImageInfo*>(align_128(strips)),
                 0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
 
             if (address < 2)
             {
                 g_texture_cache->release_unstamped();
                 address = g_texture_cache->find_texture(
-                    reinterpret_cast<LibImageInfo*>(reinterpret_cast<u32>(unk9c) + 0x7F & ~0x7F),
+                    reinterpret_cast<LibImageInfo*>(align_128(strips)),
                     0x4A6F686E, 0x3F, 0x3F, 0, 0, 0);
 
             }
@@ -1467,9 +1466,9 @@ void LibScreenWarp::update()
         resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 6));
         resident_packet_send(packet);
         sceGsSyncPath(0, 0);
-        unkf8 = 2;
+        stage = SCREEN_WARP_RUNNING;
 
-        if (style == 1 && held)
+        if (style == SCREEN_WARP_RINGS && held)
         {
             static_cast<LibRenderer*>(g_renderer)->append_node(held, -1);
         }
@@ -1477,7 +1476,7 @@ void LibScreenWarp::update()
         break;
     }
     case 2:
-        if (style == 0)
+        if (style == SCREEN_WARP_SWIRL)
         {
             unkb0 += unkb4 * frame_step;
 
@@ -1587,7 +1586,7 @@ void LibScreenWarp::update()
                 LibClass171FD0* remover = new (0) LibClass171FD0;
                 remover->held = this;
                 g_update_list->append_node(remover, -1);
-                unkf8 = 3;
+                stage = SCREEN_WARP_FINISHED;
             }
         }
 
@@ -1640,7 +1639,7 @@ void func_003F3F00(void* object, u32 value)
 LibScreenWarp::~LibScreenWarp()
 {
     g_texture_cache->release_texture(LIB_CLASS_172120_TEXTURE_TAG, 0x3F);
-    ::operator delete(unk9c);
+    ::operator delete(strips);
     delete packet;
 
     if (unka0)
@@ -1652,13 +1651,13 @@ LibScreenWarp::~LibScreenWarp()
 /** @brief Set up the transform, its packet buffer, entry array and own display, with the transition idle. */
 LibScreenWarp::LibScreenWarp()
 {
-    unk9c = 0;
+    strips = 0;
     display = 0;
     packet = 0;
     held = 0;
     unka0 = 0;
     unkec = 0;
-    unkf8 = 0;
+    stage = SCREEN_WARP_START_CAPTURE;
     unk104 = 0;
     frame_step = g_frame_ticks;
     depth_offset = 0x100;
@@ -1674,8 +1673,8 @@ LibScreenWarp::LibScreenWarp()
     float scale_x;
     float scale_y;
     g_display->get_area_scale(&scale_x, &scale_y);
-    unkfc = 0xD090;
-    unk100 = 8;
+    strip_size = 0xD090;
+    strip_count = 8;
     unkb0 = 0;
     unkb8 = 1.0f;
     unkc0 = 0.0f;
@@ -1684,10 +1683,10 @@ LibScreenWarp::LibScreenWarp()
     unkb4 = 0.01f;
     unkc8 = 0.0f;
     unkcc = 0.0f;
-    style = 0;
+    style = SCREEN_WARP_SWIRL;
     static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 0;
     packet = new (0) LibPacketBuffer(0x400);
-    unka0 = new (0) LibScreenGridPoint[(unk100 * 2 + 1) * 2];
+    unka0 = new (0) LibScreenGridPoint[(strip_count * 2 + 1) * 2];
     display = new (0) LibDisplay;
 
     if (display)

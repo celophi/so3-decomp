@@ -14,6 +14,7 @@
 #include "clamp.h"
 #include "gs.h"
 #include "vu0.h"
+#include "align.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/lib/grid_frame_vu0.h"
@@ -1239,7 +1240,7 @@ void LibModelEntryList::func_004AA420(s32 count)
  */
 void LibModelEntryList::func_004AAFF0(s32 set)
 {
-    payloads[set] = reinterpret_cast<void*>((reinterpret_cast<u32>(payload_buffers[set]) + 127) & ~127);
+    payloads[set] = align_128(payload_buffers[set]);
     const unsigned __int128* source = reinterpret_cast<const unsigned __int128*>(
         model->resource != 0 ? func_004D5B50(model->resource) : 0);
     unsigned __int128* dest = reinterpret_cast<unsigned __int128*>(reinterpret_cast<u32>(payloads[set]) | EE_UNCACHED_ACCELERATED);

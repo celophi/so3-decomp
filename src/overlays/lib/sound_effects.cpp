@@ -127,7 +127,7 @@ s32 func_0042EBE0(LibTransform* emitter, s32 table, s32 entry)
     }
 
     LibSystemSettings* settings =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     s32 value = lib_get_relationship(settings, entry, table);
 
     if (value < 10)
@@ -203,7 +203,7 @@ s32 func_0042EF30(LibTransform* emitter, s32 table, s32 entry)
     }
 
     LibSystemSettings* settings =
-        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     s32 value = lib_get_relationship(settings, entry, table);
 
     if (value < 10)

@@ -44,7 +44,7 @@ void BootStartupChecks::update()
         return;
     }
 
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     input = g_boot_program.input;
     slot1 = input->slot1_state;
     slot2 = input->slot2_state;

@@ -142,7 +142,7 @@ BattleColorCyclingStage::BattleColorCyclingStage()
 
     for (s32 i = 0; i < 4; i++)
     {
-        if (status->setup_flags & (0x100 << i))
+        if (status->setup_flags & (BATTLE_SETUP_GUARD_ENEMIES_0 << i))
         {
             unk20c[unk208] = i;
             unk208++;

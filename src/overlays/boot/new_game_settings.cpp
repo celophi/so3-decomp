@@ -535,7 +535,7 @@ void BootNewGameSettings::place_speakers()
 /** @brief Select the option that matches the current page's saved setting. */
 void BootNewGameSettings::load_option_value()
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (page)
     {
@@ -586,7 +586,7 @@ void BootNewGameSettings::load_option_value()
 /** @brief Save the selected option for the current page and apply it to the display, sound or pad. */
 void BootNewGameSettings::apply_option_value()
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (page)
     {
@@ -673,7 +673,7 @@ void BootNewGameSettings::apply_option_value()
  */
 s32 BootNewGameSettings::get_value_message()
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (page)
     {
@@ -726,7 +726,7 @@ s32 BootNewGameSettings::get_value_message()
  */
 void BootNewGameSettings::get_cursor_position(float* x, float* y)
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     *x = 58.0f;
 
@@ -845,7 +845,7 @@ void BootNewGameSettings::update_option_rows()
 
     if (image_blocks[4] != 0 && on_speaker_setup == 0)
     {
-        settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
         if (shown_page != page)
         {
@@ -1128,7 +1128,7 @@ void BootNewGameSettings::update_page_images()
         images[15]->set_rectangle(0, 194, 384, 32, GS_RGBA_NEUTRAL, 0);
     }
 
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (settings->widescreen)
     {
@@ -1315,7 +1315,7 @@ static inline float speaker_angle(ResidentSound* sound, s32 speaker)
 void BootNewGameSettings::update()
 {
     BootInput* input = g_boot_program.input;
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     u8 extra = settings_extra_byte(settings, &settings->extra_checksum_start, &settings->universe_unlocked);
     g_difficulty_option_count = extra ? 4 : 3;
 
@@ -1326,7 +1326,7 @@ void BootNewGameSettings::update()
         {
             resident_sound_play_music(g_sound, BOOT_MUSIC_FLY_BY_CONTACT, 1, 0, 0);
             resident_queue_resource_request(g_resource_queue, BOOT_RES_SETTINGS_MODELS, model_data,
-                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                            BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
             clear_to_menu_background();
             g_renderer->prepend_node(new (0) LibColorFade, -1);
             loaded_image_blocks = 0;
@@ -2108,7 +2108,7 @@ BootNewGameSettings::BootNewGameSettings()
     LibSystemSettings* resource;
     image_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_SETTINGS_IMAGES));
     resident_queue_resource_request(g_resource_queue, BOOT_RES_SETTINGS_IMAGES, image_data,
-                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, BOOT_RESOURCE_READ);
+                                    BOOT_RESOURCE_TAG, BOOT_RESOURCE_PRIORITY, 0, 0, 0, RESIDENT_REQUEST_READ);
     model_data = (u8*)memalign(0x40, resident_get_resource_size(g_resource_archive, BOOT_RES_SETTINGS_MODELS));
     stage = BOOT_SETTINGS_STAGE_LOAD;
 
@@ -2148,7 +2148,7 @@ BootNewGameSettings::BootNewGameSettings()
     g_shadow_model_ground = &flat_floor;
     page = 0;
     loaded_model_blocks = 0;
-    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resource = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     // The audio system reverses the mono and stereo codes used by the saved setting.
     switch (g_sound->output_mode)

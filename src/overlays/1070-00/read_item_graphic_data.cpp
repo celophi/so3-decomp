@@ -238,7 +238,7 @@ FieldItemGraphicLoader::FieldItemGraphicLoader()
     start_delay = 0.0f;
     block_index = 0;
     item_code = -1;
-    resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     model_position = FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f);
     allocate_requests(1);
     display_list = new (248, g_read_item_graphic_data_cpp_name) LibUpdateListObject;
@@ -270,7 +270,7 @@ FieldItemGraphicLoader::FieldItemGraphicLoader()
     this->camera->width_scale = 1.0f;
     this->camera->centre_depth_scale = 0.5f;
     LibSystemSettings* settings =
-        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (settings->widescreen)
     {
@@ -614,7 +614,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
         }
 
         LibSystemSettings* settings =
-            (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+            (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
         u8 widescreen = settings->widescreen;
         float height = widescreen ? 52.0f : 64.0f;
         orbit_camera(widescreen ? 575.0f : 490.0f, 0.0f, rotation, 96.0f, height);

@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/cmc/cmc.h"
 #include "overlays/1067-00/field_settings.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -4786,7 +4787,7 @@ void CardMenuController::func_003583B0()
     camera->disc_index = field_system_settings()->map_mode;
     static_cast<LibUpdateList*>(g_renderer)->append_node(camera, -1);
     g_menu_runtime->owner->game_loaded = 1;
-    LibProtectedValues* values = reinterpret_cast<LibProtectedValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 7));
+    LibProtectedValues* values = reinterpret_cast<LibProtectedValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_BONUS_VALUES));
 
     if (values != 0)
     {
@@ -4900,7 +4901,7 @@ s32 CardMenuController::on_resource_loaded(void* buffer)
         return 0;
     }
 
-    resource = reinterpret_cast<CmcResourceBuffer*>((reinterpret_cast<u32>(resource) + 0x7F) & ~0x7F);
+    resource = reinterpret_cast<CmcResourceBuffer*>(align_128(resource));
     s32 allocation_size = resource->byte_count + 0x80;
     void* previous_heap = resident_get_allocation_heap();
     void* resource_heap = g_field_context_ref->context->resident_heap;

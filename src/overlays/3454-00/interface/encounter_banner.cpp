@@ -416,13 +416,13 @@ BattleEncounterBanner::BattleEncounterBanner()
 
     switch (g_battle->status->encounter_kind)
     {
-    case 1:
+    case BATTLE_ENCOUNTER_REAR_ATTACK:
         image_index = 0x53;
         break;
-    case 2:
+    case BATTLE_ENCOUNTER_AMBUSH:
         image_index = 0x54;
         break;
-    case 3:
+    case BATTLE_ENCOUNTER_SURROUNDED:
         image_index = 0x55;
         break;
     }

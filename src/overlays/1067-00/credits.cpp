@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/1067-00/credits.h"
 #include "overlays/1067-00/battle_start.h"
 #include "overlays/1067-00/item_panel.h"
@@ -96,7 +97,7 @@ static const float CREDITS_SCREEN_HEIGHT = 448.0f;
  */
 static inline void set_runtime_flag(s32 index, u32 value)
 {
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     values->flags[index / 8] = (values->flags[index / 8] & ~(1 << (index % 8))) | ((value != 0) << (index % 8));
 }
 
@@ -661,7 +662,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
         float shadow = 12.0f * (0.6f * base_scale);
         models[i] = new (0) FieldImageQuad;
         models[i]->centered = 1;
-        models[i]->set_texture((const LibImageResource*)(((u32)texture_buffer + 0x7F) & ~0x7F));
+        models[i]->set_texture((const LibImageResource*)align_128(texture_buffer));
         models[i]->set_rectangle((s32)g_credits_models[model].x, (s32)g_credits_models[model].y, (s32)g_credits_models[model].width,
                                          (s32)g_credits_models[model].height, 0x80101418, 0);
         models[i]->model->set_scale(scale * zoom, scale * zoom, 1.0f);
@@ -675,7 +676,7 @@ void FieldCredits::add_credits_model(s32 model, float scale)
     i = claim_model();
     models[i] = new (0) FieldImageQuad;
     models[i]->centered = 1;
-    models[i]->set_texture((const LibImageResource*)(((u32)texture_buffer + 0x7F) & ~0x7F));
+    models[i]->set_texture((const LibImageResource*)align_128(texture_buffer));
     models[i]->set_rectangle((s32)g_credits_models[model].x, (s32)g_credits_models[model].y, (s32)g_credits_models[model].width,
                                      (s32)g_credits_models[model].height, 0x80607880, 0);
     models[i]->model->set_scale(scale * zoom, scale * zoom, 1.0f);
@@ -1561,10 +1562,10 @@ void FieldCredits::update()
 
                 display->set_clear_color(0, 0, 0, 0x7F);
                 text_buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, resource, 0, 1);
-                resident_decode_resource_block(g_resident_resource_decoder, resource, (void*)(((u32)text_buffer + 0x7F) & ~0x7F), 0);
+                resident_decode_resource_block(g_resident_resource_decoder, resource, align_128(text_buffer), 0);
                 texture_buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, resource, 1, 1);
-                resident_decode_resource_block(g_resident_resource_decoder, resource, (void*)(((u32)texture_buffer + 0x7F) & ~0x7F), 1);
-                message_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)text_buffer + 0x7F) & ~0x7F));
+                resident_decode_resource_block(g_resident_resource_decoder, resource, align_128(texture_buffer), 1);
+                message_slot = lib_load_resource_slot(g_field_runtime, align_128(text_buffer));
                 state = CREDITS_STATE_START;
             }
 
@@ -1750,7 +1751,7 @@ FieldCredits::FieldCredits(LibDisplay* display)
     start_delay = 30;
     finished = 0;
     resource = (ResidentResourceHeader*)memalign(0x40, resident_get_resource_size(g_resource_archive, 0x42));
-    resident_queue_resource_request(g_resource_queue, 0x42, resource, 1, 0x34BC0, 0, 0, 0, 1);
+    resident_queue_resource_request(g_resource_queue, 0x42, resource, 1, 0x34BC0, 0, 0, 0, RESIDENT_REQUEST_READ);
     text_buffer = 0;
     message_slot = 0;
 
@@ -1772,7 +1773,7 @@ FieldCredits::FieldCredits(LibDisplay* display)
         line_y[i] = -100.0f;
     }
 
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (settings->widescreen)
     {
@@ -1825,7 +1826,7 @@ FieldCredits::FieldCredits(LibDisplay* display)
         movie->decoder.unk15E645 = 0;
         movie->unk15E796 = 1;
 
-        if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen)
+        if (((LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen)
         {
             center_x -= 16.0f;
             movie->decoder.state->set_scale(0.75f, 1.0f);

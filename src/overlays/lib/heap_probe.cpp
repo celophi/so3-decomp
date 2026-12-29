@@ -47,8 +47,8 @@ inline LibVectorEntry::LibVectorEntry()
 void lib_release_shared_font(void)
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    void* font = (void*)resident_find_entry(table, LIB_ENTRY_SHARED_FONT);
-    resident_remove_entry(table, LIB_ENTRY_SHARED_FONT);
+    void* font = (void*)resident_find_entry(table, RESIDENT_ENTRY_SHARED_FONT);
+    resident_remove_entry(table, RESIDENT_ENTRY_SHARED_FONT);
     free(font);
 }
 

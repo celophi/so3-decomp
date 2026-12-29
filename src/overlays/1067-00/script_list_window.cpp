@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/1067-00/script_list_window.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/field_runtime.h"
@@ -51,7 +52,7 @@ s32 FieldEventSkipPrompt::open_list_window()
             return 0;
         }
 
-        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((u32)data + 127) & ~127));
+        resource_slot = lib_load_resource_slot(g_field_runtime, reinterpret_cast<void*>(ALIGN_128(reinterpret_cast<u32>(data))));
 
         if (!resource_slot)
         {

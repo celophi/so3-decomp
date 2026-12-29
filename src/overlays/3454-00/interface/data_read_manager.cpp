@@ -279,13 +279,13 @@ s32 BattleDataReadManager::start_current_request()
 
     if (file_offset == 0)
     {
-        is_queued = resident_queue_resource_request(g_resource_queue, request->file_key, (void*)request->data, resource_request_tag, request->queue_priority, 0, request->size, 0, 1);
-        resource_request_kind = 1;
+        is_queued = resident_queue_resource_request(g_resource_queue, request->file_key, (void*)request->data, resource_request_tag, request->queue_priority, 0, request->size, 0, RESIDENT_REQUEST_READ);
+        resource_request_kind = RESIDENT_REQUEST_READ;
     }
     else
     {
         is_queued = resident_queue_resource_range_request(g_resource_queue, request->file_key, (void*)request->data, file_offset, request->size, resource_request_tag, request->queue_priority, 0);
-        resource_request_kind = 3;
+        resource_request_kind = RESIDENT_REQUEST_READ_RANGE;
     }
 
     if (is_queued == 0)

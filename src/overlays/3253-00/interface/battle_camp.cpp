@@ -1700,7 +1700,7 @@ s32 BattleMenuWindows::init_menu_windows(s32 text_slot, u32 base, s32 clear)
     FieldRuntime* runtime = g_field_runtime;
     runtime->text_banks[0].resource_slot = text_slot;
     runtime->text_banks[0].base_key = 0x544;
-    remembered_positions = (BattleMenuPositions*)resident_find_entry(resident_get_entry_table(resident_get_system()), 0x9525090);
+    remembered_positions = (BattleMenuPositions*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_BATTLE_MENU_POSITIONS);
 
     if (remembered_positions == 0)
     {

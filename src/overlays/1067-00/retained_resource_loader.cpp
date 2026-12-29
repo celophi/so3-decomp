@@ -9,7 +9,7 @@
 #include "main/utility.h"
 #include "overlays/lib/heap_probe.h"
 
-/** 0x5C-byte zeroed record stored in the resident entry table under key 0x9525090, which lib frees again. */
+/** 0x5C-byte zeroed record stored in the resident entry table under RESIDENT_ENTRY_BATTLE_MENU_POSITIONS, which lib frees again. */
 struct FieldBlockEntry
 {
     u8 unk00[0x5C];
@@ -23,7 +23,7 @@ u32 create_field_block_entry()
 {
     FieldBlockEntry* entry = ::new (0) FieldBlockEntry;
     memset(entry, 0, sizeof(FieldBlockEntry));
-    return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, 0x9525090);
+    return resident_store_entry(resident_get_entry_table(resident_get_system()), entry, RESIDENT_ENTRY_BATTLE_MENU_POSITIONS);
 }
 
 // TODO: FieldContextResourceLoader keeps its destructor out of line, but this one inlines it.
@@ -110,7 +110,7 @@ void FieldSceneResourceLoader::start_current_read_copy2()
         FieldCallback* owner = this;
         u32 submitted_byte_count = record->byte_capacity;
         resident_queue_resource_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), FIELD_RESOURCE_READ_TAG, request_priority, owner, submitted_byte_count, 0,
-                                        1);
+                                        RESIDENT_REQUEST_READ);
         u32 byte_count = record->byte_capacity;
         u32 buffer_address = record->buffer_address();
         record->request_address = resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
@@ -217,7 +217,7 @@ void FieldSceneResourceLoader::update_requests_copy2(s32 cancel_request)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
-            void* buffer = allocate_scene_buffer((record->byte_capacity + 0x7FF) & ~0x7FF, 1);
+            void* buffer = allocate_scene_buffer(round_up_to_sector(record->byte_capacity), 1);
 
             if (buffer)
             {

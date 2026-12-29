@@ -92,10 +92,7 @@ enum BootResourceRequest
     BOOT_RESOURCE_TAG = 1,
 
     /** Queue priority for boot's loads (lower runs first); 1067-00 queues its reads at the same priority. */
-    BOOT_RESOURCE_PRIORITY = 0x34BC0,
-
-    /** Plain read request; kinds two and three select the file by an offset instead. */
-    BOOT_RESOURCE_READ = 1
+    BOOT_RESOURCE_PRIORITY = 0x34BC0
 };
 
 /**

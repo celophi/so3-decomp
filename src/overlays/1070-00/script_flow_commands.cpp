@@ -136,7 +136,7 @@ static inline u8 script_settings_sealed_flag(LibSystemSettings* settings)
  */
 s32 FieldScript::store_sealed_flag(u32 count)
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     result = script_settings_sealed_flag(settings);
     result |= settings->widescreen ? 2 : 0;
@@ -183,7 +183,7 @@ s32 FieldScript::add_recent_keys(u32 count)
     {
         if (!test_script_flag(this, *current))
         {
-            FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+            FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
             script_add_recent_key(section, *current);
         }
     }

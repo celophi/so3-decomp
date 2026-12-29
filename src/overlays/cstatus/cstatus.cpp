@@ -1,4 +1,5 @@
 #include "overlays/cstatus/text.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "sdk/main/libc_guess_0013C948.h"
@@ -743,7 +744,7 @@ static inline void set_status_resource_scale(LibImageWidget* display, float x, f
  */
 static inline StatusAlignedResource* aligned_status_resource(void* buffer)
 {
-    return reinterpret_cast<StatusAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<StatusAlignedResource*>(align_128(buffer));
 }
 
 /**
@@ -1935,7 +1936,7 @@ u8 StatusNameWindow::on_confirm()
             } while ((*destination++ = *source++) != 0);
 
             FieldRuntimeValues* section = reinterpret_cast<FieldRuntimeValues*>(
-                resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+                resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
             memcpy(section->names[selection->slots[selection->current] - 1], name_bytes, 24);
             close_status_selection(this);
         }
@@ -2600,7 +2601,7 @@ void status_create_character_model(StatusCharacterWindow* object)
         object->character_model->attach_display();
 
         if (reinterpret_cast<StatusWindowSection*>(
-                resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->enabled != 0)
+                resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->enabled != 0)
         {
             object->character_model->start_orbit(0.5235988f, 750.0f, 0.0f, 140.0f, 115.0f);
         }
@@ -2627,7 +2628,7 @@ u8 StatusCharacterWindow::on_triangle()
         FieldRecordSelection* selection = this->selection;
         s32 next = static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current].character_resource_variant + 1;
         StatusVariantSection* section = reinterpret_cast<StatusVariantSection*>(
-            resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+            resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
         u16 checksum = section->checksum;
         const u8* begin = section->values;
         const u8* end = reinterpret_cast<const u8*>(&section->checksum);
@@ -2783,7 +2784,7 @@ void status_refresh_battle_skill_keys(StatusCharacterWindow* object)
 s32 StatusCharacterWindow::create_widgets(u32 associated)
 {
     FieldRuntimeValues* flags = reinterpret_cast<FieldRuntimeValues*>(
-        resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+        resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (flags != 0)
     {
@@ -2861,7 +2862,7 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
     portrait->depth_offset = 3;
     lib_container_attach_widget(window_container, portrait);
     StatusVariantSection* variants = reinterpret_cast<StatusVariantSection*>(
-        resident_find_entry(resident_get_entry_table(resident_get_system()), 1));
+        resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     u8* variant_begin = variants->values;
     u8* variant_end = reinterpret_cast<u8*>(&variants->checksum);
     u8 variant;

@@ -76,6 +76,7 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/model_actor.h"
 #include "types.h"
+#include "align.h"
 #include "overlays/lib/transform.h"
 #include "overlays/lib/emission.h"
 #include "overlays/lib/image_model.h"
@@ -185,7 +186,7 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
         void* previous_heap = resident_exchange_allocation_heap(0);
         u8* copy = new (415, g_read_packing_data_cpp_name) u8[bundle->entries[0].size + 0x80];
         resident_exchange_allocation_heap(previous_heap);
-        memcpy(reinterpret_cast<void*>((reinterpret_cast<u32>(copy) + 0x7F) & ~0x7F),
+        memcpy(align_128(copy),
                      reinterpret_cast<u8*>(bundle) + bundle->entries[0].offset,
                      bundle->entries[0].size);
         requests->release_buffer();
@@ -375,7 +376,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         }
 
         if (!resident_start_stream_decode(g_resident_resource_decoder, &decode_stream, reinterpret_cast<ResidentResourceHeader*>(source),
-                                          reinterpret_cast<u8*>((reinterpret_cast<u32>(decode_buffer) + 0x7F) & ~0x7F), 0))
+                                          reinterpret_cast<u8*>(align_128(decode_buffer)), 0))
         {
             debug_report_error(322, g_read_packing_data_cpp_name, 0xA06F, requests->file_key, reinterpret_cast<s32*>(requests->buffer_address())[1], block_index, 0);
             return;

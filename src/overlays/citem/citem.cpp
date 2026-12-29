@@ -2,6 +2,7 @@
 #include "overlays/lib/dma_callbacks_inlines.h"
 #include "overlays/citem/citem.h"
 #include "include_asm.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "overlays/lib/ui_object.h"
 #include "overlays/lib/render_channels.h"
@@ -612,7 +613,7 @@ static inline void scale_prompt(ItemControlHelpWindow* window, u32 index)
  */
 static inline ItemAlignedResource* aligned_resource(void* buffer)
 {
-    return reinterpret_cast<ItemAlignedResource*>((reinterpret_cast<u32>(buffer) + 0x7F) & ~0x7F);
+    return reinterpret_cast<ItemAlignedResource*>(align_128(buffer));
 }
 
 /**
@@ -3431,7 +3432,7 @@ void ItemInstanceListWindow::refresh_instances(s32 reset)
             model->replace_camera(g_menu_runtime->field_camera);
             model->attach_display();
 
-            if (reinterpret_cast<ItemDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
+            if (reinterpret_cast<ItemDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen != 0)
             {
                 model->start_orbit(0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
             }
@@ -3905,7 +3906,7 @@ u8 ItemInstanceListWindow::on_triangle()
                 model->replace_camera(g_menu_runtime->field_camera);
                 model->attach_display();
 
-                if (reinterpret_cast<ItemDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 1))->widescreen != 0)
+                if (reinterpret_cast<ItemDisplaySettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS))->widescreen != 0)
                 {
                     model->start_orbit(0.5235988f, 600.0f, 0.34906584f, 120.0f, 35.0f);
                 }
@@ -4713,7 +4714,7 @@ void ItemController::destroy_menu()
  */
 s32 ItemController::init_windows()
 {
-    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), 4));
+    FieldRuntimeValues* values = reinterpret_cast<FieldRuntimeValues*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES));
 
     if (values != 0)
     {
@@ -4807,7 +4808,7 @@ u8 ItemController::setup()
         return 0;
     }
 
-    resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     return 1;
 }
 

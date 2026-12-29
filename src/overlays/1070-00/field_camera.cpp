@@ -205,7 +205,7 @@ static inline void set_screen_bounds(LibCamera* camera, float near_depth, float 
 {
     s32 half_width = g_display->display_area.width / 2;
     s32 half_height = g_display->display_area.height / 2;
-    resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     camera->screen_min.x = GS_COORDINATE_CENTRE - half_width;
     camera->screen_min.y = GS_COORDINATE_CENTRE - half_height;
     camera->screen_min.z = near_depth;
@@ -318,7 +318,7 @@ void FieldCamera::set_pixel_aspect(LibCamera* camera)
     }
 
     LibSystemSettings* settings =
-        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+        (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     if (settings->widescreen)
     {

@@ -462,7 +462,7 @@ s32 FieldScript::halt(u32 count)
  */
 s32 FieldDisplayScript::clear_temporary_flags(u32 count)
 {
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
     memset(values->temporary_flags, 0, sizeof(values->temporary_flags));
     return 1;
 }
@@ -594,7 +594,7 @@ s32 FieldDisplayScript::preload_battle(u32 count)
     if (id == 0xFFFF)
     {
         s32 slot = g_field_context_ref->context->script->variables[SCRIPT_VAR_SELECTED_SLOT];
-        FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+        FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
         id = values->variables[slot];
     }
 
@@ -665,7 +665,7 @@ s32 FieldDisplayScript::start_encounter(u32 count)
 {
     FieldScript* script = this;
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
-    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
+    FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES);
     u32 word = *current;
     u32 id = word & 0xFFFF;
     u32 area = (u16)(word >> 16);
@@ -716,21 +716,21 @@ s32 FieldDisplayScript::start_encounter(u32 count)
                 switch (roll)
                 {
                 case 0 ... 50:
-                    flags |= 1;
+                    flags |= BATTLE_ENCOUNTER_REAR_ATTACK;
                     break;
                 case 51 ... 75:
-                    flags |= 2;
+                    flags |= BATTLE_ENCOUNTER_AMBUSH;
                     break;
                 default:
-                    flags |= 3;
+                    flags |= BATTLE_ENCOUNTER_SURROUNDED;
                     break;
                 }
             }
-            else if (g_field_context_ref->context->battle_options & 1)
+            else if (g_field_context_ref->context->battle_options & BATTLE_OPTION_IN_THE_DARK)
             {
                 if (!test_script_flag(g_field_context_ref->context->script, 0x4C2))
                 {
-                    flags |= 3;
+                    flags |= BATTLE_ENCOUNTER_SURROUNDED;
                 }
             }
             else
@@ -745,10 +745,10 @@ s32 FieldDisplayScript::start_encounter(u32 count)
                     switch (roll)
                     {
                     case 0 ... 7:
-                        flags |= 2;
+                        flags |= BATTLE_ENCOUNTER_AMBUSH;
                         break;
                     case 8 ... 15:
-                        flags |= 3;
+                        flags |= BATTLE_ENCOUNTER_SURROUNDED;
                         break;
                     }
                 }
@@ -756,31 +756,31 @@ s32 FieldDisplayScript::start_encounter(u32 count)
         }
     }
 
-    if (g_field_context_ref->context->battle_options & 0x40)
+    if (g_field_context_ref->context->battle_options & BATTLE_OPTION_GUARD_ENEMIES_2)
     {
-        flags |= 0x40000;
+        flags |= BATTLE_FLAG_GUARD_ENEMIES_2;
     }
 
-    if (g_field_context_ref->context->battle_options & 0x80)
+    if (g_field_context_ref->context->battle_options & BATTLE_OPTION_GUARD_ENEMIES_1)
     {
-        flags |= 0x20000;
+        flags |= BATTLE_FLAG_GUARD_ENEMIES_1;
     }
 
-    if (g_field_context_ref->context->battle_options & 0x100)
+    if (g_field_context_ref->context->battle_options & BATTLE_OPTION_GUARD_ENEMIES_3)
     {
-        flags |= 0x80000;
+        flags |= BATTLE_FLAG_GUARD_ENEMIES_3;
     }
 
-    if (g_field_context_ref->context->battle_options & 0x200)
+    if (g_field_context_ref->context->battle_options & BATTLE_OPTION_GUARD_ENEMIES_0)
     {
-        flags |= 0x10000;
+        flags |= BATTLE_FLAG_GUARD_ENEMIES_0;
     }
 
     LibVector4 origin;
     FieldBattleStart* battle = new (0) FieldBattleStart(script_origin(&origin), id, formation, (u16)area, flags);
 
     g_update_list->append_node(battle, -1);
-    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, 5));
+    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, RESIDENT_ENTRY_SAVED_FIELD));
     FieldObject* found = reinterpret_cast<FieldScriptContext*>(this)->find_owner();
 
     if (found && (found->type_flags & FIELD_TYPE_ENEMY) && reinterpret_cast<FieldEnemyActor*>(found)->battle_flag != -1)

@@ -19,7 +19,14 @@ struct FieldMapChange;
 
 struct LibGameState;
 
-/** Record at field context offset 0xB0; script command func_0021E0B0 fills it from its operands. */
+/** ResidentScriptedBattle::music values that are not a track to play after the battle. */
+enum AfterBattleMusic
+{
+    AFTER_BATTLE_MUSIC_NONE = -2,
+    AFTER_BATTLE_MUSIC_RESUME = -1
+};
+
+/** Where the player and camera go, and the music that plays, after a scripted battle. */
 struct ResidentScriptedBattle
 {
     s16 music;
@@ -92,17 +99,22 @@ struct ResidentContextSounds
     u8 unk1ea_5_7 : 3;
 };
 
-/** Partial field context reached through g_field_context_ref. */
-/** Bits that scripts set in ResidentContext::battle_options to give Fayt and Sophia a story outfit in battle. */
-enum BattleOutfitOption
+/** Bits that scripts set in ResidentContext::battle_options. */
+enum BattleOption
 {
+    BATTLE_OPTION_IN_THE_DARK = 0x1,
     BATTLE_OPTION_FAYT_HOLIDAY = 0x2,
     BATTLE_OPTION_FAYT_SIMULATOR = 0x4,
     BATTLE_OPTION_SOPHIA_SIMULATOR = 0x8,
     BATTLE_OPTION_FAYT_HOLIDAY_UNUSED = 0x10,
-    BATTLE_OPTION_SOPHIA_HOLIDAY = 0x20
+    BATTLE_OPTION_SOPHIA_HOLIDAY = 0x20,
+    BATTLE_OPTION_GUARD_ENEMIES_2 = 0x40,
+    BATTLE_OPTION_GUARD_ENEMIES_1 = 0x80,
+    BATTLE_OPTION_GUARD_ENEMIES_3 = 0x100,
+    BATTLE_OPTION_GUARD_ENEMIES_0 = 0x200
 };
 
+/** Partial field context reached through g_field_context_ref. */
 struct ResidentContext
 {
     /**
@@ -236,17 +248,12 @@ extern u8 g_program_running;
 
 #ifdef __cplusplus
 /**
- * @brief Report whether record processing must wait for the resident objects.
- *
- * Shared by FieldResourcePreloader::advance_requests and its FieldBattleResourcePreloader override.
- * @return True when the byte at offset 0x12183 of g_resource_archive is set,
- *         resident_update_resource_queue(g_resource_queue) reports pending cancellation, or
- *         the byte at offset 0x30
- *         of g_resource_queue is set.
+ * @brief Report whether the preloaders must wait for a running read.
+ * @return True while a file or sound is being read, or a cancelled request has not ended.
  */
 static inline bool field_records_blocked()
 {
-    if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->unk30)
+    if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->reading_sound)
     {
         return true;
     }

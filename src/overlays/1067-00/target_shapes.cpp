@@ -1571,7 +1571,7 @@ void FieldActionPrompt::create_widgets()
     hammer_enabled = 0;
     bomb_enabled = 0;
     FieldDisplayScript* script = g_field_context_ref->context->script;
-    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    FieldRuntimeValues* section = (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 
     if (test_script_flag(script, FIELD_FLAG_PROMPT_COUNTER))
     {

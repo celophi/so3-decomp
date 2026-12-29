@@ -47,9 +47,9 @@ enum
     SAVE_EQUIPMENT_SIZE = 0x114,
     SAVE_RUNTIME_VALUES_SIZE = 0xDAE0,
     SAVE_LOADER_STORAGE_SIZE = 0x17F0,
-    SAVE_ENTRY_9525090_SIZE = 0x5C,
+    SAVE_BATTLE_MENU_POSITIONS_SIZE = 0x5C,
     SAVE_GAME_STATE_SIZE = 0x117C4,
-    SAVE_ENTRY_76505730_SIZE = 0xA0
+    SAVE_RANKING_SIZE = 0xA0
 };
 
 enum
@@ -737,7 +737,7 @@ FieldSaveLoadTask::FieldSaveLoadTask()
     header_count = 0;
     transfer_step = -1;
     single_slot = 0;
-    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS);
+    settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
     save_id = settings->save_id;
     header_index = 0;
     found_save = 0;
@@ -1518,7 +1518,7 @@ char* FieldSaveData::get_character_name(s32 index)
     FieldRuntimeValues* values;
     system = resident_get_system();
     sections = (FieldRuntimeSections*)resident_get_entry_table(system);
-    values = (FieldRuntimeValues*)resident_find_entry(sections, 4);
+    values = (FieldRuntimeValues*)resident_find_entry(sections, RESIDENT_ENTRY_RUNTIME_VALUES);
     return values->names[index - 1];
 }
 
@@ -1912,12 +1912,12 @@ u8 load_save_data(FieldSaveData* object)
         restore_positions(object);
 
         object->read_data += SAVE_LOADER_STORAGE_SIZE;
-        memcpy((void*)object->resident_entry_9525090, object->read_data, SAVE_ENTRY_9525090_SIZE);
-        object->read_data += SAVE_ENTRY_9525090_SIZE;
+        memcpy((void*)object->battle_menu_positions, object->read_data, SAVE_BATTLE_MENU_POSITIONS_SIZE);
+        object->read_data += SAVE_BATTLE_MENU_POSITIONS_SIZE;
         memcpy(object->game_state, object->read_data, SAVE_GAME_STATE_SIZE);
         object->read_data += SAVE_GAME_STATE_SIZE;
-        memcpy((void*)object->resident_entry_76505730, object->read_data, SAVE_ENTRY_76505730_SIZE);
-        object->read_data += SAVE_ENTRY_76505730_SIZE;
+        memcpy((void*)object->ranking, object->read_data, SAVE_RANKING_SIZE);
+        object->read_data += SAVE_RANKING_SIZE;
 
         if (g_menu_runtime->owner && g_menu_runtime->owner->opened_main_menu() == false && !((u8*)object->owner)[0x50])
         {
@@ -2317,7 +2317,7 @@ static inline bool area_flags_set(const FieldRuntimeValues* values, u8 mask)
  */
 static inline FieldRuntimeValues* save_entry4()
 {
-    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), 4);
+    return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
 }
 
 /**
@@ -2426,12 +2426,12 @@ s32 FieldSaveData::write_save_body(u8* data)
         this->loaded_data += SAVE_RUNTIME_VALUES_SIZE;
         restore_saved_positions(this);
         this->loaded_data += SAVE_LOADER_STORAGE_SIZE;
-        memcpy((void*)this->resident_entry_9525090, this->loaded_data, SAVE_ENTRY_9525090_SIZE);
-        this->loaded_data += SAVE_ENTRY_9525090_SIZE;
+        memcpy((void*)this->battle_menu_positions, this->loaded_data, SAVE_BATTLE_MENU_POSITIONS_SIZE);
+        this->loaded_data += SAVE_BATTLE_MENU_POSITIONS_SIZE;
         memcpy(this->game_state, this->loaded_data, SAVE_GAME_STATE_SIZE);
         this->loaded_data += SAVE_GAME_STATE_SIZE;
-        memcpy((void*)this->resident_entry_76505730, this->loaded_data, SAVE_ENTRY_76505730_SIZE);
-        this->loaded_data += SAVE_ENTRY_76505730_SIZE;
+        memcpy((void*)this->ranking, this->loaded_data, SAVE_RANKING_SIZE);
+        this->loaded_data += SAVE_RANKING_SIZE;
     }
 
     if (!this->settings_size)
@@ -2493,12 +2493,12 @@ s32 FieldSaveData::write_save_body(u8* data)
     cursor += SAVE_RUNTIME_VALUES_SIZE;
     memcpy(cursor, this->loader_storage, SAVE_LOADER_STORAGE_SIZE);
     cursor += SAVE_LOADER_STORAGE_SIZE;
-    memcpy(cursor, (void*)this->resident_entry_9525090, SAVE_ENTRY_9525090_SIZE);
-    cursor += SAVE_ENTRY_9525090_SIZE;
+    memcpy(cursor, (void*)this->battle_menu_positions, SAVE_BATTLE_MENU_POSITIONS_SIZE);
+    cursor += SAVE_BATTLE_MENU_POSITIONS_SIZE;
     memcpy(cursor, this->game_state, SAVE_GAME_STATE_SIZE);
     cursor += SAVE_GAME_STATE_SIZE;
-    memcpy(cursor, (void*)this->resident_entry_76505730, SAVE_ENTRY_76505730_SIZE);
-    cursor += SAVE_ENTRY_76505730_SIZE;
+    memcpy(cursor, (void*)this->ranking, SAVE_RANKING_SIZE);
+    cursor += SAVE_RANKING_SIZE;
     s32 written = cursor - data;
 
     if (buffer)
@@ -2888,9 +2888,9 @@ u8 setup_save_buffers(FieldSaveData* object, u8 mode)
     object->data_size += SAVE_CHARACTER_COUNT * SAVE_EQUIPMENT_SIZE;
     object->data_size += SAVE_RUNTIME_VALUES_SIZE;
     object->data_size += SAVE_LOADER_STORAGE_SIZE;
-    object->data_size += SAVE_ENTRY_9525090_SIZE;
+    object->data_size += SAVE_BATTLE_MENU_POSITIONS_SIZE;
     object->data_size += SAVE_GAME_STATE_SIZE;
-    object->data_size += SAVE_ENTRY_76505730_SIZE;
+    object->data_size += SAVE_RANKING_SIZE;
 
     if (!found)
     {
@@ -2929,17 +2929,17 @@ s32 FieldSaveData::look_up_resident_entries()
 {
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
 
-    settings = (LibSystemSettings*)resident_find_entry(table, LIB_ENTRY_SYSTEM_SETTINGS);
-    characters = (LibCharacterRecord*)resident_find_entry(table, 2);
-    equipment = (LibCharacterEquipment*)resident_find_entry(table, 3);
-    runtime_values = (FieldRuntimeValues*)resident_find_entry(table, 4);
-    loader_storage = (FieldLoaderStorage*)resident_find_entry(table, 6);
-    resident_entry_9525090 = resident_find_entry(table, 0x9525090);
+    settings = (LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
+    characters = (LibCharacterRecord*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_RECORDS);
+    equipment = (LibCharacterEquipment*)resident_find_entry(table, RESIDENT_ENTRY_CHARACTER_EQUIPMENT);
+    runtime_values = (FieldRuntimeValues*)resident_find_entry(table, RESIDENT_ENTRY_RUNTIME_VALUES);
+    loader_storage = (FieldLoaderStorage*)resident_find_entry(table, RESIDENT_ENTRY_LOADER_STORAGE);
+    battle_menu_positions = resident_find_entry(table, RESIDENT_ENTRY_BATTLE_MENU_POSITIONS);
     game_state = g_game_state;
-    resident_entry_76505730 = resident_find_entry(resident_get_entry_table(resident_get_system()), 0x76505730);
+    ranking = resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RANKING);
 
     if (settings == 0 || characters == 0 || equipment == 0 || runtime_values == 0 ||
-        loader_storage == 0 || resident_entry_9525090 == 0 || game_state == 0 || resident_entry_76505730 == 0)
+        loader_storage == 0 || battle_menu_positions == 0 || game_state == 0 || ranking == 0)
     {
         return 0;
     }
@@ -3062,7 +3062,7 @@ FieldSaveData::FieldSaveData()
     equipment = 0;
     runtime_values = 0;
     loader_storage = 0;
-    resident_entry_9525090 = 0;
+    battle_menu_positions = 0;
     game_state = 0;
     settings_size = 0;
     data_size = 0;

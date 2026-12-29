@@ -16,6 +16,7 @@ extern const char g_particleobject_h_name_5[];
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "ee.h"
+#include "align.h"
 #include "overlays/1070-00/debug_build.h"
 
 extern const char g_white_breath_h_name[];
@@ -287,7 +288,7 @@ void FieldFootstepDustEffect::setup_model(LibImageModel* target)
 
     if (data)
     {
-        target->set_image(reinterpret_cast<LibResourceChunkHeader*>((reinterpret_cast<u32>(data) + 0x7F) & ~0x7F), 1);
+        target->set_image(reinterpret_cast<LibResourceChunkHeader*>(align_128(data)), 1);
     }
 }
 

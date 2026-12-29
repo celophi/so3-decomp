@@ -1,4 +1,5 @@
 #include "overlays/3454-00/tutorial/battle_tutorial_script.h"
+#include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -117,7 +118,7 @@ static inline void place_actor(BattleActor* actor, const FieldVec4A& position)
  */
 void BattleTutorial::run_tutorial_script()
 {
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     while (is_idle())
     {
@@ -640,7 +641,7 @@ void BattleTutorial::update_tutorial_state()
     FieldVec4A first_distance;
     FieldVec4A faded_color;
     FieldVec4A restored_color;
-    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), 1);
+    LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS);
 
     switch (state)
     {
@@ -1099,10 +1100,10 @@ void BattleTutorial::update()
     if (resource != 0)
     {
         resource_buffer = (s32)resident_allocate_decode_buffer(g_resident_resource_decoder, (ResidentResourceHeader*)resource, 0, 1);
-        resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)resource, (void*)((resource_buffer + 0x7F) & ~0x7F), 0);
+        resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)resource, (void*)align_128(resource_buffer), 0);
         operator delete[](resource);
         g_battle->tutorial_resource = 0;
-        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)(((resource_buffer + 0x7F) & ~0x7F)));
+        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)align_128(resource_buffer));
     }
 
     if (awaited_action == 10 && ((status = g_battle->status, status->unk07_bits.is_menu_list_open != 0) || status->unk08_bits.is_skill_panel_open != 0))

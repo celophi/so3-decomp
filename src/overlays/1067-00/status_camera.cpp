@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "main/resident_data.h"
 #include "sdk/main/libcdvd_00130000.h"
 #include "overlays/1067-00/status_camera.h"
@@ -408,7 +409,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor + 14));
     // TODO: only the byte-offset address keeps this separate from the other uses of chain, as the game has it.
     chain_cursor = reinterpret_cast<DmaSourceTag*>(reinterpret_cast<u32>(reinterpret_cast<u8*>(this) + 0x130) | UNCACHED_SEGMENT);
-    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(screen_blocks[0]) + 127) & ~127) + 0x10);
+    LibImageHeader* header = reinterpret_cast<LibImageHeader*>(align_128(reinterpret_cast<u32>(screen_blocks[0])) + 0x10);
     LibImageInfo* image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
     g_texture_cache->stamp = 1;
     u32 address = find_prompt_texture(image, 'John', 0x3F, 0x3F, 0);
@@ -427,7 +428,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
 
     for (s32 i = 0; i < 5; i++, column += 0x80)
     {
-        header = reinterpret_cast<LibImageHeader*>((((reinterpret_cast<u32>(screen_blocks[i]) + 127) & ~127) + 0x10) | UNCACHED_SEGMENT);
+        header = reinterpret_cast<LibImageHeader*>((align_128(reinterpret_cast<u32>(screen_blocks[i])) + 0x10) | UNCACHED_SEGMENT);
         LibImageInfo* strip_image = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(header) + header->image_offset);
 
         if ((((reinterpret_cast<u32>(chain_cursor) & 0x0FFFFFFF) - reinterpret_cast<u32>(chain)) >> 4) < 0x7E)
@@ -491,7 +492,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         }
     }
 
-    LibImageHeader* file = reinterpret_cast<LibImageHeader*>(((reinterpret_cast<u32>(screen_blocks[5]) + 127) & ~127) + 0x10);
+    LibImageHeader* file = reinterpret_cast<LibImageHeader*>(align_128(reinterpret_cast<u32>(screen_blocks[5])) + 0x10);
     LibImageInfo* prompt = reinterpret_cast<LibImageInfo*>(reinterpret_cast<u8*>(file) + file->image_offset);
     g_texture_cache->stamp = 1;
     address = g_texture_cache->find_texture(prompt, *reinterpret_cast<u32*>(file->name), file->id, 1, 0, 1, 0);
@@ -519,7 +520,7 @@ void FieldDiscChangeScreen::build_packet(const void* matrix, void* context)
         return;
     }
 
-    header = reinterpret_cast<LibImageHeader*>((((reinterpret_cast<u32>(screen_blocks[5]) + 127) & ~127) + 0x10) | UNCACHED_SEGMENT);
+    header = reinterpret_cast<LibImageHeader*>((align_128(reinterpret_cast<u32>(screen_blocks[5])) + 0x10) | UNCACHED_SEGMENT);
 
     if (header->unk02)
     {
@@ -697,7 +698,7 @@ static inline void release_motions(FieldMotionList* player)
  */
 void FieldDiscChangeScreen::update()
 {
-    LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+    LibSystemSettings* record = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
     for (s32 i = 0; i < 4; i++)
     {
@@ -810,7 +811,7 @@ void FieldDiscChangeScreen::update()
         }
 
         receiver.requested = 0;
-        resident_queue_resource_request(g_resource_queue, screen_resource, reinterpret_cast<void*>(screen_file), 0x80000000, 0x34BC0, &receiver, size, 0, 1);
+        resident_queue_resource_request(g_resource_queue, screen_resource, reinterpret_cast<void*>(screen_file), 0x80000000, 0x34BC0, &receiver, size, 0, RESIDENT_REQUEST_READ);
         stage = DISC_STAGE_WAIT_SCREEN;
         break;
     }
@@ -842,7 +843,7 @@ void FieldDiscChangeScreen::update()
         }
 
         resident_decode_resource_block(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(screen_file),
-                                       reinterpret_cast<void*>((reinterpret_cast<u32>(screen_blocks[decoded_count]) + 127) & ~127), index);
+                                       align_128(screen_blocks[decoded_count]), index);
         decoded_count++;
 
         if (decoded_count < 6)
@@ -984,7 +985,7 @@ void FieldDiscChangeScreen::update()
     }
     case DISC_STAGE_VERIFY_DISC:
     {
-        LibSystemSettings* current = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), LIB_ENTRY_SYSTEM_SETTINGS));
+        LibSystemSettings* current = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
 
         if (resident_archive_has_resource(g_resource_archive, current->map_mode + 1) == 1)
         {

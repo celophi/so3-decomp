@@ -166,7 +166,7 @@ void FieldInventionInfoEnter::update()
                 debug_show_errors(0);
             }
 
-            resident_remove_entry(resident_get_entry_table(resident_get_system()), 5);
+            resident_remove_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SAVED_FIELD);
             g_field_context_ref->context->sounds->stop_or_suspend_sounds();
 
             {
@@ -506,7 +506,7 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
 
     if (sounds->music >= 0)
     {
-        resident_sound_flush_command_18(g_sound);
+        resident_sound_push_music(g_sound);
     }
 
     sounds->pending_music = sounds->music;

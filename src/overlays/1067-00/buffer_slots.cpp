@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "align.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
 #include "overlays/lib/scene_objects.h"
@@ -14,16 +15,6 @@
 #include "overlays/1067-00/player_actor.h"
 
 extern u8 g_builtin_dtt_data[];
-
-/**
- * @brief Round an address up to the next 128-byte boundary.
- * @param address Address to align.
- * @return The aligned address.
- */
-static inline u32 align_128(u32 address)
-{
-    return (address + 127) & ~0x7F;
-}
 
 /**
  * @brief Delete an allocation and clear its slot.
@@ -111,7 +102,7 @@ u8 FieldBufferSlots::attach_buffer_slot(void* allocation, s32 size, s32 index)
     void*& buffer = buffer_allocations[index];
     buffer_sizes[index] = size;
     buffer = allocation;
-    aligned_buffers[index] = (void*)align_128((u32)buffer);
+    aligned_buffers[index] = align_128(buffer);
     return 1;
 }
 
@@ -133,7 +124,7 @@ FieldResourceRecord* field_find_resource_record(const FieldBufferSlots* object, 
         return 0;
     }
 
-    FieldResourceRecord* record = (FieldResourceRecord*)align_128((u32)object->block_chain_allocation);
+    FieldResourceRecord* record = (FieldResourceRecord*)align_128(object->block_chain_allocation);
 
     for (s32 position = 0; ; position++)
     {
@@ -193,7 +184,7 @@ void* field_get_aligned_allocation(const FieldBufferSlots* object, u32 raw_index
         return 0;
     }
 
-    return (void*)(((u32)object->allocations[index] + 127) & ~0x7F);
+    return align_128(object->allocations[index]);
 }
 
 /**
