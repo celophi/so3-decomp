@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/field_object.h"
-#include "overlays/1067-00/arc_effect.h"
+#include "overlays/1067-00/warp_effect.h"
 #include "overlays/1067-00/named_actor.h"
 
 class FieldPieceFragment;

@@ -26,7 +26,7 @@ void move_shape_entries(struct FieldMapShapeChannel* object, struct LibUpdateLis
 enum FieldScriptVariable
 {
     SCRIPT_VAR_SELECTED_SLOT = 0,
-    SCRIPT_VAR_GRID_EFFECT = 9
+    SCRIPT_VAR_WARP = 9
 };
 
 /** A word on the script stack, accessed as an integer or a float. */

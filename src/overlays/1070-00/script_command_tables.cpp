@@ -563,14 +563,14 @@ s32 FieldScript::set_owner_lit()
 }
 
 /**
- * @brief Create a FieldStreamEffect from the script variables and add it to the context's effect list.
+ * @brief Create the warp effect from the script variables.
  * @return Always 1.
  */
-s32 FieldScript::add_stream()
+s32 FieldScript::add_warp_effect()
 {
-    FieldStreamEffect* panel = new FieldStreamEffect;
+    FieldWarpEffect* effect = new FieldWarpEffect;
 
-    if (!panel)
+    if (!effect)
     {
         return 1;
     }
@@ -584,8 +584,8 @@ s32 FieldScript::add_stream()
     position.x = args[4].number;
     position.y = args[5].number;
     position.z = args[6].number;
-    panel->setup_placement(length, radius, spawn_interval, speed, &position, args[7].number, args[8].word);
-    g_field_context_ref->context->effects->append_node(panel, -1);
+    effect->setup(length, radius, spawn_interval, speed, &position, args[7].number, args[8].word);
+    g_field_context_ref->context->effects->append_node(effect, -1);
     return 1;
 }
 

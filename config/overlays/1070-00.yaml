@@ -161,7 +161,7 @@ segments:
       - [0xD4200, cpp, default_settings]
       - [0xD4260, cpp, dust_effect]
       - [0xD5FD0, cpp, skill_status]
-      - [0xD6660, cpp, arc_effect]
+      - [0xD6660, cpp, warp_effect]
       - [0xD8100, cpp, debug]
       - [0xDC410, cpp, rigid_body]
       - [0xE83A0, cpp, menu_runtime]
