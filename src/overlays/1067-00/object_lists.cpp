@@ -872,7 +872,7 @@ void FieldResourcePreloader::reset_requests()
     }
 
     completion_callback = 0;
-    unk2f = 0;
+    keep_buffer = 0;
     request_count = 0;
     current_request = 0;
 }
@@ -1760,8 +1760,8 @@ float FieldHermiteTrack::evaluate(float key)
 }
 
 /**
- * @brief Finish or cancel pending record requests and report their remaining state.
- * @return One when cancelled storage remains, two when requests remain, or zero otherwise.
+ * @brief Cancel the reads, or release the buffers once no read is pending.
+ * @return A FIELD_RELEASE value.
  */
 s32 FieldResourcePreloader::poll_request_release()
 {
@@ -1790,7 +1790,7 @@ s32 FieldResourcePreloader::poll_request_release()
     case FIELD_REQUEST_RECLAIMING:
         break;
     case FIELD_REQUEST_CANCELLED:
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             break;
         }
@@ -1874,7 +1874,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !resource_reads_busy())
             {
                 on_notify(0);
             }
@@ -1906,7 +1906,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
             }
         }
 
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             done = false;
         }
@@ -1941,7 +1941,7 @@ void FieldResourcePreloader::update_requests(s32 flag)
             }
         }
 
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             done = false;
         }
@@ -1967,7 +1967,7 @@ void FieldResourcePreloader::advance_requests()
 
     if (request_state == FIELD_REQUEST_READING)
     {
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             return;
         }

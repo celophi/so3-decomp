@@ -2772,7 +2772,7 @@ s32 FieldSceneResourceLoader::poll_request_release()
     case 10:
         break;
     case 9:
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             break;
         }
@@ -2860,7 +2860,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
             u32 byte_count = record->byte_capacity;
             u32 buffer_address = record->buffer_address();
 
-            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !field_records_blocked())
+            if (!resident_find_resource_request(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0) && !resource_reads_busy())
             {
                 on_notify(0);
             }
@@ -2892,7 +2892,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
             }
         }
 
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             done = false;
         }
@@ -2928,7 +2928,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
             }
         }
 
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             done = false;
         }
@@ -2955,7 +2955,7 @@ void FieldSceneResourceLoader::advance_requests()
 
     if (request_state == 1)
     {
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             return;
         }

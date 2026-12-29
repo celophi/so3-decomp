@@ -32,7 +32,7 @@ void FieldMusicLoader::update_requests(s32 cancel_request)
             return;
         }
 
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             return;
         }

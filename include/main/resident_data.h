@@ -251,7 +251,7 @@ extern u8 g_program_running;
  * @brief Report whether the preloaders must wait for a running read.
  * @return True while a file or sound is being read, or a cancelled request has not ended.
  */
-static inline bool field_records_blocked()
+static inline bool resource_reads_busy()
 {
     if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue) || g_resource_queue->reading_sound)
     {

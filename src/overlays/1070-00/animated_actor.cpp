@@ -1,3 +1,4 @@
+#include "angle.h"
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "overlays/lib/vector.h"
@@ -16,7 +17,7 @@ extern const char g_animation_character_cpp_name[];
 extern const char g_motion_root_name[];
 
 #define MOTIONS_PER_FRAME 4
-#define TURN_STEP_ANGLE 0.7853982f
+#define TURN_STEP_ANGLE (PI / 4.0f)
 #define MAX_WALK_SPEED 1.25f
 #define MIN_RUN_PLAYBACK_SPEED 0.5f
 #define STEP_BLEND_TIME 8.0f

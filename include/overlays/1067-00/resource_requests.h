@@ -107,7 +107,7 @@ public:
     u8 unk2c;
     u8 request_count;
     u8 current_request;
-    u8 unk2f;
+    u8 keep_buffer;
 #ifdef SO3_FIELD_1070
     u8 callback_ready : 1;
     u8 unk34_1_7 : 7;

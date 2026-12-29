@@ -1089,7 +1089,7 @@ void FieldResourceLoader::reset_requests()
     }
 
     completion_callback = 0;
-    unk2f = 0;
+    keep_buffer = 0;
     request_count = 0;
     current_request = 0;
 }

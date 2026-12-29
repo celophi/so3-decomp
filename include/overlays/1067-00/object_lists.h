@@ -7,6 +7,10 @@
 #include "main/resident_data.h"
 #include "main/object_list.h"
 
+#define FIELD_RESOURCE_READ_TAG 0x80000000
+#define FIELD_RESOURCE_PRIORITY 0x34BC0
+#define FIELD_ALLOCATION_ATTEMPTS 8
+
 class FieldListLinks;
 class FieldActor;
 class FieldCharacterActor;
@@ -502,13 +506,6 @@ enum
     FIELD_REQUEST_REMOVING = 7,
     FIELD_REQUEST_CANCELLED = 9,
     FIELD_REQUEST_RECLAIMING = 10
-};
-
-enum
-{
-    FIELD_RESOURCE_READ_TAG = 0x80000000,
-    FIELD_RESOURCE_PRIORITY = 0x34BC0,
-    FIELD_ALLOCATION_ATTEMPTS = 8
 };
 
 /** Object id bit set on keyed objects while the field is saved, which keeps them out of the list updates. */
@@ -1287,6 +1284,15 @@ public:
     /** @brief Clear the record array and state, set the defaults, then reset the records. */
     FieldResourcePreloader();
 
+    /**
+     * @brief Test whether the request callback is ready.
+     * @return True when ready.
+     */
+    bool request_ready() const
+    {
+        return callback_ready;
+    }
+
     /** @brief Free the record array, then destroy the object. */
     virtual ~FieldResourcePreloader();
 
@@ -1301,7 +1307,7 @@ public:
      *
      * While reading, cancels the reads of every record that does not borrow its buffer and
      * moves to FIELD_REQUEST_RECLAIMING, which only reports. FIELD_REQUEST_CANCELLED waits while
-     * field_records_blocked() reports a block; otherwise, like any other state, it notes whether a record still has a
+     * resource_reads_busy() reports a running read; otherwise, like any other state, it notes whether a record still has a
      * nonzero buffer address, releases all request_capacity records,
      * and resets the state and current request index.
      * @return 1 if that scan found such a record, otherwise 2 if a record still has a
@@ -1389,8 +1395,8 @@ public:
     s32 request_removal_copy2();
 
     /**
-     * @brief Finish or cancel pending record requests and report their remaining state.
-     * @return One when cancelled storage remains, two when requests remain, or zero otherwise.
+     * @brief Cancel the reads, or release the buffers once no read is pending.
+     * @return A FIELD_RELEASE value.
      */
     s32 poll_request_release_copy();
 
@@ -1415,7 +1421,7 @@ public:
     u8 unk2c;
     u8 request_count;
     u8 current_request;
-    u8 unk2f;
+    u8 keep_buffer;
 #ifdef SO3_FIELD_1070
     u8 callback_ready : 1;
     u8 unk34_1_7 : 7;
