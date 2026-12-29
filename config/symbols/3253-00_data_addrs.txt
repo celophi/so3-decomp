@@ -248,7 +248,6 @@ func_003BA0D0 = 0x003B5120; // absolute:True
 func_003BAFB0 = 0x003B60C0; // absolute:True
 func_003C6D60 = 0x003C20C0; // absolute:True
 func_003F1160 = 0x0040D4E0; // absolute:True
-func_003F4BF0 = 0x0040ACA0; // absolute:True
 func_003F4DE0 = 0x0040AE90; // absolute:True
 func_00408600 = 0x00408B10; // absolute:True
 func_004095C0 = 0x00409A90; // absolute:True

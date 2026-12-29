@@ -41,11 +41,11 @@ public:
      * @param position Unused.
      * @param id Battle id.
      * @param formation Enemy formation.
-     * @param level Battle level.
+     * @param area Battle area.
      * @param flags Battle flags (BATTLE_FLAG_KEEP_MUSIC, BATTLE_FLAG_KEEP_SETUP); bits 8 and up go to the battle as
      *        its options.
      */
-    FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 level, u32 flags);
+    FieldBattleStart(const LibVector4* position, s32 id, u8 formation, s32 area, u32 flags);
 
     virtual ~FieldBattleStart();
 
@@ -70,7 +70,7 @@ public:
     FieldCalledFlagCallback receiver;
     LibScreenWarp* transition;
     s32 id;
-    s32 level;
+    s32 area;
     u32 flags;
     s32 step;
     void* resource_buffer;

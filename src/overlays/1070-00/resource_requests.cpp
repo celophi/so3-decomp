@@ -1505,7 +1505,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 
                         FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(node);
 
-                        if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && loader->poll_request_release() == 1)
+                        if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE) && loader->poll_request_release() == FIELD_RELEASE_FREED)
                         {
                             busy = 1;
                         }
@@ -1562,7 +1562,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
 
                     if (this != loader && (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT || loader->get_load_kind() == FIELD_LOAD_KIND_BATTLE))
                     {
-                        if (loader->poll_request_release() == 1)
+                        if (loader->poll_request_release() == FIELD_RELEASE_FREED)
                         {
                             busy = 1;
                         }

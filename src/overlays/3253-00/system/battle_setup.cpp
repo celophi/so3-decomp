@@ -1220,22 +1220,22 @@ void read_battle_settings(BattleSetup* self)
 {
     LibBattleSetup* files = self->files;
     BattleStatus* status = g_battle->status;
-    status->stage_id = files->buffer->unk0D8;
+    status->stage_id = files->buffer->area;
     status->encounter_kind = files->buffer->unk66E;
     status->setup_flags = files->buffer->unk0DC;
-    status->battle_id = files->buffer->unk0D0;
-    status->unk12 = files->buffer->unk0D4;
+    status->battle_id = files->buffer->battle_id;
+    status->unk12 = files->buffer->formation;
     status->music_id = files->buffer->music;
     status->unk09_bits.has_alternate_fayt_weapon = files->buffer->unk673_3;
     status->unk09_bits.has_shown_final_hit = files->buffer->unk673_2;
-    status->unk09_bits.locks_cliff_weapon = files->buffer->unk673_4;
+    status->unk09_bits.locks_sophia_weapon = files->buffer->unk673_4;
     status->unk09_bits.has_alternate_fayt_steps = files->buffer->unk673_0;
     lib_update_party_auras();
     status->unk08_bits.has_bonus_gauge = 1;
 
-    if (files->buffer->unk66A >= 0)
+    if (files->buffer->tutorial_id >= 0)
     {
-        status->tutorial_id = files->buffer->unk66A;
+        status->tutorial_id = files->buffer->tutorial_id;
         g_battle->unk2c_bits.is_tutorial = 1;
         self->app->tutorial = (BattleTutorial*)new (1032, g_init_cpp_name) BattleTutorial;
         self->tutorial_step = 1;

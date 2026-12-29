@@ -613,15 +613,15 @@ FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_ind
 }
 
 /**
- * @brief Start the battle transition: create the battle preloader if there is none, then select its resources.
+ * @brief Preload a battle's files, except its music.
  * @param loader Field loader whose preload pause is started.
- * @param id Battle resource id.
- * @param level Area level.
- * @param mode Resource kind.
- * @param offset Selection mode passed to the preloader.
+ * @param id Battle id.
+ * @param area Battle area.
+ * @param formation Enemy formation.
+ * @param tutorial_id Battle tutorial, or -1 for none.
  * @return The battle preloader, or null when it could not be created.
  */
-FieldBattleResourcePreloader* preload_battle_resources(FieldLoader* loader, u32 id, s32 level, u8 mode, s8 offset)
+FieldBattleResourcePreloader* preload_battle_resources(FieldLoader* loader, u32 id, s32 area, u8 formation, s8 tutorial_id)
 {
     loader->preload_paused = 1;
     loader->preload_pause_time = PRELOAD_PAUSE_TICKS;
@@ -641,9 +641,9 @@ FieldBattleResourcePreloader* preload_battle_resources(FieldLoader* loader, u32 
         g_field_context_ref->context->loader_list->insert(preloader);
     }
 
-    if (id != preloader->battle_id || level != preloader->battle_level || mode != preloader->battle_formation)
+    if (id != preloader->battle_id || area != preloader->battle_area || formation != preloader->battle_formation)
     {
-        preloader->set_resource_selection(id, level, mode, offset, false);
+        preloader->select_battle(id, area, formation, tutorial_id, false);
     }
 
     return preloader;

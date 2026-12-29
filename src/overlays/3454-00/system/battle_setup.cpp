@@ -1805,7 +1805,7 @@ void read_battle_settings(Battle1EBBB0Object19* self)
     status->setup_flags = ((Battle1EBBB0Object3*)battle_setup->buffer)->unkdc;
     status->battle_id = ((Battle1EBBB0Object3*)battle_setup->buffer)->unkd0;
     status->unk12 = ((Battle1EBBB0Object3*)battle_setup->buffer)->unkd4;
-    status->unk09_bits.locks_cliff_weapon = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk673_bits.bit3;
+    status->unk09_bits.locks_sophia_weapon = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk673_bits.bit3;
     status->unk09_bits.has_alternate_fayt_weapon = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk673_bits.bit2;
     status->unk09_bits.has_alternate_fayt_steps = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk673_bits.bit4;
     status->unk09_bits.locks_fayt_weapon = ((Battle1EBBB0Object3*)battle_setup->buffer)->unk673;

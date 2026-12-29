@@ -231,16 +231,16 @@ s32 FieldDisplayScript::set_battle_music(u32 count)
     return 1;
 }
 
-// TODO: The definition takes level as a full word (it's compared without a mask), but this caller only matches if it
+// TODO: The definition takes area as a full word (it's compared without a mask), but this caller only matches if it
 // sees u16, so I think the two units saw different declarations.
-void preload_battle_resources(FieldLoader* loader, u32 id, u16 level, u8 mode, s8 offset);
+void preload_battle_resources(FieldLoader* loader, u32 id, u16 area, u8 formation, s8 tutorial_id);
 
 /**
- * @brief Read a resource id, a level and an optional mode word, then pass them to the field's resource handler.
- * @param count Number of operand words; a second word supplies the mode and, with bit 16 set, a signed offset.
+ * @brief Preload a battle's files; the operands name the battle, its area, its formation and its tutorial.
+ * @param count Number of operand words; the second one is optional.
  * @return Always one.
  */
-s32 FieldDisplayScript::request_resource(u32 count)
+s32 FieldDisplayScript::preload_battle(u32 count)
 {
     u32 id = *current & 0xFFFF;
 
@@ -251,33 +251,33 @@ s32 FieldDisplayScript::request_resource(u32 count)
         id = values->variables[slot];
     }
 
-    u32 level = (u16)(*current++ >> 16);
+    u32 area = (u16)(*current++ >> 16);
 
-    if ((u16)level == 0xFFFF || (u16)level == 1)
+    if ((u16)area == 0xFFFF || (u16)area == 1)
     {
-        level = (u16)g_field_context_ref->context->battle_area;
+        area = (u16)g_field_context_ref->context->battle_area;
     }
 
-    u8 mode = 0;
-    s8 offset = -1;
+    u8 formation = 0;
+    s8 tutorial_id = -1;
 
     if (count > 1)
     {
         u32 word = *current;
-        mode = word;
+        formation = word;
 
         if (word & 0x10000)
         {
-            offset = (u8)(word >> 8);
+            tutorial_id = (u8)(word >> 8);
         }
     }
 
-    preload_battle_resources(g_field_context_ref->context->loader, id, level, mode, offset);
+    preload_battle_resources(g_field_context_ref->context->loader, id, area, formation, tutorial_id);
     return 1;
 }
 
 /**
- * @brief Set the battle area that encounters use when the script passes no level.
+ * @brief Set the battle area that encounters use when the script passes no area.
  * @param count Number of command operand words.
  * @return Always 1.
  */
@@ -309,7 +309,7 @@ static inline u32 command_operand_count(const FieldScript* script)
 }
 
 /**
- * @brief Start an encounter: read the battle id, level, formation and flags, roll the ambush flags from which way the
+ * @brief Start an encounter: read the battle id, area, formation and flags, roll the ambush flags from which way the
  *        script's owner and the player face each other, then queue the battle and record the owner's group.
  * @param count Number of operand words; a second word supplies the flags and the formation.
  * @return Always zero.
@@ -326,16 +326,16 @@ s32 FieldDisplayScript::start_encounter(u32 count)
     FieldRuntimeValues* values = (FieldRuntimeValues*)resident_find_entry(table, 4);
     u32 word = *current;
     u32 id = word & 0xFFFF;
-    u32 level = (u16)(word >> 16);
+    u32 area = (u16)(word >> 16);
 
     if (id == 0xFFFF)
     {
         id = values->variables[g_field_context_ref->context->script->variables[SCRIPT_VAR_SELECTED_SLOT]];
     }
 
-    if ((u16)level == 0xFFFF || (u16)level == 1)
+    if ((u16)area == 0xFFFF || (u16)area == 1)
     {
-        level = (u16)g_field_context_ref->context->battle_area;
+        area = (u16)g_field_context_ref->context->battle_area;
     }
 
     u8 formation = 0;
@@ -349,7 +349,7 @@ s32 FieldDisplayScript::start_encounter(u32 count)
         formation = operand >> 24;
     }
 
-    printf(g_encount_format, (u16)level, id, formation);
+    printf(g_encount_format, (u16)area, id, formation);
     script->instruction_index += command_operand_count(script) + 1;
 
     if ((flags & 0xFF) == 0xFF)
@@ -416,7 +416,7 @@ s32 FieldDisplayScript::start_encounter(u32 count)
     }
 
     LibVector4 origin;
-    FieldBattleStart* battle = new (115, g_sce_battle_cpp_name) FieldBattleStart(script_origin(&origin), id, formation, (u16)level, flags);
+    FieldBattleStart* battle = new (115, g_sce_battle_cpp_name) FieldBattleStart(script_origin(&origin), id, formation, (u16)area, flags);
 
     if (!battle)
     {

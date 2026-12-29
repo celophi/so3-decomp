@@ -1,96 +1,14 @@
-#include "include_asm.h"
-#include "clamp.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/character.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/map_shapes.h"
-#include "overlays/1067-00/shadow_object.h"
-#include "overlays/1067-00/target_shapes.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/lib/animation.h"
-#include "overlays/lib/model.h"
-#include "vu0.h"
-#include "main/resident_data.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/matrix.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/1067-00/animation_entries.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/rigid_body.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/transform_list.h"
-#include "main/decode.h"
-#include "overlays/lib/field_runtime.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/1067-00/field_frame.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "main/sound.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/lib/grid_emitter.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/camera_motion.h"
-#include "overlays/1067-00/follow_camera.h"
-#include "overlays/1067-00/script_field_commands.h"
-#include "overlays/1067-00/timed_command_list.h"
-#include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/battle_resource_preloader.h"
-#include "overlays/1067-00/shape_channel.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "overlays/lib/tracks.h"
-#include "overlays/lib/quaternion_track.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/context_resource_loader.h"
-#include "overlays/1067-00/script_field_commands_inlines.h"
-#include "overlays/1067-00/path_motion.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/lib/battle_setup.h"
-#include "main/sound_set.h"
-#include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
-#include "main/utility.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/resource_channel.h"
-#include "overlays/1067-00/event_shapes.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "overlays/1067-00/field_archive.h"
-#include "overlays/lib/scene.h"
-#include "main/system.h"
-#include "ee.h"
-#include "main/main.h"
-#include "main/heap.h"
-#include "overlays/lib/render_channels.h"
-#include "overlays/lib/color_fade.h"
-#include "overlays/1067-00/field_packet.h"
-#include "overlays/lib/transform.h"
-#include "overlays/lib/image_model.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/field_loader_storage.h"
-#include "sdk/main/libc_guess_0013C948.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "angle.h"
+#include "overlays/1067-00/field_sounds.h"
+#include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/lib/save_data.h"
-#include "types.h"
-#include "overlays/lib/counted_list.h"
-#include "overlays/1067-00/script_actor_commands.h"
+#include "sdk/main/libc_guess_0013A4C0.h"
+#include "sdk/main/libkernl_00121940.h"
+#include "main/release_queue.h"
+#include "main/resident_data.h"
+#include "main/sound_set.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/transitions.h"
 
 extern const char g_read_finish_battle_text[];
 extern const char g_delete_format[];
@@ -103,6 +21,14 @@ extern const char g_read_data_destruction_text_10[];
 extern const char g_read_data_destruction_text_11[];
 extern const char g_read_data_destruction_text_12[];
 
+enum
+{
+    REBUILD_DELAY_UPDATES = 30,
+    MUSIC_BUFFER_SIZE = 0x9C000,
+    READ_FREE_MEMORY = 0x177000,
+    BATTLE_RECORD_KIND = 3
+};
+
 /** @brief Clear the field context's pointer to this object, then destroy it. */
 FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
 {
@@ -114,10 +40,7 @@ FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
     }
 }
 
-/**
- * @brief Reset request slots, counts, and the completion callback.
- * Existing buffer addresses are cleared without freeing their storage.
- */
+/** @brief Clear the requests without freeing their buffers. */
 void FieldResourcePreloader::reset_requests()
 {
     s32 i;
@@ -160,12 +83,12 @@ void FieldBattleResourcePreloader::forget_unbuffered_reads()
 }
 
 /**
- * @brief Free the buffer of the last request record, other than the current one, that can release it.
- * @return 1 when a record was freed and reset, otherwise 0.
+ * @brief Free the last buffer that isn't being read into, to make room.
+ * @return One when a buffer was freed, otherwise zero.
  */
 s32 FieldResourcePreloader::free_last_request_buffer()
 {
-    for (s32 i = 25; i > 0; i--)
+    for (s32 i = BATTLE_PRELOAD_REQUEST_COUNT - 1; i > 0; i--)
     {
         if (i == current_request)
         {
@@ -186,24 +109,24 @@ s32 FieldResourcePreloader::free_last_request_buffer()
 }
 
 /**
- * @brief Build the LibBattleSetup option bits from the field context's battle options.
- * @return Bits 0, 1, 2, 4 and 3 for context bits 1, 2, 3, 4 and 5.
+ * @brief Convert the script's outfit options for LibBattleSetup::prepare.
+ * @return LibBattleSetup::OutfitFlag bits.
  */
-static inline u8 settings_option_flags()
+static inline u8 outfit_flags()
 {
     u32 bits;
     u32 options = g_field_context_ref->context->battle_options;
     bits = 0;
-    bits |= (options & 0x2) != 0;
-    bits |= (options & 0x4) ? 0x2 : 0;
-    bits |= (options & 0x8) ? 0x4 : 0;
-    bits |= (options & 0x10) ? 0x10 : 0;
-    bits |= (options & 0x20) ? 0x8 : 0;
+    bits |= (options & BATTLE_OPTION_FAYT_HOLIDAY) ? LibBattleSetup::OUTFIT_FAYT_HOLIDAY : 0;
+    bits |= (options & BATTLE_OPTION_FAYT_SIMULATOR) ? LibBattleSetup::OUTFIT_FAYT_SIMULATOR : 0;
+    bits |= (options & BATTLE_OPTION_SOPHIA_SIMULATOR) ? LibBattleSetup::OUTFIT_SOPHIA_SIMULATOR : 0;
+    bits |= (options & BATTLE_OPTION_FAYT_HOLIDAY_UNUSED) ? LibBattleSetup::OUTFIT_FAYT_HOLIDAY_UNUSED : 0;
+    bits |= (options & BATTLE_OPTION_SOPHIA_HOLIDAY) ? LibBattleSetup::OUTFIT_SOPHIA_HOLIDAY : 0;
     return bits;
 }
 
 /**
- * @brief Skip the requests that are loaded or have no file, and finish the preload when none is left.
+ * @brief Skip the files that are done or not needed, and finish the preload when none is left.
  * @return True when every request is done.
  */
 inline bool FieldBattleResourcePreloader::skip_finished_requests()
@@ -229,7 +152,7 @@ inline bool FieldBattleResourcePreloader::skip_finished_requests()
     return false;
 }
 
-/** @brief Mark the current read complete, rebuild the requests when the selection changed, and go to the next one. */
+/** @brief Finish the current read and go to the next file. */
 void FieldBattleResourcePreloader::advance_requests()
 {
     if (!static_cast<const FieldBattleResourcePreloader*>(this)->callback_ready)
@@ -245,13 +168,13 @@ void FieldBattleResourcePreloader::advance_requests()
 
         if (refresh_pending)
         {
-            u8 flags = settings_option_flags();
+            u8 flags = outfit_flags();
             refresh_pending = 0;
             LibBattleSetup source;
-            source.prepare(battle_id, battle_formation, battle_level, flags);
+            source.prepare(battle_id, battle_formation, battle_area, flags);
             reconcile_requests(&source);
             resource_plan.reset();
-            resource_plan.prepare(battle_id, battle_formation, battle_level, flags);
+            resource_plan.prepare(battle_id, battle_formation, battle_area, flags);
         }
 
         skip_finished_requests();
@@ -259,8 +182,8 @@ void FieldBattleResourcePreloader::advance_requests()
 }
 
 /**
- * @brief Reconcile request records with the supplied resource plan.
- * @param source Plan whose file keys replace the current selection.
+ * @brief Point the requests at a new list of files, keeping the ones that stay the same.
+ * @param source New list.
  */
 void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
 {
@@ -268,17 +191,17 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
     {
         FieldPreloadRequest* record = &requests[i];
 
-        if (i == 0)
+        if (i == LibBattleSetup::PREPARED_COMMON)
         {
-            record->file_key = FIELD_BATTLE_RESOURCE_MAIN;
-            record->set_capacity(sum_aligned_resource_sizes());
+            record->file_key = FIELD_BATTLE_RESOURCE_PROGRAM;
+            record->set_capacity(battle_program_size());
             record->slot_index = i;
-            record->kind = 3;
+            record->kind = BATTLE_RECORD_KIND;
             record->is_unaligned = 1;
             continue;
         }
 
-        if (i == 2 && !include_optional_resource)
+        if (i == LibBattleSetup::PREPARED_MUSIC && !include_music)
         {
             if (record->buffer_address())
             {
@@ -299,7 +222,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
 
             record->release();
             record->is_loaded = 1;
-            // The original reads the member's entry here too and ignores it.
+            // The original also looks up the old file here and ignores it.
             resource_plan.get_file_key(i);
             continue;
         }
@@ -317,9 +240,9 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
             record->release();
             s32 size = -1;
 
-            if (i == 2)
+            if (i == LibBattleSetup::PREPARED_MUSIC)
             {
-                size = 0x9C000;
+                size = MUSIC_BUFFER_SIZE;
             }
 
             requests[i].file_key = source->get_file_key(i);
@@ -334,7 +257,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
             }
 
             requests[i].slot_index = i;
-            requests[i].kind = 3;
+            requests[i].kind = BATTLE_RECORD_KIND;
             requests[i].is_unaligned = 1;
         }
     }
@@ -342,13 +265,13 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
     current_request = 0;
 }
 
-/** @brief Rebuild the requests from the current settings, or cancel the outdated ones when a read is running. */
+/** @brief List the selected battle's files again, and cancel the reads that it no longer needs. */
 void FieldBattleResourcePreloader::rebuild_requests()
 {
-    start_delay = 0x1E;
+    start_delay = REBUILD_DELAY_UPDATES;
     LibBattleSetup source;
-    u8 flags = settings_option_flags();
-    source.prepare(battle_id, battle_formation, battle_level, flags);
+    u8 flags = outfit_flags();
+    source.prepare(battle_id, battle_formation, battle_area, flags);
     request_count = request_capacity = BATTLE_PRELOAD_REQUEST_COUNT;
 
     if (request_state == FIELD_REQUEST_READING)
@@ -363,7 +286,7 @@ void FieldBattleResourcePreloader::rebuild_requests()
             {
                 u32 byte_count = record->byte_capacity;
                 u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, 0x80000000, byte_count, 0);
+                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
     }
@@ -371,34 +294,65 @@ void FieldBattleResourcePreloader::rebuild_requests()
     {
         reconcile_requests(&source);
         resource_plan.reset();
-        resource_plan.prepare(battle_id, battle_formation, battle_level, flags);
+        resource_plan.prepare(battle_id, battle_formation, battle_area, flags);
         skip_finished_requests();
     }
 }
 
 /**
- * @brief Select the battle to preload and rebuild the requests for it.
+ * @brief Select the battle to preload and list its files.
  * @param id Battle id.
- * @param level Battle level.
+ * @param area Battle area.
  * @param formation Enemy formation.
- * @param mode Battle mode, or -1 for none.
- * @param include_optional Whether to load the optional resource in slot 2.
+ * @param tutorial Battle tutorial, or -1 for none.
+ * @param with_music Whether to preload the start of the battle music too.
  */
-void FieldBattleResourcePreloader::set_resource_selection(s32 id, s32 level, u8 formation, s8 mode, bool include_optional)
+void FieldBattleResourcePreloader::select_battle(s32 id, s32 area, u8 formation, s8 tutorial, bool with_music)
 {
     battle_id = id;
-    battle_level = level;
+    battle_area = area;
     battle_formation = formation;
-    include_optional_resource = include_optional;
-    battle_mode = mode;
+    include_music = with_music;
+    tutorial_id = tutorial;
     rebuild_requests();
 }
 
 /**
- * @brief Start pending battle reads when the field state and available memory permit.
- * @param flag One to request cancellation, zero to continue loading.
+ * @brief Have the map loaders give up their buffers, and report whether one is still busy.
+ * @param preloader Battle preloader that wants to read.
+ * @return True when the battle's files have to wait.
  */
-void FieldBattleResourcePreloader::update_requests(s32 flag)
+static inline bool map_loader_busy(FieldBattleResourcePreloader* preloader)
+{
+    FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(preloader->owner);
+    FieldListLinks* link = owner->list_head();
+    bool busy = false;
+
+    for (;;)
+    {
+        link = link->next;
+
+        if (owner->list_head() == link)
+        {
+            break;
+        }
+
+        FieldResourceLoadTask* item = static_cast<FieldResourceLoadTask*>(link);
+
+        if (item->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && preloader != item && item->poll_request_release() == FIELD_RELEASE_FREED)
+        {
+            busy = true;
+        }
+    }
+
+    return busy;
+}
+
+/**
+ * @brief Read the next file when nothing else is loading and there is enough memory.
+ * @param cancel One to cancel the reads, zero to go on.
+ */
+void FieldBattleResourcePreloader::update_requests(s32 cancel)
 {
     ResidentContext* context = g_field_context_ref->context;
     ResidentContextStateFlags* flags = &context->state_flags;
@@ -412,7 +366,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         }
         else
         {
-            FieldResourcePreloader::update_requests(flag);
+            FieldResourcePreloader::update_requests(cancel);
         }
 
         return;
@@ -422,13 +376,13 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
     {
         if (request_state == FIELD_REQUEST_RECLAIMING)
         {
-            FieldResourcePreloader::update_requests(flag);
+            FieldResourcePreloader::update_requests(cancel);
             return;
         }
 
         if (request_state == FIELD_REQUEST_READING)
         {
-            flag = 1;
+            cancel = 1;
         }
         else
         {
@@ -436,7 +390,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         }
     }
 
-    if (request_state == FIELD_REQUEST_IDLE && flag == 0)
+    if (request_state == FIELD_REQUEST_IDLE && cancel == 0)
     {
         if (!(context->sounds->music_delay <= 0.0f))
         {
@@ -461,34 +415,13 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
                 return;
             }
 
-            FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(this->owner);
-            FieldListLinks* link = owner->list_head();
-            u8 busy = 0;
-
-            for (;;)
-            {
-                link = link->next;
-
-                if (owner->list_head() == link)
-                {
-                    break;
-                }
-
-                FieldResourceLoadTask* item = static_cast<FieldResourceLoadTask*>(link);
-
-                if (item->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && this != item && item->poll_request_release() == 1)
-                {
-                    busy = 1;
-                }
-            }
-
-            if (busy)
+            if (map_loader_busy(this))
             {
                 return;
             }
         }
 
-        if (lib_largest_free_block() < 0x177000)
+        if (lib_largest_free_block() < READ_FREE_MEMORY)
         {
             return;
         }
@@ -520,7 +453,7 @@ void FieldBattleResourcePreloader::update_requests(s32 flag)
         return;
     }
 
-    FieldResourcePreloader::update_requests(flag);
+    FieldResourcePreloader::update_requests(cancel);
 }
 
 #define FIELD_LOADER_READ_MESSAGE g_read_file_adr_format_3

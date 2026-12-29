@@ -89,7 +89,7 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
     {
         FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(owner->active_node_buffer[owner->active_node_index]);
 
-        if (loader && loader->is_listed && excluded != loader && loader->poll_request_release() == 1)
+        if (loader && loader->is_listed && excluded != loader && loader->poll_request_release() == FIELD_RELEASE_FREED)
         {
             released = 1;
             break;

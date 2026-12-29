@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_command_tables.h"
-#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/footprint_controller.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/credits.h"
 #include "overlays/1067-00/glow_effects.h"

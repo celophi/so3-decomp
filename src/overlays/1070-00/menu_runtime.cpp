@@ -875,7 +875,7 @@ u8 field_free_preloads_for_menu(void* owner)
                 }
             }
 
-            if (task->poll_request_release() == 1)
+            if (task->poll_request_release() == FIELD_RELEASE_FREED)
             {
                 done = 1;
             }

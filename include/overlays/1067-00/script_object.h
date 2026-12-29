@@ -1346,7 +1346,7 @@ public:
      * @param count Number of operand words; a second word supplies the mode and, with bit 16 set, a signed offset.
      * @return Always one.
      */
-    virtual s32 request_resource(u32 count);
+    virtual s32 preload_battle(u32 count);
 
     /**
      * @brief Set the field's battle music from the next word.

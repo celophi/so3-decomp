@@ -11,7 +11,7 @@
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/event_shapes.h"
 #include "overlays/1067-00/animation_entries.h"
-#include "overlays/1067-00/battle_resource_preloader.h"
+#include "overlays/1067-00/footprint_controller.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/item_panel.h"

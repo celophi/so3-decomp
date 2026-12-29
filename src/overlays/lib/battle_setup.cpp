@@ -254,8 +254,8 @@ void LibBattleSetup::set_file_buffer(s32 index, u32 value, s32 state)
 
 extern const u8 D_004EC0D0[0x1A];
 
-/** @brief Put the 26 entries in the order of the table at D_004EC0D0. */
-void LibBattleSetup::func_003F4BF0()
+/** @brief Move the files from their PreparedFile places to their File places. */
+void LibBattleSetup::sort_files()
 {
     LibBattleFile sorted[0x1A];
 
@@ -292,8 +292,8 @@ void LibBattleSetup::func_003F4DE0()
 struct LibPartyRecords
 {
     /**
-     * @brief Set up the preset battle party.
-     * @param mode Battle buffer halfword 0x66A.
+     * @brief Set up the party of a battle tutorial.
+     * @param mode Tutorial id.
      * @param first_name Name for character 1.
      * @param second_name Name for character 2.
      */
@@ -325,15 +325,13 @@ extern LibBattleTrackRow D_004EB980[];
 extern u8 D_004EB983[];
 
 /**
- * @brief Set the battle up: store the settings, copy (or, for a preset battle, rebuild) the three party records,
- *        then fill the entry list: two fixed tracks, the area's track, each member's voice and six battle skill
- *        sounds, the battle ID's track and an override from D_004EB980.
+ * @brief Store the battle's settings, set up a preset party and list the files that the battle needs.
  * @param id Battle ID.
- * @param kind Battle kind.
- * @param area Area; 0x32 sometimes becomes 0x34.
- * @param flags Option bits.
+ * @param formation Enemy formation.
+ * @param area Battle area; 0x32 sometimes becomes 0x34.
+ * @param outfits OutfitFlag bits.
  */
-void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
+void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
 {
     s32 skill_kind;
     s32 skill_value;
@@ -360,12 +358,12 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
     data->unk673_3 = clear;
     data->unk673_4 = clear;
     data->unk673_0 = clear;
-    data->unk0D0 = id;
-    data->unk0D4 = kind;
-    data->unk0D8 = area;
-    data->unk670 = flags;
+    data->battle_id = id;
+    data->formation = formation;
+    data->area = area;
+    data->unk670 = outfits;
 
-    if (data->unk66A >= 0 || preset)
+    if (data->tutorial_id >= 0 || preset)
     {
         ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
         LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
@@ -417,12 +415,12 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
                 equipment++;
             }
 
-            reinterpret_cast<LibPartyRecords*>(party)->func_003F64A0(data->unk66A, names[0], names[1]);
+            reinterpret_cast<LibPartyRecords*>(party)->func_003F64A0(data->tutorial_id, names[0], names[1]);
         }
     }
 
     LibBattleFile* entry = data->entries;
-    data->entries[0].file_key = 0xD7F;
+    data->entries[PREPARED_COMMON].file_key = 0xD7F;
 
     if (area >= 0x38)
     {
@@ -433,26 +431,26 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
         area = 0;
     }
 
-    data->entries[1].file_key = area + 0xD85;
+    data->entries[PREPARED_STAGE].file_key = area + 0xD85;
 
     if (data->unk673_1 || (data->unk0DC & 2))
     {
-        data->entries[2].file_key = -1;
+        data->entries[PREPARED_MUSIC].file_key = -1;
     }
     else
     {
-        data->entries[2].file_key = D_00143BFE[data->music * 2];
+        data->entries[PREPARED_MUSIC].file_key = D_00143BFE[data->music * 2];
     }
 
-    entry += 3;
+    entry += PREPARED_FIRST_MEMBER;
     ResidentEntryTable* table = resident_get_entry_table(resident_get_system());
     LibCharacterRecord* records = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(table, 2));
     LibCharacterEquipment* equipment = reinterpret_cast<LibCharacterEquipment*>(resident_find_entry(table, 3));
-    u32 options = flags;
-    u32 special = options & 0x11;
-    u32 option2 = options & 2;
-    u32 option4 = options & 4;
-    u32 option8 = options & 8;
+    u32 options = outfits;
+    u32 fayt_holiday = options & (OUTFIT_FAYT_HOLIDAY | OUTFIT_FAYT_HOLIDAY_UNUSED);
+    u32 fayt_simulator = options & OUTFIT_FAYT_SIMULATOR;
+    u32 sophia_simulator = options & OUTFIT_SOPHIA_SIMULATOR;
+    u32 sophia_holiday = options & OUTFIT_SOPHIA_HOLIDAY;
 
     for (s32 slot = 0; slot < 3; slot++)
     {
@@ -491,7 +489,7 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
             {
                 if (character == 1)
                 {
-                    if (special)
+                    if (fayt_holiday)
                     {
                         if (weapon == 10)
                         {
@@ -505,7 +503,7 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
                         data->unk673_4 = 1;
                         data->unk673_2 = 1;
                     }
-                    else if (option2 || data->unk66A >= 0)
+                    else if (fayt_simulator || data->tutorial_id >= 0)
                     {
                         entry->file_key = 0xF2B;
                         data->unk673_2 = 1;
@@ -514,12 +512,12 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
                 }
                 else if (character == 2)
                 {
-                    if (option4 || data->unk66A >= 0)
+                    if (sophia_simulator || data->tutorial_id >= 0)
                     {
                         entry->file_key = 0xF63;
                         data->unk673_3 = 1;
                     }
-                    else if (option8)
+                    else if (sophia_holiday)
                     {
                         entry->file_key = 0xF64;
                         data->unk673_3 = 1;
@@ -703,7 +701,7 @@ void LibBattleSetup::prepare(s32 id, s32 kind, s32 area, u8 flags)
     {
         for (u32 i = 0; i < 0x14A; i++)
         {
-            if (id == D_004EB980[i].id && kind == D_004EB980[i].kind)
+            if (id == D_004EB980[i].id && formation == D_004EB980[i].kind)
             {
                 u8* track = &D_004EB983[i * sizeof(LibBattleTrackRow)];
                 entry->file_key = D_004EBFEC[*track];
@@ -730,7 +728,7 @@ static inline void reset_buffer(LibBattleSetup* object)
     }
 
     object->buffer->music = 0x37;
-    object->buffer->unk66A = -1;
+    object->buffer->tutorial_id = -1;
     object->buffer->unk66C = 0x5A;
 }
 
@@ -887,7 +885,7 @@ LibProtectedValues::LibProtectedValues()
  *        battle strategy, give character 1 two codes and four battle skills, and give both fixed hit points, MP,
  *        fury and base stats. Mode 3 also sets character 1's aura mask and a tactical skill, and character 2's first
  *        two symbology masteries.
- * @param mode Battle buffer halfword 0x66A.
+ * @param mode Tutorial id.
  * @param first_name Name for character 1.
  * @param second_name Name for character 2.
  */

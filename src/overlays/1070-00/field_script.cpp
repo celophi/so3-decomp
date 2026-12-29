@@ -1839,7 +1839,7 @@ s32 FieldScript::set_battle_area(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::request_resource(u32 count)
+s32 FieldScript::preload_battle(u32 count)
 {
     return 1;
 }
