@@ -194,6 +194,15 @@ public:
     }
 
     /**
+     * @brief Copy all four components from a FieldVec4A without returning a copy.
+     * @param other Vector to copy.
+     */
+    void set(const FieldVec4A* other)
+    {
+        set(*other);
+    }
+
+    /**
      * @brief Copy all four components without returning a copy.
      * @param other Vector to copy.
      */
@@ -448,6 +457,15 @@ public:
      * @param other Vector to copy.
      */
     void set(const FieldVec4B& other)
+    {
+        *(unsigned __int128*)this = *(const unsigned __int128*)&other;
+    }
+
+    /**
+     * @brief Copy all four components without returning a copy.
+     * @param other Vector to copy.
+     */
+    void set(const FieldVec4C& other)
     {
         *(unsigned __int128*)this = *(const unsigned __int128*)&other;
     }

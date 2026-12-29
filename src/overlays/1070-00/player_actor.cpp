@@ -2467,7 +2467,7 @@ void FieldPlayerActor::update()
 
     FieldCameraMotion* view = &g_field_context_ref->context->camera->motion;
 
-    if (!(view->motion_flags & CAMERA_AIM_TURN ? true : false))
+    if (!(view->motion_flags & CAMERA_SWITCH_TURN ? true : false))
     {
         ResidentContext* context = g_field_context_ref->context;
 
@@ -2485,7 +2485,7 @@ void FieldPlayerActor::update()
             }
             else if (context->input->pressed[0] & 8)
             {
-                view->set_yaw(view->heading, 15.0f);
+                view->set_yaw(view->attached_heading, 15.0f);
             }
         }
     }

@@ -1216,7 +1216,7 @@ void FieldMapChange::update_map_change()
         }
 
         g_field_context_ref->context->update_callback = 0;
-        float camera_heading = owner->motion.rotation.y - owner->motion.heading;
+        float camera_heading = owner->motion.rotation.y - owner->motion.attached_heading;
         FieldDisplayScript* script = g_field_context_ref->context->script;
         script->return_position = player->position;
         script->return_rotation = player->rotation;

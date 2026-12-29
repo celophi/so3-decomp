@@ -115,12 +115,12 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     motion = &owner->motion;
     image = g_field_context_ref->context->loader->map_window;
     player = g_field_context_ref->context->player;
-    motion->set_range_target(0.0f, 0.0f);
+    motion->set_focus_distance(0.0f, 0.0f);
 
     if (enable)
     {
         motion->script_flag = 0;
-        motion->set_range_target(0.0f, 0.0f);
+        motion->set_focus_distance(0.0f, 0.0f);
         owner->saved_mode = owner->mode;
         owner->aperture_goal = 22.4f;
         owner->aperture_step = (22.4f - owner->aperture) / 15.0f;
@@ -199,19 +199,19 @@ void FieldDisplayScript::set_event_camera(u32 flags)
         g_update_list->append_node(command, -1);
     }
 
-    motion->turn_duration = 10.0f;
+    motion->turn_duration = CAMERA_TURN_TIME;
     motion->script_flag = 1;
     motion->commands->release_nodes();
     motion->commands->delay = 0.0f;
     u8 previous = motion->lean_mode;
-    motion->lean_mode = false;
+    motion->lean_mode = CAMERA_LEAN_NONE;
 
     if (previous)
     {
-        motion->set_roll_target(0.0f, 30.0f);
+        motion->set_roll_target(0.0f, CAMERA_LEAN_TIME);
     }
 
-    motion->set_range_target(0.0f, 0.0f);
+    motion->set_focus_distance(0.0f, 0.0f);
     FieldFollowMotion* look = &owner->focus;
 
     if (look->followed_key)

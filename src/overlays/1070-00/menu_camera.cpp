@@ -246,7 +246,7 @@ void open_field_menu(void* object, s32 requested_menu, s32 argument, float fade_
     }
 
     saved->camera_angle = g_field_context_ref->context->camera->motion.rotation.y -
-                     g_field_context_ref->context->camera->motion.heading;
+                     g_field_context_ref->context->camera->motion.attached_heading;
 
     camera->menu = new (385, g_camp_switcher_cpp_name) FieldMenuOwner(camera->requested_menu, camera->menu_argument);
 
