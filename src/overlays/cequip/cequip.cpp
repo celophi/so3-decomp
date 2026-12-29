@@ -70,7 +70,7 @@ struct EquipMenuRef
     EquipMenuRuntime* runtime;
     EquipMenuCallbacks* callbacks;
     u8 unk14[0xC];
-    FieldBufferSlots* resources;
+    FieldMenuResources* resources;
 };
 
 class EquipNewItemTypeNode
@@ -855,16 +855,16 @@ s32 EquipResourceWindow::create_widgets(u32 associated)
     left_tile = new (0) FieldImageResourceWidget;
     middle_tile = new (0) FieldImageResourceWidget;
     right_tile = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     left_tile->image_buffer = allocation;
     middle_tile->image_buffer = allocation;
     right_tile->image_buffer = allocation;
     left_tile->image_slot = 11;
     middle_tile->image_slot = 11;
     right_tile->image_slot = 11;
-    left_tile->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 5));
-    middle_tile->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 6));
-    right_tile->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 7));
+    left_tile->init_image_display(0.0f, 0.0f, g_menu_runtime->resources->find_frames(5));
+    middle_tile->init_image_display(256.0f, 0.0f, g_menu_runtime->resources->find_frames(6));
+    right_tile->init_image_display(512.0f, 0.0f, g_menu_runtime->resources->find_frames(7));
     lib_container_attach_widget(window_container, left_tile);
     lib_container_attach_widget(window_container, middle_tile);
     lib_container_attach_widget(window_container, right_tile);
@@ -1126,7 +1126,7 @@ void EquipItemInstanceListWindow::refresh_rows(s32 start)
                 }
             }
 
-            factor_marks[row]->replace_image(mark_allocation, field_find_resource_record(g_menu_runtime->resources, count + 60), 14);
+            factor_marks[row]->replace_image(mark_allocation, g_menu_runtime->resources->find_frames(count + 60), 14);
             item_icons[row]->enabled = 1;
             factor_marks[row]->enabled = 1;
         }
@@ -1208,7 +1208,7 @@ s32 EquipItemInstanceListWindow::create_list_widgets(u32 associated)
     lib_container_attach_widget(FieldMenuWindow::window_container, panel);
     lib_scissor_init_rectangle(frame, 8.0f, 10.0f, 302.0f, 224.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
-    mark_allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
+    mark_allocation = g_menu_runtime->resources->get_image(14);
 
     for (s32 index = 0; index < 9; index++)
     {
@@ -1220,7 +1220,7 @@ s32 EquipItemInstanceListWindow::create_list_widgets(u32 associated)
         set_display_depth(item_icons[index], -1.0f);
         lib_container_attach_widget(FieldMenuWindow::window_container, item_icons[index]);
         factor_marks[index] = new (0) FieldImageResourceWidget;
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 60);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(60);
         void* allocation = mark_allocation;
         factor_marks[index]->image_buffer = allocation;
         factor_marks[index]->image_slot = 14;
@@ -2614,8 +2614,8 @@ s32 EquipCharacterWindow::create_widgets(u32 associated)
         {
             portrait_slots[index] = slot;
             portraits[index] = new (0) FieldImageResourceWidget;
-            void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(slot));
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
+            void* allocation = g_menu_runtime->resources->get_image(static_cast<u8>(slot));
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(4);
             portraits[index]->image_buffer = allocation;
             portraits[index]->image_slot = slot;
             portraits[index]->init_image_display(20.0f, 50.0f, record);

@@ -349,9 +349,9 @@ __ct__20FieldRecordSelectionFv = 0x0028E4D0; // type:func absolute:True
 add_child__19FieldMenuControllerFPv = 0x00263FD0; // type:func absolute:True
 
 clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
-replace_image__FP24FieldImageResourceWidgetPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
+replace_image__FP24FieldImageResourceWidgetPvP22LibResourceChunkHeaderUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
-init_image_display__FP24FieldImageResourceWidgetffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+init_image_display__FP24FieldImageResourceWidgetffP22LibResourceChunkHeader = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 resident_exchange_allocation_heap = 0x00100C80; // type:func absolute:True
 resident_get_allocation_heap = 0x00100C90; // type:func absolute:True
@@ -436,7 +436,7 @@ lib_panel_init_rectangle__FP8LibPanelifffff = 0x004C5A80; // type:func absolute:
 __vt__14LibStringLabel = 0x00175140; // size:0x24 absolute:True
 init_text_rectangle__14LibStringLabelFffffPCcUc = 0x00467AD0; // type:func absolute:True
 __vt__15LibSelectionBox = 0x00172600; // size:0x24 absolute:True
-init_image_display__24FieldImageResourceWidgetFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+init_image_display__24FieldImageResourceWidgetFffP22LibResourceChunkHeader = 0x002D6440; // type:func absolute:True allow_duplicated:True
 __vt__15LibMovingWidget = 0x00175030; // size:0x34 absolute:True
 func_00466E40 = 0x00466E40; // type:func absolute:True allow_duplicated:True
 func_00466E40__16LibMovementStateFfff = 0x00466E40; // type:func absolute:True allow_duplicated:True
@@ -646,16 +646,16 @@ prepend_node__13LibUpdateListFPvi = 0x004D7450; // type:func absolute:True allow
 insert_node_after__13LibUpdateListFPvPvi = 0x004D73B0; // type:func absolute:True allow_duplicated:True
 
 func_002D3CC0 = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
-field_find_resource_record__FPC16FieldBufferSlotsi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
+find_frames__18FieldMenuResourcesCFi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
 
 func_002D3D80 = 0x002D3D80; // type:func absolute:True allow_duplicated:True
-field_get_aligned_allocation__FPC16FieldBufferSlotsUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
+get_image__18FieldMenuResourcesCFUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
 
 func_002D3DC0 = 0x002D3DC0; // type:func absolute:True allow_duplicated:True
-field_queue_allocation_release__FP16FieldBufferSlotsUc = 0x002D3DC0; // type:func absolute:True allow_duplicated:True
+release_image__18FieldMenuResourcesFUc = 0x002D3DC0; // type:func absolute:True allow_duplicated:True
 
 func_002D3EB0 = 0x002D3EB0; // type:func absolute:True allow_duplicated:True
-field_get_builtin_resource_data__FPvUi = 0x002D3EB0; // type:func absolute:True allow_duplicated:True
+get_portrait_frames__18FieldMenuResourcesCFUi = 0x002D3EB0; // type:func absolute:True allow_duplicated:True
 lib_character_recalculate_stats__FP18LibCharacterRecordP21LibCharacterEquipmentP28ItemCreationAllocationRecordi = 0x003F9890; // type:func absolute:True allow_duplicated:True
 memcpy = 0x0013A4C0; // type:func absolute:True
 memset = 0x0013A678; // type:func absolute:True

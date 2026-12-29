@@ -2,7 +2,9 @@
 #define SO3_OVERLAYS_1067_00_MENU_WINDOWS_H
 
 #include "types.h"
+#include "overlays/lib/message_window.h"
 #include "overlays/lib/save_data.h"
+#include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/list_window.h"
 #include "overlays/1067-00/resource_widgets.h"
 

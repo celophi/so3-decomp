@@ -14,6 +14,8 @@
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/track_actor.h"
+#include "overlays/1067-00/animated_actor.h"
 
 /** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
 void FieldCameraMotion::reset_motion()

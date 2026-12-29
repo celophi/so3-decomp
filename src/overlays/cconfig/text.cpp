@@ -16,6 +16,8 @@
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/resource_widgets.h"
+#include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/script_field_commands.h"
 
 /** Partial configuration callback receiver with its resource slot at offset 0x34. */
 struct ConfigControlReceiver : public FieldMenuController
@@ -93,7 +95,7 @@ struct ConfigRuntime
     ConfigMenuRuntime* runtime;
     ConfigRuntimeCallbacks* unk10;
     u8 unk14[0xC];
-    FieldBufferSlots* resources;
+    FieldMenuResources* resources;
 };
 
 /** Configuration preview window, its resource widgets, and saved display flag. */
@@ -525,7 +527,7 @@ static inline u8 config_four_mode(ConfigSettings* settings)
 }
 
 /** @brief Initialize a resource widget. */
-static inline void initialize_preview_resource(FieldImageResourceWidget* display, FieldResourceRecord* record, float x, float y)
+static inline void initialize_preview_resource(FieldImageResourceWidget* display, LibResourceChunkHeader* record, float x, float y)
 {
     init_image_display(display, x, y, record);
 }
@@ -3783,8 +3785,8 @@ s32 func_0034E5D0(ConfigOptions* object, u32 associated)
             text->init_resource_rectangle(x, object->container_y, 0.0f, 0.0f, static_cast<s32>(associated), 0x202B, 0);
             lib_selection_box_init(marker, x, object->container_y, lib_text_measure_bounds(text)->width, 24.0f);
             object->unkf4 = new (0) FieldImageResourceWidget;
-            void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 0);
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 13);
+            void* allocation = g_menu_runtime->resources->get_image(0);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(13);
             object->unkf4->image_buffer = allocation;
             object->unkf4->image_slot = 0;
             initialize_preview_resource(object->unkf4, record, x, object->container_y);
@@ -4887,23 +4889,23 @@ s32 func_00351C30(ConfigPreviewWindow* object, u32 associated)
     object->resources[0] = new (0) FieldImageResourceWidget;
     object->resources[1] = new (0) FieldImageResourceWidget;
     object->resources[2] = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     object->resources[0]->image_buffer = allocation;
     object->resources[1]->image_buffer = allocation;
     object->resources[2]->image_buffer = allocation;
     object->resources[0]->image_slot = 11;
     object->resources[1]->image_slot = 11;
     object->resources[2]->image_slot = 11;
-    initialize_preview_resource(object->resources[0], field_find_resource_record(g_menu_runtime->resources, 5), 0.0f, 0.0f);
-    initialize_preview_resource(object->resources[1], field_find_resource_record(g_menu_runtime->resources, 6), 256.0f, 0.0f);
-    initialize_preview_resource(object->resources[2], field_find_resource_record(g_menu_runtime->resources, 7), 512.0f, 0.0f);
+    initialize_preview_resource(object->resources[0], g_menu_runtime->resources->find_frames(5), 0.0f, 0.0f);
+    initialize_preview_resource(object->resources[1], g_menu_runtime->resources->find_frames(6), 256.0f, 0.0f);
+    initialize_preview_resource(object->resources[2], g_menu_runtime->resources->find_frames(7), 512.0f, 0.0f);
     lib_container_attach_widget(object->window_container, object->resources[0]);
     lib_container_attach_widget(object->window_container, object->resources[1]);
     lib_container_attach_widget(object->window_container, object->resources[2]);
     object->display = new (0) FieldImageResourceWidget;
-    object->display->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, 12);
+    object->display->image_buffer = g_menu_runtime->resources->get_image(12);
     object->display->image_slot = 12;
-    initialize_preview_resource(object->display, field_find_resource_record(g_menu_runtime->resources, 0), 120.0f, 104.0f);
+    initialize_preview_resource(object->display, g_menu_runtime->resources->find_frames(0), 120.0f, 104.0f);
     FieldImageResourceWidget* display = object->display;
     display->animation.scale_y = 1.4f;
     display->animation.scale_x = 1.4f;

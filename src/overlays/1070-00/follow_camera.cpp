@@ -7,7 +7,7 @@
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/quaternion.h"
@@ -89,6 +89,7 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/track_actor.h"
 #include "types.h"
 
 /** @brief Start moving along the track and stop following the object. */

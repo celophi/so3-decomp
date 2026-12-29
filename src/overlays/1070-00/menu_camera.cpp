@@ -40,6 +40,7 @@
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/track_actor.h"
 #include "types.h"
 #include "overlays/lib/counted_list.h"
 

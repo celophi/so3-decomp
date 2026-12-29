@@ -40,6 +40,7 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/lib/particles.h"
 #include "overlays/lib/ground.h"
+#include "overlays/1067-00/occluder_manager.h"
 
 extern const char g_smcd_library_signature[];
 
@@ -88,7 +89,7 @@ void FieldLoaderThread::run()
     switch (mode)
     {
     case 0:
-        load_record(loader, FIELD_RECORD_AUXILIARY_FILE, 0, 1, 1, -2);
+        load_record(loader, FIELD_RECORD_PLAYER_FILE, 0, 1, 1, -2);
         break;
     case 1:
         load_record(loader, FIELD_RECORD_MAP_FILE, 0, 0, 3, -3);
@@ -412,11 +413,11 @@ void FieldLoader::load_map_file()
 }
 
 /**
- * @brief Load the auxiliary file record and store the result code.
+ * @brief Load the player file record and store the result code.
  */
-void FieldLoader::load_auxiliary_file()
+void FieldLoader::load_player_file()
 {
-    load_record(this, FIELD_RECORD_AUXILIARY_FILE, 0, 1, 1, -2);
+    load_record(this, FIELD_RECORD_PLAYER_FILE, 0, 1, 1, -2);
 }
 
 /**
@@ -589,7 +590,7 @@ FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_ind
         {
             FieldContextResourceLoader* context_loader = static_cast<FieldContextResourceLoader*>(task);
 
-            if (resource_index == context_loader->resource_index && policy == context_loader->auxiliary_policy)
+            if (resource_index == context_loader->resource_index && policy == context_loader->player_file_policy)
             {
                 found = context_loader;
             }
@@ -2089,23 +2090,23 @@ void FieldLoader::step_scene_load()
     switch (load_stage)
     {
     case 0:
-        if (request->load_auxiliary)
+        if (request->load_player_file)
         {
-            read_record_buffers(request->find_first_record_of_kind(FIELD_RECORD_AUXILIARY_FILE), 0, 0);
+            read_record_buffers(request->find_first_record_of_kind(FIELD_RECORD_PLAYER_FILE), 0, 0);
             return;
         }
 
         load_stage = 1;
     case 1:
     {
-        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(FIELD_RECORD_AUXILIARY_FILE);
+        FieldSceneResourceRequest* record = resource_loader->find_first_record_of_kind(FIELD_RECORD_PLAYER_FILE);
 
         if (record)
         {
             record->release_buffer();
         }
 
-        if (request->load_auxiliary)
+        if (request->load_player_file)
         {
             player->load_scene_with_shadows();
             player->motion_set = player->resource_key;
@@ -2732,7 +2733,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     {
         // TODO: The game passes the inverted flag as an int with no byte mask, which only this spelling gives; a plain
         // `!` adds one.
-        g_field_context_ref->context->archives->destroy_listed((request->load_auxiliary != 0) ^ 1);
+        g_field_context_ref->context->archives->destroy_listed((request->load_player_file != 0) ^ 1);
         g_field_context_ref->context->disc_notice->hidden = 1;
     }
 
@@ -2769,7 +2770,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     lib_settle_c_heap();
     FlushCache(0);
 
-    if (request->load_auxiliary)
+    if (request->load_player_file)
     {
         create_object_scene(player);
     }

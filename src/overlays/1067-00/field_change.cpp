@@ -4,6 +4,8 @@
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/field_sounds.h"
+#include "overlays/1067-00/resource_loader_list.h"
 
 /**
  * @brief Ask every listed context loader to remove itself.
@@ -88,7 +90,7 @@ void FieldChangeRequest::update()
             {
                 FieldContextResourceLoader* candidate = static_cast<FieldContextResourceLoader*>(node);
 
-                if (resource_index == candidate->resource_index && policy == candidate->auxiliary_policy &&
+                if (resource_index == candidate->resource_index && policy == candidate->player_file_policy &&
                     candidate->request_state == FIELD_REQUEST_COMPLETE)
                 {
                     loader = candidate;
@@ -204,7 +206,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     keep_flagged_archives = (flags & FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES) != 0;
     keep_resources = (flags & FIELD_CHANGE_KEEP_RESOURCES) != 0;
     keep_menu = (flags & FIELD_CHANGE_KEEP_MENU) != 0;
-    skip_auxiliary = (flags & FIELD_CHANGE_SKIP_AUXILIARY) != 0;
+    skip_player_file = (flags & FIELD_CHANGE_SKIP_PLAYER_FILE) != 0;
 
     FieldLoader* field_loader = g_field_context_ref->context->loader;
 
@@ -214,7 +216,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     }
     else
     {
-        u8 selected = skip_auxiliary ? 2 : !keep_flagged_archives;
+        u8 selected = skip_player_file ? 2 : !keep_flagged_archives;
         policy = selected;
         loader = field_loader->acquire_context_loader(resource_index, selected);
     }

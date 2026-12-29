@@ -9,6 +9,13 @@
 extern const char g_dummy_character_h_name[];
 #endif
 
+/**
+ * @brief Test whether the event-skip prompt is open.
+ * @param object Unused.
+ * @return One while the field script shows the prompt, otherwise zero.
+ */
+s32 field_event_skip_prompt_open(void* object);
+
 /** Actor that only moves along its motion track, flying and without collisions, once a script starts it. */
 class FieldTrackActor : public FieldActor
 {

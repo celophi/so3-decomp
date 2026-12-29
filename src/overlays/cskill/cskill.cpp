@@ -744,7 +744,7 @@ struct SkillRuntime
     FieldMenuOwner* owner;
     SkillRuntimeCallbacks* callbacks;
     u8 unk14[0xC];
-    FieldBufferSlots* resources;
+    FieldMenuResources* resources;
 };
 
 /** Linked node containing a pair of float values. */
@@ -8483,8 +8483,8 @@ s32 SkillCharacterWindow::create_widgets(u32 associated)
         {
             this->codes[index] = code;
             this->icons[index] = new (0) FieldImageResourceWidget;
-            void* resource = field_get_aligned_allocation(g_menu_runtime->resources, code & 0xFF);
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
+            void* resource = g_menu_runtime->resources->get_image(code & 0xFF);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(4);
             this->icons[index]->image_buffer = resource;
             this->icons[index]->image_slot = code;
             this->icons[index]->init_image_display(20.0f, 14.0f, record);
@@ -8949,16 +8949,16 @@ s32 SkillSecondarySelection::create_widgets(u32 associated)
     FieldImageResourceWidget* icon_first = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* icon_second = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* icon_third = new (0) FieldImageResourceWidget;
-    void* resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
+    void* resource = g_menu_runtime->resources->get_image(0);
     icon_first->image_buffer = resource;
     icon_second->image_buffer = resource;
     icon_third->image_buffer = resource;
     icon_first->image_slot = 0;
     icon_second->image_slot = 0;
     icon_third->image_slot = 0;
-    icon_second->init_image_display(32.0f, 11.0f, field_find_resource_record(g_menu_runtime->resources, 0x12));
-    icon_first->init_image_display(32.0f, 38.0f, field_find_resource_record(g_menu_runtime->resources, 0x14));
-    icon_third->init_image_display(32.0f, 65.0f, field_find_resource_record(g_menu_runtime->resources, 0x15));
+    icon_second->init_image_display(32.0f, 11.0f, g_menu_runtime->resources->find_frames(0x12));
+    icon_first->init_image_display(32.0f, 38.0f, g_menu_runtime->resources->find_frames(0x14));
+    icon_third->init_image_display(32.0f, 65.0f, g_menu_runtime->resources->find_frames(0x15));
     lib_container_attach_widget(this->window_container, icon_first);
     lib_container_attach_widget(this->window_container, icon_second);
     lib_container_attach_widget(this->window_container, icon_third);
@@ -9122,16 +9122,16 @@ s32 SkillResourceWindow::create_widgets(u32 associated)
     FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
-    void* resource = field_get_aligned_allocation(g_menu_runtime->resources, 11);
+    void* resource = g_menu_runtime->resources->get_image(11);
     first->image_buffer = resource;
     second->image_buffer = resource;
     third->image_buffer = resource;
     first->image_slot = 11;
     second->image_slot = 11;
     third->image_slot = 11;
-    first->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 5));
-    second->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 6));
-    third->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 7));
+    first->init_image_display(0.0f, 0.0f, g_menu_runtime->resources->find_frames(5));
+    second->init_image_display(256.0f, 0.0f, g_menu_runtime->resources->find_frames(6));
+    third->init_image_display(512.0f, 0.0f, g_menu_runtime->resources->find_frames(7));
     lib_container_attach_widget(this->window_container, first);
     lib_container_attach_widget(this->window_container, second);
     lib_container_attach_widget(this->window_container, third);
@@ -11194,8 +11194,8 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
 
             this->indicators[row] = new (0) FieldImageResourceWidget;
             u8 character = slot;
-            void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
+            void* resource = g_menu_runtime->resources->get_image(character);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(4);
             this->indicators[row]->image_buffer = resource;
             this->indicators[row]->image_slot = character;
 
@@ -11220,8 +11220,8 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
 
             this->indicators[row]->visible = 0;
             lib_container_attach_widget(this->window_container, this->indicators[row]);
-            resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
-            record = field_find_resource_record(g_menu_runtime->resources, 40);
+            resource = g_menu_runtime->resources->get_image(0);
+            record = g_menu_runtime->resources->find_frames(40);
             this->badges[row][0] = new (0) FieldImageResourceWidget;
             this->badges[row][0]->image_buffer = resource;
             this->badges[row][0]->image_slot = 0;
@@ -11232,7 +11232,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
             this->badges[row][0]->init_image_display(badge_x, badge_y, record);
             this->badges[row][0]->visible = 0;
             lib_container_attach_widget(this->window_container, this->badges[row][0]);
-            record = field_find_resource_record(g_menu_runtime->resources, 39);
+            record = g_menu_runtime->resources->find_frames(39);
             this->badges[row][1] = new (0) FieldImageResourceWidget;
             this->badges[row][1]->image_buffer = resource;
             this->badges[row][1]->image_slot = 0;
@@ -11252,7 +11252,7 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
 
             this->badges[row][1]->visible = 0;
             lib_container_attach_widget(this->window_container, this->badges[row][1]);
-            record = field_find_resource_record(g_menu_runtime->resources, 38);
+            record = g_menu_runtime->resources->find_frames(38);
             this->badges[row][2] = new (0) FieldImageResourceWidget;
             this->badges[row][2]->image_buffer = resource;
             this->badges[row][2]->image_slot = 0;
@@ -11272,8 +11272,8 @@ s32 SkillOptionsWindow::create_widgets(u32 associated)
 
             this->badges[row][2]->visible = 0;
             lib_container_attach_widget(this->window_container, this->badges[row][2]);
-            resource = field_get_aligned_allocation(g_menu_runtime->resources, (u8)(slot + 0x30));
-            record = field_find_resource_record(g_menu_runtime->resources, 4);
+            resource = g_menu_runtime->resources->get_image((u8)(slot + 0x30));
+            record = g_menu_runtime->resources->find_frames(4);
             this->badges[row][3] = new (0) FieldImageResourceWidget;
             this->badges[row][3]->image_buffer = resource;
             this->badges[row][3]->image_slot = 0;
@@ -12074,8 +12074,8 @@ s32 SkillSymbologyWindow::create_widgets(u32 associated)
     LibScissorWidget* clip_end = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(clip_begin, 16.0f, 16.0f, 580.0f, 230.0f);
     lib_container_attach_widget(window_container, clip_begin);
-    FieldBufferSlots* resources = g_menu_runtime->resources;
-    void* icon_resource = field_get_aligned_allocation(resources, 0);
+    FieldMenuResources* resources = g_menu_runtime->resources;
+    void* icon_resource = resources->get_image(0);
 
     for (s32 entry = 0; entry < 30; entry++)
     {
@@ -12091,7 +12091,7 @@ s32 SkillSymbologyWindow::create_widgets(u32 associated)
         spell_icons[entry] = new (0) FieldImageResourceWidget;
         spell_icons[entry]->image_buffer = icon_resource;
         spell_icons[entry]->image_slot = 0;
-        spell_icons[entry]->init_image_display(x - 32.0f, y, field_find_resource_record(resources, 22));
+        spell_icons[entry]->init_image_display(x - 32.0f, y, resources->find_frames(22));
         FieldImageResourceWidget* icon = spell_icons[entry];
         icon->animation.scale_y = 0.85f;
         icon->animation.scale_x = 0.85f;
@@ -12362,7 +12362,7 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, mp_value);
 
     void* marker_resource;
-    FieldResourceRecord* marker_record;
+    LibResourceChunkHeader* marker_record;
     bool first_character = true;
 
     for (s32 slot = 0; slot < 8; slot++)
@@ -12373,16 +12373,16 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
         {
             character_slots[slot] = character;
             character_markers[slot].available = new (0) FieldImageResourceWidget;
-            marker_resource = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character));
-            marker_record = field_find_resource_record(g_menu_runtime->resources, 4);
+            marker_resource = g_menu_runtime->resources->get_image(static_cast<u8>(character));
+            marker_record = g_menu_runtime->resources->find_frames(4);
             character_markers[slot].available->image_buffer = marker_resource;
             character_markers[slot].available->image_slot = character;
             character_markers[slot].available->init_image_display(36.0f, 46.0f, marker_record);
             character_markers[slot].available->visible = 0;
             lib_container_attach_widget(window_container, character_markers[slot].available);
 
-            marker_resource = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character + 48));
-            marker_record = field_find_resource_record(g_menu_runtime->resources, 4);
+            marker_resource = g_menu_runtime->resources->get_image(static_cast<u8>(character + 48));
+            marker_record = g_menu_runtime->resources->find_frames(4);
             character_markers[slot].unavailable = new (0) FieldImageResourceWidget;
             character_markers[slot].unavailable->image_buffer = marker_resource;
             character_markers[slot].unavailable->image_slot = 0;
@@ -12404,8 +12404,8 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
         }
     }
 
-    void* resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
-    FieldResourceRecord* condition_record = field_find_resource_record(g_menu_runtime->resources, 40);
+    void* resource = g_menu_runtime->resources->get_image(0);
+    LibResourceChunkHeader* condition_record = g_menu_runtime->resources->find_frames(40);
     condition_markers[0] = new (0) FieldImageResourceWidget;
     condition_markers[0]->image_buffer = resource;
     condition_markers[0]->image_slot = 0;
@@ -12417,7 +12417,7 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
     condition_markers[0]->visible = 0;
     lib_container_attach_widget(window_container, condition_markers[0]);
 
-    condition_record = field_find_resource_record(g_menu_runtime->resources, 39);
+    condition_record = g_menu_runtime->resources->find_frames(39);
     condition_markers[1] = new (0) FieldImageResourceWidget;
     condition_markers[1]->image_buffer = resource;
     condition_markers[1]->image_slot = 0;
@@ -12429,7 +12429,7 @@ s32 SkillSymbologyCharacterWindow::create_widgets(u32 associated)
     condition_markers[1]->visible = 0;
     lib_container_attach_widget(window_container, condition_markers[1]);
 
-    condition_record = field_find_resource_record(g_menu_runtime->resources, 38);
+    condition_record = g_menu_runtime->resources->find_frames(38);
     condition_markers[2] = new (0) FieldImageResourceWidget;
     condition_markers[2]->image_buffer = resource;
     condition_markers[2]->image_slot = 0;

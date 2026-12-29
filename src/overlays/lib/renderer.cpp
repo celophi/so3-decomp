@@ -1113,16 +1113,16 @@ void LibRenderer::func_004D3290()
     }
 
     LibCamera* camera = static_cast<LibCamera*>(manager->current_display);
-    u32 occluders = this->unk40d8.node_count;
+    u32 listed_occluders = this->occluders.node_count;
 
-    if (occluders == 0 || camera == 0)
+    if (listed_occluders == 0 || camera == 0)
     {
         delete this->sphere_buffer;
         this->sphere_buffer = 0;
         return;
     }
 
-    s32 occluder_count = this->unk40d8.func_00430E00(camera, &unk4360);
+    s32 occluder_count = this->occluders.func_00430E00(camera, &unk4360);
 
     if (occluder_count != 0)
     {
@@ -1130,7 +1130,7 @@ void LibRenderer::func_004D3290()
         // TODO: count is declared before kept for the target's register order.
         s32 count;
         s32 kept = 0;
-        float nearest = this->unk40d8.nearest_depth;
+        float nearest = this->occluders.nearest_depth;
         count = this->visible_count;
 
         for (s32 i = 0; i < count; i++)
@@ -1153,7 +1153,7 @@ void LibRenderer::func_004D3290()
 
             vu0_load_vf1(reinterpret_cast<LibVector4*>(this->sphere_buffer) + sphere_index++);
             vu0_first_occluder();
-            LibOccluder* first = this->unk40d8.nodes[0];
+            LibOccluder* first = this->occluders.nodes[0];
             float depth = model->depth;
 
             for (s32 j = 0; j < occluder_count; j++)
@@ -1166,7 +1166,7 @@ void LibRenderer::func_004D3290()
 
                 vu0_start_microprogram_d58();
                 // TODO: Never read; the game still loads it here.
-                LibOccluder* next = this->unk40d8.nodes[j + 1];
+                LibOccluder* next = this->occluders.nodes[j + 1];
 
                 if (vu0_read_vi2() == 0)
                 {
@@ -1381,7 +1381,7 @@ void LibRenderer::func_004D3780()
     bool keep_spheres = false;
     unsigned __int128* spheres;
 
-    if (this->unk40d8.node_count != 0 && (this->unk40d2 == 1 || this->unk40d2 == 0))
+    if (this->occluders.node_count != 0 && (this->unk40d2 == 1 || this->unk40d2 == 0))
     {
         keep_spheres = true;
         this->sphere_buffer = new (0) u8[0x8000];

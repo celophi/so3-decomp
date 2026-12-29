@@ -475,7 +475,7 @@ struct ItemMenuRef
     ItemMenuCallbacks* callbacks;
     u8 unk14[8];
     void* field_camera;
-    FieldBufferSlots* resources;
+    FieldMenuResources* resources;
 };
 
 /** GIF tag whose register list names ten registers, four bits each. */
@@ -2073,8 +2073,8 @@ s32 ItemEquipWindow::create_widgets(u32 associated)
 
             this->portraits[row] = new (0) FieldImageResourceWidget;
             u8 character = slot;
-            void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
+            void* resource = g_menu_runtime->resources->get_image(character);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(4);
             this->portraits[row]->image_buffer = resource;
             this->portraits[row]->image_slot = character;
 
@@ -2627,8 +2627,8 @@ s32 ItemUseWindow::create_widgets(u32 associated)
 
             this->portraits[row] = new (0) FieldImageResourceWidget;
             u8 character = slot;
-            void* resource = field_get_aligned_allocation(g_menu_runtime->resources, character);
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 4);
+            void* resource = g_menu_runtime->resources->get_image(character);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(4);
             this->portraits[row]->image_buffer = resource;
             this->portraits[row]->image_slot = character;
 
@@ -2652,8 +2652,8 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             }
 
             lib_container_attach_widget(this->window_container, this->portraits[row]);
-            resource = field_get_aligned_allocation(g_menu_runtime->resources, 0);
-            record = field_find_resource_record(g_menu_runtime->resources, 40);
+            resource = g_menu_runtime->resources->get_image(0);
+            record = g_menu_runtime->resources->find_frames(40);
             this->status_badges[row][0] = new (0) FieldImageResourceWidget;
             this->status_badges[row][0]->image_buffer = resource;
             this->status_badges[row][0]->image_slot = 0;
@@ -2664,7 +2664,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
             this->status_badges[row][0]->init_image_display(badge_x, badge_y, record);
             this->status_badges[row][0]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][0]);
-            record = field_find_resource_record(g_menu_runtime->resources, 39);
+            record = g_menu_runtime->resources->find_frames(39);
             this->status_badges[row][1] = new (0) FieldImageResourceWidget;
             this->status_badges[row][1]->image_buffer = resource;
             this->status_badges[row][1]->image_slot = 0;
@@ -2684,7 +2684,7 @@ s32 ItemUseWindow::create_widgets(u32 associated)
 
             this->status_badges[row][1]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][1]);
-            record = field_find_resource_record(g_menu_runtime->resources, 38);
+            record = g_menu_runtime->resources->find_frames(38);
             this->status_badges[row][2] = new (0) FieldImageResourceWidget;
             this->status_badges[row][2]->image_buffer = resource;
             this->status_badges[row][2]->image_slot = 0;
@@ -2704,8 +2704,8 @@ s32 ItemUseWindow::create_widgets(u32 associated)
 
             this->status_badges[row][2]->visible = 0;
             lib_container_attach_widget(this->window_container, this->status_badges[row][2]);
-            resource = field_get_aligned_allocation(g_menu_runtime->resources, (u8)(slot + 0x30));
-            record = field_find_resource_record(g_menu_runtime->resources, 4);
+            resource = g_menu_runtime->resources->get_image((u8)(slot + 0x30));
+            record = g_menu_runtime->resources->find_frames(4);
             this->status_badges[row][3] = new (0) FieldImageResourceWidget;
             this->status_badges[row][3]->image_buffer = resource;
             this->status_badges[row][3]->image_slot = 0;
@@ -3277,11 +3277,11 @@ s32 ItemInstanceListWindow::create_list_widgets(u32 associated)
     lib_panel_init_transform(panel, 1500.0f);
     lib_scissor_init_rectangle(clip, 16.0f, 16.0f, 600.0f, 140.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, clip);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
+    void* allocation = g_menu_runtime->resources->get_image(14);
 
     for (s32 index = 0; index < 6; index++)
     {
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 60);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(60);
         factor_marks[index] = new (0) FieldImageResourceWidget;
         factor_marks[index]->image_buffer = allocation;
         factor_marks[index]->image_slot = 14;
@@ -3837,7 +3837,7 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
                 s32 factor_count = 0;
                 s32 slot;
                 void* allocation;
-                FieldResourceRecord* record;
+                LibResourceChunkHeader* record;
                 row->unkfc = item_type;
                 row->unkfe = modification;
                 row->needs_redraw = 1;
@@ -3853,8 +3853,8 @@ void ItemInstanceListWindow::refresh_rows(s32 start)
                     }
                 }
 
-                allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
-                record = field_find_resource_record(g_menu_runtime->resources, factor_count + 60);
+                allocation = g_menu_runtime->resources->get_image(14);
+                record = g_menu_runtime->resources->find_frames(factor_count + 60);
                 replace_image(factor_marks[index], allocation, record, 14);
                 item_rows[index]->enabled = 1;
                 factor_marks[index]->enabled = 1;
@@ -4510,8 +4510,8 @@ s32 ItemCategoryWindow::create_widgets(u32 associated)
         texts.append(label);
 
         FieldImageResourceWidget* icon = new (0) FieldImageResourceWidget;
-        void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 14);
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, index + 50);
+        void* allocation = g_menu_runtime->resources->get_image(14);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(index + 50);
         icon->image_buffer = allocation;
         icon->image_slot = 14;
         icon->init_image_display(16.0f, y, record);
@@ -4672,7 +4672,7 @@ s32 ItemResourceWindow::create_widgets(u32 associated)
     middle_tile = new (0) FieldImageResourceWidget;
     right_tile = new (0) FieldImageResourceWidget;
 
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     left_tile->image_buffer = allocation;
     middle_tile->image_buffer = allocation;
     right_tile->image_buffer = allocation;
@@ -4680,9 +4680,9 @@ s32 ItemResourceWindow::create_widgets(u32 associated)
     middle_tile->image_slot = 11;
     right_tile->image_slot = 11;
 
-    left_tile->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 5));
-    middle_tile->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 6));
-    right_tile->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 7));
+    left_tile->init_image_display(0.0f, 0.0f, g_menu_runtime->resources->find_frames(5));
+    middle_tile->init_image_display(256.0f, 0.0f, g_menu_runtime->resources->find_frames(6));
+    right_tile->init_image_display(512.0f, 0.0f, g_menu_runtime->resources->find_frames(7));
 
     lib_container_attach_widget(window_container, left_tile);
     lib_container_attach_widget(window_container, middle_tile);
@@ -4705,7 +4705,7 @@ void ItemController::destroy_menu()
 
     lib_object_detach_owner(&static_cast<FieldMenuController&>(*this));
     release();
-    field_queue_allocation_release(g_menu_runtime->resources, 14);
+    g_menu_runtime->resources->release_image(14);
 }
 
 /**

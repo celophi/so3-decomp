@@ -1184,8 +1184,8 @@ __vt__16FieldClass152210 = 0x00152210; // absolute:True allow_duplicated:True
 __vt__25FieldSceneResourceRequest = 0x00152210; // size:0xC allow_duplicated:True absolute:True
 
 clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func allow_duplicated:True
-replace_image__24FieldImageResourceWidgetFPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func allow_duplicated:True
-init_image_display__24FieldImageResourceWidgetFffP19FieldResourceRecord = 0x002D6440; // type:func allow_duplicated:True
+replace_image__24FieldImageResourceWidgetFPvP22LibResourceChunkHeaderUi = 0x002D5CF0; // type:func allow_duplicated:True
+init_image_display__24FieldImageResourceWidgetFffP22LibResourceChunkHeader = 0x002D6440; // type:func allow_duplicated:True
 
 // Small FieldListObject subclasses that own one child; vtables are in main data.
 __vt__15FieldSavePrompt = 0x0015BA10;
@@ -1563,7 +1563,7 @@ create_menu_display__14FieldMenuOwnerFv = 0x00261820; // type:func size:0x90
 release_systems__14FieldMenuOwnerFv = 0x00262E90; // type:func size:0xD8
 __dt__16FieldMenuRuntimeFv = 0x00262F70; // type:func size:0x4C
 create_systems__14FieldMenuOwnerFv = 0x00262FC0; // type:func size:0xB8
-create_buffer_slots__14FieldMenuOwnerFv = 0x00263080; // type:func size:0x70
+create_menu_resources__14FieldMenuOwnerFv = 0x00263080; // type:func size:0x70
 create_runtime__14FieldMenuOwnerFv = 0x002630F0; // type:func size:0x11C
 create_menu_manager__14FieldMenuOwnerFv = 0x00263210; // type:func size:0xB0
 create_request_handler__14FieldMenuOwnerFv = 0x002632C0; // type:func size:0x70
@@ -3247,23 +3247,23 @@ resident_decode_resource_block = 0x001025A0; // type:func absolute:True allow_du
 resident_allocate_decode_buffer = 0x00102920; // type:func absolute:True allow_duplicated:True
 resident_find_resource_block = 0x00102A40; // type:func absolute:True allow_duplicated:True
 
-get_buffer_slot_size__16FieldBufferSlotsCFi = 0x002D3C20; // type:func size:0x10 allow_duplicated:True
+get_save_icon_size__18FieldMenuResourcesCFi = 0x002D3C20; // type:func size:0x10 allow_duplicated:True
 
-get_aligned_buffer_slot__16FieldBufferSlotsCFi = 0x002D3C30; // type:func size:0x10 allow_duplicated:True
+get_save_icon__18FieldMenuResourcesCFi = 0x002D3C30; // type:func size:0x10 allow_duplicated:True
 
-attach_buffer_slot__16FieldBufferSlotsFPvii = 0x002D3C40; // type:func size:0x80 allow_duplicated:True
+attach_save_icon__18FieldMenuResourcesFPvii = 0x002D3C40; // type:func size:0x80 allow_duplicated:True
 
-field_find_resource_record__FPC16FieldBufferSlotsi = 0x002D3CC0; // type:func size:0x80 allow_duplicated:True
+find_frames__18FieldMenuResourcesCFi = 0x002D3CC0; // type:func size:0x80 allow_duplicated:True
 
-attach_resource_chain__16FieldBufferSlotsFPvi = 0x002D3D40; // type:func size:0x40 allow_duplicated:True
+attach_frame_table__18FieldMenuResourcesFPvi = 0x002D3D40; // type:func size:0x40 allow_duplicated:True
 
-field_get_aligned_allocation__FPC16FieldBufferSlotsUi = 0x002D3D80; // type:func size:0x38 allow_duplicated:True
+get_image__18FieldMenuResourcesCFUi = 0x002D3D80; // type:func size:0x38 allow_duplicated:True
 
-field_queue_allocation_release__FP16FieldBufferSlotsUc = 0x002D3DC0; // type:func size:0x78 allow_duplicated:True
+release_image__18FieldMenuResourcesFUc = 0x002D3DC0; // type:func size:0x78 allow_duplicated:True
 
-attach_allocation__16FieldBufferSlotsFPvUc = 0x002D3E40; // type:func size:0x70 allow_duplicated:True
+attach_image__18FieldMenuResourcesFPvUc = 0x002D3E40; // type:func size:0x70 allow_duplicated:True
 
-field_get_builtin_resource_data__FPvUi = 0x002D3EB0; // type:func size:0xC allow_duplicated:True
+get_portrait_frames__18FieldMenuResourcesCFUi = 0x002D3EB0; // type:func size:0xC allow_duplicated:True
 resident_drain_release_queues = 0x0011ECD0; // type:func absolute:True allow_duplicated:True
 
 
@@ -3778,13 +3778,13 @@ on_notify__22FieldRisingMessageHoldFPv = 0x002CD3C0; // type:func
 on_notify__16FieldBattleStartFPv = 0x002CCE10; // type:func
 __dt__16FieldBattleStartFv = 0x002CCE30; // type:func
 __ct__16FieldBattleStartFPC10LibVector4iUciUi = 0x002CCED0; // type:func size:0x4A4
-// FieldBufferSlots (buffer_slots).
-__vt__16FieldBufferSlots = 0x0015B110; // size:0x1C
-get_default_list_kind__16FieldBufferSlotsFv = 0x002D3BD0; // type:func
-release__16FieldBufferSlotsFv = 0x002D3BE0; // type:func
-update__16FieldBufferSlotsFv = 0x002D3C10; // type:func
-__dt__16FieldBufferSlotsFv = 0x002D3EC0; // type:func
-__ct__16FieldBufferSlotsFv = 0x002D4030; // type:func
+// FieldMenuResources (menu_resources).
+__vt__18FieldMenuResources = 0x0015B110; // size:0x1C
+get_default_list_kind__18FieldMenuResourcesFv = 0x002D3BD0; // type:func
+release__18FieldMenuResourcesFv = 0x002D3BE0; // type:func
+update__18FieldMenuResourcesFv = 0x002D3C10; // type:func
+__dt__18FieldMenuResourcesFv = 0x002D3EC0; // type:func
+__ct__18FieldMenuResourcesFv = 0x002D4030; // type:func
 // FieldProgramExit (resource_buffer_loader).
 __vt__16FieldProgramExit = 0x0015B1D0; // size:0x30
 __dt__16FieldProgramExitFv = 0x002D4CA0; // type:func
@@ -5608,7 +5608,7 @@ create_screen_text_drawer__FP11FieldLoader = 0x00258170; // type:func
 map_window_shows_explored_cells__11FieldLoaderFv = 0x002582F0; // type:func
 load_base_file__11FieldLoaderFv = 0x00258320; // type:func
 load_map_file__11FieldLoaderFv = 0x00258400; // type:func
-load_auxiliary_file__11FieldLoaderFv = 0x002584E0; // type:func
+load_player_file__11FieldLoaderFv = 0x002584E0; // type:func
 replace_packet_batch__11FieldLoaderFPv = 0x002585C0; // type:func
 move_light_scale__FP11FieldLoaderfPC10FieldVec4B = 0x00258680; // type:func
 set_scene_visible__11FieldLoaderFi = 0x00258750; // type:func
@@ -6378,7 +6378,7 @@ build_occluder__13FieldOccluderFiPC10LibVector4PC10LibVector4ffUc = 0x002D47F0; 
 rebuild_occluders__17FieldOccluderListFv = 0x002D4930; // type:func
 release_occluders__17FieldOccluderListFv = 0x002D4A30; // type:func
 release_by_id__17FieldOccluderListFi = 0x002D4AA0; // type:func
-field_auxiliary_file_key__Fii = 0x002D4B30; // type:func
+field_player_file_key__Fii = 0x002D4B30; // type:func
 set_bevel_panel_fill_size__FP15FieldBevelPanelff = 0x002D5260; // type:func
 create_coloured_panel__FP15FieldBevelPanelUcUcPC14LibPanelColorsffff = 0x002D5290; // type:func
 set_look_rotation__25FieldExtraMatrixTransformFPCf = 0x002D68F0; // type:func
@@ -6440,7 +6440,7 @@ find_largest_save_count__13FieldSaveDataFv = 0x002F2340; // type:func
 set_save_name__FP13FieldSaveDataPCcPCc = 0x002F23E0; // type:func
 setup_save_buffers__FP13FieldSaveDataUc = 0x002F2470; // type:func
 look_up_resident_entries__13FieldSaveDataFv = 0x002F2740; // type:func
-save_buffers_attached__FPv = 0x002F2880; // type:func
+save_icons_attached__FPv = 0x002F2880; // type:func
 clear_save_headers__FP13FieldSaveData = 0x002F2890; // type:func
 append_save_header_node__16FieldCountedListFPv = 0x002F30A0; // type:func
 remove_save_header_node__16FieldCountedListFi = 0x002F3130; // type:func

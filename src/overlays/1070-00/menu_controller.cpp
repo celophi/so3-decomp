@@ -133,7 +133,7 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/resource_requests.h"
 #include "overlays/1067-00/screen_transitions.h"
 #include "overlays/lib/quaternion_inlines.h"

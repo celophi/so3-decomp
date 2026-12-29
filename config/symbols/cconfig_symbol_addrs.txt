@@ -194,7 +194,7 @@ g_input_system = 0x001B65F0;
 clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
 replace_image = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
-init_image_display__FP24FieldImageResourceWidgetffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+init_image_display__FP24FieldImageResourceWidgetffP22LibResourceChunkHeader = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 resident_exchange_allocation_heap = 0x00100C80; // type:func absolute:True
 resident_get_allocation_heap = 0x00100C90; // type:func absolute:True
@@ -252,10 +252,10 @@ resident_sound_play = 0x00112400; // type:func absolute:True allow_duplicated:Tr
 lib_load_resource_slot__FP12FieldRuntimePv = 0x004656B0; // type:func absolute:True allow_duplicated:True
 
 func_002D3CC0 = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
-field_find_resource_record__FPC16FieldBufferSlotsi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
+find_frames__18FieldMenuResourcesCFi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
 
 func_002D3D80 = 0x002D3D80; // type:func absolute:True allow_duplicated:True
-field_get_aligned_allocation__FPC16FieldBufferSlotsUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
+get_image__18FieldMenuResourcesCFUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
 __ct__16ConfigControllerFv = 0x00352460; // type:func
 __ct__19FieldMenuControllerFv = 0x002642D0; // type:func absolute:True allow_duplicated:True
 g_frame_seconds = 0x001B6690; // absolute:True

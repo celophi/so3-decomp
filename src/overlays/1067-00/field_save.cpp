@@ -17,6 +17,7 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/menu_camera.h"
+#include "overlays/1067-00/occluder_manager.h"
 
 /** Scene resource the main menu's invention info item loads. */
 enum
@@ -187,7 +188,7 @@ void FieldInventionInfoEnter::update()
     {
         FieldChangeRequest* change =
             new FieldChangeRequest(INVENTION_INFO_SCENE, FIELD_CHANGE_RELEASE_LOADER_NODES | FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES |
-                                                             FIELD_CHANGE_KEEP_MENU | FIELD_CHANGE_SKIP_AUXILIARY);
+                                                             FIELD_CHANGE_KEEP_MENU | FIELD_CHANGE_SKIP_PLAYER_FILE);
         g_update_list->append_node(change, -1);
         change->done_callback = this;
         state++;

@@ -25,7 +25,7 @@
 #include "overlays/1067-00/field_shapes.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/transform.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/text_transform.h"
 #include "overlays/1067-00/button_wait.h"
 #include "overlays/lib/scene.h"

@@ -2,7 +2,9 @@
 #define SO3_OVERLAYS_1067_00_RESOURCE_WIDGETS_H
 
 #include "types.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
+#include "overlays/lib/panel.h"
+#include "overlays/lib/string_label.h"
 
 class FieldBevelPanel;
 struct FieldImageResourceWidget;
@@ -38,7 +40,7 @@ s32 create_coloured_panel(FieldBevelPanel* object, u8 light_level, u8 dark_level
  * @param record Resource record, or null to keep the current one.
  * @param slot Allocation slot, or zero to keep the current one.
  */
-void replace_image(FieldImageResourceWidget* object, void* image, FieldResourceRecord* record, u32 slot);
+void replace_image(FieldImageResourceWidget* object, void* image, LibResourceChunkHeader* record, u32 slot);
 
 /**
  * @brief Allocate the display's drawing storage and set its record and position.
@@ -48,7 +50,7 @@ void replace_image(FieldImageResourceWidget* object, void* image, FieldResourceR
  * @param record Resource record to display.
  * @return One on success, or zero when allocation fails.
  */
-s32 init_image_display(FieldImageResourceWidget* object, float x, float y, FieldResourceRecord* record);
+s32 init_image_display(FieldImageResourceWidget* object, float x, float y, LibResourceChunkHeader* record);
 
 /** Filled panel with optional light and dark bevel edges; MAIN vtable at 0x15B200. */
 class FieldBevelPanel
@@ -97,7 +99,7 @@ struct FieldImageResourceWidget : public LibImageWidget
      * @param record Resource record, or null to keep the current one.
      * @param slot Allocation slot, or zero to keep the current one.
      */
-    void replace_image(void* image, FieldResourceRecord* record, u32 slot);
+    void replace_image(void* image, LibResourceChunkHeader* record, u32 slot);
 
     /** @brief Clear the image, record, slot and texture layout. */
     void clear_resources();
@@ -109,7 +111,7 @@ struct FieldImageResourceWidget : public LibImageWidget
      * @param record Resource record to display.
      * @return One on success, or zero if drawing-storage allocation fails.
      */
-    s32 init_image_display(float x, float y, FieldResourceRecord* record);
+    s32 init_image_display(float x, float y, LibResourceChunkHeader* record);
 
     virtual ~FieldImageResourceWidget();
 
@@ -122,7 +124,7 @@ struct FieldImageResourceWidget : public LibImageWidget
     void* image_buffer;
     u8 image_slot;
     u8 unkd1[0x37];
-    FieldResourceRecord* resource_record;
+    LibResourceChunkHeader* resource_record;
     LibImageFormat loaded_format;
     u8 image_changed;
     u8 unk115[3];

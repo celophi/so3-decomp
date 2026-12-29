@@ -12,11 +12,9 @@ enum
 {
     FIELD_RECORD_BASE_FILE = 0,
     FIELD_RECORD_MAP_FILE = 1,
-    FIELD_RECORD_AUXILIARY_FILE = 2,
+    FIELD_RECORD_PLAYER_FILE = 2,
     FIELD_RECORD_KIND_COUNT = 3
 };
-
-s32 field_auxiliary_file_key(s32 resource_index, s32 flag);
 
 void field_controllers_release_resources(void* controllers);
 
@@ -125,16 +123,16 @@ public:
     virtual void advance_requests();
 
     /**
-     * @brief Reset request slots, counts, and auxiliary-file settings.
+     * @brief Reset request slots, counts, and player file settings.
      * Existing buffer addresses are cleared without freeing their storage.
      */
     virtual void reset_requests();
 
     /**
-     * @brief Queue the base file (when it holds more than one sector), map file and optional auxiliary file requests for
+     * @brief Queue the base file (when it holds more than one sector), map file and optional player file requests for
      *        a field resource.
      * @param resource_index Field resource index.
-     * @param policy 0 loads the auxiliary file when it differs from the current field's, 1 always, 2 never.
+     * @param policy 0 loads the player file when it differs from the current field's, 1 always, 2 never.
      */
     void queue_field_requests(s32 resource_index, u8 policy);
 
@@ -158,8 +156,8 @@ public:
     void* preload_area;
     s32 start_delay;
     u32 load_options;
-    u8 auxiliary_policy;
-    u8 load_auxiliary : 1;
+    u8 player_file_policy;
+    u8 load_player_file : 1;
     u8 unk45_1_7 : 7;
     u8 unk46[2];
     s32 resource_index;

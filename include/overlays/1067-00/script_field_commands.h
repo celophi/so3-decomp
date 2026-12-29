@@ -9,7 +9,6 @@
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/1067-00/text_transform.h"
 
-class FieldOccluder;
 class FieldMapChange;
 class FieldAnimatedActor;
 class FieldObject;
@@ -30,7 +29,6 @@ struct FieldShapeDescriptor;
 struct FieldVec4A;
 struct FieldVec4B;
 class LibAnimation;
-class LibOccluder;
 struct ResidentContext;
 class FieldSoundList;
 
@@ -443,63 +441,6 @@ struct FieldShapeLabel
 {
     float unk00;
     char name[0x11];
-};
-
-/**
- * List object with vtable D_150A20 in main data that owns one renderer occluder and keeps its placement so the
- * occluder can be rebuilt.
- */
-class FieldOccluder : public FieldListObject
-{
-public:
-    static void* operator new(u32 size);
-
-    static void operator delete(void* object);
-
-    /** @brief Start with no occluder and no id. */
-    FieldOccluder()
-    {
-        occluder = 0;
-        id = -1;
-    }
-
-    virtual ~FieldOccluder();
-
-    /** @brief Release the occluder: drop its renderer occluder, detach it and delete it. */
-    virtual void release();
-
-    /** @brief Detach and destroy the renderer occluder, if there is one. */
-    void release_renderer_occluder();
-
-    /**
-     * @brief Create the node's occluder and remember its placement.
-     * @param id Id that release_by_id removes the node by.
-     * @param translation Occluder position.
-     * @param orientation Occluder rotation quaternion.
-     * @param half_width Half the occluder's width.
-     * @param half_depth Half the occluder's depth.
-     * @param one_sided Whether the occluder hides only what is behind its front face.
-     */
-    void build_occluder(s32 id, const LibVector4* translation, const LibVector4* orientation, float half_width, float half_depth, u8 one_sided);
-
-    /**
-     * @brief Read the next node in the list.
-     * @return The next node, or the list's sentinel.
-     */
-    FieldOccluder* get_next()
-    {
-        return static_cast<FieldOccluder*>(next);
-    }
-
-    u8 unk14[0xC];
-    LibVector4 translation;
-    LibVector4 orientation;
-    LibOccluder* occluder;
-    s32 id;
-    float half_width;
-    float half_depth;
-    u8 one_sided : 1;
-    u8 unk51[0xF];
 };
 
 /**

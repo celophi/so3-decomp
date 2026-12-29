@@ -38,6 +38,7 @@
 #include "overlays/1067-00/character_unload_request.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/track_actor.h"
 
 extern const char g_character_transform_name[];
 

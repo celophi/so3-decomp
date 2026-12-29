@@ -1878,9 +1878,9 @@ s32 FieldDictionaryCategoryWindow::create_widgets(u32 slot)
 
         if (display)
         {
-            display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
+            display->image_buffer = g_menu_runtime->resources->get_image(0);
             display->image_slot = 0;
-            display->init_image_display(12.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_DICTIONARY));
+            display->init_image_display(12.0f, y, g_menu_runtime->resources->find_frames(MENU_IMAGE_DICTIONARY));
             lib_container_attach_widget(FieldMenuWindow::window_container, display);
         }
     }
@@ -2103,20 +2103,20 @@ s32 FieldTacticsChoiceWindow::create_resource_displays()
             return 0;
         }
 
-        display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
+        display->image_buffer = g_menu_runtime->resources->get_image(0);
         display->image_slot = 0;
         float y = 16.0f + 32.0f * i;
 
         switch (i)
         {
         case 0:
-            display->init_image_display(16.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_TACTICS_CHOICE));
+            display->init_image_display(16.0f, y, g_menu_runtime->resources->find_frames(MENU_IMAGE_TACTICS_CHOICE));
             break;
         case 1:
-            display->init_image_display(16.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_REPLACE));
+            display->init_image_display(16.0f, y, g_menu_runtime->resources->find_frames(MENU_IMAGE_REPLACE));
             break;
         case 2:
-            display->init_image_display(16.0f, y, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_FORMATION));
+            display->init_image_display(16.0f, y, g_menu_runtime->resources->find_frames(MENU_IMAGE_FORMATION));
             break;
         }
 
@@ -2415,7 +2415,7 @@ s32 FieldCardChoiceWindow::create_resource_displays()
             return 0;
         }
 
-        display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
+        display->image_buffer = g_menu_runtime->resources->get_image(0);
         display->image_slot = 0;
 
         // TODO: The game tests the display a second time here; I don't know why.
@@ -2427,16 +2427,16 @@ s32 FieldCardChoiceWindow::create_resource_displays()
         switch (i)
         {
         case 0:
-            display->init_image_display(16.0f, 16.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_CARD));
+            display->init_image_display(16.0f, 16.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_CARD));
             break;
         case 1:
-            display->init_image_display(16.0f, 48.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_CARD));
+            display->init_image_display(16.0f, 48.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_CARD));
             break;
         case 2:
-            display->init_image_display(16.0f, 16.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_SAVE_BADGE));
+            display->init_image_display(16.0f, 16.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_SAVE_BADGE));
             break;
         case 3:
-            display->init_image_display(16.0f, 48.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_LOAD_BADGE));
+            display->init_image_display(16.0f, 48.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_LOAD_BADGE));
             break;
         }
 
@@ -3008,19 +3008,19 @@ s32 FieldMainMenuInfoWindow::create_widgets(u32 slot)
             return 0;
         }
 
-        display->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
+        display->image_buffer = g_menu_runtime->resources->get_image(0);
         display->image_slot = 0;
 
         switch (i)
         {
         case 0:
-            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_TIME));
+            display->init_image_display(12.0f + x, 12.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_TIME));
             break;
         case 1:
-            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_FOL));
+            display->init_image_display(12.0f + x, 12.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_FOL));
             break;
         case 2:
-            display->init_image_display(12.0f + x, 12.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_ENCOUNTERS));
+            display->init_image_display(12.0f + x, 12.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_ENCOUNTERS));
             break;
         }
 
@@ -3518,14 +3518,14 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
             if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, (u8)(id + MENU_SLOT_DOWN_PORTRAITS));
+                allocation = g_menu_runtime->resources->get_image((u8)(id + MENU_SLOT_DOWN_PORTRAITS));
             }
             else
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, (u8)id);
+                allocation = g_menu_runtime->resources->get_image((u8)id);
             }
 
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_PORTRAIT);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(MENU_IMAGE_PORTRAIT);
             portrait->image_buffer = allocation;
             portrait->image_slot = id;
             portrait->init_image_display(18.0f, 16.0f + step * row, record);
@@ -3694,7 +3694,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
             gauge->set_scissor(172, 78, (s32)row_width, (s32)(3.0f * step));
             lib_queue_display_object(g_field_runtime, gauge);
             objects.append_gauge(gauge);
-            void* icons = field_get_aligned_allocation(g_menu_runtime->buffers, 0);
+            void* icons = g_menu_runtime->resources->get_image(0);
             s32 count = 0;
 
             for (s32 i = 0; i < 3; i++)
@@ -3708,7 +3708,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 case 0:
                     if (character_flags(&records[row]) & CHARACTER_STATUS_02)
                     {
-                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STATUS_02);
+                        record = g_menu_runtime->resources->find_frames(MENU_IMAGE_STATUS_02);
                         set_display_scale(icon, 0.9f);
                         icon->init_image_display(332.0f + 32.0f * i, 16.0f + step * row, record);
                         status_icons[count++] = icon;
@@ -3718,7 +3718,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 case 1:
                     if (character_flags(&records[row]) & CHARACTER_STATUS_POISON)
                     {
-                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_POISON);
+                        record = g_menu_runtime->resources->find_frames(MENU_IMAGE_POISON);
                         set_display_scale(icon, 0.9f);
                         icon->init_image_display(332.0f + 32.0f * i, 16.0f + step * row, record);
                         status_icons[count++] = icon;
@@ -3728,7 +3728,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 case 2:
                     if (character_flags(&records[row]) & CHARACTER_STATUS_04)
                     {
-                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STATUS_04);
+                        record = g_menu_runtime->resources->find_frames(MENU_IMAGE_STATUS_04);
                         set_display_scale(icon, 0.9f);
                         icon->init_image_display(332.0f + 32.0f * i, 16.0f + step * row, record);
                         status_icons[count++] = icon;
@@ -3738,7 +3738,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 case 3:
                     if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
                     {
-                        record = field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_DOWN);
+                        record = g_menu_runtime->resources->find_frames(MENU_IMAGE_DOWN);
                         icon->init_image_display(94.0f, 16.0f + step * row, record);
                         set_display_scale(icon, 2.0f);
                         icon->draw_alpha = 96.0f;
@@ -4305,26 +4305,26 @@ void FieldMainMenuCommandWindow::move_selection(u16 direction)
 /**
  * @brief Add the extra resource display that sits beside some rows.
  * @param window Window that owns the display.
- * @param buffers Resource buffers.
+ * @param resources Menu resources.
  * @param allocation Shared drawing allocation.
  * @param y Row position.
  */
-static inline void attach_row_extra(FieldMainMenuCommandWindow* window, FieldBufferSlots* buffers, void* allocation, float y)
+static inline void attach_row_extra(FieldMainMenuCommandWindow* window, FieldMenuResources* resources, void* allocation, float y)
 {
     FieldImageResourceWidget* extra = new (0) FieldImageResourceWidget;
     extra->image_buffer = allocation;
     extra->image_slot = 0;
-    extra->init_image_display(144.0f, y, field_find_resource_record(buffers, MENU_IMAGE_SUBMENU_MARK));
+    extra->init_image_display(144.0f, y, resources->find_frames(MENU_IMAGE_SUBMENU_MARK));
     lib_container_attach_widget(window->FieldMenuWindow::window_container, extra);
 }
 
 /**
- * @brief Get the window runtime's resource buffers.
- * @return The resource buffers.
+ * @brief Get the window runtime's menu resources.
+ * @return The menu resources.
  */
-static inline FieldBufferSlots* window_buffers()
+static inline FieldMenuResources* window_resources()
 {
-    return g_menu_runtime->buffers;
+    return g_menu_runtime->resources;
 }
 
 /**
@@ -4346,45 +4346,45 @@ s32 FieldMainMenuCommandWindow::create_row_display(s16 row, float x, float y)
     // TODO: The game tests the display a second time here; I don't know why.
     if (display)
     {
-        FieldBufferSlots* buffers = window_buffers();
-        void* allocation = field_get_aligned_allocation(buffers, 0);
+        FieldMenuResources* resources = window_resources();
+        void* allocation = resources->get_image(0);
         display->image_buffer = allocation;
         display->image_slot = 0;
 
         switch (row)
         {
         case MAIN_MENU_SYMBOLOGY:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_SYMBOLOGY));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_SYMBOLOGY));
             break;
         case MAIN_MENU_SKILLS:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_SKILLS));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_SKILLS));
             break;
         case MAIN_MENU_ITEMS:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_ITEMS));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_ITEMS));
             break;
         case MAIN_MENU_EQUIPMENT:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_EQUIPMENT));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_EQUIPMENT));
             break;
         case MAIN_MENU_STATUS:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_STATUS));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_STATUS));
             break;
         case MAIN_MENU_CONFIG:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_CONFIG));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_CONFIG));
             break;
         case MAIN_MENU_TACTICS:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_TACTICS));
-            attach_row_extra(this, buffers, allocation, y);
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_TACTICS));
+            attach_row_extra(this, resources, allocation, y);
             break;
         case MAIN_MENU_DICTIONARY:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_DICTIONARY));
-            attach_row_extra(this, buffers, allocation, y);
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_DICTIONARY));
+            attach_row_extra(this, resources, allocation, y);
             break;
         case MAIN_MENU_INVENTION_INFO:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_INVENTION_INFO));
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_INVENTION_INFO));
             break;
         case MAIN_MENU_CARD:
-            display->init_image_display(x, y, field_find_resource_record(buffers, MENU_IMAGE_CARD));
-            attach_row_extra(this, buffers, allocation, y);
+            display->init_image_display(x, y, resources->find_frames(MENU_IMAGE_CARD));
+            attach_row_extra(this, resources, allocation, y);
             break;
         }
 
@@ -4565,9 +4565,9 @@ s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
 {
     FieldMenuWindow::create_container(slot, 16.0f, 16.0f, 20);
     banner = new (0) FieldImageResourceWidget;
-    banner->image_buffer = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_BANNER);
+    banner->image_buffer = g_menu_runtime->resources->get_image(MENU_SLOT_BANNER);
     banner->image_slot = MENU_SLOT_BANNER;
-    banner->init_image_display(120.0f, 104.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_BANNER));
+    banner->init_image_display(120.0f, 104.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_BANNER));
     set_display_scale(banner, 1.4f);
     u8 widescreen = 0;
     void* table = resident_get_entry_table(resident_get_system());
@@ -4601,16 +4601,16 @@ s32 FieldMainMenuBackdropWindow::create_widgets(u32 slot)
     displays[0] = new (0) FieldImageResourceWidget;
     displays[1] = new (0) FieldImageResourceWidget;
     displays[2] = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, MENU_SLOT_STRIP);
+    void* allocation = g_menu_runtime->resources->get_image(MENU_SLOT_STRIP);
     displays[0]->image_buffer = allocation;
     displays[1]->image_buffer = allocation;
     displays[2]->image_buffer = allocation;
     displays[0]->image_slot = MENU_SLOT_STRIP;
     displays[1]->image_slot = MENU_SLOT_STRIP;
     displays[2]->image_slot = MENU_SLOT_STRIP;
-    displays[0]->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STRIP_LEFT));
-    displays[1]->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STRIP_MIDDLE));
-    displays[2]->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, MENU_IMAGE_STRIP_RIGHT));
+    displays[0]->init_image_display(0.0f, 0.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_STRIP_LEFT));
+    displays[1]->init_image_display(256.0f, 0.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_STRIP_MIDDLE));
+    displays[2]->init_image_display(512.0f, 0.0f, g_menu_runtime->resources->find_frames(MENU_IMAGE_STRIP_RIGHT));
     lib_container_attach_widget(FieldMenuWindow::window_container, displays[0]);
     lib_container_attach_widget(FieldMenuWindow::window_container, displays[1]);
     lib_container_attach_widget(FieldMenuWindow::window_container, displays[2]);

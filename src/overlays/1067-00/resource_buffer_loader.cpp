@@ -9,6 +9,7 @@
 #include "overlays/lib/depth_of_field.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/model.h"
+#include "overlays/1067-00/occluder_manager.h"
 #include "main/sound_set.h"
 #include "main/system.h"
 #include "main/utility.h"

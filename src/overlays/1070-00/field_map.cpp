@@ -107,6 +107,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/track_actor.h"
 
 /** Receiver that only records that it was notified; the map completion window cuts its text short once it is. */
 class FieldNotifiedFlag : public FieldCallback

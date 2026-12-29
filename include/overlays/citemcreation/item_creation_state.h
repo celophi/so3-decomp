@@ -125,7 +125,7 @@ typedef struct ItemCreationSelectedDisplayState
     u32 unk34;
     u8 window_setup_ready;
     u8 unk39[3];
-    struct FieldBufferSlots* resource_buffer_slots;
+    struct FieldMenuResources* menu_resources;
     struct FieldRuntimeValues* unk40;
     u8 update_phase;
     u8 entry_mode;

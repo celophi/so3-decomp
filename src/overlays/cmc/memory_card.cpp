@@ -350,7 +350,7 @@ void CardTask::update()
         return;
     }
 
-    if (save_buffers_attached(unk18) == 0)
+    if (save_icons_attached(unk18) == 0)
     {
         return;
     }

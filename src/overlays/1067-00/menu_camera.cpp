@@ -26,6 +26,7 @@
 #include "overlays/1067-00/field_loader_storage.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/field_runtime.h"
+#include "overlays/1067-00/track_actor.h"
 #include "overlays/lib/ground.h"
 
 

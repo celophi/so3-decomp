@@ -408,7 +408,7 @@ public:
     u8 unk40d2;
     u8 unk40d3;
     LibTextureCache* unk40d4;
-    LibOccluderList unk40d8;
+    LibOccluderList occluders;
     LibMatrix44Value unk4360;
     u8* sphere_buffer;
     LibTransformOwner** buckets[11];

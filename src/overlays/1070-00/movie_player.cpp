@@ -53,7 +53,7 @@
 #include "overlays/lib/marker_widget_inlines.h"
 #include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/field_map.h"
 #include "overlays/lib/lod_controller.h"
@@ -309,7 +309,7 @@ FieldObjectManager* get_object_manager(const ResidentContextRef* ref);
 
 FieldControllerList* get_controller_list(const ResidentContextRef* ref);
 
-s32 loads_auxiliary_file(const FieldContextResourceLoader* loader);
+s32 loads_player_file(const FieldContextResourceLoader* loader);
 
 FieldContextResourceLoader* get_change_loader(const FieldChangeRequest* change);
 
@@ -1735,7 +1735,7 @@ void FieldChangeMovie::update()
 
     if (!change_requested)
     {
-        bool load_auxiliary = true;
+        bool load_player_file = true;
         FieldResourceLoaderList* list = get_loader_list(g_field_context_ref);
         FieldListLinks* node = get_list_head(&list->sentinel);
 
@@ -1751,14 +1751,14 @@ void FieldChangeMovie::update()
             if (static_cast<FieldResourceLoadTask*>(node)->get_load_kind() == FIELD_LOAD_KIND_MUSIC)
             {
                 field_index = -1;
-                load_auxiliary = false;
+                load_player_file = false;
                 set_movie_finished(get_field_context(g_field_context_ref), 1);
                 break;
             }
         }
 
         FieldChangeRequest* change = new FieldChangeRequest(
-            field_index, (load_auxiliary ? FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES : 0) | FIELD_CHANGE_RELEASE_LOADER_NODES);
+            field_index, (load_player_file ? FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES : 0) | FIELD_CHANGE_RELEASE_LOADER_NODES);
 
         if (!change)
         {
@@ -1771,11 +1771,11 @@ void FieldChangeMovie::update()
         {
             lib_object_detach_owner(loader);
             list->insert_node_after(get_list_head(&list->sentinel), loader, -1);
-            unload_player = loads_auxiliary_file(loader);
+            unload_player = loads_player_file(loader);
         }
         else
         {
-            unload_player = !load_auxiliary;
+            unload_player = !load_player_file;
         }
 
         get_controller_list(g_field_context_ref)->release_nodes();
@@ -2002,13 +2002,13 @@ FieldControllerList* get_controller_list(const ResidentContextRef* ref)
 }
 
 /**
- * @brief Test whether a loader also loads the auxiliary file.
+ * @brief Test whether a loader also loads the player file.
  * @param loader Context loader.
  * @return Nonzero when it does.
  */
-s32 loads_auxiliary_file(const FieldContextResourceLoader* loader)
+s32 loads_player_file(const FieldContextResourceLoader* loader)
 {
-    return loader->load_auxiliary;
+    return loader->load_player_file;
 }
 
 /**

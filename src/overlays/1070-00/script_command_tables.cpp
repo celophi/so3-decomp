@@ -83,7 +83,7 @@
 #include "overlays/1067-00/named_actor.h"
 #include "main/input.h"
 #include "types.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/text_transform.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"

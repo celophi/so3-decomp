@@ -19,7 +19,7 @@
 #include "overlays/1067-00/field_class_154E20_inlines.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_change.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"

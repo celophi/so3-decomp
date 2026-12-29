@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "align.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_change.h"
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
@@ -10,6 +10,7 @@
 #include "overlays/1067-00/resource_requests.h"
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/timed_command_list.h"
 
 extern FieldMenuRuntime* g_menu_runtime;
 
@@ -125,35 +126,35 @@ s32 FieldMenuController::on_resource_loaded(void* buffer)
 }
 
 /**
- * @brief Test whether an allocation slot is occupied.
- * @param slots Buffer owner.
+ * @brief Test whether an image is loaded.
+ * @param resources Menu resources.
  * @param index Slot index.
- * @return True when occupied.
+ * @return True when loaded.
  */
-static inline bool field_has_allocation(const FieldBufferSlots* slots, u8 index)
+static inline bool field_has_image(const FieldMenuResources* resources, u8 index)
 {
-    return slots->allocations[index] != 0;
+    return resources->images[index] != 0;
 }
 
 /**
- * @brief Test whether the resource allocation is attached.
- * @param slots Buffer owner.
- * @return True when attached.
+ * @brief Test whether the frame table is loaded.
+ * @param resources Menu resources.
+ * @return True when loaded.
  */
-static inline bool field_has_resource(const FieldBufferSlots* slots)
+static inline bool field_has_frame_table(const FieldMenuResources* resources)
 {
-    return slots->block_chain_allocation != 0;
+    return resources->frame_table != 0;
 }
 
 /**
- * @brief Test whether an aligned buffer slot is occupied.
- * @param slots Buffer owner.
+ * @brief Test whether a save icon is loaded.
+ * @param resources Menu resources.
  * @param index Slot index.
- * @return True when occupied.
+ * @return True when loaded.
  */
-static inline bool field_has_slot_buffer(const FieldBufferSlots* slots, s32 index)
+static inline bool field_has_save_icon(const FieldMenuResources* resources, s32 index)
 {
-    return slots->buffer_allocations[index] != 0;
+    return resources->save_icon_allocations[index] != 0;
 }
 
 /**
@@ -162,7 +163,7 @@ static inline bool field_has_slot_buffer(const FieldBufferSlots* slots, s32 inde
  * @param index Number of links to follow.
  * @return Selected payload size, or zero when the chain ends.
  */
-static inline s32 field_resource_size(FieldResourceRecord*& source, s32 index)
+static inline s32 field_resource_size(ResidentResourceHeader*& source, s32 index)
 {
     for (s32 position = 0; position < index; position++)
     {
@@ -171,7 +172,7 @@ static inline s32 field_resource_size(FieldResourceRecord*& source, s32 index)
             return 0;
         }
 
-        source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+        source = reinterpret_cast<ResidentResourceHeader*>(reinterpret_cast<u8*>(source) + source->next_offset);
     }
 
     if (!source)
@@ -179,7 +180,7 @@ static inline s32 field_resource_size(FieldResourceRecord*& source, s32 index)
         return 0;
     }
 
-    return source->size;
+    return source->decoded_size;
 }
 
 /**
@@ -207,7 +208,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
         return 0;
     }
 
-    bool present_1 = field_has_allocation(buffer_slots, 0);
+    bool present_1 = field_has_image(menu_resources, 0);
 
     if (!present_1)
     {
@@ -236,7 +237,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, 0);
+        u8 attached = menu_resources->attach_image(allocation, 0);
 
         if (!attached)
         {
@@ -244,7 +245,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
         }
     }
 
-    bool present_2 = field_has_allocation(buffer_slots, 11);
+    bool present_2 = field_has_image(menu_resources, 11);
 
     if (!present_2)
     {
@@ -273,7 +274,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, 11);
+        u8 attached = menu_resources->attach_image(allocation, 11);
 
         if (!attached)
         {
@@ -283,7 +284,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
     for (s32 slot = 0, index = 3; index < 11; index++, slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 1);
+        bool present = field_has_image(menu_resources, slot + 1);
 
         if (!present)
         {
@@ -312,7 +313,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 1);
+            u8 attached = menu_resources->attach_image(allocation, slot + 1);
 
             if (!attached)
             {
@@ -321,7 +322,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
         }
     }
 
-    bool present_11 = field_has_allocation(buffer_slots, 12);
+    bool present_11 = field_has_image(menu_resources, 12);
 
     if (!present_11)
     {
@@ -350,7 +351,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, 12);
+        u8 attached = menu_resources->attach_image(allocation, 12);
 
         if (!attached)
         {
@@ -358,13 +359,13 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
         }
     }
 
-    bool resource_present = field_has_resource(buffer_slots);
+    bool frame_table_present = field_has_frame_table(menu_resources);
 
-    if (!resource_present)
+    if (!frame_table_present)
     {
-        FieldResourceRecord* source;
+        ResidentResourceHeader* source;
         FieldResourceRequest* record = loader->requests;
-        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+        source = reinterpret_cast<ResidentResourceHeader*>(record->buffer_address());
 
         for (s32 position = 0; position < 12; position++)
         {
@@ -373,7 +374,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
                 return 0;
             }
 
-            source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+            source = reinterpret_cast<ResidentResourceHeader*>(reinterpret_cast<u8*>(source) + source->next_offset);
         }
 
         if (!source)
@@ -381,7 +382,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
             return 0;
         }
 
-        s32 size = source->size;
+        s32 size = source->decoded_size;
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
             record->resource_header(), 12, 1);
 
@@ -407,7 +408,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+        u8 attached = menu_resources->attach_frame_table(allocation, size);
 
         if (!attached)
         {
@@ -419,14 +420,14 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
     for (s32 slot = 0; slot < 3; slot++)
     {
-        bool present = field_has_slot_buffer(buffer_slots, slot);
+        bool present = field_has_save_icon(menu_resources, slot);
 
         if (!present)
         {
             resource_index = slot + 13;
-            FieldResourceRecord* source;
+            ResidentResourceHeader* source;
             FieldResourceRequest* record = loader->requests;
-            source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+            source = reinterpret_cast<ResidentResourceHeader*>(record->buffer_address());
             s32 size = field_resource_size(source, resource_index);
             u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
                 record->resource_header(), resource_index, 1);
@@ -453,7 +454,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_buffer_slot(allocation, size, slot);
+            u8 attached = menu_resources->attach_save_icon(allocation, size, slot);
 
             if (!attached)
             {
@@ -462,7 +463,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
         }
     }
 
-    buffer_slots->buffers_attached = 1;
+    menu_resources->save_icons_attached = 1;
     s32 index;
     u8* allocation;
     void* previous_heap;
@@ -470,7 +471,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
     for (slot = 0, index = 16; index < 24; index++, slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 49);
+        bool present = field_has_image(menu_resources, slot + 49);
 
         if (!present)
         {
@@ -499,7 +500,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 49);
+            u8 attached = menu_resources->attach_image(allocation, slot + 49);
 
             if (!attached)
             {
@@ -510,7 +511,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
     for (s32 slot = 0; slot < 2; slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 9);
+        bool present = field_has_image(menu_resources, slot + 9);
 
         if (!present)
         {
@@ -539,7 +540,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 9);
+            u8 attached = menu_resources->attach_image(allocation, slot + 9);
 
             if (!attached)
             {
@@ -550,7 +551,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
 
     for (s32 slot = 0; slot < 2; slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 57);
+        bool present = field_has_image(menu_resources, slot + 57);
 
         if (!present)
         {
@@ -579,7 +580,7 @@ s32 FieldResourceRequestHandler::attach_resource_group(FieldResourceLoader* load
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 57);
+            u8 attached = menu_resources->attach_image(allocation, slot + 57);
 
             if (!attached)
             {
@@ -604,7 +605,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
     }
 
     {
-        bool present = field_has_allocation(buffer_slots, 0);
+        bool present = field_has_image(menu_resources, 0);
 
         if (!present)
         {
@@ -622,7 +623,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, 0);
+            u8 attached = menu_resources->attach_image(allocation, 0);
 
             if (!attached)
             {
@@ -632,7 +633,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
     }
 
     {
-        bool present = field_has_allocation(buffer_slots, 11);
+        bool present = field_has_image(menu_resources, 11);
 
         if (!present)
         {
@@ -650,7 +651,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, 11);
+            u8 attached = menu_resources->attach_image(allocation, 11);
 
             if (!attached)
             {
@@ -660,7 +661,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
     }
 
     {
-        bool present = field_has_allocation(buffer_slots, 13);
+        bool present = field_has_image(menu_resources, 13);
 
         if (!present)
         {
@@ -678,7 +679,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, 13);
+            u8 attached = menu_resources->attach_image(allocation, 13);
 
             if (!attached)
             {
@@ -687,13 +688,13 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
         }
     }
 
-    bool resource_present = field_has_resource(buffer_slots);
+    bool frame_table_present = field_has_frame_table(menu_resources);
 
-    if (!resource_present)
+    if (!frame_table_present)
     {
-        FieldResourceRecord* source;
+        ResidentResourceHeader* source;
         FieldResourceRequest* record = loader->requests;
-        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+        source = reinterpret_cast<ResidentResourceHeader*>(record->buffer_address());
 
         for (s32 position = 0; position < 4; position++)
         {
@@ -702,7 +703,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 return 0;
             }
 
-            source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+            source = reinterpret_cast<ResidentResourceHeader*>(reinterpret_cast<u8*>(source) + source->next_offset);
         }
 
         if (!source)
@@ -710,7 +711,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
             return 0;
         }
 
-        s32 size = source->size;
+        s32 size = source->decoded_size;
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
             record->resource_header(), 4, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
@@ -725,7 +726,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+        u8 attached = menu_resources->attach_frame_table(allocation, size);
 
         if (!attached)
         {
@@ -749,7 +750,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, (u8)(slot + 21));
+        u8 attached = menu_resources->attach_image(allocation, (u8)(slot + 21));
 
         if (!attached)
         {
@@ -758,7 +759,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
     }
 
     {
-        bool present = field_has_allocation(buffer_slots, 14);
+        bool present = field_has_image(menu_resources, 14);
 
         if (!present)
         {
@@ -776,7 +777,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, 14);
+            u8 attached = menu_resources->attach_image(allocation, 14);
 
             if (!attached)
             {
@@ -789,7 +790,7 @@ s32 FieldResourceRequestHandler::attach_resource_buffers(FieldResourceLoader* lo
 }
 
 /**
- * @brief Attach the status menu's decoded resources to the remaining allocation slots.
+ * @brief Attach the status menu's decoded resources to the remaining image slots.
  * @param loader Completed record loader.
  * @return 1 when loading completes, or 0 when the loader or decoding fails.
  */
@@ -806,7 +807,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
     {
         if (index < 8)
         {
-            bool present = field_has_allocation(buffer_slots, index + 15);
+            bool present = field_has_image(menu_resources, index + 15);
 
             if (!present)
             {
@@ -825,7 +826,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
                     return 0;
                 }
 
-                u8 attached = buffer_slots->attach_allocation(allocation, index + 15);
+                u8 attached = menu_resources->attach_image(allocation, index + 15);
 
                 if (!attached)
                 {
@@ -836,7 +837,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
         else
         {
             s32 slot = secondary_index + 59;
-            bool present = field_has_allocation(buffer_slots, slot);
+            bool present = field_has_image(menu_resources, slot);
 
             if (!present)
             {
@@ -855,7 +856,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
                     return 0;
                 }
 
-                u8 attached = buffer_slots->attach_allocation(allocation, slot);
+                u8 attached = menu_resources->attach_image(allocation, slot);
                 secondary_index++;
 
                 if (!attached)
@@ -868,7 +869,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
 
     for (s32 index = 0; index < 2; index++)
     {
-        bool present = field_has_allocation(buffer_slots, index + 23);
+        bool present = field_has_image(menu_resources, index + 23);
 
         if (!present)
         {
@@ -887,7 +888,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, index + 23);
+            u8 attached = menu_resources->attach_image(allocation, index + 23);
 
             if (!attached)
             {
@@ -900,7 +901,7 @@ s32 FieldResourceRequestHandler::attach_additional_resources(FieldResourceLoader
 }
 
 /**
- * @brief Decode the card menu's missing resource allocations into the owner's buffer slots.
+ * @brief Decode the card menu's missing resources.
  * @param loader Completed record loader.
  * @return One after processing the resource slots, or zero on decode failure.
  */
@@ -911,7 +912,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
         return 0;
     }
 
-    bool present = field_has_allocation(buffer_slots, 11);
+    bool present = field_has_image(menu_resources, 11);
 
     if (!present)
     {
@@ -928,7 +929,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, 11);
+        u8 attached = menu_resources->attach_image(allocation, 11);
 
         if (!attached)
         {
@@ -938,7 +939,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
     for (s32 slot = 0; slot < 8; slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 1);
+        bool present = field_has_image(menu_resources, slot + 1);
 
         if (!present)
         {
@@ -955,7 +956,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 1);
+            u8 attached = menu_resources->attach_image(allocation, slot + 1);
 
             if (!attached)
             {
@@ -964,13 +965,13 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
         }
     }
 
-    bool resource_present = field_has_resource(buffer_slots);
+    bool frame_table_present = field_has_frame_table(menu_resources);
 
-    if (!resource_present)
+    if (!frame_table_present)
     {
-        FieldResourceRecord* source;
+        ResidentResourceHeader* source;
         FieldResourceRequest* record = loader->requests;
-        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+        source = reinterpret_cast<ResidentResourceHeader*>(record->buffer_address());
         s32 size = field_resource_size(source, 10);
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), 10, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
@@ -985,7 +986,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+        u8 attached = menu_resources->attach_frame_table(allocation, size);
 
         if (!attached)
         {
@@ -997,14 +998,14 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
     for (s32 slot = 0; slot < 3; slot++)
     {
-        bool present = field_has_slot_buffer(buffer_slots, slot);
+        bool present = field_has_save_icon(menu_resources, slot);
 
         if (!present)
         {
             index = slot + 11;
-            FieldResourceRecord* source;
+            ResidentResourceHeader* source;
             FieldResourceRequest* record = loader->requests;
-            source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+            source = reinterpret_cast<ResidentResourceHeader*>(record->buffer_address());
             s32 size = field_resource_size(source, index);
             u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder, record->resource_header(), index, 1);
             ResidentResourceHeader* decoded_source = loader->requests->resource_header();
@@ -1019,7 +1020,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_buffer_slot(allocation, size, slot);
+            u8 attached = menu_resources->attach_save_icon(allocation, size, slot);
 
             if (!attached)
             {
@@ -1028,11 +1029,11 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
         }
     }
 
-    buffer_slots->buffers_attached = 1;
+    menu_resources->save_icons_attached = 1;
 
     for (s32 slot = 0; slot < 2; slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 9);
+        bool present = field_has_image(menu_resources, slot + 9);
 
         if (!present)
         {
@@ -1049,7 +1050,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 9);
+            u8 attached = menu_resources->attach_image(allocation, slot + 9);
 
             if (!attached)
             {
@@ -1060,7 +1061,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
 
     for (s32 slot = 0; slot < 10; slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 49);
+        bool present = field_has_image(menu_resources, slot + 49);
 
         if (!present)
         {
@@ -1077,7 +1078,7 @@ s32 FieldResourceRequestHandler::fill_aligned_slots(FieldResourceLoader* loader)
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 49);
+            u8 attached = menu_resources->attach_image(allocation, slot + 49);
 
             if (!attached)
             {
@@ -1101,7 +1102,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
         return 0;
     }
 
-    bool present = field_has_allocation(buffer_slots, 0);
+    bool present = field_has_image(menu_resources, 0);
 
     if (!present)
     {
@@ -1119,7 +1120,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, 0);
+        u8 attached = menu_resources->attach_image(allocation, 0);
 
         if (!attached)
         {
@@ -1127,7 +1128,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
         }
     }
 
-    bool second_present = field_has_allocation(buffer_slots, 11);
+    bool second_present = field_has_image(menu_resources, 11);
 
     if (!second_present)
     {
@@ -1145,7 +1146,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_allocation(allocation, 11);
+        u8 attached = menu_resources->attach_image(allocation, 11);
 
         if (!attached)
         {
@@ -1155,7 +1156,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
 
     for (s32 slot = 0, index = 3; index < 11; index++, slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 1);
+        bool present = field_has_image(menu_resources, slot + 1);
 
         if (!present)
         {
@@ -1173,7 +1174,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 1);
+            u8 attached = menu_resources->attach_image(allocation, slot + 1);
 
             if (!attached)
             {
@@ -1182,13 +1183,13 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
         }
     }
 
-    bool resource_present = field_has_resource(buffer_slots);
+    bool frame_table_present = field_has_frame_table(menu_resources);
 
-    if (!resource_present)
+    if (!frame_table_present)
     {
-        FieldResourceRecord* source;
+        ResidentResourceHeader* source;
         FieldResourceRequest* record = loader->requests;
-        source = reinterpret_cast<FieldResourceRecord*>(record->buffer_address());
+        source = reinterpret_cast<ResidentResourceHeader*>(record->buffer_address());
 
         for (s32 position = 0; position < 11; position++)
         {
@@ -1197,7 +1198,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
                 return 0;
             }
 
-            source = reinterpret_cast<FieldResourceRecord*>(reinterpret_cast<u8*>(source) + source->next_offset);
+            source = reinterpret_cast<ResidentResourceHeader*>(reinterpret_cast<u8*>(source) + source->next_offset);
         }
 
         if (!source)
@@ -1205,7 +1206,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             return 0;
         }
 
-        s32 size = source->size;
+        s32 size = source->decoded_size;
         u8* allocation = resident_allocate_decode_buffer(g_resident_resource_decoder,
             record->resource_header(), 11, 1);
         ResidentResourceHeader* decoded_source = loader->requests->resource_header();
@@ -1220,7 +1221,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
             return 0;
         }
 
-        u8 attached = buffer_slots->attach_resource_chain(allocation, size);
+        u8 attached = menu_resources->attach_frame_table(allocation, size);
 
         if (!attached)
         {
@@ -1230,7 +1231,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
 
     for (s32 slot = 0; slot < 2; slot++)
     {
-        bool present = field_has_allocation(buffer_slots, slot + 9);
+        bool present = field_has_image(menu_resources, slot + 9);
 
         if (!present)
         {
@@ -1249,7 +1250,7 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
                 return 0;
             }
 
-            u8 attached = buffer_slots->attach_allocation(allocation, slot + 9);
+            u8 attached = menu_resources->attach_image(allocation, slot + 9);
 
             if (!attached)
             {
@@ -1267,14 +1268,14 @@ s32 FieldResourceRequestHandler::attach_decoded_resources(FieldResourceLoader* l
  * @param loader Completed record loader, or null.
  * @return 1 when the slot holds the resource, 0 when the loader or decoding fails.
  */
-static inline u8 field_load_block_chain(FieldResourceRequestHandler* handler, FieldResourceLoader* loader)
+static inline u8 field_load_party_image(FieldResourceRequestHandler* handler, FieldResourceLoader* loader)
 {
     if (!loader)
     {
         return 0;
     }
 
-    bool present = field_has_allocation(handler->buffer_slots, 14);
+    bool present = field_has_image(handler->menu_resources, 14);
 
     if (!present)
     {
@@ -1291,7 +1292,7 @@ static inline u8 field_load_block_chain(FieldResourceRequestHandler* handler, Fi
             return 0;
         }
 
-        u8 attached = handler->buffer_slots->attach_allocation(allocation, 14);
+        u8 attached = handler->menu_resources->attach_image(allocation, 14);
 
         if (!attached)
         {
@@ -1323,7 +1324,7 @@ static inline s32 field_load_menu_resources(FieldResourceRequestHandler* handler
 
             break;
         case FIELD_MENU_EQUIP:
-            loaded = field_load_block_chain(handler, loader);
+            loaded = field_load_party_image(handler, loader);
             break;
         case FIELD_MENU_STATUS:
             loaded = handler->attach_additional_resources(loader);
@@ -1333,7 +1334,7 @@ static inline s32 field_load_menu_resources(FieldResourceRequestHandler* handler
         case 10:
             break;
         case FIELD_MENU_ITEM:
-            loaded = field_load_block_chain(handler, loader);
+            loaded = field_load_party_image(handler, loader);
             break;
         case FIELD_MENU_CONFIG:
             loaded = 1;
@@ -1591,7 +1592,7 @@ FieldResourceRequestHandler::FieldResourceRequestHandler()
         unk6c[index] = 0;
     }
 
-    buffer_slots = 0;
+    menu_resources = 0;
     request_loader = 0;
     prefetch_loader = 0;
 }

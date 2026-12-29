@@ -7,7 +7,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
 #include "overlays/lib/scene_objects.h"
@@ -97,6 +97,7 @@
 #include "overlays/lib/transform.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/occluder_manager.h"
 #include "overlays/1067-00/script_actor_commands.h"
 
 /** Scene resource the main menu's invention info item loads. */
@@ -282,7 +283,7 @@ void FieldInventionInfoEnter::update()
     {
         FieldChangeRequest* change =
             new FieldChangeRequest(INVENTION_INFO_SCENE, FIELD_CHANGE_RELEASE_LOADER_NODES | FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES |
-                                                             FIELD_CHANGE_KEEP_MENU | FIELD_CHANGE_SKIP_AUXILIARY);
+                                                             FIELD_CHANGE_KEEP_MENU | FIELD_CHANGE_SKIP_PLAYER_FILE);
 
         if (!change)
         {

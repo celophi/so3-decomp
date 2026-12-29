@@ -499,7 +499,7 @@ struct TacticsGridSelectionRef
     FieldMenuOwner* runtime;
     TacticsRuntimeCallbacks* callbacks;
     u8 pad_14[0xC];
-    FieldBufferSlots* resources;
+    FieldMenuResources* resources;
 };
 
 extern TacticsGridSelectionRef* g_menu_runtime;
@@ -1527,8 +1527,8 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
                                static_cast<TacticsCharacterEquipment*>(record_selection->equipment)[static_cast<s16>(resource_index)].character_name, 0);
     lib_container_attach_widget(window_container, label);
     FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 0);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->resources, 8);
+    void* allocation = g_menu_runtime->resources->get_image(0);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(8);
     display->image_buffer = allocation;
     display->image_slot = 0;
     init_image_display(display, base_x, base_y, record);
@@ -1550,11 +1550,11 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
         character_displays[2] = new (0) FieldImageResourceWidget;
     }
 
-    FieldResourceRecord* default_record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
+    LibResourceChunkHeader* default_record = g_menu_runtime->resources->get_portrait_frames(0);
 
     if (character_displays[2] != 0)
     {
-        character_displays[2]->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, character_ids[2]);
+        character_displays[2]->image_buffer = g_menu_runtime->resources->get_image(character_ids[2]);
         character_displays[2]->image_slot = character_ids[2];
         init_image_display(character_displays[2], base_x, base_y, default_record);
         set_resource_display_scale(character_displays[2], 0.4f);
@@ -1563,7 +1563,7 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
 
     if (character_displays[1] != 0)
     {
-        character_displays[1]->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, character_ids[1]);
+        character_displays[1]->image_buffer = g_menu_runtime->resources->get_image(character_ids[1]);
         character_displays[1]->image_slot = character_ids[1];
         init_image_display(character_displays[1], base_x, base_y, default_record);
         set_resource_display_scale(character_displays[1], 0.4f);
@@ -1572,7 +1572,7 @@ s32 TacticsFormationWindow::create_widgets(u32 associated)
 
     if (character_displays[0] != 0)
     {
-        character_displays[0]->image_buffer = field_get_aligned_allocation(g_menu_runtime->resources, character_ids[0]);
+        character_displays[0]->image_buffer = g_menu_runtime->resources->get_image(character_ids[0]);
         character_displays[0]->image_slot = character_ids[0];
         init_image_display(character_displays[0], base_x, base_y, default_record);
         set_resource_display_scale(character_displays[0], 0.4f);
@@ -2080,18 +2080,18 @@ void TacticsReplaceWindow::update()
                 max_mp_value->needs_redraw = 1;
                 max_mp_value->visible = 1;
                 void* allocation;
-                FieldResourceRecord* record;
+                LibResourceChunkHeader* record;
 
                 if (character_records[i].get_flags() & 5)
                 {
-                    allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id + 0x30));
-                    record = field_find_resource_record(g_menu_runtime->resources, 4);
+                    allocation = g_menu_runtime->resources->get_image(static_cast<u8>(character_id + 0x30));
+                    record = g_menu_runtime->resources->find_frames(4);
                     character_name->set_tint(0x505080);
                 }
                 else
                 {
-                    allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
-                    record = field_find_resource_record(g_menu_runtime->resources, 4);
+                    allocation = g_menu_runtime->resources->get_image(static_cast<u8>(character_id));
+                    record = g_menu_runtime->resources->find_frames(4);
                     character_name->set_tint(0x808080);
                 }
 
@@ -2340,18 +2340,18 @@ s32 TacticsReplaceWindow::create_widgets(u32 associated)
             max_mp_value->needs_redraw = 1;
             max_mp_value->visible = 1;
             void* allocation;
-            FieldResourceRecord* record;
+            LibResourceChunkHeader* record;
 
             if (character_records[index].get_flags() & 5)
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id + 0x30));
-                record = field_find_resource_record(g_menu_runtime->resources, 4);
+                allocation = g_menu_runtime->resources->get_image(static_cast<u8>(character_id + 0x30));
+                record = g_menu_runtime->resources->find_frames(4);
                 character_name_label->set_tint(0x505080);
             }
             else
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
-                record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
+                allocation = g_menu_runtime->resources->get_image(static_cast<u8>(character_id));
+                record = g_menu_runtime->resources->get_portrait_frames(0);
                 character_name_label->set_tint(0x808080);
             }
 
@@ -2384,8 +2384,8 @@ s32 TacticsReplaceWindow::create_widgets(u32 associated)
             current_mp_value->visible = 0;
             mp_separator->visible = 0;
             max_mp_value->visible = 0;
-            void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 1);
-            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
+            void* allocation = g_menu_runtime->resources->get_image(1);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->get_portrait_frames(0);
             resource_displays[index]->image_buffer = allocation;
             resource_displays[index]->image_slot = character_id;
 
@@ -3195,8 +3195,8 @@ s32 TacticsChangeWindow::create_widgets(u32 associated)
             empty->visible = 0;
             record_enabled[index] = 1;
             FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
-            void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, static_cast<u8>(character_id));
-            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->resources, 0));
+            void* allocation = g_menu_runtime->resources->get_image(static_cast<u8>(character_id));
+            LibResourceChunkHeader* record = g_menu_runtime->resources->get_portrait_frames(0);
             display->image_buffer = allocation;
             display->image_slot = character_id;
 
@@ -3413,16 +3413,16 @@ s32 TacticsResourceWindow::create_widgets(u32 associated)
     FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->resources, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     first->image_buffer = allocation;
     second->image_buffer = allocation;
     third->image_buffer = allocation;
     first->image_slot = 11;
     second->image_slot = 11;
     third->image_slot = 11;
-    init_image_display(first, 0.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 5));
-    init_image_display(second, 256.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 6));
-    init_image_display(third, 512.0f, 0.0f, field_find_resource_record(g_menu_runtime->resources, 7));
+    init_image_display(first, 0.0f, 0.0f, g_menu_runtime->resources->find_frames(5));
+    init_image_display(second, 256.0f, 0.0f, g_menu_runtime->resources->find_frames(6));
+    init_image_display(third, 512.0f, 0.0f, g_menu_runtime->resources->find_frames(7));
     lib_container_attach_widget(window_container, first);
     lib_container_attach_widget(window_container, second);
     lib_container_attach_widget(window_container, third);

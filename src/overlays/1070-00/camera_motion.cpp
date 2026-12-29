@@ -87,6 +87,7 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/track_actor.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/counted_list.h"
 

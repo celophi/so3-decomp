@@ -227,7 +227,7 @@ public:
      */
     void release_attached_models(s32 mode);
 
-    /** @brief Pick the step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9. */
+    /** @brief Pick the step sound kind from the current map: 1 when the map uses the first player file, otherwise 9. */
     void select_step_sound_kind();
 
     FieldPlayerMotionCallback motion_callback;

@@ -587,7 +587,7 @@ struct StatusRuntime
     StatusRuntimeCallbacks* callbacks;
     u8 unk14[8];
     void* model_camera;
-    FieldBufferSlots* slots;
+    FieldMenuResources* resources;
 };
 
 /** Partial resident callback state used by status transitions. */
@@ -682,7 +682,7 @@ static inline void set_status_record_rectangle(LibTextWidget* target, float x, f
  * @param x Horizontal position.
  * @param y Vertical position.
  */
-static inline void initialize_status_resource(FieldImageResourceWidget* display, FieldResourceRecord* record, float x, float y)
+static inline void initialize_status_resource(FieldImageResourceWidget* display, LibResourceChunkHeader* record, float x, float y)
 {
     init_image_display(display, x, y, record);
 }
@@ -2165,8 +2165,8 @@ s32 StatusNameWindow::create_widgets(void* associated)
     lib_container_attach_widget(window_container, name_cursor);
     portrait_resource_slot = selection->slots[selection->current];
     portrait = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, portrait_resource_slot);
-    FieldResourceRecord* resource = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->slots, portrait_resource_slot));
+    void* allocation = g_menu_runtime->resources->get_image(portrait_resource_slot);
+    LibResourceChunkHeader* resource = g_menu_runtime->resources->get_portrait_frames(portrait_resource_slot);
     portrait->image_buffer = allocation;
     portrait->image_slot = portrait_resource_slot;
     portrait->init_image_display(40.0f, 15.0f, resource);
@@ -2721,8 +2721,8 @@ void status_refresh_portrait(StatusCharacterWindow* object)
         key = selected + 14;
     }
 
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, key & 0xFF);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->slots, 0);
+    void* allocation = g_menu_runtime->resources->get_image(key & 0xFF);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(0);
 
     if (object->portrait != 0)
     {
@@ -2856,9 +2856,9 @@ s32 StatusCharacterWindow::create_widgets(u32 associated)
         resource_key = selected_slot + 14;
     }
 
-    portrait->image_buffer = field_get_aligned_allocation(g_menu_runtime->slots, resource_key & 0xFF);
+    portrait->image_buffer = g_menu_runtime->resources->get_image(resource_key & 0xFF);
     portrait->image_slot = resource_key;
-    portrait->init_image_display(portrait_x, portrait_y, field_find_resource_record(g_menu_runtime->slots, 0));
+    portrait->init_image_display(portrait_x, portrait_y, g_menu_runtime->resources->find_frames(0));
     portrait->depth_offset = 3;
     lib_container_attach_widget(window_container, portrait);
     StatusVariantSection* variants = reinterpret_cast<StatusVariantSection*>(
@@ -3431,16 +3431,16 @@ s32 StatusBackgroundWindow::create_widgets(u32 associated)
     FieldImageResourceWidget* first = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* second = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* third = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->slots, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     first->image_buffer = allocation;
     second->image_buffer = allocation;
     third->image_buffer = allocation;
     first->image_slot = 11;
     second->image_slot = 11;
     third->image_slot = 11;
-    initialize_status_resource(first, field_find_resource_record(g_menu_runtime->slots, 5), 0.0f, 0.0f);
-    initialize_status_resource(second, field_find_resource_record(g_menu_runtime->slots, 6), 256.0f, 0.0f);
-    initialize_status_resource(third, field_find_resource_record(g_menu_runtime->slots, 7), 512.0f, 0.0f);
+    initialize_status_resource(first, g_menu_runtime->resources->find_frames(5), 0.0f, 0.0f);
+    initialize_status_resource(second, g_menu_runtime->resources->find_frames(6), 256.0f, 0.0f);
+    initialize_status_resource(third, g_menu_runtime->resources->find_frames(7), 512.0f, 0.0f);
     lib_container_attach_widget(object->window_container, first);
     lib_container_attach_widget(object->window_container, second);
     lib_container_attach_widget(object->window_container, third);
@@ -3464,15 +3464,15 @@ void StatusResourceState::destroy_menu()
 
     lib_object_detach_owner(object);
     object->release();
-    FieldBufferSlots* slots = g_menu_runtime->slots;
+    FieldMenuResources* resources = g_menu_runtime->resources;
 
     for (s32 index = 15; index <= 22; index++)
     {
-        field_queue_allocation_release(slots, (u8)index);
+        resources->release_image((u8)index);
     }
 
-    field_queue_allocation_release(slots, 59);
-    field_queue_allocation_release(slots, 60);
+    resources->release_image(59);
+    resources->release_image(60);
 }
 
 /** @brief Submit this receiver to the resident object queue. */
