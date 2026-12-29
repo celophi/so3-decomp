@@ -121,9 +121,9 @@ struct FieldAnimationChunkHeader
 #pragma push
 #pragma auto_inline on
 /**
- * @brief Test whether an animation resource holds data of kind 8.
- * @param source Resource, a chain of records.
- * @return Whether its first 'SAFH' record has kind 8.
+ * @brief Test whether an animation resource has the version this build reads.
+ * @param source Animation resource.
+ * @return False for another version, or without an 'SAFH' chunk.
  */
 bool is_supported_animation_file(const void* source)
 {

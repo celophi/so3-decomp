@@ -252,4 +252,13 @@ public:
 #endif
 };
 
+#ifdef SO3_FIELD_1070
+/**
+ * @brief Test whether an animation resource has the version this build reads.
+ * @param source Animation resource.
+ * @return False for another version, or without an 'SAFH' chunk.
+ */
+bool is_supported_animation_file(const void* source);
+#endif
+
 #endif

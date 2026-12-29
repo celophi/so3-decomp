@@ -145,9 +145,9 @@ public:
     virtual void restore_visibility();
 
     /**
-     * @brief Add a keyed animation entry to the map's animation list, when it has one.
+     * @brief Add an extra animation, when the map has an animation list.
      * @param data Animation resource.
-     * @param key Key the entry is looked up by.
+     * @param key Number that scripts start the animation by.
      */
     void add_animation(void* data, u32 key);
 
@@ -168,7 +168,7 @@ public:
     /**
      * @brief Start the animation with a key from the beginning.
      * @param key Animation key.
-     * @param value Integer the entry stores as a float.
+     * @param value Stored, but nothing reads it.
      */
     void start_animation(u32 key, s32 value);
 
