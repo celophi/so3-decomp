@@ -45,7 +45,7 @@
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/lib/light.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/named_actor.h"

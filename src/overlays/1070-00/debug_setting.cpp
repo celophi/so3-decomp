@@ -57,7 +57,7 @@
 #include "overlays/lib/quaternion_inlines.h"
 #include "main/utility.h"
 #include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/music_loader.h"
 #include "ee.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"

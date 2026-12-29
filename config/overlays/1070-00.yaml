@@ -131,7 +131,7 @@ segments:
       - [0x8C8E0, cpp, script_sound_commands_spark]
       - [0x8CD10, cpp, animated_actor]
       - [0x8E730, cpp, actor_base]
-      - [0x90F10, cpp, attached_actor]
+      - [0x90F10, cpp, light_actor]
       - [0x915D0, cpp, script_field_commands_event_camera]
       - [0x91BB0, cpp, glow_effects]
       - [0x93490, cpp, character_actor]

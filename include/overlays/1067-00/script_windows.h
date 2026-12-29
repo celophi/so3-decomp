@@ -1044,7 +1044,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 create_named_actor_when_timer_allows(u32 count);
+    virtual s32 create_map_light_actor(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
