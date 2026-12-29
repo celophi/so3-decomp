@@ -2130,10 +2130,10 @@ public:
     s32 set_owner_lit();
 
     /**
-     * @brief Create a FieldStreamEffect from the script variables and add it to the context's effect list.
+     * @brief Create the warp effect from the script variables.
      * @return Always 1.
      */
-    s32 add_stream();
+    s32 add_warp_effect();
 
     /**
      * @brief Restart the field's key-0 grid effect from the script's float arguments.

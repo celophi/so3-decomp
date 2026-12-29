@@ -56,6 +56,16 @@ struct LibImageSetupPacket
     u64 unk98;
 };
 
+/** Shapes an image model can draw its particles as. */
+enum LibPrimitiveKind
+{
+    LIB_PRIMITIVE_POINTS = 0,
+    LIB_PRIMITIVE_LINES = 1,
+    LIB_PRIMITIVE_RIBBONS = 2,
+    LIB_PRIMITIVE_SPRITES = 3,
+    LIB_PRIMITIVE_TEXTURED_RIBBONS = 4
+};
+
 /** Partial packet an image model draws with. */
 struct LibImagePacket
 {
@@ -215,7 +225,7 @@ public:
 
     /**
      * @brief Set the primitive the model draws, its blend mode and the packet values that go with them.
-     * @param primitive Primitive kind, 0 to 6.
+     * @param primitive Primitive kind (LibPrimitiveKind), 0 to 6.
      * @param value Value stored in the packet and at unkade.
      * @param blend Blend mode; nonzero also turns alpha blending on in the primitive.
      * @param unk54 Value stored in the packet at 0x54.

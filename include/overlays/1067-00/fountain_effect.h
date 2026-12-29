@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FOUNTAIN_EFFECT_H
 
 #include "types.h"
-#include "overlays/1067-00/arc_effect.h"
+#include "overlays/1067-00/warp_effect.h"
 
 struct FieldVec4A;
 

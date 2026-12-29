@@ -435,7 +435,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/arc_effect.cpp",
+      "source": "src/overlays/1070-00/warp_effect.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {

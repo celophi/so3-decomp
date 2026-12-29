@@ -44,7 +44,7 @@
 #include "overlays/1067-00/segment_closest_vu0.h"
 #include "overlays/1067-00/tangent_vu0.h"
 #include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/1067-00/arc_effect.h"
+#include "overlays/1067-00/warp_effect.h"
 #include "overlays/1067-00/rigid_body.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/particle_effects.h"
