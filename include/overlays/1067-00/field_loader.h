@@ -214,7 +214,7 @@ public:
      * @brief Keep the context loader that already loads a resource with a policy, asking every other context loader to
      * stop, or start a new one.
      * @param resource_index Resource the context loader must load.
-     * @param policy Auxiliary policy the context loader must use.
+     * @param policy FieldPlayerFilePolicy the context loader must use.
      * @return The kept or new context loader.
      */
     FieldContextResourceLoader* acquire_context_loader(s32 resource_index, u8 policy);

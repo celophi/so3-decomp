@@ -114,10 +114,10 @@ rom:0x9BF40 reloc:MIPS_GPREL16 symbol:D_001B65CC
 rom:0x1256C8 reloc:MIPS_GPREL16 symbol:D_001B65B4
 rom:0xB53A4 reloc:MIPS_GPREL16 symbol:D_001B6554
 rom:0xB53AC reloc:MIPS_GPREL16 symbol:D_001B6560
-rom:0xB30F0 reloc:MIPS_HI16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
-rom:0xB30F8 reloc:MIPS_LO16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
-rom:0xB3714 reloc:MIPS_HI16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
-rom:0xB3730 reloc:MIPS_LO16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
+rom:0xB30F0 reloc:MIPS_HI16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
+rom:0xB30F8 reloc:MIPS_LO16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
+rom:0xB3714 reloc:MIPS_HI16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
+rom:0xB3730 reloc:MIPS_LO16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
 rom:0xB25D0 reloc:MIPS_HI16 symbol:__vt__24FieldSceneResourceLoader addend:0x2C
 rom:0xB25D8 reloc:MIPS_LO16 symbol:__vt__24FieldSceneResourceLoader addend:0x2C
 rom:0xB2630 reloc:MIPS_GPREL16 symbol:D_001B64B0

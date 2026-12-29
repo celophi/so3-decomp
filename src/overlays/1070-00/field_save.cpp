@@ -88,7 +88,7 @@
 #include "overlays/1067-00/field_save.h"
 #include "main/main.h"
 #include "overlays/lib/link_system.h"
-#include "overlays/1067-00/button_wait.h"
+#include "overlays/1067-00/invention_info_manager.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1070-00/debug_build.h"
@@ -431,16 +431,16 @@ void FieldInventionInfoEnter::update()
         }
 
         loader->request_removal();
-        FieldInventionInfoWait* wait = new (286, g_invent_info_switcher_cpp_name) FieldInventionInfoWait;
+        FieldInventionInfoManager* manager = new (286, g_invent_info_switcher_cpp_name) FieldInventionInfoManager;
 
-        if (!wait)
+        if (!manager)
         {
             debug_report_error(287, g_invent_info_switcher_cpp_name, 0x57, 0, 0, 0, 0);
             debug_show_errors(0);
         }
 
-        wait->set_saved_state(g_saved_field_state);
-        g_update_list->append_node(wait, -1);
+        manager->set_saved_state(g_saved_field_state);
+        g_update_list->append_node(manager, -1);
         g_field_context_ref->context->is_suspended = false;
         release();
         break;
@@ -523,7 +523,7 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
     }
 
     allocate_loader_requests(loader, 3);
-    loader->queue_field_requests(INVENTION_INFO_SCENE, 2);
+    loader->queue_field_requests(INVENTION_INFO_SCENE, PLAYER_FILE_NEVER);
     g_field_context_ref->context->loader_list->insert(loader);
     FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
     menu_camera->keep_menu_active = 1;

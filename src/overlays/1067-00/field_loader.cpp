@@ -565,7 +565,7 @@ void release_resource_buffers(FieldLoader* loader, s32 reset_only, s32 take_scri
  * @brief Keep the context loader that already loads a resource with a policy, asking every other context loader to
  * stop, or start a new one.
  * @param resource_index Resource the context loader must load.
- * @param policy Auxiliary policy the context loader must use.
+ * @param policy FieldPlayerFilePolicy the context loader must use.
  * @return The kept or new context loader.
  */
 FieldContextResourceLoader* FieldLoader::acquire_context_loader(s32 resource_index, u8 policy)
@@ -700,7 +700,7 @@ static inline void allocate_requests(FieldContextResourceLoader* loader, s32 cou
  * @param loader Field loader whose preload pause is started.
  * @param resource_index Field resource index.
  * @param notify_loader Nonzero makes the field loader the new loader's completion callback.
- * @param policy Auxiliary-file policy.
+ * @param policy FieldPlayerFilePolicy.
  * @return The new loader, or null when it could not be created.
  */
 void* start_field_transition(FieldLoader* loader, u32 resource_index, u32 notify_loader, u8 policy)
@@ -2400,7 +2400,7 @@ void FieldLoader::step_scene_load()
                             {
                                 music->music_stopped = 0;
                                 music->fade_queued = 1;
-                                music->music_start_value = 120;
+                                music->music_fade_in_frames = 120;
                             }
                             else
                             {
@@ -2857,7 +2857,7 @@ void FieldLoader::update()
     shapes_hold_objects = 0;
     ResidentContext* context = g_field_context_ref->context;
 
-    if (!context->state_flags.battle_starting && !context->exit_requested_by_button && !context->is_suspended && !context->state_flags.exit_pending &&
+    if (!context->state_flags.battle_starting && !context->map_preload_disabled && !context->is_suspended && !context->state_flags.exit_pending &&
         !context->state_flags.menu_open)
     {
         FieldDisplayScript* script = context->script;
@@ -3035,7 +3035,7 @@ void FieldLoader::update()
                     FieldContextResourceLoader* loader = new FieldContextResourceLoader;
 
                     allocate_requests(loader, FIELD_RECORD_KIND_COUNT);
-                    loader->queue_field_requests(index, 0);
+                    loader->queue_field_requests(index, PLAYER_FILE_WHEN_DIFFERENT);
                     loader->preload_area = areas[0];
                     node = loaders->list_head();
                     static_cast<LibUpdateList&>(*loaders).insert_node_after(node, loader, LibUpdateList::DEFAULT_NODE_KIND);

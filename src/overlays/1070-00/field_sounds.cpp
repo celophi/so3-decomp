@@ -1572,14 +1572,14 @@ void FieldSoundList::update()
 
             if (music >= 0)
             {
-                if (!resident_sound_play_music(g_sound, music, 1, music_start_value, 0))
+                if (!resident_sound_play_music(g_sound, music, 1, music_fade_in_frames, 0))
                 {
                     music_switch_pending = 1;
                 }
             }
             else if (music == FIELD_MUSIC_LOADED_FILE && music_loaded())
             {
-                if (!resident_sound_load_bank(g_sound, (const void*)music_loader->requests->buffer_address(), 1, music_start_value))
+                if (!resident_sound_load_bank(g_sound, (const void*)music_loader->requests->buffer_address(), 1, music_fade_in_frames))
                 {
                     music_switch_pending = 1;
                 }
@@ -1595,7 +1595,7 @@ void FieldSoundList::update()
         music_delay -= g_frame_ticks;
     }
 
-    if (fade_queued && resident_sound_start_pending_music(g_sound, music_start_value))
+    if (fade_queued && resident_sound_start_pending_music(g_sound, music_fade_in_frames))
     {
         music = pending_music;
         fade_queued = 0;
@@ -1761,10 +1761,10 @@ void restore_previous_music(FieldSoundList* object, s32 value)
  * @param list Sound list holding the current track.
  * @param track New track.
  * @param fade_out_frames Fade-out frames for the track that is playing.
- * @param start_value Value passed when starting the new track.
+ * @param fade_in_frames Fade-in frames for the new track.
  * @return Zero when the track is unchanged, otherwise 1.
  */
-s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32 start_value)
+s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32 fade_in_frames)
 {
     if (g_field_context_ref->context->debug_state->get_options() & 0x400000)
     {
@@ -1796,7 +1796,7 @@ s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32
     }
 
     list->fade_out_frames = fade_out_frames;
-    list->music_start_value = start_value;
+    list->music_fade_in_frames = fade_in_frames;
     list->music_switch_pending = 1;
     list->music_stopped = 0;
     list->fade_queued = 0;

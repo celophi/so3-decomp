@@ -424,24 +424,24 @@ s32 FieldDisplayScript::create_positioned_sound_object(u32 count)
 #pragma pop
 
 /**
- * @brief Queue the script's music track after the playing one, or start the default track when none plays.
+ * @brief Bring the waiting music track back with a fade-in, or fade the playing one out when none waits.
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
 s32 FieldDisplayScript::queue_music_track(u32 count)
 {
-    u32 track = *current;
+    u32 fade_in_frames = *current;
     FieldSoundList* music = g_field_context_ref->context->sounds;
 
     if (music->pending_music >= 0)
     {
         music->music_stopped = 0;
         music->fade_queued = 1;
-        music->music_start_value = track;
+        music->music_fade_in_frames = fade_in_frames;
     }
     else
     {
-        switch_music_track(music, -1, 60, 0);
+        switch_music_track(music, FIELD_MUSIC_NONE, 60, 0);
     }
 
     return 1;

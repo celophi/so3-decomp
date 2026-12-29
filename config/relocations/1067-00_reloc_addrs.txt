@@ -283,11 +283,11 @@ rom:0x2C340 reloc:MIPS_HI16 symbol:__vt__15FieldEasedValue addend:0x1C
 rom:0x2C348 reloc:MIPS_LO16 symbol:__vt__15FieldEasedValue addend:0x1C
 rom:0x2D6D0 reloc:MIPS_HI16 symbol:__vt__15FieldEasedValue addend:0x1C
 rom:0x2D6E8 reloc:MIPS_LO16 symbol:__vt__15FieldEasedValue addend:0x1C
-// FieldInventionInfoWait secondary table in button_wait.
-rom:0xB5A00 reloc:MIPS_HI16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
-rom:0xB5A08 reloc:MIPS_LO16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
-rom:0xB6044 reloc:MIPS_HI16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
-rom:0xB6060 reloc:MIPS_LO16 symbol:__vt__22FieldInventionInfoWait addend:0x1C
+// FieldInventionInfoManager secondary table in invention_info_manager.
+rom:0xB5A00 reloc:MIPS_HI16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
+rom:0xB5A08 reloc:MIPS_LO16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
+rom:0xB6044 reloc:MIPS_HI16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
+rom:0xB6060 reloc:MIPS_LO16 symbol:__vt__25FieldInventionInfoManager addend:0x1C
 rom:0xFA0C4 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
 rom:0xFA0D4 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0xFA0D8 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90

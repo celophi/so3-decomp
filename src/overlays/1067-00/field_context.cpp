@@ -652,7 +652,7 @@ void field_initialize_context(ResidentContext* context)
     context->action_prompt_active = 0;
     context->script_map_flag = 0;
     context->skip_render = 0;
-    context->exit_requested_by_button = 0;
+    context->map_preload_disabled = 0;
     context->single_payload_lists = 1;
     context->action_prompt_disabled = 0;
     context->near_save_point = 0;

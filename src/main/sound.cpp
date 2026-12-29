@@ -233,10 +233,10 @@ static inline void sound_remove_music_track(ResidentSound* sound, s32 index, s32
 /**
  * @brief Play the pushed music again, once every other track has been stopped.
  * @param sound Sound system.
- * @param key Stored at unk3c with the new track.
+ * @param fade_in_frames Frames the music takes to reach full volume.
  * @return One when the music was queued or music is disabled; zero when nothing is pending, the queue is busy or full.
  */
-s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
+s32 resident_sound_start_pending_music(ResidentSound* sound, s32 fade_in_frames)
 {
     if (sound->music_disabled)
     {
@@ -292,7 +292,7 @@ s32 resident_sound_start_pending_music(ResidentSound* sound, s32 key)
     sound->state = 7;
     sound->current_music = sound->music_count;
     sound->music_keys[sound->music_count++] = sound->pushed_music;
-    sound->unk3c = key;
+    sound->music_fade_in_frames = fade_in_frames;
     sound->pushed_music = 0;
     return 1;
 }
@@ -1211,7 +1211,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
             sound->state = RESIDENT_SOUND_IDLE;
             resident_stream_play_slot_packed(sound->stream, 0, (void (*)(void*, ResidentRequestSlot*))resident_sound_push_music_handle, 0, sound->unk378, 0,
-                          sound->unk3c, sound->unk378, 0x7F400000);
+                          sound->music_fade_in_frames, sound->unk378, 0x7F400000);
 
             if (sound->unk400)
             {
@@ -1237,20 +1237,20 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
             if (sound->unk4d4 == 0)
             {
-                s32 volume = sound->unk3c;
+                s32 fade_in_frames = sound->music_fade_in_frames;
 
                 if (resident_stream_thread_request_1(sound->stream->thread, 0, resident_sound_push_stream_answer, 0,
-                                  resident_archive_get_resource_position(sound->archive, entry->resource), volume, 0))
+                                  resident_archive_get_resource_position(sound->archive, entry->resource), fade_in_frames, 0))
                 {
                     sound->state = RESIDENT_SOUND_IDLE;
                 }
             }
             else
             {
-                s32 volume = sound->unk3c;
+                s32 fade_in_frames = sound->music_fade_in_frames;
 
                 if (resident_stream_thread_request_5(sound->stream->thread, 0, resident_sound_push_stream_answer, 0, (u32*)sound->unk4d4,
-                                  resident_archive_get_resource_position(sound->archive, entry->resource), volume))
+                                  resident_archive_get_resource_position(sound->archive, entry->resource), fade_in_frames))
                 {
                     sound->state = RESIDENT_SOUND_IDLE;
                 }
@@ -1298,10 +1298,10 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
         case 7:
         {
             const ResidentMusicEntry* entry = &sound->music_entries[sound->music_key - 1];
-            s32 volume = sound->unk3c;
+            s32 fade_in_frames = sound->music_fade_in_frames;
 
             if (resident_stream_thread_request_1(sound->stream->thread, 0, resident_sound_push_stream_answer, 0,
-                              resident_archive_get_resource_position(sound->archive, entry->resource), volume, 1))
+                              resident_archive_get_resource_position(sound->archive, entry->resource), fade_in_frames, 1))
             {
                 sound->state = RESIDENT_SOUND_IDLE;
             }
@@ -1311,9 +1311,9 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
 
         case 8:
         {
-            s32 volume = sound->unk3c;
+            s32 fade_in_frames = sound->music_fade_in_frames;
 
-            if (resident_stream_thread_request_3(sound->stream->thread, 0, resident_sound_push_stream_answer, 0, (u32*)sound->unk368, volume))
+            if (resident_stream_thread_request_3(sound->stream->thread, 0, resident_sound_push_stream_answer, 0, (u32*)sound->unk368, fade_in_frames))
             {
                 sound->state = RESIDENT_SOUND_IDLE;
             }
@@ -1609,7 +1609,7 @@ s32 resident_sound_update(ResidentSound* sound, s32 mode)
                         {
                             FlushCache(0);
 
-                            if (resident_stream_queue_bank(sound->stream, sound->slots[i].buffer, 0, 0, sound->slots[i].unk2c, sound->slots[i].unk34, sound->slots[i].unk38,
+                            if (resident_stream_queue_bank(sound->stream, sound->slots[i].buffer, 0, 0, sound->slots[i].fade_in_frames, sound->slots[i].unk34, sound->slots[i].unk38,
                                               sound->slots[i].unk06[0]) == 1)
                             {
                                 sound->slots[i].unk03 = 2;
@@ -2093,12 +2093,12 @@ static inline bool sound_has_voice_file(const ResidentSound* sound)
  * @param sound Sound system.
  * @param voice Index of the voice in the voice table.
  * @param emitter Object the voice comes from.
- * @param value Stored in the slot; its use is unknown.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param low Value packed into the lower 16 bits.
  * @return Slot identifier, one when effects are disabled, or -1 when the voice can't be played.
  */
-s32 resident_sound_play_voice_at(ResidentSound* sound, s32 voice, ResidentSoundEmitter* emitter, s32 value, s32 volume, s32 low)
+s32 resident_sound_play_voice_at(ResidentSound* sound, s32 voice, ResidentSoundEmitter* emitter, s32 fade_in_frames, s32 volume, s32 low)
 {
     if (sound->effects_disabled)
     {
@@ -2195,7 +2195,7 @@ s32 resident_sound_play_voice_at(ResidentSound* sound, s32 voice, ResidentSoundE
     sound->slots[slot].value = 0;
     sound->slots[slot].volume = volume;
     sound->slots[slot].unk1c = 0;
-    sound->slots[slot].unk2c = value;
+    sound->slots[slot].fade_in_frames = fade_in_frames;
     sound->slots[slot].unk34 = (u32)volume << 24 | ((u32)low & 0xFFFF);
     sound->slots[slot].unk38 = placement;
     sound->slots[slot].unk06[0] = sound->unk451;
@@ -2214,13 +2214,13 @@ s32 resident_sound_play_voice_at(ResidentSound* sound, s32 voice, ResidentSoundE
  * @brief Play a voice in a free slot, reading it unless it was read ahead of time.
  * @param sound Sound system.
  * @param voice Index of the voice in the voice table.
- * @param value Stored in the slot; its use is unknown.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param pan Pan, 0x40 for centre; packed into the next byte.
  * @param low Value packed into the lower 16 bits.
  * @return Slot identifier, one when effects are disabled, or -1 when the voice can't be played.
  */
-s32 resident_sound_play_voice_number(ResidentSound* sound, s32 voice, s32 value, s32 volume, s32 pan, s32 low)
+s32 resident_sound_play_voice_number(ResidentSound* sound, s32 voice, s32 fade_in_frames, s32 volume, s32 pan, s32 low)
 {
     if (sound->effects_disabled)
     {
@@ -2313,7 +2313,7 @@ s32 resident_sound_play_voice_number(ResidentSound* sound, s32 voice, s32 value,
     sound->slots[slot].value = 0;
     sound->slots[slot].volume = volume;
     sound->slots[slot].unk1c = 0;
-    sound->slots[slot].unk2c = value;
+    sound->slots[slot].fade_in_frames = fade_in_frames;
     sound->slots[slot].unk34 = ((u32)low & 0xFFFF) | ((u32)volume << 24 | (u32)pan << 16);
     sound->slots[slot].unk38 = 0;
     sound->slots[slot].unk06[0] = 0;
@@ -2333,13 +2333,13 @@ s32 resident_sound_play_voice_number(ResidentSound* sound, s32 voice, s32 value,
  * @param sound Sound system.
  * @param buffer Sound data.
  * @param emitter Object the sound comes from.
- * @param value Stored in the slot; its use is unknown.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param low Value packed into the lower 16 bits.
  * @param owns_buffer Nonzero to delete buffer once the sound stops, or now when effects are disabled.
  * @return Slot identifier, one when effects are disabled, or -1 when no slot is free.
  */
-s32 resident_sound_play_data_at(ResidentSound* sound, u8* buffer, ResidentSoundEmitter* emitter, s32 value, s32 volume, s32 low,
+s32 resident_sound_play_data_at(ResidentSound* sound, u8* buffer, ResidentSoundEmitter* emitter, s32 fade_in_frames, s32 volume, s32 low,
                   s32 owns_buffer)
 {
     if (sound->effects_disabled)
@@ -2391,7 +2391,7 @@ s32 resident_sound_play_data_at(ResidentSound* sound, u8* buffer, ResidentSoundE
     sound->slots[slot].value = 0;
     sound->slots[slot].volume = volume;
     sound->slots[slot].unk1c = 0;
-    sound->slots[slot].unk2c = value;
+    sound->slots[slot].fade_in_frames = fade_in_frames;
     sound->slots[slot].unk34 = (u32)volume << 24 | ((u32)low & 0xFFFF);
     sound->slots[slot].unk38 = placement;
     sound->slots[slot].unk06[0] = sound->unk451;
@@ -2403,14 +2403,14 @@ s32 resident_sound_play_data_at(ResidentSound* sound, u8* buffer, ResidentSoundE
  * @brief Play sound data already in memory, in a free slot.
  * @param sound Sound system.
  * @param buffer Sound data.
- * @param value Stored in the slot; its use is unknown.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; packed into the upper byte.
  * @param pan Pan, 0x40 for centre; packed into the next byte.
  * @param low Value packed into the lower 16 bits.
  * @param owns_buffer Nonzero to delete buffer once the sound stops, or now when effects are disabled.
  * @return Slot identifier, one when effects are disabled, or -1 when no slot is free.
  */
-s32 resident_sound_play_data(ResidentSound* sound, u8* buffer, s32 value, s32 volume, s32 pan, s32 low, s32 owns_buffer)
+s32 resident_sound_play_data(ResidentSound* sound, u8* buffer, s32 fade_in_frames, s32 volume, s32 pan, s32 low, s32 owns_buffer)
 {
     if (sound->effects_disabled)
     {
@@ -2460,7 +2460,7 @@ s32 resident_sound_play_data(ResidentSound* sound, u8* buffer, s32 value, s32 vo
     sound->slots[slot].unk30 = 0;
     sound->slots[slot].selector = 0;
     sound->slots[slot].value = 0;
-    sound->slots[slot].unk2c = value;
+    sound->slots[slot].fade_in_frames = fade_in_frames;
     sound->slots[slot].unk34 = ((u32)low & 0xFFFF) | ((u32)volume << 24 | (u32)pan << 16);
     sound->slots[slot].unk38 = 0;
     sound->slots[slot].unk06[0] = 0;
@@ -2473,12 +2473,12 @@ s32 resident_sound_play_data(ResidentSound* sound, u8* buffer, s32 value, s32 vo
  * @param sound Sound system.
  * @param resource Resource key of the voice.
  * @param emitter Object the voice comes from.
- * @param value Stored in the slot; its use is unknown.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param low Value packed into the lower 16 bits.
  * @return Slot identifier, one when effects are disabled, or -1 when the voice can't be played.
  */
-s32 resident_sound_play_voice(ResidentSound* sound, s32 resource, ResidentSoundEmitter* emitter, s32 value, s32 volume,
+s32 resident_sound_play_voice(ResidentSound* sound, s32 resource, ResidentSoundEmitter* emitter, s32 fade_in_frames, s32 volume,
                               s32 low)
 {
     if (sound->effects_disabled)
@@ -2536,7 +2536,7 @@ s32 resident_sound_play_voice(ResidentSound* sound, s32 resource, ResidentSoundE
     sound->slots[slot].value = 0;
     sound->slots[slot].volume = volume;
     sound->slots[slot].unk1c = 0;
-    sound->slots[slot].unk2c = value;
+    sound->slots[slot].fade_in_frames = fade_in_frames;
     sound->slots[slot].unk34 = (u32)volume << 24 | ((u32)low & 0xFFFF);
     sound->slots[slot].unk38 = placement;
     sound->slots[slot].unk06[0] = sound->unk451;
@@ -2550,13 +2550,13 @@ s32 resident_sound_play_voice(ResidentSound* sound, s32 resource, ResidentSoundE
  * @brief Play a voice resource in a free slot, reading the resource for it.
  * @param sound Sound system.
  * @param resource Resource key of the voice.
- * @param value Stored in the slot; its use is unknown.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param pan Pan, 0x40 for centre; packed into the next byte.
  * @param low Value packed into the lower 16 bits.
  * @return Slot identifier, one when effects are disabled, or -1 when the voice can't be played.
  */
-s32 resident_sound_play_voice_resource(ResidentSound* sound, s32 resource, s32 value, s32 volume, s32 pan, s32 low)
+s32 resident_sound_play_voice_resource(ResidentSound* sound, s32 resource, s32 fade_in_frames, s32 volume, s32 pan, s32 low)
 {
     if (sound->effects_disabled)
     {
@@ -2609,7 +2609,7 @@ s32 resident_sound_play_voice_resource(ResidentSound* sound, s32 resource, s32 v
     sound->slots[slot].value = 0;
     sound->slots[slot].volume = volume;
     sound->slots[slot].unk1c = 0;
-    sound->slots[slot].unk2c = value;
+    sound->slots[slot].fade_in_frames = fade_in_frames;
     sound->slots[slot].unk34 = ((u32)low & 0xFFFF) | ((u32)volume << 24 | (u32)pan << 16);
     sound->slots[slot].unk38 = 0;
     sound->slots[slot].unk06[0] = 0;
@@ -2625,13 +2625,13 @@ s32 resident_sound_play_voice_resource(ResidentSound* sound, s32 resource, s32 v
  * @param number Sound number; its low 16 bits are stored.
  * @param emitter Object the sound comes from.
  * @param selector Request selector.
- * @param value Value forwarded to request dispatch.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param low Value packed into the lower 16 bits.
  * @return Slot identifier, zero on dispatch failure, one when effects are disabled, or -1 without an emitter or a free
  *         slot.
  */
-s32 resident_sound_play_at(ResidentSound* sound, s32 number, ResidentSoundEmitter* emitter, s32 selector, s32 value, s32 volume,
+s32 resident_sound_play_at(ResidentSound* sound, s32 number, ResidentSoundEmitter* emitter, s32 selector, s32 fade_in_frames, s32 volume,
                   s32 low)
 {
     if (sound->effects_disabled)
@@ -2692,7 +2692,7 @@ s32 resident_sound_play_at(ResidentSound* sound, s32 number, ResidentSoundEmitte
     request->volume = volume;
     request->unk1c = 0;
 
-    if (!resident_stream_play_slot(sound->stream, 0, resident_sound_on_play_reply, request, sound->unk454[selector], number, value, 0,
+    if (!resident_stream_play_slot(sound->stream, 0, resident_sound_on_play_reply, request, sound->unk454[selector], number, fade_in_frames, 0,
                        (u32)volume << 24 | ((u32)low & 0xFFFF), placement, sound->unk451))
     {
         request->active = 0;
@@ -2708,13 +2708,13 @@ s32 resident_sound_play_at(ResidentSound* sound, s32 number, ResidentSoundEmitte
  * @param sound Sound system.
  * @param number Sound number; its low 16 bits are stored.
  * @param selector Request selector.
- * @param value Value forwarded to request dispatch.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param volume Volume, 0x7F for full; stored and packed into the upper byte.
  * @param pan Pan, 0x40 for centre; packed into the next byte.
  * @param low Value packed into the lower 16 bits.
  * @return Slot identifier, zero on dispatch failure, one when effects are disabled, or -1 when no slot is free.
  */
-s32 resident_sound_play(ResidentSound* sound, s32 number, s32 selector, s32 value, s32 volume, s32 pan, s32 low)
+s32 resident_sound_play(ResidentSound* sound, s32 number, s32 selector, s32 fade_in_frames, s32 volume, s32 pan, s32 low)
 {
     s32 slot;
     s32 i;
@@ -2766,7 +2766,7 @@ s32 resident_sound_play(ResidentSound* sound, s32 number, s32 selector, s32 valu
     request->volume = volume;
     request->unk1c = 0;
 
-    if (!resident_stream_play_slot_packed(sound->stream, 0, resident_sound_on_play_reply, request, sound->unk454[selector], number, value, 0,
+    if (!resident_stream_play_slot_packed(sound->stream, 0, resident_sound_on_play_reply, request, sound->unk454[selector], number, fade_in_frames, 0,
                        ((u32)low & 0xFFFF) | (((u32)volume << 24) | ((u32)pan << 16))))
     {
         request->active = 0;
@@ -2818,10 +2818,10 @@ s32 resident_sound_is_music_playing(ResidentSound* sound, s32 key)
  * @param sound Sound system.
  * @param music Music file, non-null.
  * @param stop_others Nonzero to stop the queued music first.
- * @param value Stored for the music; its use is unknown.
+ * @param fade_in_frames Frames the music takes to reach full volume.
  * @return One when the music was queued or music is disabled, otherwise zero.
  */
-s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_others, s32 value)
+s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_others, s32 fade_in_frames)
 {
     if (sound->music_disabled)
     {
@@ -2865,7 +2865,7 @@ s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_o
     sound->unk368 = music;
     sound->current_music = sound->music_count;
     sound->music_keys[sound->music_count++] = SOUND_RESOURCE_MUSIC_KEY;
-    sound->unk3c = value;
+    sound->music_fade_in_frames = fade_in_frames;
     return 1;
 }
 
@@ -2874,11 +2874,11 @@ s32 resident_sound_load_bank(ResidentSound* sound, const void* music, s32 stop_o
  * @param sound Sound system.
  * @param music Music number, from one.
  * @param stop_others Nonzero to stop the queued music first.
- * @param value Stored for the music; its use is unknown.
+ * @param fade_in_frames Frames the music takes to reach full volume.
  * @param second Stored for streamed music; nonzero also sets stream_start_pending.
  * @return One when the music was queued or music is disabled, otherwise zero.
  */
-s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, s32 value, s32 second)
+s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, s32 fade_in_frames, s32 second)
 {
     if (sound->music_disabled)
     {
@@ -2974,7 +2974,7 @@ s32 resident_sound_play_music(ResidentSound* sound, s32 music, s32 stop_others, 
     }
 
     sound->music_keys[sound->music_count++] = music;
-    sound->unk3c = value;
+    sound->music_fade_in_frames = fade_in_frames;
     sound->music_progress = 0;
     sound->unk356 = 0;
     return 1;

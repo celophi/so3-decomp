@@ -103,7 +103,6 @@
 #include "overlays/1067-00/field_shapes.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/1067-00/text_transform.h"
-#include "overlays/1067-00/button_wait.h"
 
 extern const char g_battle_camp_init_cpp_name[];
 

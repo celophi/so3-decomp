@@ -289,7 +289,7 @@ void FieldContextResourceLoader::advance_requests()
  * @brief Queue the base file (when it holds more than one sector), map file and optional player file requests for a
  *        field resource.
  * @param resource_index Field resource index.
- * @param policy 0 loads the player file when it differs from the current field's, 1 always, 2 never.
+ * @param policy FieldPlayerFilePolicy.
  */
 void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 policy)
 {
@@ -298,7 +298,7 @@ void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 pol
 
     switch (policy)
     {
-    case 0:
+    case PLAYER_FILE_WHEN_DIFFERENT:
         if (g_field_resources[resource_index].player_file_offset != g_field_resources[g_field_context_ref->context->loader->map_index].player_file_offset)
         {
             load_player_file = 1;
@@ -309,10 +309,10 @@ void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 pol
         }
 
         break;
-    case 1:
+    case PLAYER_FILE_ALWAYS:
         load_player_file = 1;
         break;
-    case 2:
+    case PLAYER_FILE_NEVER:
         load_player_file = 0;
         break;
     }

@@ -91,7 +91,6 @@
 #include "overlays/1067-00/field_save.h"
 #include "main/main.h"
 #include "main/sound_set.h"
-#include "overlays/1067-00/button_wait.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1070-00/map_reload.h"
 #include "overlays/1070-00/debug_build.h"

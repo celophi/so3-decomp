@@ -184,7 +184,7 @@ s32 resident_stream_play_flagged(void* object, s32 arg1, void* callback, void* a
  * @return Request handle, or zero when no reply slot is free.
  */
 s32 resident_stream_play_slot(void* context, s32 first, void (*callback)(void*, struct ResidentRequestSlot*),
-                  struct ResidentRequestSlot* slot, s32 selected, s32 value, s32 arg3, s32 zero, u32 packed,
+                  struct ResidentRequestSlot* slot, s32 selected, s32 value, s32 fade_in_frames, s32 zero, u32 packed,
                   u32 placement, u32 room);
 
 /**
@@ -192,7 +192,7 @@ s32 resident_stream_play_slot(void* context, s32 first, void (*callback)(void*, 
  * @return Request handle, or zero when no reply slot is free.
  */
 s32 resident_stream_play_slot_packed(void* context, s32 first, void (*callback)(void*, struct ResidentRequestSlot*),
-                  struct ResidentRequestSlot* slot, s32 selected, s32 value, s32 arg3, s32 zero, s32 packed);
+                  struct ResidentRequestSlot* slot, s32 selected, s32 value, s32 fade_in_frames, s32 zero, s32 packed);
 
 /**
  * @brief Send sound stream command 0x10 with the fifth word set to 0x7F400000.
@@ -333,14 +333,14 @@ s32 resident_stream_is_bank_queued(struct ResidentSoundStream* stream, const voi
  * @param file SEQ or SEQW file, or a bare WAV chunk.
  * @param result Receives the loaded size, or zero when the load is dropped; may be null.
  * @param arg3 Stored with the request.
- * @param arg4 Stored with the request.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param arg5 Stored with the request.
  * @param arg6 Stored with the request.
  * @param arg7 Stored with the request.
  * @return One when queued, zero when the queue is full, minus one when the file has no WAV chunk, or minus two or
  * minus three when the sequence or wave header value is 0xFC or more.
  */
-s32 resident_stream_queue_bank(struct ResidentSoundStream* stream, const void* file, s32* result, u32 arg3, u32 arg4, u32 arg5,
+s32 resident_stream_queue_bank(struct ResidentSoundStream* stream, const void* file, s32* result, u32 arg3, u32 fade_in_frames, u32 arg5,
                   u32 arg6, u32 arg7);
 
 /**
@@ -462,10 +462,10 @@ struct ResidentRequestSlot
      */
     ResidentSoundEmitter* volatile target;
 
-    // TODO: volatile is my guess for buffer, unk2c, unk34 and unk38 too; the update only loads them in order with it
+    // TODO: volatile is my guess for buffer, fade_in_frames, unk34 and unk38 too; the update only loads them in order with it
     u8* volatile buffer;
     u32 unk28;
-    volatile u32 unk2c;
+    volatile u32 fade_in_frames;
     union
     {
         u32 unk30;
@@ -488,7 +488,7 @@ struct ResidentBankRequest
     u8 waiting;
     s32 wave_size;
     u32 unk10;
-    u32 unk14;
+    u32 fade_in_frames;
     u32 unk18;
     u32 unk1C;
     u32 unk20;

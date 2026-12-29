@@ -350,7 +350,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     }
     else
     {
-        loader = field_loader->acquire_context_loader(resource_index, skip_player_file ? (u8)2 : (u8)(s32)!keep_flagged_archives);
+        loader = field_loader->acquire_context_loader(resource_index, skip_player_file ? (u8)PLAYER_FILE_NEVER : (u8)(s32)!keep_flagged_archives);
     }
 
     FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;

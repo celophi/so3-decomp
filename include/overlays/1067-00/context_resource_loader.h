@@ -16,6 +16,14 @@ enum
     FIELD_RECORD_KIND_COUNT = 3
 };
 
+/** When a context resource loader also loads the resource's player file. */
+enum FieldPlayerFilePolicy
+{
+    PLAYER_FILE_WHEN_DIFFERENT,
+    PLAYER_FILE_ALWAYS,
+    PLAYER_FILE_NEVER
+};
+
 void field_controllers_release_resources(void* controllers);
 
 /**
@@ -132,7 +140,7 @@ public:
      * @brief Queue the base file (when it holds more than one sector), map file and optional player file requests for
      *        a field resource.
      * @param resource_index Field resource index.
-     * @param policy 0 loads the player file when it differs from the current field's, 1 always, 2 never.
+     * @param policy FieldPlayerFilePolicy.
      */
     void queue_field_requests(s32 resource_index, u8 policy);
 

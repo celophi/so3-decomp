@@ -1457,7 +1457,7 @@ public:
     virtual s32 select_music_track(u32 count);
 
     /**
-     * @brief Queue the script's music track after the playing one, or start the default track when none plays.
+     * @brief Bring the waiting music track back with a fade-in, or fade the playing one out when none waits.
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
