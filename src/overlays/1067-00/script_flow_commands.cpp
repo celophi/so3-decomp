@@ -726,7 +726,7 @@ s32 FieldDisplayScript::start_encounter(u32 count)
                     break;
                 }
             }
-            else if (g_field_context_ref->context->battle_options & BATTLE_OPTION_ALWAYS_SURROUNDED)
+            else if (g_field_context_ref->context->battle_options & BATTLE_OPTION_IN_THE_DARK)
             {
                 if (!test_script_flag(g_field_context_ref->context->script, 0x4C2))
                 {

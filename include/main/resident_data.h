@@ -102,7 +102,7 @@ struct ResidentContextSounds
 /** Bits that scripts set in ResidentContext::battle_options. */
 enum BattleOption
 {
-    BATTLE_OPTION_ALWAYS_SURROUNDED = 0x1,
+    BATTLE_OPTION_IN_THE_DARK = 0x1,
     BATTLE_OPTION_FAYT_HOLIDAY = 0x2,
     BATTLE_OPTION_FAYT_SIMULATOR = 0x4,
     BATTLE_OPTION_SOPHIA_SIMULATOR = 0x8,

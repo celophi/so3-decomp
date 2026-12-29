@@ -4514,7 +4514,7 @@ FieldMainMenuCommandWindow::FieldMainMenuCommandWindow(FieldMainMenu* owner)
 
     ResidentContext* context = g_field_context_ref->context;
 
-    if (invention_info_mode && (context->battle_options & 1))
+    if (invention_info_mode && (context->battle_options & BATTLE_OPTION_IN_THE_DARK))
     {
         invention_info_mode = INVENTION_INFO_DISABLED;
     }

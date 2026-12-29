@@ -4861,7 +4861,7 @@ FieldMainMenuCommandWindow::FieldMainMenuCommandWindow(FieldMainMenu* owner)
             invention_info_mode = INVENTION_INFO_NO_SIGNAL;
         }
 
-        if (g_field_context_ref->context->battle_options & 1)
+        if (g_field_context_ref->context->battle_options & BATTLE_OPTION_IN_THE_DARK)
         {
             invention_info_mode = INVENTION_INFO_DISABLED;
         }
