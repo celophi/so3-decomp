@@ -139,7 +139,6 @@
 #include "overlays/1067-00/field_object.h"
 #include "overlays/1067-00/delayed_link_list.h"
 #include "overlays/lib/light_list.h"
-#include "overlays/1067-00/camera_commands.h"
 #include "overlays/1067-00/resource_channel.h"
 #include "overlays/lib/message_window.h"
 #include "overlays/1067-00/field_message_windows.h"

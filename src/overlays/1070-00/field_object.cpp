@@ -61,7 +61,6 @@
 #include "main/heap.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/camera_commands.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/resource_channel.h"

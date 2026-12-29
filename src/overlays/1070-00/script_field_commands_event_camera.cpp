@@ -220,7 +220,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     }
     else
     {
-        look->motion_flags |= 0x10;
+        look->motion_flags |= CAMERA_FOLLOWING_TARGET;
     }
 
     look->commands->release_nodes();
@@ -253,7 +253,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
 
     g_field_context_ref->context->menu_camera->button_delay = 10.0f;
     move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
-    resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
+    resident_sound_set_listener(g_sound, motion->attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
     create_action_prompt(1);
     release_link_shapes(1);
     release_link_colliders(1);

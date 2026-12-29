@@ -626,33 +626,33 @@ FieldPooledHermiteVectorTrack* field_take_hermite_vector_track(LibTrackPool<Fiel
 
 /**
  * @brief Give the track its timing curve points, duration and length, and start it from the beginning.
- * @param pairs Timing curve points between (0, 0) and (1, 1), kept by reference.
+ * @param points Timing curve points between (0, 0) and (1, 1); the track frees them.
  * @param count Number of points.
  * @param duration Time the motion takes.
  * @param length Track length covered over the duration.
  */
-void FieldCameraMotionTrack::set_timing(void* pairs, s32 count, float duration, float length)
+void FieldCameraMotionTrack::set_timing(FieldTimingPoint* points, s32 count, float duration, float length)
 {
     this->duration = duration;
     length_scale = length / duration;
     travelled = 0;
     track_key = 0;
-    timing_count = count;
-    timing_pairs = static_cast<FieldTimingPoint*>(pairs);
+    timing_point_count = count;
+    timing_points = points;
 }
 
-/** @brief Release the owned vector array and component allocation. */
+/** @brief Free the timing curve and its points. */
 void FieldCameraMotionTrack::release_timing()
 {
     delete timing_curve;
     timing_curve = 0;
-    ::operator delete(timing_pairs);
-    timing_pairs = 0;
+    ::operator delete(timing_points);
+    timing_points = 0;
 }
 
 /**
- * @brief Build interpolation storage, then append the listed vectors.
- * @param key Running sort value updated for each node.
+ * @brief Rebuild the timing curve from the timing points, framed by (0, 0) and (1, 1), then build the track.
+ * @param key Running sort value, updated for each node.
  */
 void FieldCameraMotionTrack::build_track(float* key)
 {
@@ -662,28 +662,22 @@ void FieldCameraMotionTrack::build_track(float* key)
         timing_curve = 0;
     }
 
-    if (timing_pairs)
+    if (timing_points)
     {
         timing_curve = new(0) FieldComponentCurve;
-        s32 capacity;
-        FieldComponentCurve* array = timing_curve;
 
-        if (!array)
+        if (!timing_curve)
         {
             return;
         }
 
-        capacity = timing_count + 2;
-        array->count = 0;
-        delete[] array->points;
-        array->points = 0;
-        array->points = new(0) FieldVec4B[capacity];
+        timing_curve->allocate_points(timing_point_count + 2);
         timing_curve->add_point(0.0f, 0.0f);
-        FieldTimingPoint* pair = timing_pairs;
+        FieldTimingPoint* point = timing_points;
 
-        for (s32 i = 0; i < timing_count; i++, pair++)
+        for (s32 i = 0; i < timing_point_count; i++, point++)
         {
-            timing_curve->add_point(pair->position, pair->value);
+            timing_curve->add_point(point->position, point->value);
         }
 
         timing_curve->add_point(1.0f, 1.0f);
@@ -1006,18 +1000,18 @@ void FieldMotionTrack::rebuild(const float* first, s32 reuse)
 }
 
 /**
- * @brief Append a keyed node holding three vectors to the list.
- * @param first First vector.
- * @param second Second vector.
- * @param third Third vector.
- * @param key Node key.
+ * @brief Append a key to the list that build_track builds the track from.
+ * @param position Point the track passes through.
+ * @param in_tangent Direction the track arrives with.
+ * @param out_tangent Direction the track leaves with.
+ * @param key Frames from the previous key; for an actor, its move speed.
  */
-void FieldMotionTrack::append(const FieldVec4A* first, const FieldVec4A* second, const FieldVec4A* third, float key)
+void FieldMotionTrack::append(const FieldVec4A* position, const FieldVec4A* in_tangent, const FieldVec4A* out_tangent, float key)
 {
     FieldMotionKeyNode* node = new (0) FieldMotionKeyNode;
-    node->value = *first;
-    node->in_tangent = *second;
-    node->out_tangent = *third;
+    node->value = *position;
+    node->in_tangent = *in_tangent;
+    node->out_tangent = *out_tangent;
     node->key = key;
     append_node(node, -1);
 }

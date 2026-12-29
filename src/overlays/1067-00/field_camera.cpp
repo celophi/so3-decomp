@@ -247,7 +247,7 @@ FieldVec4B FieldCamera::transform_direction(FieldVec4B direction)
  * @brief Queue a switch to a scene camera, unless it is the active one, keeping its name for the switch.
  * @param object Field camera.
  * @param handle Scene camera to switch to.
- * @param flags Switch options; 4 aims the camera motion at the new camera over the duration.
+ * @param flags FieldAttachFlags; only ATTACH_EASE_ALL uses the duration.
  * @param duration Time the aim takes.
  * @return One when queued, zero when the camera is already active.
  */
@@ -273,7 +273,7 @@ void* find_scene_camera_entry(struct FieldLoader* loader, const char* name);
  * @brief Queue a switch to the current scene's camera with a name.
  * @param camera Field camera.
  * @param name Camera name, up to 16 characters.
- * @param flags Switch options.
+ * @param flags FieldAttachFlags.
  * @return Always one.
  */
 s32 queue_named_camera_switch(FieldCamera* camera, const char* name, u32 flags)
@@ -368,15 +368,15 @@ void FieldCamera::switch_to_queued_camera()
     next_camera = 0;
     memcpy(camera_name, next_camera_name, 0x11);
     memset(next_camera_name, 0, 0x11);
-    focus.follow_transform(target, 0);
+    focus.attach_transform(target, 0);
 
-    if (next_flags & 4)
+    if (next_flags & ATTACH_EASE_ALL)
     {
-        motion.aim_controller(active_camera, next_duration);
+        motion.ease_to_camera(active_camera, next_duration);
     }
     else
     {
-        motion.follow_transform(active_camera, next_flags);
+        motion.attach_transform(active_camera, next_flags);
     }
 
     if (target)
@@ -557,9 +557,9 @@ void FieldCamera::reset_to_default(s32 flag)
     memcpy(camera_name, g_default_camera_text_2, 0x10);
     camera_name[0x10] = 0;
     install_pending = 1;
-    motion.follow_transform(camera, 0xB);
-    focus.follow_transform(camera->look_at_target, 8);
-    mode = 0;
+    motion.attach_transform(camera, ATTACH_PLACE_CAMERA | ATTACH_EASE_TURN | ATTACH_KEEP_SAVED_POSITION);
+    focus.attach_transform(camera->look_at_target, ATTACH_KEEP_SAVED_POSITION);
+    mode = CAMERA_MODE_ORBIT;
     aperture = 22.4f;
     FieldDisplayEffectRequest* command = new FieldDisplayEffectRequest;
 
@@ -590,8 +590,8 @@ void FieldCamera::reset_to_default(s32 flag)
 static inline void rebind_motions(FieldCamera* owner)
 {
     owner->install_pending = 1;
-    owner->motion.follow_transform(owner->camera, 0xB);
-    owner->focus.follow_transform(owner->camera->look_at_target, 8);
+    owner->motion.attach_transform(owner->camera, ATTACH_PLACE_CAMERA | ATTACH_EASE_TURN | ATTACH_KEEP_SAVED_POSITION);
+    owner->focus.attach_transform(owner->camera->look_at_target, ATTACH_KEEP_SAVED_POSITION);
 }
 
 /** @brief Reinstall the own camera on the next update and reattach both motions to it. */
@@ -667,7 +667,7 @@ FieldCamera::FieldCamera()
     camera = 0;
     transform = 0;
     depth_of_field = 0;
-    mode = 0;
+    mode = CAMERA_MODE_ORBIT;
     aperture = 22.4f;
     aperture_ticks = 0;
     track_focus_distance = 1;

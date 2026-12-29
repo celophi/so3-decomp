@@ -672,7 +672,7 @@ u32 resident_sound_place(ResidentSound* sound, const float* position, s32 arg2, 
 
     ResidentImageObjectBase* current = (ResidentImageObjectBase*)sound->listener;
     vu0_transform_emission_point(&current->inverse_transform, position, local);
-    local[2] -= sound->unk1394;
+    local[2] -= sound->listener_offset;
     float distance_squared = vector_length_squared(local);
     distance_squared = ee_max(distance_squared, 1.0f);
     float distance = sqrtf(distance_squared);
@@ -781,13 +781,13 @@ u32 resident_sound_place(ResidentSound* sound, const float* position, s32 arg2, 
  * @brief Set the object positional sounds are heard from.
  * @param sound Sound system.
  * @param listener Listening object.
- * @param value Stored with the listener; its use is unknown.
- * @param range Distance positional sounds reach.
+ * @param offset Distance along the listener's z axis from the listener to the point that hears.
+ * @param range Distance within which positional sounds play at full volume.
  */
-void resident_sound_set_listener(ResidentSound* sound, void* listener, float value, float range)
+void resident_sound_set_listener(ResidentSound* sound, void* listener, float offset, float range)
 {
     sound->listener = listener;
-    sound->unk1394 = value;
+    sound->listener_offset = offset;
     sound->range_squared = range * range;
 }
 

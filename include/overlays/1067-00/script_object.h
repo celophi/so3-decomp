@@ -929,7 +929,7 @@ public:
     virtual s32 store_selected_position(u32 count);
 
     /**
-     * @brief Queue a switch to the named scene camera; a fifth operand word sets switch option 1.
+     * @brief Queue a switch to the named scene camera; a nonzero byte after the name also places the camera.
      * @param count Operand count supplied by the dispatcher.
      * @return Always one.
      */
@@ -999,7 +999,7 @@ public:
     virtual s32 queue_start_camera_track(u32 count);
 
     /**
-     * @brief Set the object the focus follows and the camera mode (default, 1, or 3 with offsets behind the object).
+     * @brief Set the object the focus follows and the camera mode (orbit, free, or behind the object at given offsets).
      * @param count Operand count.
      * @return Always one.
      */

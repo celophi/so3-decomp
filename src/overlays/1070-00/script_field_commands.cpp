@@ -918,7 +918,7 @@ s32 FieldDisplayScript::add_map_flags(u32 count)
 
     if (flags & 0x20000)
     {
-        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->motion.attached_transform, 300.0f, 1000.0f);
+        resident_sound_set_listener(g_sound, g_field_context_ref->context->camera->motion.attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
     }
 
     return 1;

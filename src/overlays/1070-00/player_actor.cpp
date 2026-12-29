@@ -518,8 +518,6 @@ static inline bool is_nonzero_xyz(const FieldVec4A& vector)
     return vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f;
 }
 
-s32 queue_camera_switch(void* object, void* handle, u32 flags, float duration);
-
 /**
  * @brief Pick the ground entry under the player. Once the player has kept moving into a kind-3 shape for 30 ticks,
  *        start the edge action for the side of the shape's record the player is on and keep a copy of the contact.
@@ -539,7 +537,7 @@ void FieldPlayerActor::resolve_collisions()
 
         if (entry)
         {
-            queue_camera_switch(g_field_context_ref->context->camera, entry, 4, 45.0f);
+            queue_camera_switch(g_field_context_ref->context->camera, entry, ATTACH_EASE_ALL, 45.0f);
         }
     }
 
@@ -2443,7 +2441,7 @@ void FieldPlayerActor::update()
             angle = acosf(angle);
             turn_duration = 0.5f * angle / PI;
 
-            if (g_field_context_ref->context->camera->mode == 3)
+            if (g_field_context_ref->context->camera->mode == CAMERA_MODE_BEHIND_TARGET)
             {
                 turn_duration *= 6.0f;
             }
@@ -2452,7 +2450,7 @@ void FieldPlayerActor::update()
                 turn_duration *= 3.0f;
             }
         }
-        else if (g_field_context_ref->context->camera->mode == 3)
+        else if (g_field_context_ref->context->camera->mode == CAMERA_MODE_BEHIND_TARGET)
         {
             turn_duration = 0.0f;
         }
@@ -2469,21 +2467,21 @@ void FieldPlayerActor::update()
 
     FieldCameraMotion* view = &g_field_context_ref->context->camera->motion;
 
-    if (!(view->motion_flags & 0x80 ? true : false))
+    if (!(view->motion_flags & CAMERA_AIM_TURN ? true : false))
     {
         ResidentContext* context = g_field_context_ref->context;
 
-        if (context->camera->mode != 3)
+        if (context->camera->mode != CAMERA_MODE_BEHIND_TARGET)
         {
             u32 held = context->input->held[0];
 
             if (held & 0x400)
             {
-                turn_yaw(view, 2.0943952f * field_frame_seconds(), 10.0f);
+                view->turn_yaw(2.0943952f * field_frame_seconds(), 10.0f);
             }
             else if (held & 0x800)
             {
-                turn_yaw(view, -2.0943952f * field_frame_seconds(), 10.0f);
+                view->turn_yaw(-2.0943952f * field_frame_seconds(), 10.0f);
             }
             else if (context->input->pressed[0] & 8)
             {

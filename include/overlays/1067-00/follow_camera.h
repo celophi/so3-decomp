@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FOLLOW_CAMERA_H
 
 #include "types.h"
-#include "overlays/1067-00/camera_commands.h"
+#include "overlays/1067-00/transform_motion.h"
 #include "overlays/1067-00/camera_motion.h"
 
 struct FieldVec4A;
@@ -17,7 +17,7 @@ public:
     /** @brief Start with no target, no selection and nothing pending. */
     FieldFollowMotion()
     {
-        kind = 1;
+        kind = MOTION_KIND_FOCUS;
         followed_actor = 0;
         motion_flags = CAMERA_FOLLOWING_TARGET;
         followed_key = -1;
@@ -31,7 +31,7 @@ public:
     virtual void reset_motion();
 
     /** @brief Start moving along the track and stop following the object. */
-    virtual void start_interpolation();
+    virtual void start_track();
 
     /**
      * @brief Report whether the motion is busy.
@@ -43,11 +43,11 @@ public:
     virtual void update_motion();
 
     /**
-     * @brief Follow a new transform; unless flag 8 is set, also save the position and the followed object's key.
-     * @param source Transform to follow, or null.
-     * @param flags Update options.
+     * @brief Attach a new transform and, unless told to keep them, save the position and the followed object's key.
+     * @param source Transform to move, or null.
+     * @param flags FieldAttachFlags; only ATTACH_KEEP_SAVED_POSITION matters here.
      */
-    virtual void follow_transform(void* source, u32 flags);
+    virtual void attach_transform(LibPositionTransform* source, u32 flags);
 
     /**
      * @brief Stop following the object and ease the target height to a value.

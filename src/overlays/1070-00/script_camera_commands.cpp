@@ -76,6 +76,7 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/script_camera_commands.h"
+#include "overlays/1067-00/camera_commands.h"
 #include "sdk/main/libc_0013C6D0.h"
 #include "overlays/lib/depth_of_field.h"
 #include "overlays/1067-00/script_sound_commands.h"
@@ -546,7 +547,7 @@ s32 FieldDisplayScript::clear_camera_commands(u32 count)
     FieldTransformMotion* motion = selected_motion(active_packet);
     motion->commands->release_nodes();
     motion->commands->delay = 0.0f;
-    motion->interpolating = 0;
+    motion->on_track = 0;
     motion->track->clear();
     return 1;
 }
@@ -592,7 +593,7 @@ s32 FieldDisplayScript::queue_wait_camera_motion(u32 count)
 }
 
 /**
- * @brief Set the object the focus follows and the camera mode (default, 1, or 3 with offsets behind the object).
+ * @brief Set the object the focus follows and the camera mode (orbit, free, or behind the object at given offsets).
  * @param count Operand count.
  * @return Always one.
  */
@@ -610,11 +611,11 @@ s32 FieldDisplayScript::set_camera_follow_target(u32 count)
     switch (flags & 5)
     {
     case 1:
-        camera->mode = 1;
+        camera->mode = CAMERA_MODE_FREE;
         break;
     case 4:
     {
-        camera->mode = 3;
+        camera->mode = CAMERA_MODE_BEHIND_TARGET;
         FieldVec4A motion_offset(0.0f, 0.0f, 0.0f, 0.0f);
         FieldVec4A follow_offset(0.0f, 0.0f, 0.0f, 0.0f);
 
@@ -644,14 +645,14 @@ s32 FieldDisplayScript::set_camera_follow_target(u32 count)
             motion->current_position = reinterpret_cast<const FieldVec4A&>(position);
             const FieldVec4B* base = reinterpret_cast<const FieldVec4B*>(&follow->current_position);
             FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(motion->current_position) - *base;
-            resident_sound_set_listener(g_sound, camera->active_camera, 300.0f, 1000.0f);
+            resident_sound_set_listener(g_sound, camera->active_camera, LISTENER_OFFSET, LISTENER_RANGE);
         }
 
         break;
     }
     default:
-        camera->mode = 0;
-        resident_sound_set_listener(g_sound, motion->attached_transform, 300.0f, 1000.0f);
+        camera->mode = CAMERA_MODE_ORBIT;
+        resident_sound_set_listener(g_sound, motion->attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
         break;
     }
 
@@ -786,7 +787,7 @@ s32 FieldDisplayScript::queue_camera_track(u32 count)
     if (command->records != 0)
     {
         memcpy(command->records, source, byte_count);
-        command->record_count = word_count / 10;
+        command->record_count = word_count / (s32)(sizeof(FieldCameraTrackKey) / sizeof(u32));
     }
 
     current += word_count;
@@ -797,17 +798,17 @@ s32 FieldDisplayScript::queue_camera_track(u32 count)
     if (pair_word_count > 0)
     {
         pair_byte_count = pair_word_count * sizeof(u32);
-        float first = *(const float*)current++;
-        float second = *(const float*)current++;
+        float duration = *(const float*)current++;
+        float length = *(const float*)current++;
         pairs = current;
-        command->timing_pairs = g_field_context_ref->context->field_heap->allocate(pair_byte_count, 0);
+        command->timing_points = static_cast<FieldTimingPoint*>(g_field_context_ref->context->field_heap->allocate(pair_byte_count, 0));
 
-        if (command->timing_pairs != 0)
+        if (command->timing_points != 0)
         {
-            memcpy(command->timing_pairs, pairs, pair_byte_count);
-            command->timing_pair_count = pair_word_count / 2;
-            command->timing_first = first;
-            command->timing_second = second;
+            memcpy(command->timing_points, pairs, pair_byte_count);
+            command->timing_point_count = pair_word_count / (s32)(sizeof(FieldTimingPoint) / sizeof(u32));
+            command->timing_duration = duration;
+            command->timing_length = length;
         }
     }
 
@@ -841,7 +842,7 @@ s32 FieldDisplayScript::queue_camera_position(u32 count)
 }
 
 /**
- * @brief Queue a switch to the named scene camera; a fifth operand word sets switch option 1.
+ * @brief Queue a switch to the named scene camera; a nonzero byte after the name also places the camera.
  * @param count Operand count supplied by the dispatcher.
  * @return Always one.
  */
@@ -854,7 +855,7 @@ s32 FieldDisplayScript::switch_named_camera(u32 count)
         value = ((const u8*)current)[16];
     }
 
-    u32 flags = (value != 0) | 0x2;
+    u32 flags = (value != 0) | ATTACH_EASE_TURN;
     queue_named_camera_switch(g_field_context_ref->context->camera, reinterpret_cast<const char*>(current), flags);
     return 1;
 }

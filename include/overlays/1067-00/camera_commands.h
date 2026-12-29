@@ -2,21 +2,30 @@
 #define SO3_OVERLAYS_1067_00_CAMERA_COMMANDS_H
 
 #include "types.h"
-#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/actor_commands.h"
+#include "overlays/1067-00/transform_motion.h"
 
-class FieldCameraMotion;
-class FieldTransformMotion;
+/** Codes of queued camera commands: 0x30000 plus the opcode of the script command that queues them. */
+enum FieldCameraCommandCodes
+{
+    CAMERA_COMMAND_SET_TARGET_POSITION = 0x30049,
+    CAMERA_COMMAND_SET_TRACK = 0x3004C,
+    CAMERA_COMMAND_TURN_YAW = 0x3004D,
+    CAMERA_COMMAND_SET_ROLL = 0x3004E,
+    CAMERA_COMMAND_SET_HEIGHT = 0x3004F,
+    CAMERA_COMMAND_SET_DISTANCE = 0x30050,
+    CAMERA_COMMAND_WAIT_MOTION = 0x30052,
+    CAMERA_COMMAND_DELAY = 0x30076,
+    CAMERA_COMMAND_START_TRACK = 0x30078,
+    CAMERA_COMMAND_SET_OFFSET_LENGTH = 0x3007E,
+    CAMERA_COMMAND_SET_ZOOM = 0x3007F,
+    CAMERA_COMMAND_ZOOM_CURVE = 0x3009C,
+    CAMERA_COMMAND_SET_NEAR_FOG = 0x300C1
+};
+
 struct FieldVec4A;
-struct FieldVec4B;
 
-/**
- * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
- * matrix and placing the camera at the field origin plus its rotated offset.
- * @param object Camera motion.
- * @param angle Angle to add to the yaw.
- * @param duration Time the turn takes; zero or less applies it at once.
- */
-void turn_yaw(FieldCameraMotion* object, float angle, float duration);
+#define CAMERA_POSITION_EASE 1
 
 /** Camera command: turn the camera's yaw by an angle over a duration. */
 class FieldTurnYawCommand : public FieldCommandNode
@@ -25,19 +34,19 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the turn takes.
-     * @param target Angle to turn by, in radians.
+     * @param angle Angle to turn by, in radians.
      */
-    FieldTurnYawCommand(float duration, float target)
+    FieldTurnYawCommand(float duration, float angle)
     {
-        code = 0x3004D;
+        code = CAMERA_COMMAND_TURN_YAW;
         this->duration = duration;
-        angle = target;
+        this->angle = angle;
     }
 
     virtual ~FieldTurnYawCommand();
 
     /**
-     * @brief Turn the camera's yaw by the angle and put the camera back in its default mode.
+     * @brief Turn the camera's yaw by the angle and put the camera back in orbit mode.
      * @return Always one.
      */
     virtual s32 execute();
@@ -53,13 +62,13 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes.
-     * @param target Roll angle, in radians.
+     * @param roll Roll angle, in radians.
      */
-    FieldSetRollCommand(float duration, float target)
+    FieldSetRollCommand(float duration, float roll)
     {
-        code = 0x3004E;
+        code = CAMERA_COMMAND_SET_ROLL;
         this->duration = duration;
-        roll = target;
+        this->roll = roll;
     }
 
     virtual ~FieldSetRollCommand();
@@ -81,19 +90,19 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes.
-     * @param target Height to reach.
+     * @param height Height to reach; the camera motion takes FLT_MAX as the scene camera's own.
      */
-    FieldSetHeightCommand(float duration, float target)
+    FieldSetHeightCommand(float duration, float height)
     {
-        code = 0x3004F;
+        code = CAMERA_COMMAND_SET_HEIGHT;
         this->duration = duration;
-        height = target;
+        this->height = height;
     }
 
     virtual ~FieldSetHeightCommand();
 
     /**
-     * @brief Ease the list motion's height to the target and put the camera back in its default mode.
+     * @brief Ease the list motion's height to the target and put the camera back in orbit mode.
      * @return Always one.
      */
     virtual s32 execute();
@@ -109,19 +118,19 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes.
-     * @param target Ground distance to reach.
+     * @param distance Ground distance to reach, or FLT_MAX for the scene camera's own.
      */
-    FieldSetDistanceCommand(float duration, float target)
+    FieldSetDistanceCommand(float duration, float distance)
     {
-        code = 0x30050;
+        code = CAMERA_COMMAND_SET_DISTANCE;
         this->duration = duration;
-        distance = target;
+        this->distance = distance;
     }
 
     virtual ~FieldSetDistanceCommand();
 
     /**
-     * @brief Ease the camera's ground distance to the target and put the camera back in its default mode.
+     * @brief Ease the camera's ground distance to the target and put the camera back in orbit mode.
      * @return Always one.
      */
     virtual s32 execute();
@@ -130,31 +139,18 @@ public:
     float distance;
 };
 
-/** Command list of a FieldTransformMotion; its commands act on that motion or on the field camera. */
-class FieldMotionCommandList : public FieldCommandList
-{
-public:
-    FieldMotionCommandList()
-    {
-    }
-
-    virtual ~FieldMotionCommandList();
-
-    FieldTransformMotion* motion;
-};
-
 /** Camera command: once an event runs, hold the list for a number of frames. */
 class FieldEventDelayCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Set the command code and delay.
-     * @param duration Frames to hold the list.
+     * @param frames Frames to hold the list.
      */
-    FieldEventDelayCommand(u32 duration)
+    FieldEventDelayCommand(u32 frames)
     {
-        code = 0x30076;
-        delay_frames = duration;
+        code = CAMERA_COMMAND_DELAY;
+        delay_frames = frames;
     }
 
     virtual ~FieldEventDelayCommand();
@@ -175,7 +171,7 @@ public:
     /** @brief Set the command code. */
     FieldStartMotionTrackCommand()
     {
-        code = 0x30078;
+        code = CAMERA_COMMAND_START_TRACK;
     }
 
     virtual ~FieldStartMotionTrackCommand();
@@ -192,22 +188,22 @@ class FieldSetTargetPositionCommand : public FieldCommandNode
 {
 public:
     /**
-     * @brief Set the command code, flags and position.
-     * @param flags Bit 0 eases toward the position; otherwise the motion jumps there.
-     * @param value Target position.
+     * @brief Set the command code, options and position.
+     * @param options CAMERA_POSITION_EASE or zero.
+     * @param position Target position.
      */
-    FieldSetTargetPositionCommand(u8 flags, const FieldVec4A& value)
+    FieldSetTargetPositionCommand(u8 options, const FieldVec4A& position)
     {
-        code = 0x30049;
-        options = flags;
-        position = value;
+        code = CAMERA_COMMAND_SET_TARGET_POSITION;
+        this->options = options;
+        this->position = position;
     }
 
     virtual ~FieldSetTargetPositionCommand();
 
     /**
-     * @brief During an event, set the motion's target position (and stop it following an object); without flag bit 0
-     * also move it there at once and refresh the sound listener and the view.
+     * @brief During an event, put the camera in free mode and set the motion's target position; without
+     * CAMERA_POSITION_EASE the motion jumps there.
      * @return Always one.
      */
     virtual s32 execute();
@@ -223,7 +219,7 @@ public:
     /** @brief Set the command code. */
     FieldWaitMotionCommand()
     {
-        code = 0x30052;
+        code = CAMERA_COMMAND_WAIT_MOTION;
     }
 
     virtual ~FieldWaitMotionCommand();
@@ -242,20 +238,20 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes.
-     * @param magnitude Offset length to reach.
+     * @param length Offset length to reach.
      */
-    FieldSetOffsetLengthCommand(float duration, float magnitude)
+    FieldSetOffsetLengthCommand(float duration, float length)
     {
-        code = 0x3007E;
+        code = CAMERA_COMMAND_SET_OFFSET_LENGTH;
         this->duration = duration;
-        length = magnitude;
+        this->length = length;
     }
 
     virtual ~FieldSetOffsetLengthCommand();
 
     /**
      * @brief Ease the camera's ground distance and height to the length's cosine and sine parts at the current
-     * elevation angle, and put the camera back in its default mode.
+     * elevation angle, and put the camera back in orbit mode.
      * @return Always one.
      */
     virtual s32 execute();
@@ -264,131 +260,38 @@ public:
     float length;
 };
 
-/**
- * Base of the field camera's two motions (FieldCameraMotion, and FieldFollowMotion for the point it looks at): a
- * position easing toward a target, optionally along a track, that it copies to an attached transform. Its virtual
- * pointer follows the data.
- */
-class FieldTransformMotion
+/** One key of a camera track as the script stores it; ticks counts from the previous key. */
+struct FieldCameraTrackKey
 {
-public:
-    /** @brief Clear the source, the lists, the motion vectors and the state bits. */
-    FieldTransformMotion();
-
-    // TODO: The vectors go through FieldVec4B here, so most of these members are probably FieldVec4B.
-    /**
-     * @brief Copy the motion state.
-     * @param other Motion to copy.
-     * @return This motion.
-     */
-    FieldTransformMotion& operator=(const FieldTransformMotion& other)
-    {
-        attached_transform = other.attached_transform;
-        commands = other.commands;
-        track = other.track;
-        reinterpret_cast<FieldVec4B&>(current_position) = other.current_position;
-        reinterpret_cast<FieldVec4B&>(sway_offset) = other.sway_offset;
-        reinterpret_cast<FieldVec4B&>(target_position) = other.target_position;
-        reinterpret_cast<FieldVec4B&>(shake_offset) = other.shake_offset;
-        reinterpret_cast<FieldVec4B&>(target_offset) = other.target_offset;
-        saved_translation = other.saved_translation;
-        motion_flags = other.motion_flags;
-        height_time = other.height_time;
-        height_rate = other.height_rate;
-        height_end = other.height_end;
-        kind = other.kind;
-        reinterpret_cast<u8*>(this)[0x81] = reinterpret_cast<const u8*>(&other)[0x81];
-        return *this;
-    }
-
-    /** @brief Create the interpolation and command lists once, on the field's allocation heap. */
-    void create_lists();
-
-    /**
-     * @brief Move a value a frame-scaled fraction of the way toward a target.
-     * @param target Value to reach.
-     * @param value Value to move.
-     * @param threshold Smallest step, before scaling, that is still taken; smaller steps snap to the target.
-     * @param speed Step scale.
-     * @return True when the value moved and has not reached the target yet.
-     */
-    bool approach_value(float target, float* value, float threshold, float speed);
-
-    LibPositionTransform* attached_transform;
-    FieldMotionCommandList* commands;
-    FieldCameraMotionTrack* track;
-    u8 unk0c[4];
-    FieldVec4A current_position;
-    FieldVec4A sway_offset;
-    FieldVec4A target_position;
-    FieldVec4A shake_offset;
-    FieldVec4A target_offset;
-    FieldVec4B saved_translation;
-    u32 motion_flags;
-    float height_time;
-    float height_rate;
-    float height_end;
-    u8 kind;
-    u8 interpolating : 1;
-    u8 lists_created : 1;
-    u8 paused : 1;
-    u8 unk81_3_7 : 5;
-    u8 unk82[2];
-
-    virtual ~FieldTransformMotion();
-
-    virtual void update_motion();
-
-    virtual void follow_transform(void* source, u32 flags);
-
-    virtual void reset_motion();
-
-    virtual void start_interpolation();
-
-    virtual bool is_busy() const;
-
-    /**
-     * @brief Ease the motion's height to a target; the base motion ignores it.
-     * @param target Height to reach.
-     * @param duration Frames the change takes.
-     */
-    virtual void set_height_target(float target, float duration);
+    u32 ticks;
+    float position[3];
+    float in_tangent[3];
+    float out_tangent[3];
 };
 
-/** @brief Drop the source, create the lists if needed and reset the command list and the motion offsets. */
-inline void FieldTransformMotion::reset_motion()
-{
-    attached_transform = 0;
-    create_lists();
-    commands->release_nodes();
-    commands->delay = 0.0f;
-    sway_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    shake_offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-}
-
-/** Camera command: during an event, rebuild the list motion's track from the keys, optionally with timing pairs. */
+/** Camera command: during an event, rebuild the list motion's track from the keys, optionally with a timing curve. */
 class FieldSetMotionTrackCommand : public FieldAppendTrackKeysCommand
 {
 public:
-    /** @brief Set the command code and clear the timing pairs. */
+    /** @brief Set the command code and clear the timing points. */
     FieldSetMotionTrackCommand()
     {
-        code = 0x3004C;
-        timing_pairs = 0;
+        code = CAMERA_COMMAND_SET_TRACK;
+        timing_points = 0;
     }
 
     virtual ~FieldSetMotionTrackCommand();
 
     /**
-     * @brief Wait for an event, then rebuild the track from the keys and set its timing.
+     * @brief Wait for an event, then put the camera in free mode and rebuild the track from the keys and its timing.
      * @return One when done, zero while waiting for an event or while the motion has no track.
      */
     virtual s32 execute();
 
-    void* timing_pairs;
-    float timing_first;
-    float timing_second;
-    s32 timing_pair_count;
+    FieldTimingPoint* timing_points;
+    float timing_duration;
+    float timing_length;
+    s32 timing_point_count;
 };
 
 /** Camera command: ease the camera's zoom to a target. */
@@ -398,13 +301,13 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes; zero sets the zoom at once.
-     * @param target Zoom to reach.
+     * @param zoom Zoom to reach.
      */
-    FieldSetZoomCommand(float duration, float target)
+    FieldSetZoomCommand(float duration, float zoom)
     {
-        code = 0x3007F;
+        code = CAMERA_COMMAND_SET_ZOOM;
         this->duration = duration;
-        zoom = target;
+        this->zoom = zoom;
     }
 
     virtual ~FieldSetZoomCommand();
@@ -426,7 +329,7 @@ public:
     /** @brief Set the command code and clear the borrowed points. */
     FieldZoomCurveCommand()
     {
-        code = 0x3009C;
+        code = CAMERA_COMMAND_ZOOM_CURVE;
         points = 0;
     }
 
@@ -450,14 +353,14 @@ class FieldSetNearFogCommand : public FieldCommandNode
 public:
     /**
      * @brief Set the command code and operands.
-     * @param first Near fog fraction to reach.
-     * @param second Frames the change takes.
+     * @param near_fog Near fog fraction to reach.
+     * @param duration Frames the change takes.
      */
-    FieldSetNearFogCommand(float first, float second)
+    FieldSetNearFogCommand(float near_fog, float duration)
     {
-        code = 0x300C1;
-        near_fog = first;
-        duration = second;
+        code = CAMERA_COMMAND_SET_NEAR_FOG;
+        this->near_fog = near_fog;
+        this->duration = duration;
     }
 
     virtual ~FieldSetNearFogCommand();

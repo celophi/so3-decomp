@@ -2,7 +2,11 @@
 #define SO3_OVERLAYS_1067_00_CAMERA_MOTION_H
 
 #include "types.h"
-#include "overlays/1067-00/camera_commands.h"
+#include "overlays/1067-00/transform_motion.h"
+
+#define LISTENER_OFFSET 300.0f
+#define PLACED_LISTENER_OFFSET 75.0f
+#define LISTENER_RANGE 1000.0f
 
 class FieldCameraMotion;
 struct FieldVec4A;
@@ -118,11 +122,11 @@ public:
     virtual ~FieldCameraMotion();
 
     /**
-     * @brief Follow a new transform, then refresh the distance to the camera and the sound listener.
-     * @param source Transform to follow, or null.
-     * @param flags Bit 0 and bit 1 select extra updates.
+     * @brief Attach a new camera, then refresh the turn, offset, field of view, range and sound listener.
+     * @param source Camera to move.
+     * @param flags FieldAttachFlags; the camera uses ATTACH_PLACE_CAMERA and ATTACH_EASE_TURN.
      */
-    virtual void follow_transform(void* source, u32 flags);
+    virtual void attach_transform(LibPositionTransform* source, u32 flags);
 
     /** @brief Update the camera motion. */
     virtual void update_motion();
@@ -132,7 +136,7 @@ public:
 
     /**
      * @brief Report whether the motion is busy.
-     * @return True while interpolating or while the yaw, roll, height or distance is easing.
+     * @return True while on its track or while the yaw, roll, height or distance is easing.
      */
     virtual bool is_busy() const;
 
@@ -197,11 +201,11 @@ public:
     void set_fog_target(float target, float duration);
 
     /**
-     * @brief Aim a camera controller over a duration.
-     * @param source Source passed to the controller's aim handler.
+     * @brief Attach a new camera, then ease the height, distance, field of view and turn from the old values to its own.
+     * @param source Camera to move.
      * @param duration Time the changes take.
      */
-    void aim_controller(void* source, float duration);
+    void ease_to_camera(LibCamera* source, float duration);
 
     /**
      * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
@@ -213,11 +217,19 @@ public:
 
     /**
      * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
-     * placing the camera at the field origin plus its rotated offset.
+     * placing the camera at the focus plus its rotated offset.
      * @param angle New yaw.
      * @param duration Time the turn takes; zero or less applies it at once.
      */
     void set_yaw(float angle, float duration);
+
+    /**
+     * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding
+     * the matrix and placing the camera at the focus plus its rotated offset.
+     * @param angle Angle to add to the yaw.
+     * @param duration Frames the turn takes; zero or less applies it at once.
+     */
+    void turn_yaw(float angle, float duration);
 
     /**
      * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its

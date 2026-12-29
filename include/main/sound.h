@@ -137,7 +137,7 @@ struct ResidentSound
     ResidentRequestSlot slots[60];
     u8 unk12f4[0x9C];
     void* listener;
-    float unk1394;
+    float listener_offset;
     float range_squared;
     float speaker_angles[4];
     float unk13ac[4];
@@ -240,10 +240,10 @@ void resident_sound_set_output_mode(ResidentSound* sound, s32 mode);
  * @brief Set the object positional sounds are heard from.
  * @param sound Sound system.
  * @param listener Listening object.
- * @param value Stored with the listener; its use is unknown.
- * @param range Distance positional sounds reach.
+ * @param offset Distance along the listener's z axis from the listener to the point that hears.
+ * @param range Distance within which positional sounds play at full volume.
  */
-void resident_sound_set_listener(ResidentSound* sound, void* listener, float value, float range);
+void resident_sound_set_listener(ResidentSound* sound, void* listener, float offset, float range);
 
 /**
  * @brief Set the angle of one surround speaker.

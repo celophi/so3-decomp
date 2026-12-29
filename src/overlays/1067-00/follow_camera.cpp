@@ -29,22 +29,22 @@ FieldFollowMotion::~FieldFollowMotion()
 }
 
 /** @brief Start moving along the track and stop following the object. */
-void FieldFollowMotion::start_interpolation()
+void FieldFollowMotion::start_track()
 {
-    FieldTransformMotion::start_interpolation();
+    FieldTransformMotion::start_track();
     motion_flags &= ~CAMERA_FOLLOWING_TARGET;
 }
 
 /**
- * @brief Follow a new transform; unless flag 8 is set, also save the position and the followed object's key.
- * @param source Transform to follow, or null.
- * @param flags Update options.
+ * @brief Attach a new transform and, unless told to keep them, save the position and the followed object's key.
+ * @param source Transform to move, or null.
+ * @param flags FieldAttachFlags; only ATTACH_KEEP_SAVED_POSITION matters here.
  */
-void FieldFollowMotion::follow_transform(void* source, u32 flags)
+void FieldFollowMotion::attach_transform(LibPositionTransform* source, u32 flags)
 {
-    FieldTransformMotion::follow_transform(source, flags);
+    FieldTransformMotion::attach_transform(source, flags);
 
-    if (!(flags & 8))
+    if (!(flags & ATTACH_KEEP_SAVED_POSITION))
     {
         *reinterpret_cast<FieldLocalQword*>(&saved_position) = *reinterpret_cast<const FieldLocalQword*>(&current_position);
 
@@ -127,7 +127,7 @@ bool FieldFollowMotion::is_busy() const
 void FieldFollowMotion::set_target(void* target, u32 option)
 {
     followed_actor = static_cast<FieldActor*>(target);
-    interpolating = 0;
+    on_track = 0;
 
     if (target == 0)
     {
@@ -271,7 +271,7 @@ void FieldFollowMotion::move_to_target(u32 snap)
         field_target_position(target, &position);
     }
 
-    if ((u8)g_field_context_ref->context->camera->mode == 3)
+    if ((u8)g_field_context_ref->context->camera->mode == CAMERA_MODE_BEHIND_TARGET)
     {
         field_add_target_offset(&target_offset, followed_actor, &position);
     }
