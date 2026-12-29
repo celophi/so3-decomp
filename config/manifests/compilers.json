@@ -383,7 +383,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/button_wait.cpp",
+      "source": "src/overlays/1070-00/invention_info_manager.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {

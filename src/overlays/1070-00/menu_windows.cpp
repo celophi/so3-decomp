@@ -413,21 +413,6 @@ enum FieldMenuImage
     MENU_IMAGE_DICTIONARY = 0x31
 };
 
-/** Rows of the main menu's command window. */
-enum FieldMainMenuRow
-{
-    MAIN_MENU_SYMBOLOGY,
-    MAIN_MENU_ITEMS,
-    MAIN_MENU_EQUIPMENT,
-    MAIN_MENU_STATUS,
-    MAIN_MENU_CONFIG,
-    MAIN_MENU_TACTICS,
-    MAIN_MENU_DICTIONARY,
-    MAIN_MENU_INVENTION_INFO,
-    MAIN_MENU_CARD,
-    MAIN_MENU_ROW_COUNT
-};
-
 /** How the command window offers the Invention Info row. */
 enum FieldInventionInfoMode
 {
@@ -5112,7 +5097,7 @@ u8 FieldMainMenu::setup()
 {
     FieldMenuManager* manager = g_menu_runtime->manager;
     u16 queued = manager->argument;
-    s32 selection = (queued >> 8) & 0xFF;
+    s32 selection = (queued >> FIELD_MENU_START_ROW_SHIFT) & 0xFF;
 
     if (selection)
     {

@@ -397,7 +397,7 @@ void FieldRisingMessageWindow::on_closed()
         {
             music->music_stopped = 0;
             music->fade_queued = 1;
-            music->music_start_value = 60;
+            music->music_fade_in_frames = 60;
         }
         else
         {

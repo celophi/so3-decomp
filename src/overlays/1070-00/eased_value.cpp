@@ -27,7 +27,6 @@
 #include "overlays/lib/transform.h"
 #include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/text_transform.h"
-#include "overlays/1067-00/button_wait.h"
 #include "overlays/lib/scene.h"
 
 /** @brief Delete the object through its virtual destructor. */

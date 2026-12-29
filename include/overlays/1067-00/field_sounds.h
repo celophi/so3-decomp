@@ -92,10 +92,10 @@ FieldSound* find_sound_by_id(FieldSoundList* list, u32 id);
  * @param list Sound list holding the current track.
  * @param track New track.
  * @param fade_out_frames Fade-out frames for the track that is playing.
- * @param start_value Value passed when starting the new track.
+ * @param fade_in_frames Fade-in frames for the new track.
  * @return Zero when the track is unchanged, otherwise 1.
  */
-s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32 start_value);
+s32 switch_music_track(FieldSoundList* list, s32 track, s32 fade_out_frames, s32 fade_in_frames);
 
 /**
  * @brief Switch back to the previous music track, without a fade-out.
@@ -588,7 +588,7 @@ public:
     s32 pending_music;
     s32 previous_music;
     s32 fade_out_frames;
-    s32 music_start_value;
+    s32 music_fade_in_frames;
     FieldResourceLoader* music_loader;
     u8* upload_data;
 #ifdef SO3_FIELD_1070
@@ -684,6 +684,17 @@ public:
 static inline FieldRuntimeValues* field_name_section()
 {
     return (FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES);
+}
+
+/**
+ * @brief Set or clear one of the script flags in the save section.
+ * @param flags Save section values.
+ * @param index Flag index.
+ * @param value New state.
+ */
+static inline void set_script_flag(FieldRuntimeValues* flags, s32 index, bool value)
+{
+    flags->flags[index / 8] = (flags->flags[index / 8] & ~(1 << (index % 8))) | (value << (index % 8));
 }
 
 #endif

@@ -1872,17 +1872,6 @@ static inline bool takes_input(const FieldDisplayScript* state)
 }
 
 /**
- * @brief Set or clear one of the script flags in the save section.
- * @param flags Save section values.
- * @param index Flag index.
- * @param value New state.
- */
-static inline void set_script_flag(FieldRuntimeValues* flags, s32 index, bool value)
-{
-    flags->flags[index / 8] = (flags->flags[index / 8] & ~(1 << (index % 8))) | (value << (index % 8));
-}
-
-/**
  * @brief Load the script's text resource slot unless it is already loaded.
  * @param script Script that owns the slot.
  */

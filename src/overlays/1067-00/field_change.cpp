@@ -216,7 +216,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     }
     else
     {
-        u8 selected = skip_player_file ? 2 : !keep_flagged_archives;
+        u8 selected = skip_player_file ? PLAYER_FILE_NEVER : !keep_flagged_archives;
         policy = selected;
         loader = field_loader->acquire_context_loader(resource_index, selected);
     }

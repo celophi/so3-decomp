@@ -1392,7 +1392,7 @@ void FieldContextResourceLoader::reset_requests()
     keep_buffer = 1;
     load_player_file = 0;
     start_delay = 10;
-    player_file_policy = 0;
+    player_file_policy = PLAYER_FILE_WHEN_DIFFERENT;
 }
 
 /** @brief Initialize the inherited resource loader. */

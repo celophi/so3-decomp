@@ -148,7 +148,7 @@ segments:
       - [0xACEF0, cpp, script_list_window]
       - [0xAD330, cpp, actor_commands]
       - [0xB1F80, cpp, retained_resource_loader]
-      - [0xB3090, cpp, button_wait]
+      - [0xB3090, cpp, invention_info_manager]
       - [0xB37D0, cpp, eased_value]
       - [0xB3940, cpp, delayed_link_list]
       - [0xB3B20, cpp, scene_particles]

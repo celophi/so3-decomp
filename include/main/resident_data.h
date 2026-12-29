@@ -192,7 +192,7 @@ struct ResidentContext
     u8 action_prompt_disabled : 1;
     u8 script_map_flag : 1;
     u8 skip_render : 1;
-    u8 exit_requested_by_button : 1;
+    u8 map_preload_disabled : 1;
     u8 single_payload_lists : 1;
     u8 near_save_point : 1;
     u8 movie_skipped : 1;

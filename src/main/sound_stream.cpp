@@ -521,7 +521,7 @@ extern "C" u8* resident_stream_request_bank_waves(ResidentSoundStream* stream, u
     ResidentBankRequest* request = stream->bank_read;
 
     stream->bank_request = resident_stream_play_slot(stream, (s32)stream->bank_status, (void (*)(void*, ResidentRequestSlot*))arg1,
-                                         (ResidentRequestSlot*)arg2, stream->bank_address, request->unk10, request->unk14, 0,
+                                         (ResidentRequestSlot*)arg2, stream->bank_address, request->unk10, request->fade_in_frames, 0,
                                          request->unk18, request->unk1C, request->unk20);
     request->waiting = 0;
     stream->bank_state++;
@@ -575,14 +575,14 @@ extern "C" s32 resident_stream_is_bank_queued(ResidentSoundStream* stream, const
  * @param file SEQ or SEQW file, or a bare WAV chunk.
  * @param result Receives the loaded size, or zero when the load is dropped; may be null.
  * @param arg3 Stored with the request.
- * @param arg4 Stored with the request.
+ * @param fade_in_frames Frames the sound takes to reach full volume.
  * @param arg5 Stored with the request.
  * @param arg6 Stored with the request.
  * @param arg7 Stored with the request.
  * @return One when queued, zero when the queue is full, minus one when the file has no WAV chunk, or minus two or
  * minus three when the sequence or wave header value is 0xFC or more.
  */
-extern "C" s32 resident_stream_queue_bank(ResidentSoundStream* stream, const void* file, s32* result, u32 arg3, u32 arg4, u32 arg5,
+extern "C" s32 resident_stream_queue_bank(ResidentSoundStream* stream, const void* file, s32* result, u32 arg3, u32 fade_in_frames, u32 arg5,
                              u32 arg6, u32 arg7)
 {
     ResidentBankRequest* request = stream->bank_write;
@@ -655,7 +655,7 @@ extern "C" s32 resident_stream_queue_bank(ResidentSoundStream* stream, const voi
     request->waiting = 0;
     request->wave_size = wave_size;
     request->unk10 = arg3;
-    request->unk14 = arg4;
+    request->fade_in_frames = fade_in_frames;
     request->unk18 = arg5;
     request->unk1C = arg6;
     request->unk20 = arg7;
@@ -1406,7 +1406,7 @@ extern "C" s32 resident_stream_play_flagged(void* object, s32 arg1, void* callba
  * @brief Send sound stream command 0x10 for a request slot.
  * @return Request handle, or zero when no reply slot is free.
  */
-extern "C" s32 resident_stream_play_slot(void* context, s32 first, void (*callback)(void*, ResidentRequestSlot*), ResidentRequestSlot* slot, s32 selected, s32 value, s32 arg3, s32 zero, u32 packed, u32 placement, u32 room)
+extern "C" s32 resident_stream_play_slot(void* context, s32 first, void (*callback)(void*, ResidentRequestSlot*), ResidentRequestSlot* slot, s32 selected, s32 value, s32 fade_in_frames, s32 zero, u32 packed, u32 placement, u32 room)
 {
     ResidentSemaphoreLock lock(g_sif.get_request_semaphore());
     u32* arguments = g_sif.get_request_arguments();
@@ -1418,7 +1418,7 @@ extern "C" s32 resident_stream_play_slot(void* context, s32 first, void (*callba
 
     arguments[0] = selected;
     arguments[1] = value;
-    arguments[2] = arg3;
+    arguments[2] = fade_in_frames;
     arguments[3] = zero;
     arguments[4] = packed;
     arguments[5] = placement;
@@ -1431,7 +1431,7 @@ extern "C" s32 resident_stream_play_slot(void* context, s32 first, void (*callba
  * @brief Send sound stream command 0x10 for a request slot, with one packed word.
  * @return Request handle, or zero when no reply slot is free.
  */
-extern "C" s32 resident_stream_play_slot_packed(void* context, s32 first, void (*callback)(void*, ResidentRequestSlot*), ResidentRequestSlot* slot, s32 selected, s32 value, s32 arg3, s32 zero, s32 packed)
+extern "C" s32 resident_stream_play_slot_packed(void* context, s32 first, void (*callback)(void*, ResidentRequestSlot*), ResidentRequestSlot* slot, s32 selected, s32 value, s32 fade_in_frames, s32 zero, s32 packed)
 {
     ResidentSemaphoreLock lock(g_sif.get_request_semaphore());
     u32* arguments = g_sif.get_request_arguments();
@@ -1443,7 +1443,7 @@ extern "C" s32 resident_stream_play_slot_packed(void* context, s32 first, void (
 
     arguments[0] = selected;
     arguments[1] = value;
-    arguments[2] = arg3;
+    arguments[2] = fade_in_frames;
     arguments[3] = zero;
     arguments[4] = packed;
     arguments[5] = 0;

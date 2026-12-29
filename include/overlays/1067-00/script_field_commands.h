@@ -194,7 +194,7 @@ void restore_shape_masks(void* owner, struct FieldShapeDescriptor* target, s8 fi
  * @param manager Field manager whose transition flag and timer are set.
  * @param resource_index Field resource index.
  * @param notify_loader Nonzero makes the field loader the new loader's completion callback.
- * @param policy Auxiliary-file policy.
+ * @param policy FieldPlayerFilePolicy.
  * @return The new loader, or null when it could not be created.
  */
 void* start_field_transition(FieldLoader* loader, u32 resource_index, u32 notify_loader, u8 policy);

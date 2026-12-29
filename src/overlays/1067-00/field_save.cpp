@@ -9,7 +9,7 @@
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/field_save.h"
-#include "overlays/1067-00/button_wait.h"
+#include "overlays/1067-00/invention_info_manager.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/player_actor.h"
@@ -320,10 +320,10 @@ void FieldInventionInfoEnter::update()
         }
 
         loader->request_removal();
-        FieldInventionInfoWait* wait = new (0) FieldInventionInfoWait;
-        wait->set_saved_state(g_saved_field_state);
-        wait->music_track = music_track;
-        g_update_list->append_node(wait, -1);
+        FieldInventionInfoManager* manager = new (0) FieldInventionInfoManager;
+        manager->set_saved_state(g_saved_field_state);
+        manager->music_track = music_track;
+        g_update_list->append_node(manager, -1);
         g_field_context_ref->context->is_suspended = false;
         release();
         break;
@@ -382,7 +382,7 @@ FieldInventionInfoEnter::FieldInventionInfoEnter()
     }
 
     created->request_capacity = 3;
-    loader->queue_field_requests(INVENTION_INFO_SCENE, 2);
+    loader->queue_field_requests(INVENTION_INFO_SCENE, PLAYER_FILE_NEVER);
     g_field_context_ref->context->loader_list->insert(loader);
     FieldMenuCamera* menu_camera = g_field_context_ref->context->menu_camera;
     menu_camera->keep_menu_active = 1;

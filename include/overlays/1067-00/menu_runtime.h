@@ -44,7 +44,8 @@ enum FieldMenuId
 /**
  * Bits of a menu argument: the card menu's save or load and its record-only mode (which loads just the sealed record
  * from a save), no saving (the main menu away from a save point), close without fading the field back in, or (from a
- * window) keep the current argument.
+ * window) keep the current argument. The main menu also takes the FieldMainMenuRow to start on, shifted by
+ * FIELD_MENU_START_ROW_SHIFT.
  */
 enum FieldMenuArgument
 {
@@ -54,6 +55,26 @@ enum FieldMenuArgument
     FIELD_MENU_CARD_RECORD_ONLY = 0x10,
     FIELD_MENU_CLOSE_WITHOUT_FADE = 0x40,
     FIELD_MENU_KEEP_ARGUMENT = 0x80
+};
+
+#define FIELD_MENU_START_ROW_SHIFT 8
+
+/** Rows of the main menu's command window. */
+enum FieldMainMenuRow
+{
+    MAIN_MENU_SYMBOLOGY,
+#ifndef SO3_FIELD_1070
+    MAIN_MENU_SKILLS,
+#endif
+    MAIN_MENU_ITEMS,
+    MAIN_MENU_EQUIPMENT,
+    MAIN_MENU_STATUS,
+    MAIN_MENU_CONFIG,
+    MAIN_MENU_TACTICS,
+    MAIN_MENU_DICTIONARY,
+    MAIN_MENU_INVENTION_INFO,
+    MAIN_MENU_CARD,
+    MAIN_MENU_ROW_COUNT
 };
 
 /**

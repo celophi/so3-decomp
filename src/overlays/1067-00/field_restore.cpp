@@ -83,7 +83,7 @@ void FieldInventionInfoReturn::update()
         memcpy(camera->camera_name, saved->camera_name, 0x10);
         camera->camera_name[0x10] = 0;
         camera->mode = 0;
-        loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, 2);
+        loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, PLAYER_FILE_NEVER);
         loader->completion_callback = this;
 
         if (loader->request_state == 5)
@@ -185,7 +185,7 @@ void FieldInventionInfoReturn::update()
             }
 
             g_field_context_ref->context->archives->destroy_listed(0);
-            loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, 1);
+            loader = (g_field_context_ref->context->loader)->acquire_context_loader(resource_index, PLAYER_FILE_ALWAYS);
             loader->completion_callback = this;
             state = 1;
             load_done = false;
