@@ -10,6 +10,11 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/transitions.h"
 
+#define REBUILD_DELAY_UPDATES 30
+#define MUSIC_BUFFER_SIZE 0x9C000
+#define MIN_FREE_MEMORY_TO_READ 0x177000
+#define BATTLE_REQUEST_KIND 3
+
 extern const char g_read_finish_battle_text[];
 extern const char g_delete_format[];
 extern const char g_del_btl_data_format[];
@@ -20,14 +25,6 @@ extern const char g_read_data_destruction_text_9[];
 extern const char g_read_data_destruction_text_10[];
 extern const char g_read_data_destruction_text_11[];
 extern const char g_read_data_destruction_text_12[];
-
-enum
-{
-    REBUILD_DELAY_UPDATES = 30,
-    MUSIC_BUFFER_SIZE = 0x9C000,
-    READ_FREE_MEMORY = 0x177000,
-    BATTLE_RECORD_KIND = 3
-};
 
 /** @brief Clear the field context's pointer to this object, then destroy it. */
 FieldBattleResourcePreloader::~FieldBattleResourcePreloader()
@@ -49,21 +46,21 @@ void FieldResourcePreloader::reset_requests()
     {
         for (i = 0; i < request_capacity; i++)
         {
-            FieldPreloadRequest* record = &requests[i];
-            record->file_key = -1;
-            record->buffer_base = 0;
-            record->request_address = 0;
-            record->is_loaded = 0;
-            record->release_when_done = 1;
-            record->borrows_buffer = 0;
-            record->is_unaligned = 0;
-            record->slot_index = 0;
-            record->kind = 0;
+            FieldPreloadRequest* request = &requests[i];
+            request->file_key = -1;
+            request->buffer_base = 0;
+            request->request_address = 0;
+            request->is_loaded = 0;
+            request->release_when_done = 1;
+            request->borrows_buffer = 0;
+            request->is_unaligned = 0;
+            request->slot_index = 0;
+            request->kind = 0;
         }
     }
 
     completion_callback = 0;
-    unk2f = 0;
+    keep_buffer = 0;
     request_count = 0;
     current_request = 0;
 }
@@ -155,7 +152,7 @@ inline bool FieldBattleResourcePreloader::skip_finished_requests()
 /** @brief Finish the current read and go to the next file. */
 void FieldBattleResourcePreloader::advance_requests()
 {
-    if (!static_cast<const FieldBattleResourcePreloader*>(this)->callback_ready)
+    if (!request_ready())
     {
         return;
     }
@@ -170,9 +167,9 @@ void FieldBattleResourcePreloader::advance_requests()
         {
             u8 flags = outfit_flags();
             refresh_pending = 0;
-            LibBattleSetup source;
-            source.prepare(battle_id, battle_formation, battle_area, flags);
-            reconcile_requests(&source);
+            LibBattleSetup new_plan;
+            new_plan.prepare(battle_id, battle_formation, battle_area, flags);
+            reconcile_requests(&new_plan);
             resource_plan.reset();
             resource_plan.prepare(battle_id, battle_formation, battle_area, flags);
         }
@@ -182,62 +179,86 @@ void FieldBattleResourcePreloader::advance_requests()
 }
 
 /**
- * @brief Point the requests at a new list of files, keeping the ones that stay the same.
- * @param source New list.
+ * @brief Point a request at another file.
+ * @param index Request index.
+ * @param file_key File to read.
+ * @param size Bytes to read, or -1 for the whole file.
  */
-void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
+inline void FieldBattleResourcePreloader::set_request(s32 index, s32 file_key, s32 size)
+{
+    requests[index].file_key = file_key;
+
+    if (size <= 0)
+    {
+        requests[index].set_capacity(resident_get_resource_size(g_resource_archive, requests[index].file_key));
+    }
+    else
+    {
+        requests[index].set_capacity(size);
+    }
+
+    requests[index].slot_index = index;
+    requests[index].kind = BATTLE_REQUEST_KIND;
+    requests[index].is_unaligned = 1;
+}
+
+/**
+ * @brief Point the requests at a new list of files, keeping the ones that stay the same.
+ * @param new_plan New list.
+ */
+void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* new_plan)
 {
     for (s32 i = 0; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
     {
-        FieldPreloadRequest* record = &requests[i];
+        FieldPreloadRequest* request = &requests[i];
 
         if (i == LibBattleSetup::PREPARED_COMMON)
         {
-            record->file_key = FIELD_BATTLE_RESOURCE_PROGRAM;
-            record->set_capacity(battle_program_size());
-            record->slot_index = i;
-            record->kind = BATTLE_RECORD_KIND;
-            record->is_unaligned = 1;
+            request->file_key = FIELD_BATTLE_RESOURCE_PROGRAM;
+            request->set_capacity(battle_program_size());
+            request->slot_index = i;
+            request->kind = BATTLE_REQUEST_KIND;
+            request->is_unaligned = 1;
             continue;
         }
 
         if (i == LibBattleSetup::PREPARED_MUSIC && !include_music)
         {
-            if (record->buffer_address())
+            if (request->buffer_address())
             {
-                printf(g_delete_format, record->file_key);
+                printf(g_delete_format, request->file_key);
             }
 
-            record->release();
-            record->is_loaded = 1;
+            request->release();
+            request->is_loaded = 1;
             continue;
         }
 
-        if (source->get_file_key(i) == -1)
+        if (new_plan->get_file_key(i) == -1)
         {
-            if (record->buffer_address())
+            if (request->buffer_address())
             {
-                printf(g_del_btl_data_format, record->file_key);
+                printf(g_del_btl_data_format, request->file_key);
             }
 
-            record->release();
-            record->is_loaded = 1;
+            request->release();
+            request->is_loaded = 1;
             // The original also looks up the old file here and ignores it.
             resource_plan.get_file_key(i);
             continue;
         }
 
-        record->is_loaded = 0;
+        request->is_loaded = 0;
 
-        if (resource_plan.get_file_key(i) != source->get_file_key(i))
+        if (resource_plan.get_file_key(i) != new_plan->get_file_key(i))
         {
-            if (record->buffer_address())
+            if (request->buffer_address())
             {
-                printf(g_del_btl_data_format, record->file_key);
+                printf(g_del_btl_data_format, request->file_key);
             }
 
-            record->read_complete = 0;
-            record->release();
+            request->read_complete = 0;
+            request->release();
             s32 size = -1;
 
             if (i == LibBattleSetup::PREPARED_MUSIC)
@@ -245,20 +266,7 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
                 size = MUSIC_BUFFER_SIZE;
             }
 
-            requests[i].file_key = source->get_file_key(i);
-
-            if (size <= 0)
-            {
-                requests[i].set_capacity(resident_get_resource_size(g_resource_archive, requests[i].file_key));
-            }
-            else
-            {
-                requests[i].set_capacity(size);
-            }
-
-            requests[i].slot_index = i;
-            requests[i].kind = BATTLE_RECORD_KIND;
-            requests[i].is_unaligned = 1;
+            set_request(i, new_plan->get_file_key(i), size);
         }
     }
 
@@ -269,9 +277,9 @@ void FieldBattleResourcePreloader::reconcile_requests(LibBattleSetup* source)
 void FieldBattleResourcePreloader::rebuild_requests()
 {
     start_delay = REBUILD_DELAY_UPDATES;
-    LibBattleSetup source;
+    LibBattleSetup new_plan;
     u8 flags = outfit_flags();
-    source.prepare(battle_id, battle_formation, battle_area, flags);
+    new_plan.prepare(battle_id, battle_formation, battle_area, flags);
     request_count = request_capacity = BATTLE_PRELOAD_REQUEST_COUNT;
 
     if (request_state == FIELD_REQUEST_READING)
@@ -280,19 +288,19 @@ void FieldBattleResourcePreloader::rebuild_requests()
 
         for (s32 i = 1; i < BATTLE_PRELOAD_REQUEST_COUNT; i++)
         {
-            FieldPreloadRequest* record = &requests[i];
+            FieldPreloadRequest* request = &requests[i];
 
-            if (resource_plan.get_file_key(i) != source.get_file_key(i))
+            if (resource_plan.get_file_key(i) != new_plan.get_file_key(i))
             {
-                u32 byte_count = record->byte_capacity;
-                u32 buffer_address = record->buffer_address();
-                resident_cancel_resource_requests(g_resource_queue, record->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
+                u32 byte_count = request->byte_capacity;
+                u32 buffer_address = request->buffer_address();
+                resident_cancel_resource_requests(g_resource_queue, request->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
             }
         }
     }
     else
     {
-        reconcile_requests(&source);
+        reconcile_requests(&new_plan);
         resource_plan.reset();
         resource_plan.prepare(battle_id, battle_formation, battle_area, flags);
         skip_finished_requests();
@@ -318,34 +326,34 @@ void FieldBattleResourcePreloader::select_battle(s32 id, s32 area, u8 formation,
 }
 
 /**
- * @brief Have the map loaders give up their buffers, and report whether one is still busy.
+ * @brief Have the map loaders give up their buffers.
  * @param preloader Battle preloader that wants to read.
- * @return True when the battle's files have to wait.
+ * @return True when one just freed its buffers, so the battle's files have to wait.
  */
-static inline bool map_loader_busy(FieldBattleResourcePreloader* preloader)
+static inline bool release_map_loaders(FieldBattleResourcePreloader* preloader)
 {
-    FieldResourceLoaderList* owner = static_cast<FieldResourceLoaderList*>(preloader->owner);
-    FieldListLinks* link = owner->list_head();
-    bool busy = false;
+    FieldResourceLoaderList* loaders = static_cast<FieldResourceLoaderList*>(preloader->owner);
+    FieldListLinks* link = loaders->list_head();
+    bool must_wait = false;
 
     for (;;)
     {
         link = link->next;
 
-        if (owner->list_head() == link)
+        if (loaders->list_head() == link)
         {
             break;
         }
 
-        FieldResourceLoadTask* item = static_cast<FieldResourceLoadTask*>(link);
+        FieldResourceLoadTask* loader = static_cast<FieldResourceLoadTask*>(link);
 
-        if (item->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && preloader != item && item->poll_request_release() == FIELD_RELEASE_FREED)
+        if (loader->get_load_kind() == FIELD_LOAD_KIND_CONTEXT && preloader != loader && loader->poll_request_release() == FIELD_RELEASE_FREED)
         {
-            busy = true;
+            must_wait = true;
         }
     }
 
-    return busy;
+    return must_wait;
 }
 
 /**
@@ -392,7 +400,7 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
 
     if (request_state == FIELD_REQUEST_IDLE && cancel == 0)
     {
-        if (!(context->sounds->music_delay <= 0.0f))
+        if (context->sounds->music_delay > 0.0f)
         {
             return;
         }
@@ -415,13 +423,13 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
                 return;
             }
 
-            if (map_loader_busy(this))
+            if (release_map_loaders(this))
             {
                 return;
             }
         }
 
-        if (lib_largest_free_block() < READ_FREE_MEMORY)
+        if (lib_largest_free_block() < MIN_FREE_MEMORY_TO_READ)
         {
             return;
         }
@@ -444,9 +452,9 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
                 return;
             }
 
-            FieldPreloadRequest* record = &requests[current_request];
-            record->buffer_base = reinterpret_cast<u32>(buffer);
-            record->borrows_buffer = 0;
+            FieldPreloadRequest* request = &requests[current_request];
+            request->buffer_base = reinterpret_cast<u32>(buffer);
+            request->borrows_buffer = 0;
         }
 
         start_current_read();

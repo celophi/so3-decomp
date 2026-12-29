@@ -64,7 +64,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 
         if (!cancel_request)
         {
-            if (field_records_blocked())
+            if (resource_reads_busy())
             {
                 return;
             }
@@ -146,7 +146,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 
         break;
     case CONTEXT_REQUESTS_READ:
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             return;
         }
@@ -180,7 +180,7 @@ void FieldContextResourceLoader::advance_requests()
 
     if (request_state == FIELD_REQUEST_READING)
     {
-        if (field_records_blocked())
+        if (resource_reads_busy())
         {
             return;
         }

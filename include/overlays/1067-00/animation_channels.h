@@ -6,11 +6,7 @@
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/curve_tracks.h"
 
-enum
-{
-    /** Most tracks a blend replaces. */
-    MAX_SAVED_CHANNELS = 1024
-};
+#define MAX_SAVED_CHANNELS 1024
 
 /** Animation entry as it was before the blend. */
 struct FieldSavedChannelEntry

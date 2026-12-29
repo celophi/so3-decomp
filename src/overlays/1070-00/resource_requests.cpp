@@ -1667,11 +1667,11 @@ void FieldKeyedResourceLoader::reset_requests()
     }
 
     completion_callback = 0;
-    unk2f = 0;
+    keep_buffer = 0;
     request_count = 0;
     current_request = 0;
     load_kind = FIELD_LOAD_KIND_KEYED;
-    unk2f = 0;
+    keep_buffer = 0;
     start_delay = 2;
     initial_request_slot = -1;
 }

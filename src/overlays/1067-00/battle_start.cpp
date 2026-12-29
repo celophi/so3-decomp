@@ -26,14 +26,14 @@
 #include "overlays/1067-00/particle_effects.h"
 
 #define FIELD_BATTLE_HEAP_SIZE 0x100000
+#define MUSIC_WAIT_STEP_LIMIT 240
 
 /** FieldBattleStart::step values with work of their own; the hand-over comes after the last one. */
 enum FieldBattleStartStep
 {
     BATTLE_START_CLEAR_FIELD = 1,
     BATTLE_START_PUT_FIELD_AWAY = 3,
-    BATTLE_START_LAST_WAIT = 10,
-    BATTLE_START_MUSIC_TIMEOUT = 240
+    BATTLE_START_LAST_WAIT = 10
 };
 
 /**
@@ -544,7 +544,7 @@ void FieldBattleStart::update()
 
     if (step > BATTLE_START_LAST_WAIT && field_released && program_read.done)
     {
-        if ((flags & BATTLE_FLAG_KEEP_FIELD_MUSIC) && step < BATTLE_START_MUSIC_TIMEOUT
+        if ((flags & BATTLE_FLAG_KEEP_FIELD_MUSIC) && step < MUSIC_WAIT_STEP_LIMIT
             && (music_position(g_sound) <= 0 || stream_start_pending(g_sound)))
         {
             return;

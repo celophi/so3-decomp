@@ -5,6 +5,8 @@
 #include "overlays/lib/battle_setup.h"
 #include "overlays/1067-00/object_lists.h"
 
+#define BATTLE_PRELOAD_REQUEST_COUNT LibBattleSetup::FILE_COUNT
+
 /** The battle program and its common file, which the first request reads together. */
 enum
 {
@@ -15,11 +17,6 @@ enum
     FIELD_BATTLE_RESOURCE_PROGRAM = 0xD7E,
     FIELD_BATTLE_RESOURCE_COMMON = 0xD7F
 #endif
-};
-
-enum
-{
-    BATTLE_PRELOAD_REQUEST_COUNT = LibBattleSetup::FILE_COUNT
 };
 
 /**
@@ -72,9 +69,17 @@ public:
 
     /**
      * @brief Point the requests at a new list of files, keeping the ones that stay the same.
-     * @param source New list.
+     * @param new_plan New list.
      */
-    void reconcile_requests(LibBattleSetup* source);
+    void reconcile_requests(LibBattleSetup* new_plan);
+
+    /**
+     * @brief Point a request at another file.
+     * @param index Request index.
+     * @param file_key File to read.
+     * @param size Bytes to read, or -1 for the whole file.
+     */
+    void set_request(s32 index, s32 file_key, s32 size);
 
     /**
      * @brief Select the battle to preload and list its files.

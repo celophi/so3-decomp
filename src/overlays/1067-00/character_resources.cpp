@@ -352,7 +352,7 @@ void FieldRangeLoader::advance_requests()
     {
         callback_ready = 0;
 
-        if (request_state == FIELD_REQUEST_READING && !field_records_blocked())
+        if (request_state == FIELD_REQUEST_READING && !resource_reads_busy())
         {
             request_state = 2;
         }
