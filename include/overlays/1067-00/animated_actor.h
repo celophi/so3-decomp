@@ -149,10 +149,6 @@ public:
 class FieldAnimatedActor : public FieldActor
 {
 public:
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start with no motion list and set FIELD_TYPE_ANIMATED. */

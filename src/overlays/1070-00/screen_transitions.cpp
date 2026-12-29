@@ -101,17 +101,8 @@ public:
         type_id = 0x400D;
     }
 
-    /**
-     * @brief Allocate storage from the field heap.
-     * @param size Size in bytes.
-     * @return Storage.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     virtual ~FieldScreenStrip();

@@ -98,11 +98,6 @@ public:
     u8 unk14[4];
     u32 code;
 
-    /**
-     * @brief Allocate storage from the Lib heap.
-     * @param size Requested byte count.
-     * @return Allocated storage, or null.
-     */
     static void* operator new(u32 size);
 
     virtual ~FieldCommandNode()
@@ -122,10 +117,6 @@ public:
      */
     virtual s32 execute() = 0;
 
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 };
 

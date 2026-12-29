@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "types.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/target_shapes.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/transform.h"

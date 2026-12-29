@@ -468,17 +468,8 @@ struct FieldTimedFade
 class FieldFadingDirectionalField : public LibDirectionalField, public FieldTimedFade
 {
 public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
-    /**
-     * @brief Allocate storage through the Lib heap.
-     * @param size Bytes to allocate.
-     * @return The storage.
-     */
     static void* operator new(u32 size);
 
     FieldFadingDirectionalField()
@@ -496,17 +487,8 @@ public:
 class FieldFadingRadialField : public LibRadialField, public FieldTimedFade
 {
 public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
-    /**
-     * @brief Allocate storage through the Lib heap.
-     * @param size Bytes to allocate.
-     * @return The storage.
-     */
     static void* operator new(u32 size);
 
     FieldFadingRadialField()
@@ -524,17 +506,8 @@ public:
 class FieldFadingCylinderField : public LibCylinderField, public FieldTimedFade
 {
 public:
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
-    /**
-     * @brief Allocate storage through the Lib heap.
-     * @param size Bytes to allocate.
-     * @return The storage.
-     */
     static void* operator new(u32 size);
 
     FieldFadingCylinderField()

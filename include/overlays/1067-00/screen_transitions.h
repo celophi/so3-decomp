@@ -53,17 +53,8 @@ public:
     /** @brief Clear the rectangle and corner points, reset the transition and place it at the screen depth. */
     FieldColorTransition();
 
-    /**
-     * @brief Allocate storage from the field heap.
-     * @param size Size in bytes.
-     * @return Storage.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the field heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Destroy the packet. */

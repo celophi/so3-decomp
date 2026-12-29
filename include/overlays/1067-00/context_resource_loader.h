@@ -53,17 +53,8 @@ public:
     /** @brief Default handler that performs no work. */
     virtual void clear_attached_flag();
 
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     u8 unk14[4];
@@ -76,17 +67,8 @@ public:
 class FieldControllerList : public FieldListObject, public FieldUpdateList
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object)
     {
         lib_free(object);

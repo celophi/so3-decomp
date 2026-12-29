@@ -16,10 +16,6 @@
 
 class LibTransform;
 
-/**
- * @brief Free storage from the default heap.
- * @param object Storage to release.
- */
 void operator delete(void* object);
 
 /** One byte of independent flags. */

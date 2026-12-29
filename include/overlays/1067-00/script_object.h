@@ -753,11 +753,11 @@ public:
     virtual s32 create_actor_when_focused(u32 count);
 
     /**
-     * @brief Create a named actor when the resident timer allows it.
+     * @brief Create the actor that drives a named light of the map, once the map is ready.
      * @param count Argument count (unused).
-     * @return One when created, otherwise zero.
+     * @return One when the actor was queued, zero while waiting.
      */
-    virtual s32 create_named_actor_when_timer_allows(u32 count);
+    virtual s32 create_map_light_actor(u32 count);
 
     /**
      * @brief Create an actor at script coordinates or a matching resident position.
@@ -781,7 +781,7 @@ public:
     virtual s32 set_step_sound(u32 count);
 
     /**
-     * @brief Create a light-following actor and its light from the script operands.
+     * @brief Create a light and the actor that drives it from the script operands.
      * @param count Argument count (unused).
      * @return Always one.
      */

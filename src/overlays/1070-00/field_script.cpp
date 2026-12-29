@@ -1023,7 +1023,7 @@ s32 FieldScript::create_actor_when_focused(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::create_named_actor_when_timer_allows(u32 count)
+s32 FieldScript::create_map_light_actor(u32 count)
 {
     return 1;
 }

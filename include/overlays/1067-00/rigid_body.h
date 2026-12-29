@@ -180,10 +180,6 @@ class LibWaterGrid;
 class FieldRigidBody : public FieldActor
 {
 public:
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Initialize the actor, mark it as a rigid body and stop its motion. */

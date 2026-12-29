@@ -16,11 +16,6 @@ class LibListObject;
 class FieldObjectSlotOwner : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate storage from the active Lib heap or the default allocator.
-     * @param size Allocation size in bytes.
-     * @return Allocated storage, or null on failure.
-     */
     static void* operator new(u32 size);
 
     enum
@@ -28,10 +23,6 @@ public:
         SLOT_COUNT = 32
     };
 
-    /**
-     * @brief Release storage allocated for the slot owner.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object)
     {
         lib_free(object);

@@ -60,17 +60,8 @@ extern const FieldMotionStep g_talk_step[];
 class FieldAlternateModelNode : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Start with no model and both flags clear. */
@@ -1694,11 +1685,6 @@ extern const char g_color_pulse_model_name[];
 class FieldLookAt : public FieldLookAtState
 {
     public:
-        /**
-         * @brief Allocate through the Lib heap.
-         * @param size Allocation size.
-         * @return Storage or null.
-         */
         static void* operator new(u32 size);
 
         /**

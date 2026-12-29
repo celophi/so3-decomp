@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/light.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/1067-00/resource_loader_list.h"
@@ -665,17 +665,8 @@ class FieldScriptLight : public LibLight
 public:
     virtual ~FieldScriptLight();
 
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /**
@@ -842,7 +833,7 @@ public:
 };
 
 /**
- * @brief Create a light-following actor and its light from the script operands.
+ * @brief Create a light and the actor that drives it from the script operands.
  * @param count Argument count (unused).
  * @return Always one.
  */
@@ -952,8 +943,7 @@ s32 FieldDisplayScript::create_light_actor(u32 count)
     light->unk274 = near;
     light->set_cutoff_distance(range);
     g_light_list->append_node(light, -1);
-    actor->light = light;
-    actor->bind_transform(light);
+    actor->own_light(light);
     g_field_context_ref->context->object_manager->append_node(actor, LibUpdateList::DEFAULT_NODE_KIND);
     return 1;
 }
@@ -1378,7 +1368,7 @@ s32 FieldDisplayScript::queue_fade_light_intensity(u32 count)
     }
     else
     {
-        target = owner->initial_intensity;
+        target = owner->initial.intensity;
     }
 
     FieldFadeLightIntensityCommand* command = new FieldFadeLightIntensityCommand(target, duration);
@@ -2316,11 +2306,11 @@ s32 FieldDisplayScript::create_actor_at(u32 count)
 }
 
 /**
- * @brief Create a named actor once the resident timer allows the operation.
+ * @brief Create the actor that drives a named light of the map, once the map is ready.
  * @param count Argument count (unused).
  * @return One when the actor was queued, zero while waiting.
  */
-s32 FieldDisplayScript::create_named_actor_when_timer_allows(u32 count)
+s32 FieldDisplayScript::create_map_light_actor(u32 count)
 {
     FieldObject* map = g_field_context_ref->context->loader->current_object;
 

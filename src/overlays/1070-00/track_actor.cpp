@@ -21,7 +21,7 @@
 #include "main/main.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/actor_commands.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/target_shapes.h"
 #include "overlays/1067-00/track_actor.h"
 #include "overlays/1067-00/field_sounds_inlines.h"

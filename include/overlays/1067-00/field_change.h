@@ -42,17 +42,8 @@ enum FieldChangeFlags
 class FieldChangeRequest : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate storage through the Lib heap.
-     * @param size Byte count.
-     * @return Object storage.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /**

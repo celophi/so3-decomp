@@ -120,7 +120,7 @@ segments:
       - [0x99150, cpp, script_command_tables]
       - [0x9AF50, cpp, field_transition]
       - [0x9B550, cpp, resource_channel]
-      - [0x9B700, cpp, attached_actor]
+      - [0x9B700, cpp, light_actor]
       - [0x9BDB0, cpp, battle_resource_preloader]
       - [0x9D060, cpp, field_sounds]
       - [0xA0000, cpp, particle_effects]

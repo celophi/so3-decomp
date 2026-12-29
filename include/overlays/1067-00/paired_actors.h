@@ -83,11 +83,6 @@ public:
 class FieldBoardObject : public FieldListObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
     /** @brief Start with no actor, kind or square. */
@@ -115,10 +110,6 @@ public:
         return static_cast<FieldBoardObject*>(next);
     }
 
-    /**
-     * @brief Release the object's storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Remove the actor from the field's object manager and forget it. */
@@ -493,11 +484,6 @@ public:
 
     virtual ~FieldPieceFragment();
 
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
     /**

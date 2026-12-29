@@ -315,7 +315,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/attached_actor.cpp",
+      "source": "src/overlays/1070-00/light_actor.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {

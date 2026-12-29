@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/target_shapes.h"
@@ -429,7 +429,7 @@ s32 FieldAimLightCommand::execute()
         target = g_field_context_ref->context->object_manager->find_object_by_id(key, (u32)-1);
     }
 
-    if (!light_look_at_object(actor, target, &offset))
+    if (!actor->aim_at(target, offset))
     {
         return retry_next_frame(list);
     }

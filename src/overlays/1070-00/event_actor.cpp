@@ -104,7 +104,7 @@
 #include "overlays/lib/depth_of_field.h"
 #include "sdk/main/libc_guess_0013C948.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/attached_actor.h"
+#include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/music_loader.h"
 #include "ee.h"
 #include "overlays/1067-00/segment_clamp_vu0.h"

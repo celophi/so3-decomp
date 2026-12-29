@@ -13,17 +13,8 @@ extern const char g_dummy_character_h_name[];
 class FieldTrackActor : public FieldActor
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Allocated storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Set the actor type and flags and create its motion track. */

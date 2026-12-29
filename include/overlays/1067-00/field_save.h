@@ -17,17 +17,8 @@ extern FieldCameraMotion* g_saved_camera_motion;
 class FieldInventionInfoEnter : public FieldListObject, public FieldCallback
 {
 public:
-    /**
-     * @brief Allocate storage through the Lib heap.
-     * @param size Byte count.
-     * @return Object storage.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release storage through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Pause the field, drop the pending loaders and queue the invention info scene's load. */

@@ -272,19 +272,6 @@ s32 close_door_near_actor(void* context, s32 selector, u32 sound);
 s32 open_nearest_door(void* context, s32 selector, u32 sound);
 
 /**
- * @brief Make the actor's light look at an object, or stop it.
- * @param actor Light actor.
- * @param node Object to look at, or null to stop.
- * @param offset Offset from the object.
- * @return Zero when the actor has no light to aim, otherwise one.
- */
-#ifdef SO3_FIELD_1070
-void light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldVec4A* offset);
-#else
-s32 light_look_at_object(FieldLightActor* actor, FieldObject* node, const FieldVec4A* offset);
-#endif
-
-/**
  * @brief Set up an object sound: its id, sound and play values, and the object and named entry to play it from.
  * @param object Sound to set up.
  * @param id Sound id, for the commands that change or stop it.
@@ -485,17 +472,8 @@ inline s32 retry_next_frame(FieldActorCommandList* list)
 class FieldActorCommandSound : public FieldSoundObject
 {
 public:
-    /**
-     * @brief Allocate through the Lib heap.
-     * @param size Allocation size.
-     * @return Storage or null.
-     */
     static void* operator new(u32 size);
 
-    /**
-     * @brief Release through the Lib heap.
-     * @param object Storage to release.
-     */
     static void operator delete(void* object);
 
     /** @brief Keep the sound when it is stopped. */
