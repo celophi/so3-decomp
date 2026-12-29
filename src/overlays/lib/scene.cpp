@@ -2453,7 +2453,7 @@ bool lib_scene_copy(LibScene* scene, LibScene* source, u8 with_transforms)
                                     occluder->one_sided = data->unk08 != 0;
                                     lib_occluder_update_corners(occluder);
                                     scene->func_0046C3F0(occluder, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
-                                    scene->renderer->unk40d8.append_node(occluder, LibUpdateList::DEFAULT_NODE_KIND);
+                                    scene->renderer->occluders.append_node(occluder, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 32:
@@ -5747,7 +5747,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                                     object->one_sided = data->unk08 != 0;
                                     lib_occluder_update_corners(object);
                                     scene->func_0046C3F0(object, reinterpret_cast<const LibSceneTransformRecord*>(metadata));
-                                    renderer->unk40d8.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
+                                    renderer->occluders.append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
                                     break;
                                 }
                                 case 32:

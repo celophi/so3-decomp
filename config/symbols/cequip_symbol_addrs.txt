@@ -339,10 +339,10 @@ __dt__20EquipParameterWindowFv = 0x00351520; // type:func
 
 clear_resources__24FieldImageResourceWidgetFv = 0x002D6410; // type:func absolute:True allow_duplicated:True
 replace_image = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
-replace_image__24FieldImageResourceWidgetFPvP19FieldResourceRecordUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
+replace_image__24FieldImageResourceWidgetFPvP22LibResourceChunkHeaderUi = 0x002D5CF0; // type:func absolute:True allow_duplicated:True
 func_002D6410 = 0x002D6410; // type:func absolute:True allow_duplicated:True
 init_image_display = 0x002D6440; // type:func absolute:True allow_duplicated:True
-init_image_display__24FieldImageResourceWidgetFffP19FieldResourceRecord = 0x002D6440; // type:func absolute:True allow_duplicated:True
+init_image_display__24FieldImageResourceWidgetFffP22LibResourceChunkHeader = 0x002D6440; // type:func absolute:True allow_duplicated:True
 
 resident_exchange_allocation_heap = 0x00100C80; // type:func absolute:True
 resident_get_allocation_heap = 0x00100C90; // type:func absolute:True
@@ -408,10 +408,10 @@ prepend_node__13LibUpdateListFPvi = 0x004D7450; // type:func absolute:True allow
 insert_node_after__13LibUpdateListFPvPvi = 0x004D73B0; // type:func absolute:True allow_duplicated:True
 
 func_002D3CC0 = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
-field_find_resource_record__FPC16FieldBufferSlotsi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
+find_frames__18FieldMenuResourcesCFi = 0x002D3CC0; // type:func absolute:True allow_duplicated:True
 
 func_002D3D80 = 0x002D3D80; // type:func absolute:True allow_duplicated:True
-field_get_aligned_allocation__FPC16FieldBufferSlotsUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
+get_image__18FieldMenuResourcesCFUi = 0x002D3D80; // type:func absolute:True allow_duplicated:True
 lib_character_recalculate_stats__FP18LibCharacterRecordP21LibCharacterEquipmentP28ItemCreationAllocationRecordi = 0x003F9890; // type:func absolute:True allow_duplicated:True
 lib_allocation_set_equipped_owner__FP12LibGameStatesi = 0x0040C7E0; // type:func absolute:True allow_duplicated:True
 lib_allocation_initialize__FP28ItemCreationAllocationRecordUsUcPCUsbb = 0x0040D2E0; // type:func absolute:True allow_duplicated:True

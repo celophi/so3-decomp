@@ -291,7 +291,7 @@ void FieldColourQuad::update_widget()
  * @param record Resource record to store.
  * @param format Texture layout to copy, or null to keep the current one.
  */
-static inline void set_resource_record(LibImageWidget* object, FieldResourceRecord* record,
+static inline void set_resource_record(LibImageWidget* object, LibResourceChunkHeader* record,
                                       const LibImageFormat* format)
 {
     object->source = record;
@@ -317,7 +317,7 @@ static inline void set_resource_record(LibImageWidget* object, FieldResourceReco
  * @param record Resource record, or null to keep the current one.
  * @param slot Allocation slot, or zero to keep the current one.
  */
-void FieldImageResourceWidget::replace_image(void* image, FieldResourceRecord* record, u32 slot)
+void FieldImageResourceWidget::replace_image(void* image, LibResourceChunkHeader* record, u32 slot)
 {
     if (image != 0)
     {
@@ -510,7 +510,7 @@ void FieldImageResourceWidget::clear_resources()
  * @param record Resource record to display.
  * @return One on success, or zero if the drawing storage cannot be initialized.
  */
-s32 FieldImageResourceWidget::init_image_display(float x, float y, FieldResourceRecord* record)
+s32 FieldImageResourceWidget::init_image_display(float x, float y, LibResourceChunkHeader* record)
 {
     rect.x = x;
     rect.y = y;

@@ -1,7 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/buffer_slots.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/quaternion.h"
@@ -10,6 +9,8 @@
 #include "overlays/lib/vector_inlines.h"
 #include "vu0.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/track_actor.h"
+#include "overlays/1067-00/animated_actor.h"
 
 /**
  * @brief Measure the vector's xyz length.

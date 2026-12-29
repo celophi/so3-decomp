@@ -2,7 +2,7 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/system_settings.h"
@@ -2009,8 +2009,8 @@ u8 pack_save_with_icons(FieldSaveData* object)
     object->written_size = 0;
     object->fill_icon_sys();
     memcpy(object->icon_sys_copy, object->icon_sys, sizeof(LibIconSys));
-    object->icon_data = g_menu_runtime->buffers->get_aligned_buffer_slot(0);
-    object->icon_size = g_menu_runtime->buffers->get_buffer_slot_size(0);
+    object->icon_data = g_menu_runtime->resources->get_save_icon(0);
+    object->icon_size = g_menu_runtime->resources->get_save_icon_size(0);
     object->find_largest_save_count();
     object->written_save_number++;
     object->save_count++;
@@ -2258,13 +2258,13 @@ s32 FieldSaveData::look_up_resident_entries()
 }
 
 /**
- * @brief Report whether the menu's buffer slots, which hold the save icon, have their buffers attached.
+ * @brief Report whether the menu's resources hold the save icons.
  * @param object Unused.
- * @return Nonzero once the buffers are attached.
+ * @return Nonzero once the icons are attached.
  */
-u8 save_buffers_attached(void* object)
+u8 save_icons_attached(void* object)
 {
-    return g_menu_runtime->buffers->buffers_attached;
+    return g_menu_runtime->resources->save_icons_attached;
 }
 
 /**

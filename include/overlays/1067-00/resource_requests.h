@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/menu_controller.h"
 
-class FieldBufferSlots;
+class FieldMenuResources;
 class FieldKeyedResourceLoader;
 class FieldResourceRequestHandler;
 
@@ -203,7 +203,7 @@ public:
     s32 fill_aligned_slots(FieldResourceLoader* loader);
 
     /**
-     * @brief Attach the tactics menu's decoded resources from a completed loader to the buffer slots.
+     * @brief Attach the tactics menu's decoded resources from a completed loader to the menu resources.
      * @param loader Completed record loader.
      * @return Attachment result.
      */
@@ -211,7 +211,7 @@ public:
 
 #ifdef SO3_FIELD_1070
     /**
-     * @brief Decode the equip and item menus' resource into buffer slot 12 unless the slot is already occupied.
+     * @brief Load the factor marks of the equip and item menus unless they are already there.
      * @param loader Completed record loader.
      * @return Resource loading result.
      */
@@ -297,7 +297,7 @@ public:
     u32 unk40;
     u8* owned_buffers[FIELD_OWNED_BUFFER_COUNT];
     u32 unk6c[FIELD_OWNED_BUFFER_COUNT];
-    FieldBufferSlots* buffer_slots;
+    FieldMenuResources* menu_resources;
     FieldKeyedResourceLoader* request_loader;
     FieldKeyedResourceLoader* prefetch_loader;
 };

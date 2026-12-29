@@ -122,6 +122,8 @@
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/script_actor_commands.h"
 #include "overlays/1067-00/field_shapes.h"
+#include "overlays/1067-00/occluder_manager.h"
+#include "overlays/1067-00/player_file.h"
 #include "overlays/lib/link_system.h"
 
 extern const char g_field_main_loop_enter_text[];
@@ -1961,7 +1963,7 @@ void field_initialize_context(ResidentContext* context)
                 case FIELD_RECORD_BASE_FILE:
                     kinds |= 2;
                     break;
-                case FIELD_RECORD_AUXILIARY_FILE:
+                case FIELD_RECORD_PLAYER_FILE:
                     kinds |= 4;
                     break;
                 }
@@ -1987,13 +1989,13 @@ void field_initialize_context(ResidentContext* context)
 
             if (!(present_kinds & 4))
             {
-                loader->append_file_request(field_auxiliary_file_key(saved->resource_index, 0), FIELD_RECORD_AUXILIARY_FILE);
+                loader->append_file_request(field_player_file_key(saved->resource_index, 0), FIELD_RECORD_PLAYER_FILE);
                 added++;
             }
 
             loader->completion_callback = static_cast<FieldCallback*>(context->loader);
             loader->resource_index = saved->resource_index;
-            loader->load_auxiliary = 1;
+            loader->load_player_file = 1;
 
             if (added != 0)
             {

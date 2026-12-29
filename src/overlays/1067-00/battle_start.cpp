@@ -24,6 +24,8 @@
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/player_file.h"
+#include "overlays/1067-00/occluder_manager.h"
 
 #define FIELD_BATTLE_HEAP_SIZE 0x100000
 #define MUSIC_WAIT_STEP_LIMIT 240
@@ -418,9 +420,9 @@ static inline void list_field_files(FieldLoaderStorage* storage, s32 index)
     file.y = round_up_to_sector(g_field_resources[index].byte_count);
     file.z = FIELD_RECORD_MAP_FILE;
     storage->add_position(file);
-    file.x = field_auxiliary_file_key(index, 0);
-    file.y = aligned_resource_size(field_auxiliary_file_key(index, 0));
-    file.z = FIELD_RECORD_AUXILIARY_FILE;
+    file.x = field_player_file_key(index, 0);
+    file.y = aligned_resource_size(field_player_file_key(index, 0));
+    file.z = FIELD_RECORD_PLAYER_FILE;
     storage->add_position(file);
 }
 

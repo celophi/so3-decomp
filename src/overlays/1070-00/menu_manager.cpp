@@ -7,7 +7,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/script_object.h"
 #include "main/resident_data.h"
 #include "overlays/lib/scene_objects.h"

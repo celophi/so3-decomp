@@ -487,7 +487,19 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/buffer_slots.cpp",
+      "source": "src/overlays/1070-00/menu_resources.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/save_point.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/occluder_manager.cpp",
+      "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
+    },
+    {
+      "source": "src/overlays/1070-00/player_file.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {

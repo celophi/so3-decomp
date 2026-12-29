@@ -80,10 +80,11 @@
 #include "main/release_queue.h"
 #include "main/object.h"
 #include "types.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/text_transform.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/occluder_manager.h"
 
 /** @brief Release the update-list helper and the held pair, then destroy the actor. */
 inline FieldNamedActor::~FieldNamedActor()
@@ -445,7 +446,7 @@ s32 FieldDisplayScript::add_occluder(u32 count)
         float half_width = *(const float*)current++;
         float half_depth = *(const float*)current++;
         object->build_occluder(id, &translation, &orientation, half_width, half_depth, (*current & 1) != 0);
-        g_field_context_ref->context->occluders->append_node(object, -1);
+        g_field_context_ref->context->occluders->append_node(object, LibUpdateList::DEFAULT_NODE_KIND);
     }
 
     return 1;
@@ -1306,7 +1307,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
     }
     else if (change->loader)
     {
-        unload_player = change->loader->load_auxiliary;
+        unload_player = change->loader->load_player_file;
     }
     else
     {
@@ -1371,7 +1372,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
 
 /**
  * @brief Reset the request slots and counts as the scene loader does, then the preload area, start delay and
- *        auxiliary-file settings. Buffer addresses are cleared without freeing their storage.
+ *        player file settings. Buffer addresses are cleared without freeing their storage.
  */
 void FieldContextResourceLoader::reset_requests()
 {
@@ -1389,9 +1390,9 @@ void FieldContextResourceLoader::reset_requests()
     current_request = 0;
     preload_area = 0;
     keep_buffer = 1;
-    load_auxiliary = 0;
+    load_player_file = 0;
     start_delay = 10;
-    auxiliary_policy = 0;
+    player_file_policy = 0;
 }
 
 /** @brief Initialize the inherited resource loader. */

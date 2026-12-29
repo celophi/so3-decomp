@@ -97,12 +97,13 @@
 #include "overlays/lib/experience_table.h"
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
 #include "types.h"
 #include "overlays/1067-00/object_lists.h"
 #include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/player_file.h"
 
 extern const char g_read_finish_format[];
 
@@ -285,34 +286,34 @@ void FieldContextResourceLoader::advance_requests()
 }
 
 /**
- * @brief Queue the base file (when it holds more than one sector), map file and optional auxiliary file requests for a
+ * @brief Queue the base file (when it holds more than one sector), map file and optional player file requests for a
  *        field resource.
  * @param resource_index Field resource index.
- * @param policy 0 loads the auxiliary file when it differs from the current field's, 1 always, 2 never.
+ * @param policy 0 loads the player file when it differs from the current field's, 1 always, 2 never.
  */
 void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 policy)
 {
     this->resource_index = resource_index;
-    auxiliary_policy = policy;
+    player_file_policy = policy;
 
     switch (policy)
     {
     case 0:
-        if (g_field_resources[resource_index].auxiliary_file_offset != g_field_resources[g_field_context_ref->context->loader->map_index].auxiliary_file_offset)
+        if (g_field_resources[resource_index].player_file_offset != g_field_resources[g_field_context_ref->context->loader->map_index].player_file_offset)
         {
-            load_auxiliary = 1;
+            load_player_file = 1;
         }
         else
         {
-            load_auxiliary = 0;
+            load_player_file = 0;
         }
 
         break;
     case 1:
-        load_auxiliary = 1;
+        load_player_file = 1;
         break;
     case 2:
-        load_auxiliary = 0;
+        load_player_file = 0;
         break;
     }
 
@@ -324,9 +325,9 @@ void FieldContextResourceLoader::queue_field_requests(s32 resource_index, u8 pol
     FieldSceneResourceRequest* record = append_file_request(g_field_resources[this->resource_index].file_key + 1, FIELD_RECORD_MAP_FILE);
     record->byte_capacity = round_up_to_sector(g_field_resources[this->resource_index].byte_count);
 
-    if (load_auxiliary)
+    if (load_player_file)
     {
-        append_file_request(field_auxiliary_file_key(this->resource_index, 0), FIELD_RECORD_AUXILIARY_FILE);
+        append_file_request(field_player_file_key(this->resource_index, 0), FIELD_RECORD_PLAYER_FILE);
     }
 }
 

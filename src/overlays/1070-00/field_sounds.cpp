@@ -1933,6 +1933,6 @@ FieldResourceRequest* FieldResourceLoader::append_resource_request(s32 file_key,
 #include "overlays/1070-00/resource_loader_allocate.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/menu_runtime.h"

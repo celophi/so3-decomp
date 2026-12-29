@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/track_actor.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/field_map.h"
 #include "overlays/lib/lod_controller.h"

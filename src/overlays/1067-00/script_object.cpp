@@ -16,6 +16,7 @@
 #include "overlays/lib/image_capture.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/track_actor.h"
 
 /**
  * @brief Scale script timing by the frame time step.

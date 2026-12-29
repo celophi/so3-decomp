@@ -37,6 +37,7 @@
 #include "align.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/field_map.h"
+#include "overlays/1067-00/track_actor.h"
 
 extern const FieldMapCompletion g_map_completions[];
 

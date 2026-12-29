@@ -69,11 +69,11 @@ s32 select_within_limit(FieldSaveData* object, s16 index);
 void* counted_list_node_at(void* object, s32 count);
 
 /**
- * @brief Report whether the menu's buffer slots, which hold the save icon, have their buffers attached.
+ * @brief Report whether the menu's resources hold the save icons.
  * @param object Unused.
- * @return Nonzero once the buffers are attached.
+ * @return Nonzero once the icons are attached.
  */
-u8 save_buffers_attached(void* object);
+u8 save_icons_attached(void* object);
 
 /**
  * @brief Delete every save header read from the card and empty the header list.

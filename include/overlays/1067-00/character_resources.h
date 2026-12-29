@@ -11,7 +11,7 @@ class FieldRangeLoader;
 class FieldLoaderManager;
 class FieldSceneResourceRequest;
 
-/** Resource sizes, base file key, auxiliary file offset and file ranges for a field selection. */
+/** Resource sizes, base file key, player file offset and file ranges for a field selection. */
 struct FieldResourceDescriptor
 {
     u32 byte_count;
@@ -20,7 +20,7 @@ struct FieldResourceDescriptor
     s16 file_key;
     s16 first_range;
     s8 map_variant;
-    u8 auxiliary_file_offset;
+    u8 player_file_offset;
     u8 range_count;
     s8 map_area;
 };

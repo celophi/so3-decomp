@@ -1459,15 +1459,15 @@ s32 CmcClass189C20::func_0034F3F0(const u8* codes, u8 show)
 
             if (code < 0x10)
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, code);
+                allocation = g_menu_runtime->resources->get_image(code);
             }
             else
             {
                 code = static_cast<u8>(code + 0x20);
-                allocation = field_get_aligned_allocation(g_menu_runtime->buffers, code);
+                allocation = g_menu_runtime->resources->get_image(code);
             }
 
-            FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->buffers, static_cast<u8>(code)));
+            LibResourceChunkHeader* record = g_menu_runtime->resources->get_portrait_frames(static_cast<u8>(code));
             displays[shown]->replace_image(allocation, record, code);
             displays[shown]->visible = 1;
             shown++;
@@ -1485,8 +1485,8 @@ s32 CmcClass189C20::func_0034F3F0(const u8* codes, u8 show)
 s32 CmcClass189C20::create_widgets(u32 associated)
 {
     FieldMenuWindow::create_container(associated, 40.0f, 76.0f, 17);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, 1);
-    FieldResourceRecord* record = static_cast<FieldResourceRecord*>(field_get_builtin_resource_data(g_menu_runtime->buffers, 1));
+    void* allocation = g_menu_runtime->resources->get_image(1);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->get_portrait_frames(1);
 
     for (s32 index = 0; index < 8; index++)
     {
@@ -4634,16 +4634,16 @@ s32 CmcClass18AE20::create_widgets(u32 associated)
     unkac = new (0) FieldImageResourceWidget;
     unkb0 = new (0) FieldImageResourceWidget;
     unkb4 = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->buffers, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     unkac->image_buffer = allocation;
     unkb0->image_buffer = allocation;
     unkb4->image_buffer = allocation;
     unkac->image_slot = 11;
     unkb0->image_slot = 11;
     unkb4->image_slot = 11;
-    unkac->init_image_display(0.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, 5));
-    unkb0->init_image_display(256.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, 6));
-    unkb4->init_image_display(512.0f, 0.0f, field_find_resource_record(g_menu_runtime->buffers, 7));
+    unkac->init_image_display(0.0f, 0.0f, g_menu_runtime->resources->find_frames(5));
+    unkb0->init_image_display(256.0f, 0.0f, g_menu_runtime->resources->find_frames(6));
+    unkb4->init_image_display(512.0f, 0.0f, g_menu_runtime->resources->find_frames(7));
     lib_container_attach_widget(window_container, unkac);
     lib_container_attach_widget(window_container, unkb0);
     lib_container_attach_widget(window_container, unkb4);

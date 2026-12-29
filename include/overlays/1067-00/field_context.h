@@ -7,7 +7,6 @@
 #include "overlays/1067-00/field_runtime.h"
 
 class FieldCamera;
-class FieldOccluderList;
 struct LibSystemSettings;
 struct ResidentContext;
 
@@ -67,39 +66,6 @@ void field_initialize_and_run(struct ResidentContext* context);
  * @param clear_color Clear colour as 0xAABBGGRR; its low byte also fills the VRAM.
  */
 void rebuild_field_display(ResidentContext* context, s32 full_scale, u32 clear_color);
-
-/** Retained field list whose native allocation is 0x7C bytes. */
-class FieldOccluderList : public FieldUpdateList
-{
-public:
-    static void* operator new(u32 size);
-
-    static void operator delete(void* object)
-    {
-        lib_free(object);
-    }
-
-    FieldOccluderList()
-    {
-    }
-
-    /** @brief Release the listed objects and destroy the inherited list. */
-    virtual ~FieldOccluderList();
-
-    /** @brief Rebuild every listed occluder's renderer occluder from its remembered placement. */
-    void rebuild_occluders();
-
-    /** @brief Drop every listed occluder's renderer occluder, keeping the nodes so it can be rebuilt. */
-    void release_occluders();
-
-    /**
-     * @brief Detach and release every listed occluder with the given id.
-     * @param id Id to remove.
-     */
-    void release_by_id(s32 id);
-
-    u8 unk78[4];
-};
 
 /**
  * @brief Keep the display drawing commands updated while alpha blending is enabled.

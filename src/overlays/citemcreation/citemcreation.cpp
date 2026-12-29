@@ -21,6 +21,7 @@
 #include "overlays/1067-00/screen_transitions.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/field_sounds.h"
 
 /** Consecutive label keys: COOK, ALCH, CRFT, CMPD, SMTH, WRIT, ENG, SYTH. */
 enum ItemCreationMessageKey
@@ -229,7 +230,7 @@ struct ItemCreationRuntime643C
     ItemCreationControlState* unk0c;
     ItemCreationWindowCallbacks* unk10;
     u8 unk14[0xC];
-    FieldBufferSlots* unk20;
+    FieldMenuResources* resources;
 };
 
 /**
@@ -988,8 +989,8 @@ s32 AssignInventorDialog::create_widgets(u32 associated)
     lib_container_attach_widget(window_container, panel);
     u16 resource_index = unkc4 + 20;
     unkac = new (0) FieldImageResourceWidget;
-    void* payload = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource_index);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
+    void* payload = g_menu_runtime->resources->get_image((u8)resource_index);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(81);
     unkac->image_buffer = payload;
     unkac->image_slot = resource_index;
     unkac->init_image_display(18.5f, 18.5f, record);
@@ -1148,8 +1149,8 @@ void func_00349DE0(WorkshopInventorStrip* object, u32 workshop_id)
 
         for (s32 index = 0; index < 6; index++)
         {
-            void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-            FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
+            void* allocation = g_menu_runtime->resources->get_image(0);
+            LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(16);
             reset_display_scale(object->inventor_portraits[index]);
             object->inventor_portraits[index]->replace_image(allocation, record, 0);
         }
@@ -1161,8 +1162,8 @@ void func_00349DE0(WorkshopInventorStrip* object, u32 workshop_id)
             if (raw_portrait_index != 0)
             {
                 u8 portrait_index = raw_portrait_index;
-                void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, portrait_index);
-                FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
+                void* allocation = g_menu_runtime->resources->get_image(portrait_index);
+                LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(81);
                 object->inventor_portraits[index]->image_slot = portrait_index;
                 object->inventor_portraits[index]->replace_image(allocation, record, 0);
                 object->inventor_portraits[index]->visible = 1;
@@ -2486,12 +2487,12 @@ void func_0034D340(TransferInventorStrip* object)
         for (index = 0; index < 6; index++)
         {
             u8 list = object->unka8;
-            FieldResourceRecord* record;
+            LibResourceChunkHeader* record;
 
             if (list == 2 && (status < 2 || selected == object->unka9))
             {
-                allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-                record = field_find_resource_record(g_menu_runtime->unk20, 16);
+                allocation = g_menu_runtime->resources->get_image(0);
+                record = g_menu_runtime->resources->find_frames(16);
             }
             else
             {
@@ -2499,15 +2500,15 @@ void func_0034D340(TransferInventorStrip* object)
 
                 if (value == 0)
                 {
-                    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-                    record = field_find_resource_record(g_menu_runtime->unk20, 16);
+                    allocation = g_menu_runtime->resources->get_image(0);
+                    record = g_menu_runtime->resources->find_frames(16);
                 }
                 else
                 {
                     u32 resource_index = inventor_resource_index(value);
                     slot = resource_index;
-                    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource_index);
-                    record = field_find_resource_record(g_menu_runtime->unk20, 81);
+                    allocation = g_menu_runtime->resources->get_image((u8)resource_index);
+                    record = g_menu_runtime->resources->find_frames(81);
                 }
             }
 
@@ -3069,8 +3070,8 @@ void ItemCreationClass185A60::func_slotf8(u16 direction)
 s32 func_0034FA70(ItemCreationClass185A60* object)
 {
     func_00369510(&object->unkdc);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 13);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 2);
+    void* allocation = g_menu_runtime->resources->get_image(13);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(2);
 
     if (allocation != 0 && record != 0)
     {
@@ -3085,7 +3086,7 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
         lib_container_attach_widget(object->window_container, display);
     }
 
-    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    allocation = g_menu_runtime->resources->get_image(0);
 
     for (s32 index = 0; index < 12; index++)
     {
@@ -3099,11 +3100,11 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
         case 1:
         case 2:
         case 5:
-            record = field_find_resource_record(g_menu_runtime->unk20, 42);
+            record = g_menu_runtime->resources->find_frames(42);
             break;
         case 3:
         case 4:
-            record = field_find_resource_record(g_menu_runtime->unk20, 43);
+            record = g_menu_runtime->resources->find_frames(43);
             break;
         case 6:
         case 7:
@@ -3112,7 +3113,7 @@ s32 func_0034FA70(ItemCreationClass185A60* object)
         case 10:
         case 11:
         case 12:
-            record = field_find_resource_record(g_menu_runtime->unk20, 44);
+            record = g_menu_runtime->resources->find_frames(44);
             break;
         }
 
@@ -3762,14 +3763,14 @@ s32 WorkshopInventorStrip::create_widgets(u32 associated)
         lib_container_attach_widget(window_container, frame);
     }
 
-    void* payload = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    void* payload = g_menu_runtime->resources->get_image(0);
     float x = 0.0f;
 
     for (s32 index = 0; index < 6; index++)
     {
         x += 8.0f;
         FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(16);
         display->image_buffer = payload;
         display->image_slot = 0;
         display->init_image_display(x + 64.0f * (index % 6), 8.0f, record);
@@ -5485,7 +5486,7 @@ void func_00356160(ItemCreationNineResourceView* object)
     u32 resource;
     s32 index;
     u32 value;
-    FieldResourceRecord* record;
+    LibResourceChunkHeader* record;
 
     object->unk109 = 0;
 
@@ -5496,8 +5497,8 @@ void func_00356160(ItemCreationNineResourceView* object)
         if (value != 0)
         {
             resource = (u8)inventor_resource_index(value);
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+            allocation = g_menu_runtime->resources->get_image(resource);
+            record = g_menu_runtime->resources->find_frames(0x51);
             object->unkdc[index]->replace_image(allocation, record, resource);
             object->unkdc[index]->visible = 1;
             object->unk109++;
@@ -5872,7 +5873,7 @@ void ItemCreationClass186770::on_up_repeat()
 void func_003568F0(ItemCreationClass186770* object, u8 index, u8 mode, u8 active)
 {
     u32 resource;
-    FieldResourceRecord* record;
+    LibResourceChunkHeader* record;
     void* allocation;
 
     if (active == 0)
@@ -5887,20 +5888,20 @@ void func_003568F0(ItemCreationClass186770* object, u8 index, u8 mode, u8 active
         switch (mode)
         {
         case 0:
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+            record = g_menu_runtime->resources->find_frames(0x51);
             break;
         case 1:
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x50);
+            record = g_menu_runtime->resources->find_frames(0x50);
             break;
         case 2:
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x4F);
+            record = g_menu_runtime->resources->find_frames(0x4F);
             break;
         case 3:
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x52);
+            record = g_menu_runtime->resources->find_frames(0x52);
             break;
         }
 
-        allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
+        allocation = g_menu_runtime->resources->get_image(resource);
         object->unkdc[index]->replace_image(allocation, record, resource);
     }
 }
@@ -6369,19 +6370,19 @@ s32 ItemCreationClass186770::create_widgets(u32 associated)
     for (s32 index = 0; index < 9; index++)
     {
         u8 code = unka8->assigned_inventor_option_codes[(u16)index];
-        FieldResourceRecord* record;
+        LibResourceChunkHeader* record;
 
         if (code == 0)
         {
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x20);
+            allocation = g_menu_runtime->resources->get_image(0);
+            record = g_menu_runtime->resources->find_frames(0x20);
             slot = 0;
         }
         else
         {
             slot = (u8)inventor_resource_index(code);
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, slot);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+            allocation = g_menu_runtime->resources->get_image(slot);
+            record = g_menu_runtime->resources->find_frames(0x51);
             unk109++;
             unk170[index / 3] = 1;
         }
@@ -6403,7 +6404,7 @@ s32 ItemCreationClass186770::create_widgets(u32 associated)
         unkdc[index] = display;
     }
 
-    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    allocation = g_menu_runtime->resources->get_image(0);
 
     for (s32 row = 0; row < 3; row++)
     {
@@ -6419,16 +6420,16 @@ s32 ItemCreationClass186770::create_widgets(u32 associated)
             switch (column)
             {
             case 0:
-                display->init_image_display(4.0f, y1, field_find_resource_record(g_menu_runtime->unk20, 0x53));
+                display->init_image_display(4.0f, y1, g_menu_runtime->resources->find_frames(0x53));
                 break;
             case 1:
-                display->init_image_display(4.0f, y2, field_find_resource_record(g_menu_runtime->unk20, 0x54));
+                display->init_image_display(4.0f, y2, g_menu_runtime->resources->find_frames(0x54));
                 break;
             case 2:
-                display->init_image_display(187.0f, y1, field_find_resource_record(g_menu_runtime->unk20, 0x55));
+                display->init_image_display(187.0f, y1, g_menu_runtime->resources->find_frames(0x55));
                 break;
             case 3:
-                display->init_image_display(187.0f, y2, field_find_resource_record(g_menu_runtime->unk20, 0x56));
+                display->init_image_display(187.0f, y2, g_menu_runtime->resources->find_frames(0x56));
                 break;
             }
 
@@ -6683,14 +6684,14 @@ s32 TransferInventorStrip::create_widgets(u32 associated)
         lib_container_attach_widget(window_container, frame);
     }
 
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    void* allocation = g_menu_runtime->resources->get_image(0);
     float offset = 0.0f;
 
     for (s32 index = 0; index < 6; index++)
     {
         offset += 8.0f;
         FieldImageResourceWidget* resource = new (0) FieldImageResourceWidget;
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(16);
         resource->image_buffer = allocation;
         resource->image_slot = 0;
         resource->init_image_display(offset + 64.0f * (index % 6), 8.0f, record);
@@ -7134,9 +7135,9 @@ s32 PendingInventorSummary::create_widgets(u32 associated)
         lib_container_attach_widget(window_container, frame);
     }
 
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)(unkb8 + 20));
+    void* allocation = g_menu_runtime->resources->get_image((u8)(unkb8 + 20));
     FieldImageResourceWidget* display = new (0) FieldImageResourceWidget;
-    FieldResourceRecord* resource_record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+    LibResourceChunkHeader* resource_record = g_menu_runtime->resources->find_frames(0x51);
     display->image_buffer = allocation;
     display->image_slot = 0;
     display->animation.scale_y = 1.0f;
@@ -7272,8 +7273,8 @@ void InventorInformationWindow::func_00358850()
 
     FieldRecordSelection* selection = selection_state->record_selection;
     u32 resource = (u8)inventor_resource_index(inventor_option_code);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
-    FieldResourceRecord* source = field_find_resource_record(g_menu_runtime->unk20, 81);
+    void* allocation = g_menu_runtime->resources->get_image(resource);
+    LibResourceChunkHeader* source = g_menu_runtime->resources->find_frames(81);
     portrait_display->replace_image(allocation, source, resource);
     portrait_display->enabled = 1;
 
@@ -7331,8 +7332,8 @@ s32 InventorInformationWindow::create_widgets(u32 associated)
     heading->init_resource_rectangle(134.0f, 8.0f, 0.0f, 0.0f, (s32)associated, 0x15FA3, 0);
     heading->set_scale(0.9f, 0.9f);
     lib_container_attach_widget(window_container, heading);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 49);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 81);
+    void* allocation = g_menu_runtime->resources->get_image(49);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(81);
     portrait_display = new (0) FieldImageResourceWidget;
     portrait_display->image_buffer = allocation;
     portrait_display->image_slot = 49;
@@ -7512,10 +7513,10 @@ s32 ItemCreationControlHelp::create_widgets(u32 associated)
     unkbc->init_resource_rectangle(40.0f, 68.0f, 0.0f, 0.0f, (s32)associated, 0x32E0, 0);
     unkc8->init_resource_rectangle(8.0f, 90.0f, 0.0f, 0.0f, (s32)associated, 0x32DC, 0);
     unkc4->init_resource_rectangle(40.0f, 94.0f, 0.0f, 0.0f, (s32)associated, 0x32E1, 0);
-    void* data = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
+    void* data = g_menu_runtime->resources->get_image(0);
     unkcc->image_buffer = data;
     unkcc->image_slot = 0;
-    unkcc->init_image_display(5.0f, 126.0f, field_find_resource_record(g_menu_runtime->unk20, 25));
+    unkcc->init_image_display(5.0f, 126.0f, g_menu_runtime->resources->find_frames(25));
 
     {
         u32 value = checked_fol(g_field_context_ref->settings_record);
@@ -7525,7 +7526,7 @@ s32 ItemCreationControlHelp::create_widgets(u32 associated)
 
     unkd4->image_buffer = data;
     unkd4->image_slot = 0;
-    unkd4->init_image_display(5.0f, 140.0f, field_find_resource_record(g_menu_runtime->unk20, 25));
+    unkd4->init_image_display(5.0f, 140.0f, g_menu_runtime->resources->find_frames(25));
 
     {
         u32 value = checked_fol(g_field_context_ref->settings_record);
@@ -8087,8 +8088,8 @@ void InventoryItemInstanceList::refresh_rows(s32 start)
             display->unkfc = category;
             display->unkfe = value;
             display->needs_redraw = 1;
-            void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
-            FieldResourceRecord* resource = field_find_resource_record(g_menu_runtime->unk20, count + 60);
+            void* allocation = g_menu_runtime->resources->get_image(14);
+            LibResourceChunkHeader* resource = g_menu_runtime->resources->find_frames(count + 60);
             unk150[row]->replace_image(allocation, resource, 14);
             unk138[row]->enabled = 1;
             unk150[row]->enabled = 1;
@@ -8121,11 +8122,11 @@ s32 InventoryItemInstanceList::create_list_widgets(u32 associated)
     LibScissorWidget* frame = new (0) LibScissorWidget;
     lib_scissor_init_rectangle(frame, 16.0f, 16.0f, 600.0f, 140.0f);
     lib_container_attach_widget(FieldMenuWindow::window_container, frame);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
+    void* allocation = g_menu_runtime->resources->get_image(14);
 
     for (s32 index = 0; index < 6; index++)
     {
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 60);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(60);
         unk150[index] = new (0) FieldImageResourceWidget;
         unk150[index]->image_buffer = allocation;
         unk150[index]->image_slot = 14;
@@ -9476,8 +9477,8 @@ s32 PlanItemGroupWindow::create_widgets(u32 associated)
         lib_container_attach_widget(window_container, unkc8[index]);
         func_0036F1A0(&texts, unkc8[index]);
         unke0[index] = new (0) FieldImageResourceWidget;
-        void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 14);
-        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, index + 50);
+        void* allocation = g_menu_runtime->resources->get_image(14);
+        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(index + 50);
         unke0[index]->image_buffer = allocation;
         unke0[index]->image_slot = 14;
         unke0[index]->init_image_display(16.0f, y, record);
@@ -10646,7 +10647,7 @@ void func_003614B0(AssignedInventorGrid* object)
     u32 portrait_index;
     s32 slot_index;
     u32 inventor_option_code;
-    FieldResourceRecord* record;
+    LibResourceChunkHeader* record;
 
     object->unk190 = 0;
 
@@ -10657,8 +10658,8 @@ void func_003614B0(AssignedInventorGrid* object)
         if (inventor_option_code != 0)
         {
             portrait_index = (u8)inventor_resource_index(inventor_option_code);
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, portrait_index);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+            allocation = g_menu_runtime->resources->get_image(portrait_index);
+            record = g_menu_runtime->resources->find_frames(0x51);
             object->unk13c[slot_index]->replace_image(allocation, record, portrait_index);
             object->unk13c[slot_index]->visible = 1;
             object->unk190++;
@@ -11592,8 +11593,8 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
         lib_container_attach_widget(this->window_container, this->unk1dc[row]);
     }
 
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 45);
+    void* allocation = g_menu_runtime->resources->get_image(0);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(45);
 
     for (s32 index = 0; index < 9; index++)
     {
@@ -11629,16 +11630,16 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
             switch (column)
             {
             case 0:
-                image->init_image_display(230.0f, top, field_find_resource_record(g_menu_runtime->unk20, 83));
+                image->init_image_display(230.0f, top, g_menu_runtime->resources->find_frames(83));
                 break;
             case 1:
-                image->init_image_display(230.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 84));
+                image->init_image_display(230.0f, bottom, g_menu_runtime->resources->find_frames(84));
                 break;
             case 2:
-                image->init_image_display(259.0f, top, field_find_resource_record(g_menu_runtime->unk20, 85));
+                image->init_image_display(259.0f, top, g_menu_runtime->resources->find_frames(85));
                 break;
             case 3:
-                image->init_image_display(259.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 86));
+                image->init_image_display(259.0f, bottom, g_menu_runtime->resources->find_frames(86));
                 break;
             }
 
@@ -11666,16 +11667,16 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
             switch (column)
             {
             case 0:
-                image->init_image_display(302.0f, top, field_find_resource_record(g_menu_runtime->unk20, 83));
+                image->init_image_display(302.0f, top, g_menu_runtime->resources->find_frames(83));
                 break;
             case 1:
-                image->init_image_display(302.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 84));
+                image->init_image_display(302.0f, bottom, g_menu_runtime->resources->find_frames(84));
                 break;
             case 2:
-                image->init_image_display(450.0f, top, field_find_resource_record(g_menu_runtime->unk20, 85));
+                image->init_image_display(450.0f, top, g_menu_runtime->resources->find_frames(85));
                 break;
             case 3:
-                image->init_image_display(450.0f, bottom, field_find_resource_record(g_menu_runtime->unk20, 86));
+                image->init_image_display(450.0f, bottom, g_menu_runtime->resources->find_frames(86));
                 break;
             }
 
@@ -11696,19 +11697,19 @@ s32 AssignedInventorGrid::create_widgets(u32 associated)
     for (s32 index = 0; index < 9; index++)
     {
         u8 code = this->unka8->assigned_inventor_option_codes[(u16)index];
-        FieldResourceRecord* resource;
+        LibResourceChunkHeader* resource;
 
         if (code == 0)
         {
-            data = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-            resource = field_find_resource_record(g_menu_runtime->unk20, 32);
+            data = g_menu_runtime->resources->get_image(0);
+            resource = g_menu_runtime->resources->find_frames(32);
             kind = 0;
         }
         else
         {
             kind = (u8)inventor_resource_index(code);
-            data = field_get_aligned_allocation(g_menu_runtime->unk20, kind);
-            resource = field_find_resource_record(g_menu_runtime->unk20, 81);
+            data = g_menu_runtime->resources->get_image(kind);
+            resource = g_menu_runtime->resources->find_frames(81);
             this->unk190++;
         }
 
@@ -12399,7 +12400,7 @@ void func_00364D20(AvailableInventorGrid* object)
     s32 slot_index;
     u32 inventor_option_code;
     u32 portrait_index;
-    FieldResourceRecord* record;
+    LibResourceChunkHeader* record;
 
     for (slot_index = 0; slot_index < 14; slot_index++)
     {
@@ -12408,8 +12409,8 @@ void func_00364D20(AvailableInventorGrid* object)
         if (inventor_option_code != 0)
         {
             portrait_index = (u8)inventor_resource_index(inventor_option_code);
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, portrait_index);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+            allocation = g_menu_runtime->resources->get_image(portrait_index);
+            record = g_menu_runtime->resources->find_frames(0x51);
             object->unkf0[slot_index]->replace_image(allocation, record, portrait_index);
             object->unkf0[slot_index]->visible = 1;
         }
@@ -12460,8 +12461,8 @@ s32 AvailableInventorGrid::create_widgets(u32 associated)
 
     float x = 6.0f;
     float y = 6.0f;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 0x2D);
+    void* allocation = g_menu_runtime->resources->get_image(0);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(0x2D);
 
     for (s32 index = 0; index < 14; index++)
     {
@@ -12487,15 +12488,15 @@ s32 AvailableInventorGrid::create_widgets(u32 associated)
 
         if (value == 0)
         {
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x20);
+            allocation = g_menu_runtime->resources->get_image(0);
+            record = g_menu_runtime->resources->find_frames(0x20);
             resource = 0;
         }
         else
         {
             resource = inventor_resource_index(value);
-            allocation = field_get_aligned_allocation(g_menu_runtime->unk20, resource);
-            record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+            allocation = g_menu_runtime->resources->get_image(resource);
+            record = g_menu_runtime->resources->find_frames(0x51);
         }
 
         FieldImageResourceWidget* widget = new (0) FieldImageResourceWidget;
@@ -13302,8 +13303,8 @@ void func_00366F10(DevelopmentTeamsWindow* object)
                     if (value != 0)
                     {
                         resource = team_inventor_resource_index(value);
-                        void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource);
-                        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+                        void* allocation = g_menu_runtime->resources->get_image((u8)resource);
+                        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(0x51);
                         object->unkcc[slot]->image_slot = resource;
                         object->unkcc[slot]->replace_image(allocation, record, 0);
                         object->unkcc[slot]->visible = 1;
@@ -13318,8 +13319,8 @@ void func_00366F10(DevelopmentTeamsWindow* object)
                     if (value != 0)
                     {
                         resource = team_inventor_resource_index(value);
-                        void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, (u8)resource);
-                        FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 0x51);
+                        void* allocation = g_menu_runtime->resources->get_image((u8)resource);
+                        LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(0x51);
                         object->unka8[index]->image_slot = resource;
                         object->unka8[index]->replace_image(allocation, record, 0);
                         object->unka8[index]->visible = 1;
@@ -13378,8 +13379,8 @@ s32 DevelopmentTeamsWindow::create_widgets(u32 associated)
     unk104[2] = new (0) FieldBevelPanel(window_container, 1);
     create_coloured_panel(unk104[2], 0xBC, 0x18, &colors, 0.0f, rows[2], 230.0f, 72.0f);
     set_resource_scalar(unk104[2], 40.0f);
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 16);
+    void* allocation = g_menu_runtime->resources->get_image(0);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(16);
     float inset = 10.0f;
 
     for (s32 index = 0; index < 9; index++)
@@ -13462,8 +13463,8 @@ s32 DevelopmentTeamsWindow::create_widgets(u32 associated)
     unk104[6] = new (0) FieldBevelPanel(window_container, 1);
     create_coloured_panel(unk104[6], 0xBC, 0x18, &colors, 0.0f, 226.0f, 336.0f, 161.0f);
     set_resource_scalar(unk104[6], 40.0f);
-    allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 0);
-    record = field_find_resource_record(g_menu_runtime->unk20, 16);
+    allocation = g_menu_runtime->resources->get_image(0);
+    record = g_menu_runtime->resources->find_frames(16);
     inset = 4.0f;
     s32 columns = 4;
 
@@ -14149,18 +14150,18 @@ s32 ItemCreationBackground::create_widgets(u32 associated)
     left_display = new (0) FieldImageResourceWidget;
     middle_display = new (0) FieldImageResourceWidget;
     right_display = new (0) FieldImageResourceWidget;
-    void* allocation = field_get_aligned_allocation(g_menu_runtime->unk20, 11);
+    void* allocation = g_menu_runtime->resources->get_image(11);
     left_display->image_buffer = allocation;
     middle_display->image_buffer = allocation;
     right_display->image_buffer = allocation;
     left_display->image_slot = 11;
     middle_display->image_slot = 11;
     right_display->image_slot = 11;
-    FieldResourceRecord* record = field_find_resource_record(g_menu_runtime->unk20, 5);
+    LibResourceChunkHeader* record = g_menu_runtime->resources->find_frames(5);
     left_display->init_image_display(0.0f, 0.0f, record);
-    record = field_find_resource_record(g_menu_runtime->unk20, 6);
+    record = g_menu_runtime->resources->find_frames(6);
     middle_display->init_image_display(256.0f, 0.0f, record);
-    record = field_find_resource_record(g_menu_runtime->unk20, 7);
+    record = g_menu_runtime->resources->find_frames(7);
     right_display->init_image_display(512.0f, 0.0f, record);
     FieldImageResourceWidget* display = left_display;
     display->animation.red = 200.0f;
@@ -16996,8 +16997,8 @@ ItemCreationSelectedDisplayState::ItemCreationSelectedDisplayState()
 {
     unk34 = 0;
     window_setup_ready = 0;
-    resource_buffer_slots = 0;
-    resource_buffer_slots = g_menu_runtime->unk20;
+    menu_resources = 0;
+    menu_resources = g_menu_runtime->resources;
     unk40 = 0;
     update_phase = 0;
     entry_mode = 0;

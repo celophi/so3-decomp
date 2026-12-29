@@ -75,7 +75,7 @@
 #include "overlays/lib/marker_widget_inlines.h"
 #include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_map.h"
 #include "overlays/lib/lod_controller.h"
 #include "overlays/1067-00/record_selection.h"

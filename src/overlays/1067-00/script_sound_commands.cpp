@@ -1,5 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_sound_commands.h"
+#include "overlays/1067-00/actor_commands.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/script_object.h"
 #include "vu0.h"

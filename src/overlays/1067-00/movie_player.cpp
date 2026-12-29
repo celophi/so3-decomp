@@ -630,7 +630,7 @@ void FieldChangeMovie::update()
 
     if (!change_requested)
     {
-        bool load_auxiliary = true;
+        bool load_player_file = true;
         FieldResourceLoaderList* list = g_field_context_ref->context->loader_list;
         FieldResourceLoadTask* task = reinterpret_cast<FieldResourceLoadTask*>(&list->sentinel);
 
@@ -646,14 +646,14 @@ void FieldChangeMovie::update()
             if (task->get_load_kind() == FIELD_LOAD_KIND_MUSIC)
             {
                 field_index = -1;
-                load_auxiliary = false;
+                load_player_file = false;
                 g_field_context_ref->context->state_flags.movie_finished = 1;
                 break;
             }
         }
 
         FieldChangeRequest* change = new FieldChangeRequest(
-            field_index, (load_auxiliary ? FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES : 0) | FIELD_CHANGE_RELEASE_LOADER_NODES);
+            field_index, (load_player_file ? FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES : 0) | FIELD_CHANGE_RELEASE_LOADER_NODES);
 
         if (!change)
         {
@@ -666,11 +666,11 @@ void FieldChangeMovie::update()
         {
             lib_object_detach_owner(loader);
             list->insert(loader);
-            unload_player = loader->load_auxiliary;
+            unload_player = loader->load_player_file;
         }
         else
         {
-            unload_player = !load_auxiliary;
+            unload_player = !load_player_file;
         }
 
         g_field_context_ref->context->controllers->release_nodes();

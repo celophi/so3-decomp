@@ -76,7 +76,7 @@
 #include "overlays/lib/experience_table.h"
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1067-00/resource_requests.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/lib/vector.h"

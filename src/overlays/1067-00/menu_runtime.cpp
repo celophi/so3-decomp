@@ -41,7 +41,7 @@ inline FieldMenuRuntime::FieldMenuRuntime(FieldMenuManager* manager)
     request = 0;
     unk18 = 0;
     camera = 0;
-    buffers = 0;
+    resources = 0;
     this->manager = manager;
     settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
     characters = reinterpret_cast<LibCharacterRecord*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_CHARACTER_RECORDS));
@@ -1665,7 +1665,7 @@ FieldMenuDisplayCamera::~FieldMenuDisplayCamera()
 {
 }
 
-/** @brief Release the request handler, the menu manager, the buffer slots and the menu runtime. */
+/** @brief Release the request handler, the menu manager, the menu resources and the menu runtime. */
 void FieldMenuOwner::release_systems()
 {
     if (request_handler)
@@ -1682,10 +1682,10 @@ void FieldMenuOwner::release_systems()
         menu_manager = 0;
     }
 
-    if (buffers)
+    if (resources)
     {
-        buffers->release();
-        buffers = 0;
+        resources->release();
+        resources = 0;
     }
 
     if (g_menu_runtime)
@@ -1704,7 +1704,7 @@ FieldMenuRuntime::~FieldMenuRuntime()
 }
 
 /**
- * @brief Create the request handler, the menu manager, the buffer slots and the menu runtime.
+ * @brief Create the request handler, the menu manager, the menu resources and the menu runtime.
  * @return True when all four were created.
  */
 u8 FieldMenuOwner::create_systems()
@@ -1719,7 +1719,7 @@ u8 FieldMenuOwner::create_systems()
         return false;
     }
 
-    if (create_buffer_slots() == false)
+    if (create_menu_resources() == false)
     {
         return false;
     }
@@ -1730,24 +1730,24 @@ u8 FieldMenuOwner::create_systems()
     }
 
     request_handler->unk24 = (u32)menu_manager;
-    request_handler->buffer_slots = buffers;
+    request_handler->menu_resources = resources;
     return true;
 }
 
 /**
- * @brief Create the buffer slots and add them to the update list.
+ * @brief Create the menu resources and add them to the update list.
  * @return True when they were created.
  */
-u8 FieldMenuOwner::create_buffer_slots()
+u8 FieldMenuOwner::create_menu_resources()
 {
-    buffers = new (0) FieldBufferSlots;
+    resources = new (0) FieldMenuResources;
 
-    if (!buffers)
+    if (!resources)
     {
         return false;
     }
 
-    g_update_list->append_node(buffers, -1);
+    g_update_list->append_node(resources, -1);
     return true;
 }
 
@@ -1771,7 +1771,7 @@ u8 FieldMenuOwner::create_runtime()
 
     g_menu_runtime->owner = this;
     g_menu_runtime->request = request_handler;
-    g_menu_runtime->buffers = buffers;
+    g_menu_runtime->resources = resources;
     return true;
 }
 

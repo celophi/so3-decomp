@@ -128,9 +128,9 @@ public:
     void load_map_file();
 
     /**
-     * @brief Load the auxiliary file record and store the result code.
+     * @brief Load the player file record and store the result code.
      */
-    void load_auxiliary_file();
+    void load_player_file();
 
     /**
      * @brief Replace the loader's packet batch with a new one drawing from an image file and register it for rendering.

@@ -657,7 +657,7 @@ void FieldPlayerActor::reset_state(s32 keep)
 
     FieldResourceDescriptor* resource = &g_field_resources[g_field_context_ref->context->loader->map_index];
 
-    if (!resource->auxiliary_file_offset)
+    if (!resource->player_file_offset)
     {
         step_sound_kind = 1;
     }
@@ -1471,7 +1471,7 @@ void FieldPlayerActor::release_attached_models(s32 mode)
 }
 
 /**
- * @brief Pick an actor's step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9.
+ * @brief Pick an actor's step sound kind from the current map: 1 when the map uses the first player file, otherwise 9.
  * @param actor Actor to update.
  */
 static inline void pick_step_sound_kind(FieldCharacterActor* actor)
@@ -1479,7 +1479,7 @@ static inline void pick_step_sound_kind(FieldCharacterActor* actor)
     FieldLoader* loader = g_field_context_ref->context->loader;
     FieldResourceDescriptor* resource = &g_field_resources[loader->map_index];
 
-    if (resource->auxiliary_file_offset == 0)
+    if (resource->player_file_offset == 0)
     {
         actor->step_sound_kind = 1;
     }
@@ -1489,7 +1489,7 @@ static inline void pick_step_sound_kind(FieldCharacterActor* actor)
     }
 }
 
-/** @brief Pick the step sound kind from the current map: 1 when the map has no auxiliary file, otherwise 9. */
+/** @brief Pick the step sound kind from the current map: 1 when the map uses the first player file, otherwise 9. */
 void FieldPlayerActor::select_step_sound_kind()
 {
     pick_step_sound_kind(this);

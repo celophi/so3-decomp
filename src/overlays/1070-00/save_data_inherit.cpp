@@ -2,7 +2,7 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/memory_card.h"
 #include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/system_settings.h"

@@ -7,7 +7,7 @@
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/lib/quaternion.h"
@@ -340,7 +340,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     keep_flagged_archives = (flags & FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES) != 0;
     keep_resources = (flags & FIELD_CHANGE_KEEP_RESOURCES) != 0;
     keep_menu = (flags & FIELD_CHANGE_KEEP_MENU) != 0;
-    skip_auxiliary = (flags & FIELD_CHANGE_SKIP_AUXILIARY) != 0;
+    skip_player_file = (flags & FIELD_CHANGE_SKIP_PLAYER_FILE) != 0;
 
     FieldLoader* field_loader = g_field_context_ref->context->loader;
 
@@ -350,7 +350,7 @@ FieldChangeRequest::FieldChangeRequest(s32 resource_index, s32 flags)
     }
     else
     {
-        loader = field_loader->acquire_context_loader(resource_index, skip_auxiliary ? (u8)2 : (u8)(s32)!keep_flagged_archives);
+        loader = field_loader->acquire_context_loader(resource_index, skip_player_file ? (u8)2 : (u8)(s32)!keep_flagged_archives);
     }
 
     FieldResourceLoaderList* loaders = g_field_context_ref->context->loader_list;

@@ -16,6 +16,7 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/menu_runtime.h"
+#include "overlays/1067-00/resource_requests.h"
 
 extern FieldMenuRuntime* g_menu_runtime;
 

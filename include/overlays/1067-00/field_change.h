@@ -31,7 +31,7 @@ enum FieldChangeFlags
     FIELD_CHANGE_KEEP_FLAGGED_ARCHIVES = 0x4,
     FIELD_CHANGE_KEEP_RESOURCES = 0x8,
     FIELD_CHANGE_KEEP_MENU = 0x10,
-    FIELD_CHANGE_SKIP_AUXILIARY = 0x20
+    FIELD_CHANGE_SKIP_PLAYER_FILE = 0x20
 };
 
 /**
@@ -80,7 +80,7 @@ public:
     u8 keep_flagged_archives : 1;
     u8 keep_resources : 1;
     u8 keep_menu : 1;
-    u8 skip_auxiliary : 1;
+    u8 skip_player_file : 1;
     u8 unk2d_6_7 : 2;
 };
 

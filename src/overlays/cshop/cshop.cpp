@@ -148,7 +148,7 @@ struct ShopRuntime
     ShopCallbacks* callbacks;
     u8 unk14[0x8];
     void* field_camera;
-    FieldBufferSlots* resource_buffers;
+    FieldMenuResources* resource_buffers;
 };
 // Resident runtime interface, scoped to this overlay.
 extern ShopRuntime* g_menu_runtime;
@@ -3322,8 +3322,8 @@ s32 ShopEquipmentPreviewWindow::create_widgets(u32 associated)
         if (character_resource_slot != 0)
         {
             character_displays[i] = new (0) FieldImageResourceWidget;
-            void* character_buffer = field_get_aligned_allocation(g_menu_runtime->resource_buffers, static_cast<u8>(character_resource_slot));
-            FieldResourceRecord* display_record = field_find_resource_record(g_menu_runtime->resource_buffers, 4);
+            void* character_buffer = g_menu_runtime->resource_buffers->get_image(static_cast<u8>(character_resource_slot));
+            LibResourceChunkHeader* display_record = g_menu_runtime->resource_buffers->find_frames(4);
             character_displays[i]->image_buffer = character_buffer;
             character_displays[i]->image_slot = character_resource_slot;
             character_displays[i]->init_image_display(20.0f + 50.0f * column, 12.0f + 68.0f * row, display_record);
@@ -3474,18 +3474,18 @@ s32 ShopBackgroundWindow::create_widgets(u32 associated)
     FieldImageResourceWidget* left_image = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* middle_image = new (0) FieldImageResourceWidget;
     FieldImageResourceWidget* right_image = new (0) FieldImageResourceWidget;
-    void* background_buffer = field_get_aligned_allocation(g_menu_runtime->resource_buffers, 11);
+    void* background_buffer = g_menu_runtime->resource_buffers->get_image(11);
     left_image->image_buffer = background_buffer;
     middle_image->image_buffer = background_buffer;
     right_image->image_buffer = background_buffer;
     left_image->image_slot = 11;
     middle_image->image_slot = 11;
     right_image->image_slot = 11;
-    FieldResourceRecord* image_record = field_find_resource_record(g_menu_runtime->resource_buffers, 5);
+    LibResourceChunkHeader* image_record = g_menu_runtime->resource_buffers->find_frames(5);
     left_image->init_image_display(0.0f, 0.0f, image_record);
-    image_record = field_find_resource_record(g_menu_runtime->resource_buffers, 6);
+    image_record = g_menu_runtime->resource_buffers->find_frames(6);
     middle_image->init_image_display(256.0f, 0.0f, image_record);
-    image_record = field_find_resource_record(g_menu_runtime->resource_buffers, 7);
+    image_record = g_menu_runtime->resource_buffers->find_frames(7);
     right_image->init_image_display(512.0f, 0.0f, image_record);
     lib_container_attach_widget(window_container, left_image);
     lib_container_attach_widget(window_container, middle_image);

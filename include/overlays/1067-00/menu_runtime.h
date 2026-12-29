@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_MENU_RUNTIME_H
 
 #include "types.h"
-#include "overlays/1067-00/buffer_slots.h"
+#include "overlays/1067-00/menu_resources.h"
 #include "overlays/1067-00/menu_screen.h"
 #include "overlays/1067-00/screen_drawer.h"
 
@@ -116,12 +116,12 @@ public:
     u8 create_menu_display();
 
     /**
-     * @brief Create the request handler, the menu manager, the buffer slots and the menu runtime.
+     * @brief Create the request handler, the menu manager, the menu resources and the menu runtime.
      * @return True when all four were created.
      */
     u8 create_systems();
 
-    /** @brief Release the request handler, the menu manager, the buffer slots and the menu runtime. */
+    /** @brief Release the request handler, the menu manager, the menu resources and the menu runtime. */
     void release_systems();
 
     /**
@@ -137,10 +137,10 @@ public:
     u8 create_menu_manager();
 
     /**
-     * @brief Create the buffer slots and add them to the update list.
+     * @brief Create the menu resources and add them to the update list.
      * @return True when they were created.
      */
-    u8 create_buffer_slots();
+    u8 create_menu_resources();
 
     /**
      * @brief Create the menu runtime shared through g_menu_runtime.
@@ -259,7 +259,7 @@ public:
     u8 unk6d;
     u8 refresh_characters;
     u8 unk6f;
-    FieldBufferSlots* buffers;
+    FieldMenuResources* resources;
     u8 unk74;
     u8 unk75[3];
     s32 unk78;
@@ -300,7 +300,7 @@ public:
     FieldResourceRequestHandler* request;
     u32 unk18;
     LibCamera* camera;
-    FieldBufferSlots* buffers;
+    FieldMenuResources* resources;
 
     /**
      * @brief Look up the resident entries the menus read.
