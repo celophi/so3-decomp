@@ -23,7 +23,7 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/1067-00/retained_field.h"
 #include "overlays/1067-00/character_actor.h"
-#include "overlays/1067-00/character_unload_request.h"
+#include "overlays/1067-00/character_stream_request.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/script_object.h"
 #include "overlays/1067-00/script_sound_commands.h"

@@ -145,16 +145,16 @@ public:
     void increment_counters(s32 character_key, s32 animation_key);
 
     /**
-     * @brief Release the selected character and animation resources.
-     * @param character_key Key of character resources to process.
-     * @param animation_key Key of animation resources to process.
+     * @brief Drop a reference from a character's loaded resources and free those nobody uses any more.
+     * @param character_key Key of its model resources.
+     * @param animation_key Key of its animations.
      */
     void release_character_resources(s32 character_key, u32 animation_key);
 
     /**
      * @brief Load the selected character and animation resources.
-     * @param character_key Key of character resources to process.
-     * @param animation_key Key of animation resources to process.
+     * @param character_key Key of its model resources.
+     * @param animation_key Key of its animations.
      * @param mode Select synchronous loading when nonzero.
      * @return One when loading succeeds and the resident state permits it, otherwise zero.
      */

@@ -6062,7 +6062,7 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                 cursor += 0x40;
                 break;
             case 7:
-                renderer->unk4458->unk9d = *cursor++;
+                renderer->frame_capture->capture_mode = *cursor++;
                 break;
             case 11:
                 renderer->unk40cd = *cursor++ != 0;

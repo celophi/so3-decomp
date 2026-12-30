@@ -787,12 +787,12 @@ extern LibVector4 D_0050CB90;
 extern LibVector4 D_0050CBA0;
 
 /**
- * @brief Flag a renderer pass ready to draw.
- * @param pass Pass to flag.
+ * @brief Ask for a copy of this frame.
+ * @param pass Capture pass.
  */
-static inline void lib_mark_pass_ready(LibRendererPass* pass)
+static inline void request_frame_capture(LibFrameCapturePass* pass)
 {
-    pass->unk9c = 1;
+    pass->capture_requested = 1;
 }
 
 /**
@@ -808,7 +808,7 @@ void LibImageModel::update()
 
         if (kind == 5)
         {
-            lib_mark_pass_ready(static_cast<LibRenderer*>(g_renderer)->unk4458);
+            request_frame_capture(static_cast<LibRenderer*>(g_renderer)->frame_capture);
         }
 
         if (g_frame_ticks == 0.0f)

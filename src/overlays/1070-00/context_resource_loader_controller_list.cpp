@@ -216,7 +216,7 @@ void FieldControllerList::update()
 {
     ResidentContext* ctx = g_field_context_ref->context;
 
-    if (ctx->is_suspended || ctx->unkde_2 || ctx->state_flags.menu_active || ctx->state_flags.restore_active || !ctx->loader->current_object)
+    if (ctx->is_suspended || ctx->map_reloading || ctx->state_flags.menu_active || ctx->state_flags.restore_active || !ctx->loader->current_object)
     {
         return;
     }

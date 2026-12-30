@@ -1059,7 +1059,7 @@ s32 FieldObject::load_resource(s32 key)
     lights->ambient.x = red;
     lights->ambient.y = green;
     lights->ambient.z = blue;
-    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved_flag;
+    static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_mode = saved_flag;
     field_object_apply_fog(this, g_field_context_ref->context->camera->active_camera->fog_enabled);
 
     FieldMapObject* focus = static_cast<FieldMapObject*>(g_field_context_ref->context->loader->current_object);

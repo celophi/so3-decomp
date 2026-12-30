@@ -172,7 +172,7 @@ void FieldSceneResourceLoader::reset_requests()
  */
 void FieldSingleBlockLoader::update_requests(s32 cancel_request)
 {
-    if (!range || field_debug_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->unkde_2)
+    if (!range || field_debug_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->map_reloading)
     {
         return;
     }
@@ -298,7 +298,7 @@ static inline void advance_block(FieldScriptResourceLoader* loader)
  */
 void FieldScriptResourceLoader::update_requests(s32 cancel_request)
 {
-    if (!range || field_debug_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->unkde_2)
+    if (!range || field_debug_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->map_reloading)
     {
         return;
     }
@@ -449,7 +449,7 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
     {
         ResidentContext* context = g_field_context_ref->context;
 
-        if (!context->state_flags.battle_starting && !context->unkde_2 && !context->is_suspended && !cancel_request)
+        if (!context->state_flags.battle_starting && !context->map_reloading && !context->is_suspended && !cancel_request)
         {
             FieldResourceRange* file_range = static_cast<FieldResourceRange*>(range);
 

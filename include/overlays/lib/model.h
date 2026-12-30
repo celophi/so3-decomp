@@ -522,6 +522,16 @@ struct LibEntryOutput
     void* records[1];
 };
 
+/** What a LibModelEntry changes on its model. */
+enum LibModelEntryKind
+{
+    LIB_MODEL_ENTRY_MATRIX = 1,
+    LIB_MODEL_ENTRY_MORPH = 2,
+    LIB_MODEL_ENTRY_UV_OFFSET = 5,
+    LIB_MODEL_ENTRY_COLOR = 6,
+    LIB_MODEL_ENTRY_WATER = 7
+};
+
 /** Partial entry of a LibModelEntryList list, with vtable D_1779F0 in main data. */
 class LibModelEntry : public LibListSentinel
 {

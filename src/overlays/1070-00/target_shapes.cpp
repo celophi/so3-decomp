@@ -1157,7 +1157,7 @@ void FieldActionPrompt::update()
         sound_played = 1;
     }
 
-    if (g_field_context_ref->context->unkde_2 || debug_options_locked(g_field_context_ref->context->debug_state) ||
+    if (g_field_context_ref->context->map_reloading || debug_options_locked(g_field_context_ref->context->debug_state) ||
         !g_field_context_ref->context->player->can_act(1) || g_field_context_ref->context->action_prompt_disabled)
     {
         g_field_context_ref->context->action_prompt_active = 0;

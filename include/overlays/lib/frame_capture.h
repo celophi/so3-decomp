@@ -66,18 +66,18 @@ public:
     virtual void build_packet(const void* matrix, void* context);
 };
 
-/** Transform owner that sends its own packet on VIF1, with vtable D_174840 in main data. */
-class LibClass174840 : public LibTransformOwner, public DmaSubmission
+/** Renderer pass that copies the frame drawn so far into a texture, when something asked for it. */
+class LibFrameCapturePass : public LibTransformOwner, public DmaSubmission
 {
 public:
     /**
      * @brief Set up the transform and allocate the packet.
-     * @param unk94 Stored at unk94.
+     * @param target Display to copy from.
      */
-    LibClass174840(void* unk94);
+    LibFrameCapturePass(void* target);
 
     /** @brief Delete the packet and destroy the transform owner. */
-    virtual ~LibClass174840();
+    virtual ~LibFrameCapturePass();
 
     /**
      * @brief Build the packet for this frame.
@@ -113,10 +113,10 @@ public:
      */
     virtual void complete_dma(u32 channel);
 
-    void* unk94;
+    LibDisplay* display;
     LibPacketBuffer* packet;
-    u8 unk9c;
-    u8 unk9d;
+    u8 capture_requested;
+    u8 capture_mode;
     u8 unk9e[2];
     u32 qwc;
     u8 unka4[4];

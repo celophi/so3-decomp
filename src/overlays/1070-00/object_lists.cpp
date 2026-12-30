@@ -789,7 +789,7 @@ void FieldObjectManager::update()
     ResidentContext* ctx = g_field_context_ref->context;
 
     if (ctx->state_flags.battle_starting || ctx->is_disc_notice_shown() || debug_options_locked(g_field_context_ref->context->debug_state)
-        || g_field_context_ref->context->unkde_2 || g_field_context_ref->context->is_suspended
+        || g_field_context_ref->context->map_reloading || g_field_context_ref->context->is_suspended
         || g_field_context_ref->context->state_flags.exit_pending || !g_field_context_ref->context->loader->current_object
         || g_field_context_ref->context->state_flags.menu_open)
     {

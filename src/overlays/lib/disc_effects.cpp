@@ -43,11 +43,11 @@ extern u64 D_001B6560;
 
 extern float D_001B6554;
 
-/** @brief Update the transform and mark the renderer's first pass ready. */
+/** @brief Update the transform and ask for a copy of this frame. */
 void LibPacketTransform::update()
 {
     LibTransform::update();
-    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9c = 1;
+    static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_requested = 1;
 }
 
 /**

@@ -1735,7 +1735,7 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
     dma_pending = 0;
 
     if (!image_buffer || !packet || g_field_context_ref->context->state_flags.battle_starting ||
-        field_debug_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->unkde_2 ||
+        field_debug_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->map_reloading ||
         g_field_context_ref->context->is_suspended || g_field_context_ref->context->state_flags.menu_open)
     {
         return;
@@ -1942,7 +1942,7 @@ void FieldMapWindow::update()
 
     if ((g_field_context_ref->context->script->event_active && !show_during_events) || !image_buffer || !packet || g_field_context_ref->context->state_flags.battle_starting ||
         g_field_context_ref->context->is_disc_notice_shown() || field_event_skip_prompt_open(g_field_context_ref) ||
-        debug_options_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->unkde_2 ||
+        debug_options_locked(g_field_context_ref->context->debug_state) || g_field_context_ref->context->map_reloading ||
         g_field_context_ref->context->is_suspended || g_field_context_ref->context->state_flags.menu_open)
     {
         if (layout != FIELD_MAP_LAYOUT_HIDDEN)

@@ -194,7 +194,7 @@ void FieldLightingTask::update()
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (!context->is_suspended && !cancelled && !context->unkde_2)
+    if (!context->is_suspended && !cancelled && !context->map_reloading)
     {
         apply_lighting(root);
     }

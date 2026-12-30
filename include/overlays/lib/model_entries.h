@@ -335,7 +335,7 @@ public:
 class LibColorEntry : public LibClass174D30
 {
 public:
-    /** @brief Start as an entry of kind 6 with a white colour. */
+    /** @brief Start with a white colour. */
     LibColorEntry();
 
     virtual ~LibColorEntry();
@@ -374,6 +374,30 @@ public:
      * @return Zero on the step the countdown ends, otherwise one.
      */
     virtual s32 func_slot1C(LibTransform* root);
+
+    /**
+     * @brief Set the tint; a colour other than white marks the owning list.
+     * @param value Colour.
+     */
+    void set_color(const FieldVec4A& value)
+    {
+        color = value;
+
+        if (color.x != 1.0f || color.y != 1.0f || color.z != 1.0f || color.w != 1.0f)
+        {
+            if (unk18 != 1 && list)
+            {
+                list->payloads_dirty = true;
+            }
+
+            unk18 = 1;
+            blend_mode = 0;
+        }
+        else
+        {
+            blend_mode = 2;
+        }
+    }
 
     LibColorBitTableHeader* table;
     u8* records;

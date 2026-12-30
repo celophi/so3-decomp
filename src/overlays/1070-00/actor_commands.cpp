@@ -598,7 +598,7 @@ static inline void rebuild_models(FieldActor* actor)
 
                     LibModelEntry* child = static_cast<LibModelEntry*>(link);
 
-                    if (child->kind == 1)
+                    if (child->kind == LIB_MODEL_ENTRY_MATRIX)
                     {
                         child->listed = 1;
                         child->list->payloads_dirty = 1;
@@ -793,17 +793,6 @@ s32 FieldWaitColorFadeCommand::execute()
 }
 
 /**
- * @brief Store the actor's colour.
- * @param actor Actor to tint.
- * @param color New colour.
- */
-static inline void set_color(FieldActor* actor, const FieldVec4B& color)
-{
-    // TODO: The game copies this as a FieldVec4B, but FieldObject needs color to be a FieldVec4A for its constructor.
-    reinterpret_cast<FieldVec4B&>(actor->color) = color;
-}
-
-/**
  * @brief Fade the actor's colour from the start to the end colour over the duration, keeping its alpha.
  * @return One once the end colour is reached, zero while fading.
  */
@@ -816,7 +805,7 @@ s32 FieldColorFadeCommand::execute()
     if (elapsed >= duration)
     {
         end.w = actor->color.w;
-        set_color(actor, end);
+        actor->set_color(end);
         actor->actor_flags &= ~ACTOR_FLAG_COLOR_FADING;
         return 1;
     }
@@ -825,7 +814,7 @@ s32 FieldColorFadeCommand::execute()
     color = delta * (elapsed / duration);
     color += start;
     color.w = actor->color.w;
-    set_color(actor, color);
+    actor->set_color(color);
     actor->apply_blend_mode(BLEND_MODE_KEEP);
     actor->actor_flags |= ACTOR_FLAG_COLOR_FADING;
     return 0;
@@ -1522,7 +1511,7 @@ s32 FieldAlphaFadeCommand::execute()
     }
 
     value.w = w;
-    set_color(actor, value);
+    actor->set_color(value);
     actor->apply_blend_mode(blend_mode);
 
     if (duration <= elapsed)

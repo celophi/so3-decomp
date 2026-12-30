@@ -67,7 +67,6 @@
 #include "overlays/1067-00/foot_placement.h"
 
 #define PARENT_NAME_LENGTH 16
-#define GRAVITY_CM_PER_S2 980.665f
 #define FALL_GRAVITY_SCALE 0.05f
 #define FALL_DRAG 0.01f
 #define FALL_BOUNCE_DIVISOR 32.0f

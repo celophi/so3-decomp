@@ -233,7 +233,7 @@ void FieldChangeRequest::update()
 
     if (loader)
     {
-        if (!g_field_context_ref->context->is_suspended && !g_field_context_ref->context->unkde_2 && !field_movie_active(g_field_context_ref))
+        if (!g_field_context_ref->context->is_suspended && !g_field_context_ref->context->map_reloading && !field_movie_active(g_field_context_ref))
         {
             lib_object_detach_owner(this);
             release();

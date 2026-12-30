@@ -10,6 +10,7 @@
 #include "sdk/main/libgraph_0012EAC8.h"
 #include "overlays/lib/occluder.h"
 #include "overlays/lib/render_channels.h"
+#include "overlays/lib/frame_capture.h"
 
 class LibRenderer;
 
@@ -271,7 +272,7 @@ public:
             manager->effect_display = target;
         }
 
-        unk4458->display = target;
+        frame_capture->display = target;
         unk4460->display = target;
         blur_pass->display = target;
         glow_pass->display = target;
@@ -415,7 +416,7 @@ public:
     u8 unk43d0[4];
     u8* unk43d4;
     u8* unk43d8[LIB_DRAW_LAYER_COUNT];
-    LibRendererPass* unk4458;
+    LibFrameCapturePass* frame_capture;
     LibRendererPass* unk445c;
     LibRendererPass* unk4460;
     LibRendererPass* blur_pass;

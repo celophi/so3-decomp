@@ -171,10 +171,12 @@ void set_enemy_ignores_player(FieldEnemyActor* actor, u8 enabled);
 void set_enemy_ignores_player(FieldEnemyActor* actor, u32 enabled);
 #endif
 
+#define OWN_MODEL_KEY (-1)
+
 /**
- * @brief Switch the actor to one of its alternate models, or with key -1 back to its own.
+ * @brief Show one of the actor's loaded models in place of the current one.
  * @param actor Actor to update.
- * @param key Key of the alternate model, or -1.
+ * @param key Key of the alternative model, or OWN_MODEL_KEY.
  */
 void select_model(struct FieldCharacterActor* actor, u32 key);
 
@@ -185,7 +187,7 @@ void select_model(struct FieldCharacterActor* actor, u32 key);
 void stop_talking(FieldAnimatedActor* actor);
 
 /**
- * @brief Set the actor's move speed, and its reflection's.
+ * @brief Set the actor's move speed, and its motion track's copy.
  * @param object Actor to change.
  * @param value Move speed per frame.
  */
@@ -645,13 +647,13 @@ public:
     u32 layers;
 };
 
-/** Queued command switching the actor to one of its alternate models, or back to its own. */
+/** Queued command switching the actor to one of its alternative models, or back to its own. */
 class FieldSelectModelCommand : public FieldCommandNode
 {
 public:
     /**
      * @brief Store the setting.
-     * @param key Key of the alternate model, or -1 for the actor's own.
+     * @param key Key of the alternative model, or OWN_MODEL_KEY.
      */
     FieldSelectModelCommand(u32 key)
     {

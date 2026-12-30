@@ -1684,7 +1684,7 @@ LibScreenWarp::LibScreenWarp()
     unkc8 = 0.0f;
     unkcc = 0.0f;
     style = SCREEN_WARP_SWIRL;
-    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 0;
+    static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_mode = 0;
     packet = new (0) LibPacketBuffer(0x400);
     unka0 = new (0) LibScreenGridPoint[(strip_count * 2 + 1) * 2];
     display = new (0) LibDisplay;

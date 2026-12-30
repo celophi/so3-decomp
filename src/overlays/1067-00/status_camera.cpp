@@ -675,24 +675,6 @@ static inline void expire_markers(FieldDiscChangeScreen* object, s8 kind)
 }
 
 /**
- * @brief Drop the animation player's current node and release its two cached nodes.
- * @param player Animation player.
- */
-static inline void release_motions(FieldMotionList* player)
-{
-    player->current = 0;
-
-    for (s32 i = 0; i < 2; i++)
-    {
-        if (player->cache[i])
-        {
-            player->cache[i]->release();
-            player->cache[i] = 0;
-        }
-    }
-}
-
-/**
  * @brief Run the disc change screen: free the field, decode the prompt images, wait for the other disc, then start the
  * scene load.
  */
@@ -791,7 +773,7 @@ void FieldDiscChangeScreen::update()
 
         if (player->motion_list)
         {
-            release_motions(player->motion_list);
+            player->motion_list->clear_cache();
         }
 
         g_field_context_ref->context->archives->destroy_listed(0);

@@ -278,7 +278,7 @@ s32 FieldDisplayScript::can_run_scripts()
         return 0;
     }
 
-    if (ctx->state_flags.battle_starting || ctx->is_suspended || ctx->unkde_2 || debug_paused(ctx->debug_state) || field_event_skip_prompt_open(g_field_context_ref) || g_field_context_ref->context->state_flags.exit_pending
+    if (ctx->state_flags.battle_starting || ctx->is_suspended || ctx->map_reloading || debug_paused(ctx->debug_state) || field_event_skip_prompt_open(g_field_context_ref) || g_field_context_ref->context->state_flags.exit_pending
         || g_field_context_ref->context->state_flags.menu_open)
     {
         return 0;

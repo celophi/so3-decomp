@@ -156,7 +156,7 @@ void LibClass1789C0::set_borrowed_data(void* value)
 LibClass1789C0::LibClass1789C0()
 {
     unk19 = 0;
-    kind = 2;
+    kind = LIB_MODEL_ENTRY_MORPH;
     weight = 0.0f;
     idle_frames = 3;
 }

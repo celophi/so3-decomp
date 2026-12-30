@@ -1242,7 +1242,7 @@ s32 FieldScript::remove_resource_entries(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::set_actor_dangling_slots(u32 count)
+s32 FieldScript::set_actor_wagon_count(u32 count)
 {
     return 1;
 }

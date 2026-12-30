@@ -647,7 +647,7 @@ public:
     virtual s32 snap_to_object(u32 count);
 
     /**
-     * @brief Queue switching the selected actor to an alternate model, or back to its own.
+     * @brief Queue switching the selected actor to an alternative model, or back to its own.
      * @param count Argument count (unused).
      * @return Always one.
      */
@@ -844,11 +844,11 @@ public:
     virtual s32 remove_resource_entries(u32 count);
 
     /**
-     * @brief Pass the signed byte operand to the receiver.
+     * @brief Set how many wagons the selected actor pulls.
      * @param count Argument count (unused).
      * @return One.
      */
-    virtual s32 set_actor_dangling_slots(u32 count);
+    virtual s32 set_actor_wagon_count(u32 count);
 
     /**
      * @brief Link the objects whose ids are in the operands (up to 24) to the selected named actor, and set whether

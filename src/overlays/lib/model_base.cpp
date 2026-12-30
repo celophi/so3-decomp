@@ -276,7 +276,7 @@ LibListReceiver* LibModelBase::get_render_channels()
     return 0;
 }
 
-/** @brief Flag the owning renderer's first pass for a mesh with bit 0 of unk54 set, then update the color model. */
+/** @brief Ask for a copy of the frame when bit 0 of the mesh's unk54 is set, then update the color model. */
 void LibModelBase::update()
 {
     if (resource != 0)
@@ -285,7 +285,7 @@ void LibModelBase::update()
 
         if (mesh->unk54 & 1)
         {
-            static_cast<LibRenderer*>(owner)->unk4458->unk9c = 1;
+            static_cast<LibRenderer*>(owner)->frame_capture->capture_requested = 1;
         }
     }
 

@@ -180,7 +180,7 @@ void FieldMapReload::update()
         script->return_position = player->position;
         script->return_rotation = player->rotation;
         script->return_camera_heading = camera_heading;
-        g_field_context_ref->context->unkde_2 = 0;
+        g_field_context_ref->context->map_reloading = 0;
     }
     }
 }
@@ -198,7 +198,7 @@ static inline s32 current_map_index()
 FieldMapReload::FieldMapReload()
 {
     done_callback = 0;
-    g_field_context_ref->context->unkde_2 = 1;
+    g_field_context_ref->context->map_reloading = 1;
     FieldSharedCameraImage* held = g_shared_camera_image;
 
     if (held)
