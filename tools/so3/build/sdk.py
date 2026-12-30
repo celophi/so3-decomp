@@ -41,11 +41,12 @@ SDK_FOLDER_NAME = 'sdk'
 INSTRUCTION_SIZE = 4  # Every function is a whole number of 4-byte instructions.
 
 
-def code_units(config):
+def code_units(config, kinds=('c', 'cpp')):
     """List every C/C++ unit in a Splat config, with its range and assembly folder.
 
     `start` and `end` are file offsets, and adding `base` to one gives its
-    address once loaded.
+    address once loaded. Pass other Splat subsegment types in `kinds` to list
+    those instead.
     """
     segments, options = config['segments'], config['options']
     # The last segment only marks where the file ends.
@@ -55,7 +56,7 @@ def code_units(config):
         subsegments = segment['subsegments']
         for index, subsegment in enumerate(subsegments):
             start, kind, name = subsegment_parts(subsegment)
-            if kind not in ('c', 'cpp'):
+            if kind not in kinds:
                 continue
             yield {'source': str(Path(options['src_path']) / f'{name}.{kind}'),
                    'start': start, 'end': subsegment_end(subsegments, index, segments[number + 1]),
