@@ -1,4 +1,4 @@
-# What's on the disc
+# Disc Layout
 
 This is what I've found on the two NTSC-U discs of Star Ocean: Till the End of
 Time. The first part is for anyone who's curious. The
