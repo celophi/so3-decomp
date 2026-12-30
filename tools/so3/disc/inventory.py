@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Look inside every container on a disc and find all the code hiding in them.
+"""
+This script is used to find all the code on a disc, including code inside nested containers.
+extract.py only goes one level deep, and some resources have containers inside containers.
 
-extract.py only goes one level deep: it decodes each resource and saves the
-code it finds there. Some resources hold more containers, though, like a PACK
-of ZLS chains of compressed blocks. This follows all of them down (see
-archives.py for the formats), along with the members of the IOPRP image, and
-saves every code module it finds wherever it was.
+    make inventory ISO=/path/disc.iso
 
-Run it with `make inventory ISO=/path/disc.iso`. The result goes to
-build/inventory/<version>/, with a report.json listing every container it
-visited, every module it found, and the containers it couldn't open.
+- Everything goes to build/inventory/<version>/.
+- `modules/` has all the code it found.
+- `report.json` lists every container, and the ones it couldn't open.
 """
 
 import argparse
@@ -32,13 +30,12 @@ REPORT_SCHEMA_VERSION = 1
 SCOPE = ('Known inline PACK, SLZ/SLE, ZLS chains and IOPRP ROMDIR; opaque leaves and external PACK '
          'indices remain unresolved.')
 IOP_IMAGE = 'iso/IOPRP271.IMG'
-# These IOPRP members are the image's own bookkeeping, not modules.
+# These describe the image itself, so they aren't modules.
 IOPRP_BOOKKEEPING = ('RESET', 'ROMDIR', 'EXTINFO')
-# Top-level resources worth opening: containers, compressed blocks (checked
-# separately), and overlays, which are code themselves.
+# Resources to open, along with the compressed ones
 VISITED_FORMATS = ('PACK', 'ZLS', 'MWo3')
 
-# Limits, so a broken or hostile container can't make the audit run forever or fill the disk.
+# Limits so a broken container can't run forever or fill the disk
 MAX_DEPTH = 16
 MAX_NODES = 200_000
 MAX_EXPANDED_SIZE = 8 * 1024**3
@@ -46,7 +43,7 @@ PROGRESS_EVERY = 500
 
 
 class Audit:
-    """Visit containers recursively, recording each one and saving the code inside."""
+    """Open containers recursively and save the code inside."""
 
     def __init__(self, destination, key):
         self.destination = destination
@@ -57,7 +54,7 @@ class Audit:
         self.expanded_size = 0
 
     def visit(self, data, location, depth=0):
-        """Record one container or file at `location` (like resource-0075/block-00/pack-0003), then open it."""
+        """Record and open one container, with a location like resource-0075/block-00/pack-0003."""
         require(depth <= MAX_DEPTH, 'container nesting exceeds supported limit')
         require(len(self.nodes) < MAX_NODES, 'container entry count exceeds supported limit')
         kind = classify(data)
@@ -67,9 +64,7 @@ class Audit:
             stored = save(self.destination, f'modules/{location}.{module_extension(kind)}', data)
             self.modules.append({**stored, 'location': location, **module_info(kind, data)})
         elif kind == 'PACK':
-            # Some files that start with PACK are really an index into another
-            # file. I write those down as unresolved and never follow their
-            # offsets outside the member I'm in.
+            # Some PACK files are really an index into another file, so I can't open those.
             try:
                 entries = pack_entries(data)
             except FormatError as error:
@@ -91,7 +86,7 @@ class Audit:
 
 
 def visit_ioprp(state, staging):
-    """Visit every module in the IOPRP image, which extract_visible has already copied out."""
+    """Visit every module in the IOPRP image."""
     rom = (staging / IOP_IMAGE).read_bytes()
     entries = ioprp_entries(rom)
     for entry in entries:
@@ -101,7 +96,7 @@ def visit_ioprp(state, staging):
 
 
 def visit_resources(state, iso, profile, boot):
-    """Visit every resource in the table that could hold code, and list each one's format."""
+    """Visit every resource that could have code, and list all of their formats."""
     top_level = []
     with iso.open('rb') as stream:
         table = read_at(stream, TABLE_OFFSET, TABLE_SIZE)
@@ -110,7 +105,7 @@ def visit_resources(state, iso, profile, boot):
         require(sum(bool(entry['sectors']) for entry in resources) == profile['populated_entries'],
                 'resource table entry count mismatch')
         for entry in resources:
-            # Skip empty entries, and resource 0, which is the table itself.
+            # Skip empty entries and the table itself.
             if not entry['allocated_size'] or entry['index'] == 0:
                 continue
             size = entry['allocated_size']
@@ -120,7 +115,7 @@ def visit_resources(state, iso, profile, boot):
                 require(size <= MAX_DECODED_SIZE, 'container allocation exceeds limit')
                 state.visit(read_at(stream, entry['offset'], size), f'resource-{entry["index"]:04d}')
             elif kind == 'ELF':
-                # The only top-level ELF I know of is a copy of the main executable.
+                # The only one I know of is a copy of the main executable.
                 data = read_at(stream, entry['offset'], size)
                 require(data[:len(boot)] == boot, 'unrecognized top-level ELF; extend the inventory')
             if entry['index'] % PROGRESS_EVERY == 0:
@@ -133,12 +128,12 @@ def sorted_counts(items):
 
 
 def audit(iso, destination, profile):
-    """Check the disc, audit everything on it into a new destination folder, and return the report."""
+    """Check the disc and write everything found to a new folder."""
     require(not destination.exists() and not destination.is_symlink(),
             'output exists; choose a new --output directory')
     check_disc(iso, profile)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    # Everything is built in a staging folder first, so a failed run leaves nothing behind.
+    # Use a temporary folder so a failed run doesn't leave anything behind.
     with TemporaryDirectory(prefix='.so3-inventory-', dir=destination.parent) as temporary:
         staging = Path(temporary) / 'output'
         staging.mkdir()

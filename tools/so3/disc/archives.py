@@ -1,63 +1,44 @@
-"""Readers for the four kinds of container I've found on the discs.
+"""
+This script is used to read the containers I've found on the discs.
+It only lists where each member starts and ends.
 
-Each reader only lists what's inside a container: where each member starts and
-ends. It never copies anything out. Every offset is checked against the
-container's own size, so a member can never reach outside it. If a container
-doesn't look exactly like the ones I've seen, I stop instead of guessing.
-
-- PACK is a directory followed by its members, back to back.
-- ZLS is a chain of wrappers, each with a link forward to the next and back to
-  the one before, ending with a DNE wrapper.
-- A field archive holds what one area of the game needs: characters, their
-  animations, maps, scripts. It has no signature, only a directory.
-- IOPRP is the image the game uses to replace the PS2's IOP modules (the
-  code for its input/output processor). It starts with a ROMDIR directory.
+- PACK is a directory followed by its members.
+- ZLS is a chain of wrappers that link to each other.
+- A field archive has the characters, animations, maps, and scripts for one area.
+- IOPRP is the image with the modules for the PS2's second processor.
 """
 
 import struct
 
 from ..formats import require
 
-# PACK: "PACK", a version, and a member count, then an (offset, tag) pair for
-# each member. A member runs until the next one starts, and the last one runs
-# to the end of the container.
 PACK_MAGIC = b'PACK'
 PACK_HEADER = struct.Struct('<4sHH')
 PACK_ENTRY = struct.Struct('<II')
 
-# ZLS: each wrapper is "ZLS\0", the payload size, the distance back to the
-# previous wrapper, and the distance forward to the next one, then the payload.
+# "ZLS\0", payload size, distance to the previous wrapper, distance to the next one
 ZLS_MAGIC = b'ZLS\0'
 ZLS_END = b'DNE\0'
 ZLS_WRAPPER = struct.Struct('<4sIII')
 
-# Field archive: zero, the member count, the size of the directory, and zero,
-# then a tag, a key, a size, and an offset for each member. The tag's letters
-# are stored backwards, so a character reads RAHC.
+# Zero, member count, directory size, zero, then a tag, key, size, and offset for each member
+# The tags are stored backwards, so CHAR is RAHC.
 FIELD_HEADER = struct.Struct('<4I')
 FIELD_ENTRY = struct.Struct('<4s3I')
 
-# IOPRP: the ROMDIR is a list of 16-byte entries (a name, the size of the
-# member's extra info, and the member's size), ending with an all-zero entry.
-# The first two entries describe RESET and the ROMDIR itself, and the members
-# follow one another, each starting on a 16-byte boundary.
+# Name, size of the extra info, member size. The list ends with an all-zero entry.
 ROMDIR_ENTRY = struct.Struct('<10sHI')
 RESET_NAME = b'RESET\0\0\0\0\0'
 ROMDIR_NAME = b'ROMDIR\0\0\0\0'
 ROMDIR_ALIGNMENT = 16
-# The smallest directory: RESET, ROMDIR, and the end marker.
+# RESET, ROMDIR, and the end marker
 ROMDIR_MIN_SIZE = 3 * ROMDIR_ENTRY.size
-# The extra info for every member is kept together in this member.
+# This member has the extra info for all the others.
 EXTINFO = 'EXTINFO'
 
 
 def pack_entries(data):
-    """List the members of a PACK whose members are stored inside it.
-
-    Some files start with PACK but are really an index into some other file,
-    with offsets that point outside this one. Those fail here, which is how
-    inventory.py knows to leave them alone.
-    """
+    """List the members of a PACK. This fails if it's really an index into another file."""
     require(len(data) >= PACK_HEADER.size and data[:len(PACK_MAGIC)] == PACK_MAGIC, 'invalid PACK header')
     _, version, count = PACK_HEADER.unpack_from(data)
     require(version == 0, 'unsupported PACK version')
@@ -72,7 +53,7 @@ def pack_entries(data):
 
 
 def is_field_header(header):
-    """Whether these 16 bytes could start a field archive. field_entries checks the rest."""
+    """Check if these 16 bytes could be the start of a field archive."""
     if len(header) < FIELD_HEADER.size:
         return False
     zero, count, directory_end, reserved = FIELD_HEADER.unpack_from(header)
@@ -80,12 +61,7 @@ def is_field_header(header):
 
 
 def field_entries(data, size=None):
-    """List the members of a field archive, with their tags the right way round.
-
-    Members can be padded, so there may be gaps between them. The key is the
-    number the game looks a member up by. Give the archive's size to pass only
-    its directory as data.
-    """
+    """List the members of a field archive. Pass its size if data is only the directory."""
     size = len(data) if size is None else size
     require(is_field_header(data), 'invalid field archive header')
     _, count, directory_end, _ = FIELD_HEADER.unpack_from(data)
@@ -101,11 +77,7 @@ def field_entries(data, size=None):
 
 
 def zls_entries(data):
-    """Follow a ZLS chain to its DNE wrapper and list each payload.
-
-    Every wrapper's link back has to match the step I took to reach it, so a
-    broken chain gets caught.
-    """
+    """Follow a ZLS chain to its end and list each payload."""
     offset = previous_step = 0
     result = []
     while True:
@@ -130,12 +102,11 @@ def align(value, alignment):
 
 
 def ioprp_entries(data):
-    """List the members of an IOPRP image, using the ROMDIR at its start."""
+    """List the members of an IOPRP image."""
     reset = data[:len(RESET_NAME)]
     romdir = data[ROMDIR_ENTRY.size:ROMDIR_ENTRY.size + len(ROMDIR_NAME)]
     require(len(data) >= ROMDIR_MIN_SIZE and reset == RESET_NAME and romdir == ROMDIR_NAME,
             'unsupported IOPRP ROMDIR placement')
-    # The ROMDIR entry's size is the size of the directory itself.
     directory_size = ROMDIR_ENTRY.unpack_from(data, ROMDIR_ENTRY.size)[2]
     require(ROMDIR_MIN_SIZE <= directory_size <= len(data) and directory_size % ROMDIR_ENTRY.size == 0,
             'invalid IOPRP directory size')
@@ -145,7 +116,7 @@ def ioprp_entries(data):
     for position in range(0, directory_size, ROMDIR_ENTRY.size):
         raw_name, extinfo_size, size = ROMDIR_ENTRY.unpack_from(data, position)
         if raw_name == bytes(len(raw_name)):
-            # The end marker, and everything after it in the directory, has to be zero.
+            # Everything from the end marker on has to be zero.
             require(extinfo_size == size == 0 and not any(data[position:directory_size]), 'invalid ROMDIR terminator')
             terminated = True
             break
@@ -157,7 +128,7 @@ def ioprp_entries(data):
         offset += align(size, ROMDIR_ALIGNMENT)
         extinfo_total += extinfo_size
     require(terminated, 'unterminated IOPRP directory')
-    # RESET takes no space, and the ROMDIR member is the directory I just read.
+    # RESET is empty, and ROMDIR is the directory I just read.
     require(result[0]['end'] == 0 and result[1]['offset'] == 0 and result[1]['end'] == directory_size,
             'incorrect ROMDIR self extent')
     extinfo = next((entry for entry in result if entry['name'] == EXTINFO), None)
