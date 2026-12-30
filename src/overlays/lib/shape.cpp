@@ -563,13 +563,19 @@ bool shape_hits_segment(FieldShapeDescriptor* shape, const LibVector4* start, co
     }
 }
 
-/** Select the referenced shape record and test its descriptor. */
-bool collision_hits_segment(void* object, void* arg0, void* arg1)
+/**
+ * @brief Test whether the line between two points crosses one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param start Aligned start of the line.
+ * @param end Aligned end of the line.
+ * @return True when it hits a shape.
+ */
+bool collision_hits_segment(void* object, void* start, void* end)
 {
     void* descriptor = *(void**)object;
     g_shape_test_records = (struct FieldShapeRecord*)*(void**)((u8*)descriptor + 0xC);
-    return shape_hits_segment((FieldShapeDescriptor*)((u8*)descriptor + 0x30), (const LibVector4*)arg0,
-                         (const LibVector4*)arg1);
+    return shape_hits_segment((FieldShapeDescriptor*)((u8*)descriptor + 0x30), (const LibVector4*)start,
+                         (const LibVector4*)end);
 }
 
 /**
@@ -1191,12 +1197,17 @@ s32 shape_hits_ray(FieldShapeDescriptor* shape, const LibVector4* ray)
     }
 }
 
-/** Select the referenced shape record and run the two argument test. */
-s32 collision_hits_ray(void* object, void* query)
+/**
+ * @brief Test whether a ray crosses one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param ray Aligned ray: origin, then direction.
+ * @return One when it hits a shape, otherwise zero.
+ */
+s32 collision_hits_ray(void* object, void* ray)
 {
     void* descriptor = *(void**)object;
     g_shape_test_records = (struct FieldShapeRecord*)*(void**)((u8*)descriptor + 0xC);
-    return shape_hits_ray((FieldShapeDescriptor*)((u8*)descriptor + 0x30), (const LibVector4*)query);
+    return shape_hits_ray((FieldShapeDescriptor*)((u8*)descriptor + 0x30), (const LibVector4*)ray);
 }
 
 /**
@@ -1349,7 +1360,14 @@ s32 shape_hits_sphere(FieldShapeDescriptor* shape, const LibVector4* sphere, con
     }
 }
 
-/** Select the referenced shape record and run the four argument test. */
+/**
+ * @brief Test whether a sphere touches one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param sphere Aligned sphere.
+ * @param matrix Matrix that moves the sphere.
+ * @param scale Scale of the sphere.
+ * @return One when it touches a shape, otherwise zero.
+ */
 s32 collision_hits_sphere(void* object, const LibVector4* sphere, const void* matrix, float scale)
 {
     void* descriptor = *(void**)object;
@@ -1501,7 +1519,15 @@ s32 FieldShapeDescriptor::func_0045D5C0(const LibVector4* box, const void* matri
     }
 }
 
-/** Select the referenced shape record and run the five argument test. */
+/**
+ * @brief Test whether a box touches one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param box Aligned box block: its centre at index 2, its half extents at index 3.
+ * @param matrix Matrix that moves the box.
+ * @param inverse Inverse of that matrix.
+ * @param scale Scale of the box.
+ * @return One when it touches a shape, otherwise zero.
+ */
 s32 collision_hits_box(void* object, const LibVector4* box, const void* matrix, const void* inverse, float scale)
 {
     void* descriptor = *(void**)object;

@@ -217,15 +217,15 @@ s32 FieldDisplayScript::queue_near_fog(u32 count)
 }
 
 /**
- * @brief Pass two float operands to the current resident field object.
+ * @brief Start or stop the camera's sway.
  * @param count Argument count (unused).
  * @return One.
  */
 s32 FieldDisplayScript::set_camera_sway(u32 count)
 {
-    float first = *(const float*)current++;
-    float second = *(const float*)current;
-    start_screen_offset(&g_field_context_ref->context->camera->motion, first, second);
+    float amplitude = *(const float*)current++;
+    float speed = *(const float*)current;
+    g_field_context_ref->context->camera->motion.set_sway(amplitude, speed);
     return 1;
 }
 
@@ -244,7 +244,7 @@ s32 FieldDisplayScript::set_camera_lean(u32 count)
 
     if (previous != 0 && mode == 0)
     {
-        motion->set_roll_target(0.0f, 30.0f);
+        motion->set_roll_target(0.0f, CAMERA_LEAN_TIME);
     }
 
     return 1;
@@ -267,11 +267,11 @@ static inline FieldVec4B field_subtract(FieldVec4B& value, const FieldVec4A& oth
 }
 
 /**
- * @brief Set the camera's range flag and copy it to the active scene camera.
+ * @brief Choose whether the camera and its scene camera keep focusing at the look-at distance.
  * @param object Context receiver.
  * @param value New flag value.
  */
-static inline void field_range_flag(FieldCamera* object, u8 value)
+static inline void track_look_at_distance(FieldCamera* object, u8 value)
 {
     object->track_focus_distance = value;
 
@@ -282,12 +282,11 @@ static inline void field_range_flag(FieldCamera* object, u8 value)
 }
 
 /**
- * @brief Set the camera range: none (mode 0), the distance to an object plus a height (mode 1), or depth of field
- * (mode 2).
+ * @brief Focus the camera at its look-at point (mode 0), at an object (mode 1), or with depth of field (mode 2).
  * @param count Operand count.
  * @return Always one.
  */
-s32 FieldDisplayScript::set_camera_range(u32 count)
+s32 FieldDisplayScript::set_camera_focus_distance(u32 count)
 {
     float duration = 0.0f;
     FieldCamera* object = g_field_context_ref->context->camera;
@@ -310,8 +309,8 @@ s32 FieldDisplayScript::set_camera_range(u32 count)
             duration = *(float*)current++;
         }
 
-        field_range_flag(object, 1);
-        motion->set_range_target(0.0f, duration);
+        track_look_at_distance(object, 1);
+        motion->set_focus_distance(0.0f, duration);
         break;
     case 1:
     {
@@ -334,8 +333,8 @@ s32 FieldDisplayScript::set_camera_range(u32 count)
         FieldVec4B position = found->position;
         position.y += height;
         field_subtract(position, object->motion.current_position);
-        field_range_flag(object, 0);
-        motion->set_range_target(field_length_xyz(position), duration);
+        track_look_at_distance(object, 0);
+        motion->set_focus_distance(field_length_xyz(position), duration);
         break;
     }
     case 2:
@@ -351,8 +350,8 @@ s32 FieldDisplayScript::set_camera_range(u32 count)
             duration = *(float*)current++;
         }
 
-        field_range_flag(object, 1);
-        motion->set_range_target(0.0f, duration);
+        track_look_at_distance(object, 1);
+        motion->set_focus_distance(0.0f, duration);
         break;
     }
 
@@ -505,7 +504,7 @@ s32 FieldDisplayScript::queue_camera_offset_length(u32 count)
 }
 
 /**
- * @brief Reset two parts of the current resident field object.
+ * @brief Return the focus and the camera to the saved view.
  * @param count Argument count (unused).
  * @return One.
  */

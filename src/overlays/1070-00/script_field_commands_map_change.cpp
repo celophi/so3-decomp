@@ -175,7 +175,7 @@ void FieldMapReload::update()
 
         lib_object_detach_owner(this);
         release();
-        float camera_heading = camera->motion.rotation.y - camera->motion.heading;
+        float camera_heading = camera->motion.rotation.y - camera->motion.attached_heading;
         script = g_field_context_ref->context->script;
         script->return_position = player->position;
         script->return_rotation = player->rotation;

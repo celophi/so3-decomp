@@ -888,6 +888,10 @@ FieldResourcePreloader::FieldResourcePreloader()
     reset_requests();
 }
 
+/**
+ * @brief Test whether the map is loaded and running, with no menu open.
+ * @return True when it is.
+ */
 bool FieldMapObject::is_active()
 {
     ResidentContext* context = g_field_context_ref->context;

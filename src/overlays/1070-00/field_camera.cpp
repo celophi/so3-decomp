@@ -691,14 +691,14 @@ static inline void rebind_motions(FieldCamera* owner)
  */
 void FieldCamera::reset_to_default(s32 flag)
 {
-    motion.turn_duration = 10.0f;
+    motion.turn_duration = CAMERA_TURN_TIME;
     motion.script_flag = 1;
     u8 previous = motion.lean_mode;
-    motion.lean_mode = false;
+    motion.lean_mode = CAMERA_LEAN_NONE;
 
     if (previous)
     {
-        motion.set_roll_target(0.0f, 30.0f);
+        motion.set_roll_target(0.0f, CAMERA_LEAN_TIME);
     }
 
     focus.select_target(0, 0);

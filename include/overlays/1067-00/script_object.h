@@ -1034,7 +1034,7 @@ public:
     virtual s32 save_camera_view(u32 count);
 
     /**
-     * @brief Reset two parts of the current resident field object.
+     * @brief Return the focus and the camera to the saved view.
      * @param count Argument count (unused).
      * @return One.
      */
@@ -1084,12 +1084,11 @@ public:
     virtual s32 queue_display_effect(u32 count);
 
     /**
-     * @brief Set the camera range: none (mode 0), the distance to an object plus a height (mode 1), or depth of field
-     * (mode 2).
+     * @brief Focus the camera at its look-at point (mode 0), at an object (mode 1), or with depth of field (mode 2).
      * @param count Operand count.
      * @return One.
      */
-    virtual s32 set_camera_range(u32 count);
+    virtual s32 set_camera_focus_distance(u32 count);
 
     /**
      * @brief Set the camera's lean mode; turning leaning off eases the roll back to zero.
@@ -1099,7 +1098,7 @@ public:
     virtual s32 set_camera_lean(u32 count);
 
     /**
-     * @brief Pass two float operands to the current resident field object.
+     * @brief Start or stop the camera's random sway.
      * @param count Argument count (unused).
      * @return One.
      */

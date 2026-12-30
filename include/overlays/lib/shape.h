@@ -134,21 +134,41 @@ s32 count_shape_children(FieldShapeDescriptor* shape);
 s32 shape_hits_ray(FieldShapeDescriptor* shape, const LibVector4* ray);
 
 /**
- * @brief Run the test at offset 0x30 of the object referenced by the first word of object.
- * @param object Object whose first word refers to the tested object.
- * @param arg0 First argument passed to the test.
- * @param arg1 Second argument passed to the test.
- * @return The test result.
+ * @brief Test whether the line between two points crosses one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param start Aligned start of the line.
+ * @param end Aligned end of the line.
+ * @return True when it hits a shape.
  */
-bool collision_hits_segment(void* object, void* arg0, void* arg1);
+bool collision_hits_segment(void* object, void* start, void* end);
 
-/** Run the two argument shape test on the referenced descriptor at offset 0x30. */
-s32 collision_hits_ray(void* object, void* query);
+/**
+ * @brief Test whether a ray crosses one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param ray Aligned ray: origin, then direction.
+ * @return One when it hits a shape, otherwise zero.
+ */
+s32 collision_hits_ray(void* object, void* ray);
 
-/** Run the four argument shape test on the referenced descriptor at offset 0x30. */
+/**
+ * @brief Test whether a sphere touches one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param sphere Aligned sphere.
+ * @param matrix Matrix that moves the sphere.
+ * @param scale Scale of the sphere.
+ * @return One when it touches a shape, otherwise zero.
+ */
 s32 collision_hits_sphere(void* object, const LibVector4* sphere, const void* matrix, float scale);
 
-/** Run the five argument shape test on the referenced descriptor at offset 0x30. */
+/**
+ * @brief Test whether a box touches one of an object's collision shapes.
+ * @param object Object whose first word points at its collision data.
+ * @param box Aligned box block: its centre at index 2, its half extents at index 3.
+ * @param matrix Matrix that moves the box.
+ * @param inverse Inverse of that matrix.
+ * @param scale Scale of the box.
+ * @return One when it touches a shape, otherwise zero.
+ */
 s32 collision_hits_box(void* object, const LibVector4* box, const void* matrix, const void* inverse, float scale);
 
 /** Shape mask a shape test checks against each shape's mask bytes. */

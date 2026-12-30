@@ -540,15 +540,15 @@ extern const char g_default_camera_text_2[];
  */
 void FieldCamera::reset_to_default(s32 flag)
 {
-    motion.motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
-    motion.turn_duration = 10.0f;
+    motion.motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_SWITCH_TURN);
+    motion.turn_duration = CAMERA_TURN_TIME;
     motion.script_flag = 1;
     u8 previous = motion.lean_mode;
-    motion.lean_mode = false;
+    motion.lean_mode = CAMERA_LEAN_NONE;
 
     if (previous)
     {
-        motion.set_roll_target(0.0f, 30.0f);
+        motion.set_roll_target(0.0f, CAMERA_LEAN_TIME);
     }
 
     focus.select_target(0, 0);

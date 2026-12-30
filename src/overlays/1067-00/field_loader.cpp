@@ -2195,7 +2195,7 @@ void FieldLoader::step_scene_load()
         {
             FieldCamera* camera = g_field_context_ref->context->camera;
             callback->start_map_change(map_index, reinterpret_cast<const FieldVec4B*>(&player->position),
-                          360.0f * (camera->motion.rotation.y - camera->motion.heading) / TWO_PI, 0.0f, load_options, camera->camera_name, 1);
+                          360.0f * (camera->motion.rotation.y - camera->motion.attached_heading) / TWO_PI, 0.0f, load_options, camera->camera_name, 1);
         }
 
         field_set_update_callback(g_field_context_ref->context, callback);

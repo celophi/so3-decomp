@@ -90,7 +90,7 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes.
-     * @param height Height to reach; the camera motion takes FLT_MAX as the scene camera's own.
+     * @param height Height to reach; CAMERA_USE_ATTACHED_OFFSET stands for the scene camera's own.
      */
     FieldSetHeightCommand(float duration, float height)
     {
@@ -118,7 +118,7 @@ public:
     /**
      * @brief Set the command code and operands.
      * @param duration Frames the change takes.
-     * @param distance Ground distance to reach, or FLT_MAX for the scene camera's own.
+     * @param distance Ground distance to reach, or CAMERA_USE_ATTACHED_OFFSET for the scene camera's own.
      */
     FieldSetDistanceCommand(float duration, float distance)
     {

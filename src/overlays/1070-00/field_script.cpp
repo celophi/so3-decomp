@@ -1494,7 +1494,7 @@ s32 FieldScript::queue_display_effect(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::set_camera_range(u32 count)
+s32 FieldScript::set_camera_focus_distance(u32 count)
 {
     return 1;
 }

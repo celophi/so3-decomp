@@ -83,11 +83,12 @@ enum FieldActorKinds
     ACTOR_KIND_ENEMY = 2
 };
 
-/** Bits of a shape's masks, which pick who it blocks; shapes start with both. */
+/** Bits of a shape's masks, which pick who it blocks; shapes start with the first two. */
 enum FieldShapeMasks
 {
     SHAPE_MASK_NON_PLAYER = 0x1,
     SHAPE_MASK_PLAYER = 0x2,
+    SHAPE_MASK_CAMERA = 0x80,
     SHAPE_MASK_ALL = 0xFF
 };
 

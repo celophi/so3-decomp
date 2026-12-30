@@ -11,13 +11,66 @@
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/save_data.h"
 #include "angle.h"
+#include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/field_settings.h"
+#include "overlays/1067-00/grid_effect.h"
 #include "overlays/1067-00/field_loader.h"
 #include "overlays/1067-00/track_actor.h"
 #include "overlays/1067-00/animated_actor.h"
 
-/** @brief Reset the base motion, then the scale, the turn state and the motion flags. */
+/** @brief Leave the components unset. */
+inline FieldVec4C::FieldVec4C()
+{
+}
+
+/**
+ * @brief Step an easing value; at the end it takes its final value and its flag is cleared.
+ * @param motion Camera motion.
+ * @param flag FieldCameraMotionFlags bit of the value.
+ * @param value Value to step.
+ * @param time Frames left.
+ * @param rate Change per frame.
+ * @param end Final value.
+ */
+static inline void ease_value(FieldCameraMotion* motion, u32 flag, float& value, float& time, const float& rate, const float& end)
+{
+    time -= field_ticks();
+
+    if (time <= 0.0f)
+    {
+        value = end;
+        motion->motion_flags &= ~flag;
+    }
+    else
+    {
+        value += rate * field_ticks();
+    }
+}
+
+/**
+ * @brief Compare two numbers.
+ * @param left First number.
+ * @param right Second number.
+ * @return True when they differ.
+ */
+static inline bool differs(float left, float right)
+{
+    return left != right;
+}
+
+/**
+ * @brief Build the unit quaternion for a rotation about an axis.
+ * @param quaternion Receives the quaternion.
+ * @param axis Axis in x, y and z, angle in radians in w.
+ */
+static inline void quaternion_from_axis_angle(FieldVec4B* quaternion, const FieldVec4B& axis)
+{
+    const LibVector4* axis_angle = reinterpret_cast<const LibVector4*>(&axis);
+    lib_quaternion_from_axis_angle(quaternion, axis_angle);
+}
+
+/** @brief Reset the base motion, zoom, fog, sway and motion flags. */
 void FieldCameraMotion::reset_motion()
 {
     FieldTransformMotion::reset_motion();
@@ -65,7 +118,7 @@ void FieldCameraMotion::delete_zoom_curve()
 /**
  * @brief Ease the camera's near fog from its current value to a target.
  * @param target Near fog fraction to reach.
- * @param duration Time the change takes; zero or less jumps there on the next update.
+ * @param duration Frames the change takes; zero or less jumps there on the next update.
  */
 void FieldCameraMotion::set_fog_target(float target, float duration)
 {
@@ -86,73 +139,60 @@ void FieldCameraMotion::set_fog_target(float target, float duration)
 }
 
 /**
- * @brief Start the camera motion's screen offset, or with a zero x stop it and clear the offsets and velocities.
- * @param motion Camera motion to update.
- * @param x Horizontal offset; zero stops the offset.
- * @param y Vertical offset.
+ * @brief Start or stop the random sway of the point the camera looks at.
+ * @param amplitude Farthest sway to each side; zero stops the sway.
+ * @param speed Units the sway covers in a frame.
  */
-void start_screen_offset(FieldCameraMotion* motion, float x, float y)
+void FieldCameraMotion::set_sway(float amplitude, float speed)
 {
-    if (x == 0.0f)
+    if (amplitude == 0.0f)
     {
-        motion->swaying = 0;
-        motion->sway_offset = FieldVec4A(0.0f);
+        swaying = 0;
+        sway_offset = FieldVec4A(0.0f);
         FieldCamera* camera = g_field_context_ref->context->camera;
         camera->focus.sway_offset = FieldVec4A(0.0f);
-        motion->sway_target = FieldVec4A(0.0f);
-        motion->sway_velocity = FieldVec4A(0.0f);
+        sway_target.set(FieldVec4A(0.0f));
+        sway_velocity.set(FieldVec4A(0.0f));
     }
     else
     {
-        motion->swaying = 1;
-        motion->sway_amplitude = x;
-        motion->sway_speed = y;
-        motion->sway_timer = 0.0f;
+        swaying = 1;
+        sway_amplitude = amplitude;
+        sway_speed = speed;
+        sway_timer = 0.0f;
     }
 }
 
 /**
- * @brief Ease the camera's range to a target, or set it at once.
- * @param target Range to reach, or zero for the camera's distance to the field camera's centre.
- * @param duration Time the change takes; zero sets the range at once.
+ * @brief Ease the distance the camera focuses at to a target, or set it at once.
+ * @param target Distance to reach, or zero for the distance to the point the camera looks at.
+ * @param duration Frames the change takes; zero sets the distance at once.
  */
-void FieldCameraMotion::set_range_target(float target, float duration)
+void FieldCameraMotion::set_focus_distance(float target, float duration)
 {
     if (target == 0.0f)
     {
-        FieldVec4A measured;
-        FieldVec4A delta;
-        FieldVec4A length;
-        const FieldVec4A& center = g_field_context_ref->context->camera->focus.current_position;
-        delta = current_position;
-        delta.x -= center.x;
-        delta.y -= center.y;
-        delta.z -= center.z;
-        measured = delta;
-        vu0_length_xyz(&length, &measured);
-        range_target = length.x;
+        const FieldVec4A& focus = g_field_context_ref->context->camera->focus.current_position;
+        focus_distance_end = field_length(field_delta(current_position, focus));
     }
     else
     {
-        range_target = target;
+        focus_distance_end = target;
     }
 
     if (duration == 0.0f)
     {
-        range = range_target;
+        focus_distance = focus_distance_end;
     }
     else
     {
-        range_time = duration;
-        range_rate = (range_target - range) / range_time;
-        motion_flags |= CAMERA_RANGE_EASING;
+        focus_distance_time = duration;
+        focus_distance_rate = (focus_distance_end - focus_distance) / focus_distance_time;
+        motion_flags |= CAMERA_FOCUS_DISTANCE_EASING;
     }
 }
 
-/**
- * @brief Restore the saved scale, view offsets, field of view and offset, clear the motion flags, turn back to the
- * saved yaw and place the camera at the field camera's position plus its rotated offset.
- */
+/** @brief Return the zoom, roll, field of view, offset and yaw to the saved view at once. */
 void FieldCameraMotion::restore_saved_view()
 {
     zoom_goal = zoom = saved_zoom;
@@ -160,14 +200,13 @@ void FieldCameraMotion::restore_saved_view()
     fov_goal = fov = saved_fov;
     offset.set(saved_offset);
     motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_ROLL_EASING | CAMERA_HEIGHT_EASING | CAMERA_DISTANCE_EASING |
-               CAMERA_ZOOM_EASING | CAMERA_FOV_EASING | CAMERA_AIM_TURN);
+               CAMERA_ZOOM_EASING | CAMERA_FOV_EASING | CAMERA_SWITCH_TURN);
     turn_yaw(saved_rotation.y - rotation.y, 0.0f);
 
     FieldVec4B quaternion;
     FieldVec4B point;
-    FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
-    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
-    orientation = reinterpret_cast<FieldVec4A&>(quaternion);
+    quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, rotation.y));
+    orientation.set(quaternion);
     yaw_matrix = lib_quaternion_to_matrix(quaternion);
     const FieldFollowMotion& camera = g_field_context_ref->context->camera->focus;
     offset.w = 1.0f;
@@ -175,51 +214,54 @@ void FieldCameraMotion::restore_saved_view()
     const FieldVec4A& origin = camera.current_position;
     point += origin;
     attached_transform->set_translation_vector(reinterpret_cast<LibVector4*>(&point));
-    current_position = reinterpret_cast<FieldVec4A&>(point);
-    target_position = reinterpret_cast<FieldVec4A&>(point);
+    current_position = point;
+    target_position = point;
 }
 
-/** @brief Save the scale, view offsets, field of view, offset and yaw for restore_saved_view. */
+/** @brief Save the zoom, roll, field of view, offset and yaw for restore_saved_view. */
 void FieldCameraMotion::save_view()
 {
     saved_zoom = zoom;
     saved_roll = roll;
     saved_fov = fov;
-    reinterpret_cast<FieldLocalQword&>(saved_offset) = reinterpret_cast<FieldLocalQword&>(offset);
-    reinterpret_cast<FieldLocalQword&>(saved_rotation) = reinterpret_cast<FieldLocalQword&>(rotation);
+    saved_offset.set(offset);
+    saved_rotation.set(rotation);
 }
 
-// TODO: the target keeps both join pads, which only happens with conditional rebuilding off.
-#pragma push
-#pragma opt_rebuildconditionals off
 /**
  * @brief Report whether the motion is busy.
  * @return True while on its track or while the yaw, roll, height or distance is easing.
  */
 bool FieldCameraMotion::is_busy() const
 {
-    if (FieldTransformMotion::is_busy()) return true;
-    return (motion_flags & (CAMERA_TURN_EASING | CAMERA_ROLL_EASING | CAMERA_HEIGHT_EASING | CAMERA_DISTANCE_EASING))
-           != 0;
+    if (FieldTransformMotion::is_busy())
+    {
+        return true;
+    }
+
+    if (motion_flags & (CAMERA_TURN_EASING | CAMERA_ROLL_EASING | CAMERA_HEIGHT_EASING | CAMERA_DISTANCE_EASING))
+    {
+        return true;
+    }
+
+    return false;
 }
-#pragma pop
 
 /**
- * @brief Ease the camera offset's distance to a target over a duration.
- * @param target Distance to reach, or FLT_MAX for the followed camera's distance.
- * @param duration Time the change takes.
+ * @brief Ease the ground distance from the camera to its focus to a target.
+ * @param target Distance to reach, or CAMERA_USE_ATTACHED_OFFSET for the attached camera's own.
+ * @param duration Frames the change takes.
  */
 void FieldCameraMotion::set_distance_target(float target, float duration)
 {
-    if (target == 3.402823466e+38f)
+    if (target == CAMERA_USE_ATTACHED_OFFSET)
     {
-        target = follow_offset.z;
+        target = attached_offset.z;
     }
 
     distance_rate = target - offset.z;
-    float zero = 0.0f;
 
-    if (duration != zero)
+    if (differs(duration, 0.0f))
     {
         distance_rate /= duration;
     }
@@ -230,21 +272,20 @@ void FieldCameraMotion::set_distance_target(float target, float duration)
 }
 
 /**
- * @brief Ease the camera offset's height to a target over a duration.
- * @param target Height to reach, or FLT_MAX for the followed height.
- * @param duration Time the change takes.
+ * @brief Ease the height of the camera over its focus to a target.
+ * @param target Height to reach (up is negative), or CAMERA_USE_ATTACHED_OFFSET for the attached camera's own.
+ * @param duration Frames the change takes.
  */
 void FieldCameraMotion::set_height_target(float target, float duration)
 {
-    if (target == 3.402823466e+38f)
+    if (target == CAMERA_USE_ATTACHED_OFFSET)
     {
-        target = follow_offset.y;
+        target = attached_offset.y;
     }
 
     height_rate = target - offset.y;
-    float zero = 0.0f;
 
-    if (duration != zero)
+    if (differs(duration, 0.0f))
     {
         height_rate /= duration;
     }
@@ -255,15 +296,13 @@ void FieldCameraMotion::set_height_target(float target, float duration)
 }
 
 /**
- * @brief Ease the camera's zoom to a target over a duration, or set it at once.
+ * @brief Ease the camera's zoom to a target, or set it at once.
  * @param target Zoom to reach.
- * @param duration Time the change takes; zero sets the zoom at once.
+ * @param duration Frames the change takes; zero sets the zoom at once.
  */
 void FieldCameraMotion::set_zoom_target(float target, float duration)
 {
-    float zero = 0.0f;
-
-    if (duration != zero)
+    if (differs(duration, 0.0f))
     {
         zoom_time = duration;
         zoom_end = target;
@@ -296,9 +335,9 @@ static inline void wrap_half_turn(float& angle)
 }
 
 /**
- * @brief Turn the camera's roll towards a target by the shorter way: at once with no duration, otherwise over it.
+ * @brief Turn the camera's roll to a target by the shorter way.
  * @param target Angle to reach.
- * @param duration Time the turn takes; zero applies it at once.
+ * @param duration Frames the turn takes; zero applies it at once.
  */
 void FieldCameraMotion::set_roll_target(float target, float duration)
 {
@@ -319,9 +358,7 @@ void FieldCameraMotion::set_roll_target(float target, float duration)
         return;
     }
 
-    float zero = 0.0f;
-
-    if (duration != zero)
+    if (differs(duration, 0.0f))
     {
         roll_rate = delta / duration;
     }
@@ -331,13 +368,13 @@ void FieldCameraMotion::set_roll_target(float target, float duration)
 }
 
 /**
- * @brief Store a rotation, turn its yaw by the turn rate wrapped to one revolution, and rebuild the yaw quaternion.
+ * @brief Set the rotation relative to the attached camera's heading.
  * @param rotation Rotation to store; its y component is the yaw.
  */
 void FieldCameraMotion::set_rotation(FieldVec4A rotation)
 {
-    this->rotation = rotation;
-    this->rotation.y += heading;
+    this->rotation.set(rotation);
+    this->rotation.y += attached_heading;
 
     if (this->rotation.y < 0.0f)
     {
@@ -349,13 +386,7 @@ void FieldCameraMotion::set_rotation(FieldVec4A rotation)
         this->rotation.y -= TWO_PI;
     }
 
-    float angle = this->rotation.y;
-    LibVector4 axis;
-    axis.x = 0.0f;
-    axis.y = 1.0f;
-    axis.w = angle;
-    axis.z = 0.0f;
-    lib_quaternion_from_axis_angle(reinterpret_cast<FieldVec4B*>(&turn_start), &axis);
+    quaternion_from_axis_angle(reinterpret_cast<FieldVec4B*>(&turn_start), FieldVec4B(0.0f, 1.0f, 0.0f, this->rotation.y));
 }
 
 /**
@@ -364,7 +395,7 @@ void FieldCameraMotion::set_rotation(FieldVec4A rotation)
  * @param point Point to add.
  * @return The sum.
  */
-static inline FieldVec4B field_offset_point(const FieldVec4A& offset, const FieldVec4B& point)
+static inline FieldVec4B add_point(const FieldVec4A& offset, const FieldVec4B& point)
 {
     FieldVec4B result(offset);
     result.x += point.x;
@@ -373,64 +404,46 @@ static inline FieldVec4B field_offset_point(const FieldVec4A& offset, const Fiel
     return result;
 }
 
-/**
- * @brief Copy a FieldVec4B into a FieldVec4A.
- * @param destination Vector receiving the copy.
- * @param source Vector to copy.
- */
-static inline void field_store_vector(FieldVec4A& destination, const FieldVec4B& source)
-{
-    destination = reinterpret_cast<const FieldVec4A&>(source);
-}
-
-/**
- * @brief Rebuild the yaw quaternion and matrix from the stored yaw, then place the object at the camera origin plus its rotated offset.
- */
+/** @brief End any turn and put the focus and the camera in their places at once. */
 void FieldCameraMotion::update_placement()
 {
     FieldVec4B quaternion;
     FieldVec4B origin;
-    LibVector4 axis;
-    float angle = rotation.y;
-    axis.x = 0.0f;
-    axis.y = 1.0f;
-    axis.w = angle;
-    axis.z = 0.0f;
-    lib_quaternion_from_axis_angle(&quaternion, &axis);
-    turn_start = reinterpret_cast<FieldVec4A&>(quaternion);
+    quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, rotation.y));
+    turn_start.set(quaternion);
     yaw_matrix = lib_quaternion_to_matrix(quaternion);
     turn_progress = 1.0f;
-    motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
-    orientation = reinterpret_cast<FieldVec4A&>(quaternion);
+    motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_SWITCH_TURN);
+    orientation.set(quaternion);
     FieldCamera* camera = g_field_context_ref->context->camera;
-    reinterpret_cast<FieldVec4A&>(origin) = camera->focus.target_position;
-    camera->focus.current_position = reinterpret_cast<FieldVec4A&>(origin);
+    origin.set(camera->focus.target_position);
+    camera->focus.current_position = origin;
     this->offset.w = 1.0f;
     const FieldVec4A& offset = reinterpret_cast<const FieldVec4A&>(this->offset);
-    field_store_vector(current_position, origin = field_offset_point(lib_multiply_matrix_vector(yaw_matrix, offset), origin));
-    target_position = reinterpret_cast<FieldVec4A&>(origin);
+    current_position = origin = add_point(lib_multiply_matrix_vector(yaw_matrix, offset), origin);
+    target_position = origin;
 }
 
 /**
- * @brief Attach a new camera, then ease the height, distance, field of view and turn from the old values to its own.
- * @param source Camera to move.
- * @param duration Time the changes take.
+ * @brief Attach a new camera and ease the view from the old one to its own.
+ * @param source Camera to attach.
+ * @param duration Frames the change takes.
  */
 void FieldCameraMotion::ease_to_camera(LibCamera* source, float duration)
 {
     LibCamera* camera = static_cast<LibCamera*>(attached_transform);
     float fov = camera->horizontal_fov;
-    float turn = heading;
+    float turn = attached_heading;
     FieldVec4B offset = this->offset;
     attach_transform(source, 0);
     this->offset.set(offset);
-    offset = reinterpret_cast<const FieldVec4B&>(follow_offset) - offset;
+    offset = reinterpret_cast<const FieldVec4B&>(attached_offset) - offset;
     height_rate = offset.y / duration;
-    height_end = follow_offset.y;
+    height_end = attached_offset.y;
     height_time = duration;
     motion_flags |= CAMERA_HEIGHT_EASING;
     distance_rate = offset.z / duration;
-    distance_end = follow_offset.z;
+    distance_end = attached_offset.z;
     distance_time = duration;
     motion_flags |= CAMERA_DISTANCE_EASING;
     this->fov = fov;
@@ -439,13 +452,13 @@ void FieldCameraMotion::ease_to_camera(LibCamera* source, float duration)
     fov_time = duration;
     motion_flags |= CAMERA_FOV_EASING;
     static_cast<LibCamera*>(attached_transform)->horizontal_fov = fov;
-    turn_yaw(heading - turn, duration);
-    motion_flags |= CAMERA_AIM_TURN;
+    turn_yaw(attached_heading - turn, duration);
+    motion_flags |= CAMERA_SWITCH_TURN;
 }
 
 /**
- * @brief Attach a new camera, then refresh the turn, offset, field of view, range and sound listener.
- * @param source Camera to move.
+ * @brief Attach a new camera and take over its heading, offset, field of view and focus distance.
+ * @param source Camera to attach.
  * @param flags FieldAttachFlags; the camera uses ATTACH_PLACE_CAMERA and ATTACH_EASE_TURN.
  */
 void FieldCameraMotion::attach_transform(LibPositionTransform* source, u32 flags)
@@ -461,7 +474,7 @@ void FieldCameraMotion::attach_transform(LibPositionTransform* source, u32 flags
 
     if (flags & ATTACH_EASE_TURN)
     {
-        turn_yaw(turn - heading, 10.0f);
+        turn_yaw(turn - attached_heading, CAMERA_TURN_TIME);
     }
 
     if (flags & ATTACH_PLACE_CAMERA)
@@ -469,30 +482,20 @@ void FieldCameraMotion::attach_transform(LibPositionTransform* source, u32 flags
         update_placement();
     }
 
-    heading = turn;
-    follow_offset = reinterpret_cast<const FieldVec4A&>(offset);
+    attached_heading = turn;
+    attached_offset.set(offset);
     fov = camera->horizontal_fov;
 
-    FieldVec4A measured;
-    FieldVec4A delta;
-    FieldVec4A length;
-    const FieldVec4A& center = g_field_context_ref->context->camera->focus.current_position;
-    delta = current_position;
-    delta.x -= center.x;
-    delta.y -= center.y;
-    delta.z -= center.z;
-    measured = delta;
-    vu0_length_xyz(&length, &measured);
-    range_target = length.x;
-    range = range_target;
+    const FieldVec4A& focus = g_field_context_ref->context->camera->focus.current_position;
+    focus_distance_end = field_length(field_delta(current_position, focus));
+    focus_distance = focus_distance_end;
     resident_sound_set_listener(g_sound, attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
 }
 
 /**
- * @brief Measure the camera's look-at target: store the height and ground distance from the camera, and return the
- * heading of the target around the camera.
- * @param camera Camera transform.
- * @return Heading in radians, or zero when the camera has no target.
+ * @brief Take the camera's height and ground distance from its look-at target, and work out its heading.
+ * @param camera Camera to measure.
+ * @return Heading the camera looks along in radians, or zero when it has no target.
  */
 float FieldCameraMotion::measure_look_at_target(LibLookAtTransform* camera)
 {
@@ -532,103 +535,72 @@ float FieldCameraMotion::measure_look_at_target(LibLookAtTransform* camera)
 }
 
 /**
- * @brief Set the camera motion's yaw, wrapped to [0, 2pi): over a duration, or at once by rebuilding the matrix and
- * placing the camera at the focus plus its rotated offset.
- * @param angle New yaw.
- * @param duration Time the turn takes; zero or less applies it at once.
+ * @brief Wrap the camera's new yaw to [0, 2pi), then turn there over a duration or put the camera there at once.
+ * @param motion Camera motion.
+ * @param duration Frames the turn takes; zero or less applies it at once.
  */
-void FieldCameraMotion::set_yaw(float angle, float duration)
+static inline void turn_to_yaw(FieldCameraMotion* motion, float duration)
 {
-    turn_progress = 0.0f;
-    turn_start = orientation;
-    rotation.y = angle;
-
-    if (rotation.y >= TWO_PI)
+    if (motion->rotation.y >= TWO_PI)
     {
-        rotation.y -= TWO_PI;
+        motion->rotation.y -= TWO_PI;
     }
 
-    if (rotation.y < 0.0f)
+    if (motion->rotation.y < 0.0f)
     {
-        rotation.y += TWO_PI;
+        motion->rotation.y += TWO_PI;
     }
 
     if (duration > 0.0f)
     {
-        turn_duration = duration;
-        motion_flags |= CAMERA_TURN_EASING;
+        motion->turn_duration = duration;
+        motion->motion_flags |= CAMERA_TURN_EASING;
         return;
     }
 
     FieldVec4B quaternion;
     FieldVec4B point;
-    FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
-    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
-    yaw_matrix = lib_quaternion_to_matrix(quaternion);
-    offset.w = 1.0f;
-    lib_transform_vector(&yaw_matrix, &offset, &point);
+    quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, motion->rotation.y));
+    motion->yaw_matrix = lib_quaternion_to_matrix(quaternion);
+    motion->offset.w = 1.0f;
+    lib_transform_vector(&motion->yaw_matrix, &motion->offset, &point);
     const FieldVec4A& origin = g_field_context_ref->context->camera->focus.target_position;
-    field_store_vector(target_position, point += origin);
-    current_position = reinterpret_cast<FieldVec4A&>(point);
+    motion->target_position = point += origin;
+    motion->current_position = point;
 }
 
 /**
- * @brief Turn the camera motion's yaw by an angle, wrapped to [0, 2pi): over a duration, or at once by rebuilding the
- * matrix and placing the camera at the focus plus its rotated offset.
+ * @brief Turn the camera around its focus to a yaw.
+ * @param angle New yaw.
+ * @param duration Frames the turn takes; zero or less applies it at once.
+ */
+void FieldCameraMotion::set_yaw(float angle, float duration)
+{
+    turn_progress = 0.0f;
+    turn_start.set(orientation);
+    rotation.y = angle;
+
+    turn_to_yaw(this, duration);
+}
+
+/**
+ * @brief Turn the camera around its focus by an angle.
  * @param angle Angle to add to the yaw.
  * @param duration Frames the turn takes; zero or less applies it at once.
  */
 void FieldCameraMotion::turn_yaw(float angle, float duration)
 {
     turn_progress = 0.0f;
-    turn_start = orientation;
+    turn_start.set(orientation);
     rotation.y += angle;
 
-    if (rotation.y >= TWO_PI)
-    {
-        rotation.y -= TWO_PI;
-    }
-
-    if (rotation.y < 0.0f)
-    {
-        rotation.y += TWO_PI;
-    }
-
-    if (duration > 0.0f)
-    {
-        turn_duration = duration;
-        motion_flags |= CAMERA_TURN_EASING;
-        return;
-    }
-
-    FieldVec4B quaternion;
-    FieldVec4B point;
-    FieldVec4B axis(0.0f, 1.0f, 0.0f, rotation.y);
-    lib_quaternion_from_axis_angle(&quaternion, reinterpret_cast<LibVector4*>(&axis));
-    yaw_matrix = lib_quaternion_to_matrix(quaternion);
-    offset.w = 1.0f;
-    lib_transform_vector(&yaw_matrix, &offset, &point);
-    const FieldVec4A& origin = g_field_context_ref->context->camera->focus.target_position;
-    field_store_vector(target_position, point += origin);
-    current_position = reinterpret_cast<FieldVec4A&>(point);
+    turn_to_yaw(this, duration);
 }
 
 /**
- * @brief Build the unit quaternion for a rotation about an axis.
- * @param quaternion Receives the quaternion.
- * @param axis Axis in x, y and z, angle in radians in w.
- */
-static inline void quaternion_from_axis_angle(FieldVec4B* quaternion, const FieldVec4B& axis)
-{
-    const LibVector4* axis_angle = reinterpret_cast<const LibVector4*>(&axis);
-    lib_quaternion_from_axis_angle(quaternion, axis_angle);
-}
-
-/**
- * @brief Move the camera behind a followed object: read its position, add the camera offset rotated by its
- *        orientation, then turn toward the camera source and rebuild the yaw quaternion and matrix.
+ * @brief Work out the camera's place behind a followed object and take the yaw from its look-at target.
  * @param target Followed object.
- * @param position Receives the camera position.
+ * @param position Receives the camera's place; unchanged while the object is inactive.
  */
 void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* position)
 {
@@ -678,8 +650,8 @@ void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* posit
     rotation.y = turn;
 
     quaternion_from_axis_angle(&quaternion, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
-    orientation = reinterpret_cast<FieldVec4A&>(quaternion);
-    turn_start = reinterpret_cast<FieldVec4A&>(quaternion);
+    orientation.set(quaternion);
+    turn_start.set(quaternion);
     yaw_matrix = lib_quaternion_to_matrix(quaternion);
     turn_progress = 1.0f;
 }
@@ -689,7 +661,7 @@ void FieldCameraMotion::move_behind_target(FieldActor* target, FieldVec4B* posit
  * @param motion Camera motion.
  * @return True when the motion has the curve, false when it could not be allocated.
  */
-static inline bool create_eased_value(FieldCameraMotion* motion)
+static inline bool ensure_zoom_curve(FieldCameraMotion* motion)
 {
     if (!motion->zoom_curve)
     {
@@ -752,17 +724,84 @@ static inline FieldVec4B operator/(const FieldVec4B& left, float right)
 }
 
 /**
- * @brief Step the camera: ease its yaw, offset, roll, zoom, field of view and fog, keep it out of the scenery, lean it
- * after a turn, shake it, then move the followed transform.
+ * @brief Advance the camera's turn; at the end its turn flags are cleared.
+ * @param motion Camera motion.
  */
+static inline void advance_turn(FieldCameraMotion* motion)
+{
+    if (motion->turn_duration > 0.0f)
+    {
+        motion->turn_progress += field_ticks() / motion->turn_duration;
+    }
+    else
+    {
+        motion->turn_progress = 1.0f;
+    }
+
+    if (motion->turn_progress < 0.0f)
+    {
+        motion->turn_progress = 0.0f;
+    }
+
+    if (motion->turn_progress >= 1.0f)
+    {
+        motion->turn_progress = 1.0f;
+        motion->motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_SWITCH_TURN);
+    }
+}
+
+/**
+ * @brief Step the zoom along its curve while one runs.
+ * @param motion Camera motion.
+ */
+static inline void follow_zoom_curve(FieldCameraMotion* motion)
+{
+    motion->zoom_curve->update();
+
+    FieldEasedValue* eased = motion->zoom_curve;
+
+    if (eased->running)
+    {
+        motion->zoom_goal = eased->value;
+
+        if (eased->finished)
+        {
+            eased->running = 0;
+        }
+    }
+}
+
+/**
+ * @brief Roll the camera with a turn, into it or out of it as the lean mode says.
+ * @param motion Camera motion.
+ * @param angle Angle turned this frame, positive to the left.
+ */
+static inline void lean_with_turn(FieldCameraMotion* motion, float angle)
+{
+    if (angle > CAMERA_LEAN_LIMIT)
+    {
+        angle = CAMERA_LEAN_LIMIT;
+    }
+
+    if (angle < -CAMERA_LEAN_LIMIT)
+    {
+        angle = -CAMERA_LEAN_LIMIT;
+    }
+
+    if (motion->lean_mode == CAMERA_LEAN_OUT_OF_TURN)
+    {
+        angle = -angle;
+    }
+
+    motion->set_roll_target(CAMERA_LEAN_SCALE * angle, CAMERA_LEAN_TIME);
+}
+
+/** @brief Step the camera's easing, placement, lean and sway, then pass the result to the attached camera. */
 void FieldCameraMotion::update_motion()
 {
-    if (!zoom_curve_ready)
+    if (!zoom_curve_ready && ensure_zoom_curve(this))
     {
-        if (create_eased_value(this))
-        {
-            zoom_curve_ready = true;
-        }
+        zoom_curve_ready = true;
     }
 
     if (field_event_skip_prompt_open(g_field_context_ref))
@@ -787,32 +826,13 @@ void FieldCameraMotion::update_motion()
 
     if (motion_flags & CAMERA_TURN_EASING)
     {
-        if (turn_duration > 0.0f)
-        {
-            turn_progress += field_ticks() / turn_duration;
-        }
-        else
-        {
-            turn_progress = 1.0f;
-        }
-
-        if (turn_progress < 0.0f)
-        {
-            turn_progress = 0.0f;
-        }
-
-        if (turn_progress >= 1.0f)
-        {
-            turn_progress = 1.0f;
-            motion_flags &= ~(CAMERA_TURN_EASING | CAMERA_AIM_TURN);
-        }
-
+        advance_turn(this);
         quaternion_from_axis_angle(&target, FieldVec4B(0.0f, 1.0f, 0.0f, this->rotation.y));
         lib_quaternion_slerp_async(&rotation, reinterpret_cast<const FieldVec4B*>(&turn_start), &target, turn_progress);
 
         if (!(motion_flags & CAMERA_TURN_EASING))
         {
-            turn_start = reinterpret_cast<const FieldVec4A&>(target);
+            turn_start.set(target);
         }
     }
     else
@@ -820,100 +840,38 @@ void FieldCameraMotion::update_motion()
         quaternion_from_axis_angle(&rotation, FieldVec4B(0.0f, 1.0f, 0.0f, this->rotation.y));
     }
 
-    orientation = reinterpret_cast<const FieldVec4A&>(rotation);
+    orientation.set(rotation);
     quaternion_matrix(&yaw_matrix, &rotation);
 
     if (motion_flags & CAMERA_ROLL_EASING)
     {
-        roll_time -= field_ticks();
-
-        if (roll_time <= 0.0f)
-        {
-            roll_goal = roll_end;
-            motion_flags &= ~CAMERA_ROLL_EASING;
-        }
-        else
-        {
-            roll_goal += roll_rate * field_ticks();
-        }
+        ease_value(this, CAMERA_ROLL_EASING, roll_goal, roll_time, roll_rate, roll_end);
     }
 
     if (motion_flags & CAMERA_HEIGHT_EASING)
     {
-        height_time -= field_ticks();
-
-        if (height_time <= 0.0f)
-        {
-            this->offset.y = height_end;
-            motion_flags &= ~CAMERA_HEIGHT_EASING;
-        }
-        else
-        {
-            this->offset.y += height_rate * field_ticks();
-        }
+        ease_value(this, CAMERA_HEIGHT_EASING, this->offset.y, height_time, height_rate, height_end);
     }
 
     if (motion_flags & CAMERA_DISTANCE_EASING)
     {
-        distance_time -= field_ticks();
-
-        if (distance_time <= 0.0f)
-        {
-            this->offset.z = distance_end;
-            motion_flags &= ~CAMERA_DISTANCE_EASING;
-        }
-        else
-        {
-            this->offset.z += distance_rate * field_ticks();
-        }
+        ease_value(this, CAMERA_DISTANCE_EASING, this->offset.z, distance_time, distance_rate, distance_end);
     }
 
     if ((motion_flags & CAMERA_FOV_EASING) && attached_transform)
     {
-        fov_time -= field_ticks();
-
-        if (fov_time <= 0.0f)
-        {
-            fov = fov_end;
-            motion_flags &= ~CAMERA_FOV_EASING;
-        }
-        else
-        {
-            fov += fov_rate * field_ticks();
-        }
+        ease_value(this, CAMERA_FOV_EASING, fov, fov_time, fov_rate, fov_end);
 
         static_cast<LibCamera*>(attached_transform)->horizontal_fov = fov;
     }
 
     if (motion_flags & CAMERA_ZOOM_EASING)
     {
-        zoom_time -= field_ticks();
-
-        if (zoom_time <= 0.0f)
-        {
-            zoom_goal = zoom_end;
-            motion_flags &= ~CAMERA_ZOOM_EASING;
-        }
-        else
-        {
-            zoom_goal += zoom_rate * field_ticks();
-        }
+        ease_value(this, CAMERA_ZOOM_EASING, zoom_goal, zoom_time, zoom_rate, zoom_end);
     }
     else if (zoom_curve)
     {
-        zoom_curve->update();
-
-        FieldEasedValue* eased = zoom_curve;
-
-        if (eased->running)
-        {
-            zoom_goal = eased->value;
-
-            if (eased->finished)
-            {
-                eased->running = 0;
-            }
-        }
+        follow_zoom_curve(this);
     }
 
     if ((motion_flags & CAMERA_FOG_EASING) && attached_transform)
@@ -930,15 +888,15 @@ void FieldCameraMotion::update_motion()
         static_cast<LibCamera*>(attached_transform)->set_near_fog_fraction(near_fog);
     }
 
-    if (motion_flags & CAMERA_RANGE_EASING)
+    if (motion_flags & CAMERA_FOCUS_DISTANCE_EASING)
     {
-        range_time -= field_ticks();
-        this->range += range_rate * field_ticks();
+        focus_distance_time -= field_ticks();
+        this->focus_distance += focus_distance_rate * field_ticks();
 
-        if (range_time <= 0.0f)
+        if (focus_distance_time <= 0.0f)
         {
-            this->range = range_target;
-            motion_flags &= ~CAMERA_RANGE_EASING;
+            this->focus_distance = focus_distance_end;
+            motion_flags &= ~CAMERA_FOCUS_DISTANCE_EASING;
         }
     }
 
@@ -952,8 +910,8 @@ void FieldCameraMotion::update_motion()
         float turn = measure_look_at_target(static_cast<LibLookAtTransform*>(attached_transform));
         this->rotation.y = turn;
         quaternion_from_axis_angle(&rotation, FieldVec4B(0.0f, 1.0f, 0.0f, turn));
-        orientation = reinterpret_cast<const FieldVec4A&>(rotation);
-        turn_start = reinterpret_cast<const FieldVec4A&>(rotation);
+        orientation.set(rotation);
+        turn_start.set(rotation);
         yaw_matrix = lib_quaternion_to_matrix(rotation);
         turn_progress = 1.0f;
         break;
@@ -964,7 +922,7 @@ void FieldCameraMotion::update_motion()
         this->offset.w = 1.0f;
         FieldVec4B point = this->offset;
         lib_transform_vector(&yaw_matrix, &point, &point);
-        g_shape_test_mask = 0x80;
+        g_shape_test_mask = SHAPE_MASK_CAMERA;
         g_second_shape_test_mask = SHAPE_MASK_ALL;
         FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
@@ -974,11 +932,11 @@ void FieldCameraMotion::update_motion()
 
             if (scene->is_active() && channel)
             {
-                FieldVec4B origin = reinterpret_cast<const FieldVec4B&>(focus->target_position);
+                FieldVec4B origin = focus->target_position;
                 origin.w = 1.0f;
                 FieldVec4B end = point + origin;
                 end.w = 1.0f;
-                u8 hit = collision_hits_segment(channel, &origin, &end);
+                bool hit = collision_hits_segment(channel, &origin, &end);
 
                 if (hit)
                 {
@@ -988,13 +946,13 @@ void FieldCameraMotion::update_motion()
 
                     for (;;)
                     {
-                        if (limit - back < 200.0f || !hit)
+                        if (limit - back < CAMERA_NEAREST_DISTANCE || !hit)
                         {
                             break;
                         }
 
                         end.set(this->offset);
-                        back += 10.0f;
+                        back += CAMERA_WALL_STEP;
                         end.w = 1.0f;
                         end.y -= back;
                         end.z -= back;
@@ -1008,7 +966,7 @@ void FieldCameraMotion::update_motion()
                     if (back != 0.0f)
                     {
                         point.set(end);
-                        point.y -= 100.0f;
+                        point.y -= CAMERA_WALL_RAISE;
                     }
                 }
             }
@@ -1017,7 +975,7 @@ void FieldCameraMotion::update_motion()
         const FieldVec4A& centre = camera->focus.target_position;
         point += centre;
         point.w = 1.0f;
-        target_position = reinterpret_cast<const FieldVec4A&>(point);
+        target_position = point;
         break;
     }
 
@@ -1026,7 +984,7 @@ void FieldCameraMotion::update_motion()
         FieldActor* actor = focus->followed_actor;
         FieldVec4B place(0.0f, 0.0f, 0.0f, 0.0f);
         move_behind_target(actor, &place);
-        target_position = reinterpret_cast<const FieldVec4A&>(place);
+        target_position = place;
         break;
     }
     }
@@ -1045,22 +1003,7 @@ void FieldCameraMotion::update_motion()
         lib_transform_vector(&after, &axis, &axis);
         float angle = axis.x != 0.0f ? atanf(axis.z / axis.x) : 0.0f;
 
-        if (angle > 0.07f)
-        {
-            angle = 0.07f;
-        }
-
-        if (angle < -0.07f)
-        {
-            angle = -0.07f;
-        }
-
-        if (lean_mode == 1)
-        {
-            angle = -angle;
-        }
-
-        set_roll_target(10.0f * angle, 30.0f);
+        lean_with_turn(this, angle);
     }
 
     if (swaying)
@@ -1068,35 +1011,35 @@ void FieldCameraMotion::update_motion()
         if (sway_timer <= 0.0f)
         {
             s32 range = 100.0f * sway_amplitude;
-            sway_timer = sway_amplitude / sway_speed + 0.01f * resident_random_range(0, range);
+            sway_timer = sway_amplitude / sway_speed + random_hundredths(0, range);
 
             if (!focus->is_busy())
             {
-                FieldVec4B angles = reinterpret_cast<const FieldVec4B&>(current_position);
+                FieldVec4B angles = current_position;
                 lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&angles), reinterpret_cast<const LibVector4*>(&focus->current_position), 0.0f);
                 FieldVec4B quaternion;
                 lib_quaternion_from_euler(&quaternion, &angles.x);
                 LibMatrix44Value matrix;
                 quaternion_matrix(&matrix, &quaternion);
-                sway_target.x = 0.01f * resident_random_range(-range, range);
-                sway_target.y = 0.01f * resident_random_range(-range, range);
+                sway_target.x = random_hundredths(-range, range);
+                sway_target.y = random_hundredths(-range, range);
                 sway_target.z = 0.0f;
                 lib_transform_vector(&matrix, &sway_target, &sway_target);
             }
             else
             {
-                const FieldVec4A* zero = &FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-                sway_target = *zero;
+                sway_target.set(&FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
             }
 
-            reinterpret_cast<FieldVec4B&>(sway_velocity) = (reinterpret_cast<const FieldVec4B&>(sway_target) - reinterpret_cast<const FieldVec4B&>(sway_offset)) / sway_timer;
+            // TODO: I think this meant the focus's sway offset. The camera's own stays zero, so the sway goes out once and sticks.
+            sway_velocity = (sway_target - reinterpret_cast<const FieldVec4B&>(sway_offset)) / sway_timer;
         }
         else
         {
             sway_timer -= field_ticks();
-            FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(focus->sway_offset);
-            offset += reinterpret_cast<const FieldVec4B&>(sway_velocity) * field_ticks();
-            focus->sway_offset = reinterpret_cast<const FieldVec4A&>(offset);
+            FieldVec4B offset = focus->sway_offset;
+            offset += sway_velocity * field_ticks();
+            focus->sway_offset = offset;
         }
     }
 
@@ -1123,7 +1066,7 @@ void FieldCameraMotion::update_motion()
 
     if (field_system_settings()->widescreen)
     {
-        view->width_scale = 0.8148148f * zoom;
+        view->width_scale = WIDESCREEN_WIDTH_SCALE * zoom;
     }
     else
     {
@@ -1132,7 +1075,7 @@ void FieldCameraMotion::update_motion()
 
     if (!has_depth_of_field(g_field_context_ref->context->camera))
     {
-        view->focus_distance = this->range;
+        view->focus_distance = focus_distance;
     }
 }
 
@@ -1151,20 +1094,20 @@ FieldCameraMotion::FieldCameraMotion()
     zoom = 1.0f;
     saved_roll = roll_goal = roll;
     saved_zoom = zoom_goal = zoom;
-    turn_duration = 10.0f;
+    turn_duration = CAMERA_TURN_TIME;
     zoom_curve = 0;
-    offset = FieldVec4A(0.0f, -320.0f, 160.0f, 1.0f);
-    heading = 0;
-    rotation = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    turn_start = FieldVec4A(0.0f, 1.0f, 0.0f, 0.0f);
-    orientation = FieldVec4A(0.0f, 1.0f, 0.0f, 0.0f);
-    sway_target = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    sway_velocity = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    offset = FieldVec4A(0.0f, CAMERA_DEFAULT_HEIGHT, CAMERA_DEFAULT_DISTANCE, 1.0f);
+    attached_heading = 0;
+    rotation.set(FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+    turn_start.set(FieldVec4B(0.0f, 1.0f, 0.0f, 0.0f));
+    orientation.set(FieldVec4B(0.0f, 1.0f, 0.0f, 0.0f));
+    sway_target.set(FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
+    sway_velocity.set(FieldVec4B(0.0f, 0.0f, 0.0f, 0.0f));
     turn_progress = 1.0f;
     script_flag = 1;
     swaying = 0;
     unk12C = 0;
-    lean_mode = 0;
+    lean_mode = CAMERA_LEAN_NONE;
     zoom_curve = 0;
     yaw_matrix.set_identity();
 }
