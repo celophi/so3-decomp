@@ -5,6 +5,14 @@
 
 class LibTransform;
 
+/** What a render channel animates. */
+enum LibRenderChannelTypes
+{
+    LIB_CHANNEL_TEXTURE_SCROLL = 0,
+    LIB_CHANNEL_IMAGE_SEQUENCE = 1,
+    LIB_CHANNEL_PALETTE_BLEND = 2
+};
+
 /** Intrusive rendering channel with packet and indexed-entry hooks. */
 class LibRenderChannel : public LibListSentinel
 {
@@ -91,8 +99,8 @@ public:
     u64 source_tex0;
     u64 destination_tex0;
     u32 unk38;
-    u32 unk3c;
-    u8 unk40;
+    u32 channel_key;
+    u8 channel_type;
     u8 unk41;
 };
 

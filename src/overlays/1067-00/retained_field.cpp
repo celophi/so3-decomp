@@ -549,7 +549,7 @@ void FieldArchiveList::increment_counters(s32 character_key, s32 animation_key)
 /**
  * @brief Drop a reference from each loaded character and animation entry with a key, freeing the data of entries
  * that reach zero.
- * @param character_key Key of the CHAR and CTRA entries.
+ * @param character_key Key of the CHAR and ATRC entries.
  * @param animation_key Key of the ANIM entries.
  */
 void FieldArchiveList::release_character_resources(s32 character_key, u32 animation_key)
@@ -837,7 +837,7 @@ static inline u8* field_decode_resource(FieldArchiveLoader* entry)
 }
 
 /**
- * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
+ * @brief Find the data of a resource entry, decoding a packed ATRC entry into a new buffer.
  * @param kind Resource kind to match.
  * @param key Resource key to match.
  * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.

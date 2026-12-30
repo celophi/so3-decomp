@@ -300,7 +300,7 @@ LibPaletteBlendChannel::LibPaletteBlendChannel()
     entry_count = 0;
     blend = 0;
     target = 0;
-    unk40 = 2;
+    channel_type = LIB_CHANNEL_PALETTE_BLEND;
 }
 
 /**
@@ -520,7 +520,7 @@ LibImageSequenceChannel::LibImageSequenceChannel()
     entries = 0;
     sequence = 0;
     frame = 0;
-    unk40 = 1;
+    channel_type = LIB_CHANNEL_IMAGE_SEQUENCE;
     target = 0;
 }
 
@@ -670,7 +670,7 @@ LibTextureScrollChannel::LibTextureScrollChannel()
     y_offset = 0;
     x_offset = 0;
     FlushCache(0);
-    unk40 = 0;
+    channel_type = LIB_CHANNEL_TEXTURE_SCROLL;
     LibTextureTransferPacket* packet = reinterpret_cast<LibTextureTransferPacket*>(reinterpret_cast<u32>(transfers) | 0x30000000);
 
     for (s32 i = 0; i < TRANSFER_COUNT; i++, packet++)

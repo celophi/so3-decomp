@@ -26,9 +26,11 @@ enum
     EVENT_SHAPE_RECT = 0x2
 };
 
-/** Trigger flags of FieldScriptRectShape and FieldScriptCylinderShape: which actor kinds set the shape off. */
+/** Trigger flags of FieldScriptRectShape and FieldScriptCylinderShape: which actor kinds set the shape off, and how often. */
 enum
 {
+    /** Fires once when the actor enters; without it, on every update while the actor is inside. */
+    EVENT_TRIGGER_ONCE = 0x1,
     EVENT_TRIGGER_PLAYER = 0x2,
     EVENT_TRIGGER_CHARACTER = 0x4,
     EVENT_TRIGGER_ENEMY = 0x8,

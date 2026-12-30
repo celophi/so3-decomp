@@ -671,7 +671,7 @@ s32 FieldDisplayScript::snap_to_object(u32 count)
     u32 key = *current++;
     u32 flags = *current;
     FieldAnimatedActor* other =
-        static_cast<FieldAnimatedActor*>(g_field_context_ref->context->object_manager->find_object_by_id(key, 2));
+        static_cast<FieldAnimatedActor*>(g_field_context_ref->context->object_manager->find_object_by_id(key, FIELD_TYPE_ACTOR));
 
     if (!other)
     {
@@ -2749,7 +2749,7 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
         float speed = *(const float*)current++;
         u32 target_id = *current++;
         float min_distance = *current++;
-        FieldVec4A rotation(0.0f, 0.0f, 0.0f, 0.0f);
+        FieldVec4A offset(0.0f, 0.0f, 0.0f, 0.0f);
         float max_distance = 3.4028235e+38f;
 
         if (count > 4)
@@ -2758,13 +2758,13 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
 
             if (count > 5)
             {
-                rotation.x = *(const float*)current++;
-                rotation.y = *(const float*)current++;
-                rotation.z = *(const float*)current++;
+                offset.x = *(const float*)current++;
+                offset.y = *(const float*)current++;
+                offset.z = *(const float*)current++;
             }
         }
 
-        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, max_distance, rotation);
+        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, max_distance, offset);
         break;
     }
     }

@@ -805,7 +805,7 @@ void LibModel::create_render_channels()
 
             if (channel->load_resource())
             {
-                channel->unk3c = entry->unk0c;
+                channel->channel_key = entry->unk0c;
                 render_channels.append(channel);
             }
             else
@@ -834,7 +834,7 @@ void LibModel::create_render_channels()
             channel->unk38 = entry->texture;
             channel->set_rect(entry->unk0c, entry->unk10, entry->unk14, entry->unk18);
             channel->set_point(entry->unk1c, entry->unk20);
-            channel->unk3c = entry->unk28;
+            channel->channel_key = entry->unk28;
             channel->mode = entry->mode;
             channel->scale = entry->scale;
             render_channels.append(channel);
@@ -858,7 +858,7 @@ void LibModel::create_render_channels()
             unk748[entry->texture] |= 2;
             channel->unk41 = i + 1;
             channel->unk38 = entry->texture;
-            channel->unk3c = entry->unk0c;
+            channel->channel_key = entry->unk0c;
             channel->resource = resource;
             channel->blend = entry->blend;
 

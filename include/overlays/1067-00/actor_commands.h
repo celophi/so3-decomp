@@ -1916,10 +1916,10 @@ public:
      * @param target_id Object ID to follow.
      * @param min_distance Minimum follow distance.
      * @param max_distance Maximum follow distance.
-     * @param rotation Formation rotation.
+     * @param offset Place to keep, as seen by the leader.
      */
     FieldMovementModeCommand(s32 mode, float speed, u32 target_id, float min_distance, float max_distance,
-                             const FieldVec4A& rotation)
+                             const FieldVec4A& offset)
     {
         code = FIELD_COMMAND_MOVEMENT_MODE;
         this->mode = mode;
@@ -1927,7 +1927,7 @@ public:
         follow_target_id = target_id;
         follow_min_distance = min_distance;
         follow_max_distance = max_distance;
-        formation_rotation = rotation;
+        formation_offset = offset;
     }
 
     virtual ~FieldMovementModeCommand();
@@ -1939,7 +1939,7 @@ public:
     virtual s32 execute();
 
     FieldVec4B wander_center;
-    FieldVec4A formation_rotation;
+    FieldVec4A formation_offset;
     s32 mode;
     float move_speed;
     u32 follow_target_id;

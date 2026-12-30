@@ -366,7 +366,7 @@ s32 FieldDisplayScript::queue_voice_line(s32 music, s32 voice, s32 text_length, 
 
     if (positional && key != -1)
     {
-        FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(key, 2);
+        FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(key, FIELD_TYPE_ACTOR);
 
         if (object)
         {
@@ -385,18 +385,18 @@ s32 FieldDisplayScript::queue_voice_line(s32 music, s32 voice, s32 text_length, 
 }
 
 /**
- * @brief Forward an event value to the keyed field object.
- * @param event Event value.
- * @param identifier Field object key.
- * @param value Scalar value.
+ * @brief Pass a mouth shape to a character.
+ * @param mouth_shape FieldMouthShapes value.
+ * @param identifier Object ID of the character.
+ * @param weight Weight from 0 to 1 for a mouth morph.
  */
-void FieldDisplayScript::send_object_face_event(u8 event, u32 identifier, float value)
+void FieldDisplayScript::set_object_mouth_shape(u8 mouth_shape, u32 identifier, float weight)
 {
-    FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(identifier, 8);
+    FieldObject* object = g_field_context_ref->context->object_manager->find_object_by_id(identifier, FIELD_TYPE_CHARACTER);
 
     if (object && (object->type_flags & FIELD_TYPE_CHARACTER))
     {
-        reinterpret_cast<FieldCharacterActor*>(object)->send_face_event(event, value);
+        reinterpret_cast<FieldCharacterActor*>(object)->set_mouth_shape(mouth_shape, weight);
     }
 }
 

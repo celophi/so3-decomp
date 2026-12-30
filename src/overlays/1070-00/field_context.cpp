@@ -1899,7 +1899,7 @@ void field_initialize_context(ResidentContext* context)
     }
     else
     {
-        context->player = static_cast<FieldPlayerActor*>(context->object_manager->find_object_by_id(0, 0x10));
+        context->player = static_cast<FieldPlayerActor*>(context->object_manager->find_object_by_id(0, FIELD_TYPE_PLAYER));
         create_object_scene(context->player);
     }
 

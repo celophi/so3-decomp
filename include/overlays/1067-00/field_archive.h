@@ -183,7 +183,7 @@ public:
     u32 find_entry_size(u32 kind, u32 key);
 
     /**
-     * @brief Find the data of a resource entry, decoding a packed CTRA entry into a new buffer.
+     * @brief Find the data of a resource entry, decoding a packed ATRC entry into a new buffer.
      * @param kind Resource kind to match.
      * @param key Resource key to match.
      * @param result Byte receiving 1 when the data was decoded into a new buffer and 0 otherwise, or null.

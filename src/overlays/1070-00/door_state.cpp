@@ -510,7 +510,7 @@ void FieldDoor::update()
 
         state = DOOR_STATE_REACH;
         FieldMotionList* motion = static_cast<FieldAnimatedActor*>(actor)->motion_list;
-        bind_motion_target(motion, static_cast<FieldCharacterActor*>(actor)->head_entry);
+        bind_motion_target(motion, static_cast<FieldCharacterActor*>(actor)->door_entry);
 
         FieldMotionNode* node = motion->current;
 

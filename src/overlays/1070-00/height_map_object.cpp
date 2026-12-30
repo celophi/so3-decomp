@@ -712,9 +712,9 @@ s32 close_door_near_actor(void* context, s32 selector, u32 sound)
 {
     FieldMapObject* object = static_cast<FieldMapObject*>(context);
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
-        g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
+        g_field_context_ref->context->object_manager->find_object_by_id(selector, FIELD_TYPE_CHARACTER));
 
-    if (!actor->head_entry)
+    if (!actor->door_entry)
     {
         debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_DOOR_ACTOR_HAS_NO_HEAD, 0, 0);
         return 0;
@@ -777,9 +777,9 @@ s32 close_door_near_actor(void* context, s32 selector, u32 sound)
 s32 open_nearest_door(void* context, s32 selector, u32 sound)
 {
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
-        g_field_context_ref->context->object_manager->find_object_by_id(selector, 8));
+        g_field_context_ref->context->object_manager->find_object_by_id(selector, FIELD_TYPE_CHARACTER));
 
-    if (!actor->head_entry)
+    if (!actor->door_entry)
     {
         debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_DOOR_ACTOR_HAS_NO_HEAD, 0, 0);
         return 0;

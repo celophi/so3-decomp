@@ -86,15 +86,15 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
 
 /**
  * @brief Release the character's reflection, if it has one.
- * @param object Character actor.
+ * @param actor Character actor.
  */
-void field_character_release_reflection(void* object);
+void field_character_release_reflection(FieldCharacterActor* actor);
 
 /**
  * @brief Give the character a reflection when it has a scene, the map is outside 699 to 801 and has mirrors.
- * @param object Character actor.
+ * @param actor Character actor.
  */
-void field_character_create_reflection(void* object);
+void field_character_create_reflection(FieldCharacterActor* actor);
 
 /**
  * @brief Queue a request to unload a streamed actor whose load was requested: a loaded actor is unloaded first, one

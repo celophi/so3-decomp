@@ -235,7 +235,7 @@ void FieldScriptMessageWindow::move_mouth()
         }
     }
 
-    script->send_object_face_event(mouth_shape, FieldScriptWindow::key, amount);
+    script->set_object_mouth_shape(mouth_shape, FieldScriptWindow::key, amount);
 }
 
 extern u16 g_field_request_serial;
@@ -478,7 +478,7 @@ FieldScriptMessageWindow::~FieldScriptMessageWindow()
 
     if (FieldScriptWindow::key >= 0 && !(flags & MESSAGE_WINDOW_NO_MOUTH))
     {
-        script->send_object_face_event(0, FieldScriptWindow::key, 1.0f);
+        script->set_object_mouth_shape(0, FieldScriptWindow::key, 1.0f);
     }
 
     text.base_char_delay = text.char_delay = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES))->text_delay;

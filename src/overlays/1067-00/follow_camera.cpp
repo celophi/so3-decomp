@@ -154,7 +154,7 @@ void FieldFollowMotion::select_target(s32 key, u32 option)
         return;
     }
 
-    FieldObject* found = g_field_context_ref->context->object_manager->find_object_by_id(key, 2);
+    FieldObject* found = g_field_context_ref->context->object_manager->find_object_by_id(key, FIELD_TYPE_ACTOR);
 
     if (found != 0)
     {
