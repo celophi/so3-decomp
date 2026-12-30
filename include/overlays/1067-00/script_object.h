@@ -87,12 +87,12 @@ public:
     virtual void resolve_field_object_display_position(float x, float z, float* first, float* second, s32 identifier);
 
     /**
-     * @brief Forward an event value to the keyed field object.
-     * @param event Event value.
-     * @param identifier Field object key.
-     * @param value Scalar value.
+     * @brief Pass a mouth shape to a character.
+     * @param mouth_shape FieldMouthShapes value.
+     * @param identifier Object ID of the character.
+     * @param weight Weight from 0 to 1 for a mouth morph.
      */
-    virtual void send_object_face_event(u8 event, u32 identifier, float value);
+    virtual void set_object_mouth_shape(u8 mouth_shape, u32 identifier, float weight);
 
     /**
      * @brief Queue a voice line, played from the keyed object when positional.

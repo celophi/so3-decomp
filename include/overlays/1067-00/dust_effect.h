@@ -8,7 +8,7 @@
 
 /**
  * Footstep dust (key 10) with vtable D_159DD0 in main data: its update slot is FieldEffect::kick_up_dust, which puffs
- * grey dust behind the moving characters' feet.
+ * grey cells in front of the characters' faces.
  */
 class FieldFootstepDustEffect : public FieldParticleEffect
 {

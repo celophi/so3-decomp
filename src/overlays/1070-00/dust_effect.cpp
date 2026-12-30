@@ -191,8 +191,8 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
 }
 
 /**
- * @brief Run the effect update, then kick up dust behind the moving actors' feet: every 32 ticks of an actor's timer
- *        while it moves or is airborne, every 256 ticks while it stands.
+ * @brief Run the effect update, then puff grey cells in front of the characters' faces: every 32 ticks of an actor's timer
+ *        while it moves fast or talks, every 256 ticks otherwise.
  */
 void FieldEffect::kick_up_dust()
 {
@@ -235,7 +235,7 @@ void FieldEffect::kick_up_dust()
         s32 timer = (s32)actor->idle_time;
         float speed = field_vector_length(&actor->displacement);
 
-        if (!(speed <= 208.33334f * g_frame_seconds && actor->blink_timer <= 0.0f))
+        if (!(speed <= 208.33334f * g_frame_seconds && actor->talk_timer <= 0.0f))
         {
             if (timer & 0x1F)
             {

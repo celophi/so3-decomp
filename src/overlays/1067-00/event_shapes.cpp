@@ -202,7 +202,7 @@ FieldScriptRectShape::FieldScriptRectShape(void* owner, FieldVec4A position, Fie
 
     if (mode & EVENT_TRIGGER_SCRIPT_POSITION)
     {
-        mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | 0x1 | EVENT_TRIGGER_PLAYER;
+        mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | EVENT_TRIGGER_ONCE | EVENT_TRIGGER_PLAYER;
         u32 packed;
         find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed);
         script_flags = packed;
@@ -317,7 +317,7 @@ FieldScriptCylinderShape::FieldScriptCylinderShape(void* owner, FieldVec4A posit
 
     if (mode & EVENT_TRIGGER_SCRIPT_POSITION)
     {
-        mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | 0x1 | EVENT_TRIGGER_PLAYER;
+        mode = (mode & ~(EVENT_TRIGGER_CHARACTER | EVENT_TRIGGER_ENEMY)) | EVENT_TRIGGER_ONCE | EVENT_TRIGGER_PLAYER;
         u32 packed;
         find_script_coordinates(g_field_context_ref->context->script, offset, &script_position.x, &destination_map, &packed);
         script_flags = packed;

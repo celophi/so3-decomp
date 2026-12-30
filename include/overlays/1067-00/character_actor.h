@@ -7,6 +7,7 @@
 
 class FieldCharacterActor;
 class FieldFootPlacement;
+class FieldModelEffect;
 class FieldMorphFade;
 class FieldReflectionObject;
 struct FieldLookAtState;
@@ -22,18 +23,18 @@ struct FieldVec4B;
 void set_reflection_visible(FieldReflectionObject* object, u8 value);
 
 /**
- * @brief Free the helpers setup_actor_helpers creates (feet, eyes, morphs, mouth cells, map effect) and clear
- * the look-at helper's two counters.
+ * @brief Free the helpers setup_actor_helpers creates (feet, eyes, morphs, mouth cells, model effect) and make
+ * the look-at helper forget its head and target.
  * @param actor Actor to update.
- * @param mode Release mode; the actor's own release passes zero.
+ * @param mode Unused.
  */
 void release_actor_helpers(FieldCharacterActor* actor, s32 mode);
 
 /**
- * @brief Set up an actor's feet, look-at helper, eyes, morph fades, mouth cells and map effect from its models.
- * @param object Actor to set up.
+ * @brief Set up an actor's feet, look-at helper, eyes, morph fades, mouth cells and model effect from its models.
+ * @param actor Actor to set up.
  */
-void setup_actor_helpers(void* object);
+void setup_actor_helpers(FieldCharacterActor* actor);
 
 /**
  * @brief Get the head of the actor's look-at helper.
@@ -54,7 +55,7 @@ enum FieldMoveMode
     MOVE_MODE_KNOCKBACK = 6
 };
 
-/** Shape the actor currently overlaps, with its still-touching flag. */
+/** Event shape the actor stands in; active is cleared on every update and set again while the actor is still inside. */
 struct FieldShapeContact
 {
     struct FieldEventShape* shape;
@@ -62,6 +63,9 @@ struct FieldShapeContact
 };
 
 #define FIELD_MAX_WAGONS 4
+#define FIELD_MAX_SHAPE_CONTACTS 8
+#define FIELD_MOUTH_MORPH_COUNT 4
+#define FIELD_EXPRESSION_MORPH_COUNT 6
 
 /** Wagon that a pack animal pulls; it is part of the animal's model. */
 struct FieldTowedWagon
@@ -117,7 +121,7 @@ public:
     /** @brief Destroy the object. */
     virtual ~FieldCharacterActor();
 
-    /** @brief Clear the parent link, release the motion state, child and resources, free the slots, then release the base. */
+    /** @brief Release the helpers, reflection, alternative models and wagons, then the base. */
     virtual void release();
 
     /**
@@ -127,8 +131,8 @@ public:
     virtual bool is_active();
 
     /**
-     * @brief Start the actor: unless it is held, run the base start, mark it started and set up its motion;
-     * a held actor only clears its first two state bits.
+     * @brief Start the actor and attach its wagons; a streamed one is only marked as not unloaded, since its update
+     * loads it.
      * @return False when the base reload fails.
      */
     virtual bool reload();
@@ -152,28 +156,27 @@ public:
     virtual void apply_motion();
 
     /**
-     * @brief Run FieldActor's handler, then take the actor's ground position and pending pose, and unless flag
-     * 0x20 is set, turn towards the focus actor over a quarter second.
+     * @brief Start the talk event, remember the rotation and movement mode to go back to, and turn to the player
+     * unless ACTOR_FLAG_NO_EVENT_TURN is set.
      */
     virtual void run_event_script();
 
     /**
-     * @brief Run FieldActor's handler, then make the position the actor's home position.
+     * @brief Move the actor, then make the position the actor's home position.
      * @param value Vector to copy.
      */
     virtual void set_position(const FieldVec4A* value);
 
     /**
-     * @brief Reload the actor's resource, then reset its state flags.
+     * @brief Load a streamed actor's model once its resources are in memory, and start loading its motions.
      * @return Zero when the resource could not be loaded, otherwise one.
      */
     virtual s32 reload_after_hold();
 
     /**
-     * @brief Load the 'CHAR' model of every alternative model node, then make sure the actor's own model has a flagged
-     * node, refresh the actor and parent its transform to the field root's.
-     * @param key Load key passed through to the base load.
-     * @return 1 on success, 0 when the actor is not ready or the node can't be allocated.
+     * @brief Load the actor's own model and its alternative ones, set up its helpers and attach it to the field root.
+     * @param key Resource key of its own model.
+     * @return 1 on success, 0 when the base load fails or there is no memory for its own model's node.
      */
     virtual s32 load_resource(s32 key);
 
@@ -223,22 +226,22 @@ public:
 
     /**
      * @brief Pass a mouth shape to the actor's mouth cells, or to its four mouth morphs when it has none.
-     * @param mouth_shape Mouth shape, or zero for closed; nonzero also sets blink_timer to 5.
+     * @param mouth_shape Mouth shape, or zero for closed; nonzero also marks the actor as talking for 5 ticks.
      * @param weight Weight from 0 to 1 for the morph numbered by the shape.
      */
-    void send_face_event(u8 mouth_shape, float weight);
+    void set_mouth_shape(u8 mouth_shape, float weight);
 
     /**
      * @brief Switch the actor to MOVE_MODE_TRACK, remembering the mode it leaves, and stand still unless
      *        TRACK_UPDATE_KEEP_MOTION_STEP is set.
-     * @param flags TRACK_UPDATE_ bits, stored as update_mode.
+     * @param flags TRACK_UPDATE_ bits, kept while the track runs.
      * @param lean_scale How far the character leans into turns.
      */
     virtual void start_track_mode(u8 flags, float lean_scale);
 
     /**
      * @brief End the actor's event: go back to the movement mode it had before the event, turn back to its pre-event
-     *        rotation unless told not to, and hold the face for 15 ticks.
+     *        rotation unless told not to, and give it 15 ticks to turn.
      */
     virtual void end_event();
 
@@ -289,7 +292,7 @@ public:
      * @param reset Nonzero clears the steering state and the output.
      * @param out Receives the velocity.
      * @param direction Direction to use instead of the one towards the target, or null.
-     * @return Zero when there is no current object to test against, otherwise one.
+     * @return Zero when the actor or the map has no shapes to test, otherwise one.
      */
     s32 steer_towards(const FieldVec4A* target, bool reset, FieldVec4B* out, const FieldVec4A* direction);
 
@@ -301,16 +304,15 @@ public:
     s32 record_overlapping_shape(FieldEventShape* shape);
 
     /**
-     * @brief Drop recorded shapes that were removed or disabled, then run the context's shape list for the actor and its
-     * slot-19 handler.
-     * @param kind Shape evaluation kind; zero also allows the actor's own handler.
-     * @return Bit 0 when a shape dispatched a command, bit 1 when the actor's handler fired.
+     * @brief Start the events of the shapes the actor stands in, and forget the shapes it has left.
+     * @param kind FieldActorKinds value; the player also gets the events a button press starts.
+     * @return Bit 0 when a shape started its event, bit 1 when a button press did.
      */
     u8 update_overlapping_shapes(u8 kind);
 
     /**
-     * @brief Run the actor's base update unless the field is paused or the actor is busy.
-     * @return True while the actor reports itself busy, otherwise false.
+     * @brief Test whether the actor may run its own update; one that can't act yet gets only the base update.
+     * @return True when it may; false while the field is paused or the actor can't act.
      */
     bool update_unless_paused();
 
@@ -333,14 +335,14 @@ public:
 
     FieldVec4A previous_displacement;
     FieldVec4A smoothed_velocity;
-    FieldVec4A formation_rotation;
+    FieldVec4A formation_offset;
     FieldUpdateList alternative_models;
     u32 follow_target_id;
     float follow_min_distance;
     float follow_max_distance;
-    float event_face_timer;
-    float blink_timer;
-    float face_hold_timer;
+    float turn_back_timer;
+    float talk_timer;
+    float mouth_hold_timer;
     float lean_scale;
     float lean;
     float load_range_scale;
@@ -350,15 +352,11 @@ public:
     s8 wagon_count;
     u8 rebuild_wagons : 1;
     u8 ignores_load_range : 1;
-    u8 in_base_update : 1;
+    u8 placed_on_ground : 1;
     u8 is_lit : 1;
     u8 light_refresh : 1;
-    u8 stays_grounded : 1;
-    u8 unk4a5_6 : 1;
-    u8 unk4a5_7 : 1;
-    u8 unk4a6[2];
-    FieldShapeContact shape_contacts[8];
-    u8 unk4e8[8];
+    u8 skips_track_end : 1;
+    FieldShapeContact shape_contacts[FIELD_MAX_SHAPE_CONTACTS];
     FieldVec4A wander_center;
     FieldVec4B wander_target;
     FieldVec4A applied_velocity;
@@ -378,15 +376,15 @@ public:
     float fade_in_timer;
     float steer_heading;
     float steer_offset;
-    void* head_entry;
+    void* door_entry;
     FieldFootPlacement* left_foot;
     FieldFootPlacement* right_foot;
     FieldActorEyes* eyes;
     FieldLookAtState* look_at;
-    void* map_effect;
-    FieldMorphFade* mouth_morphs[4];
+    FieldModelEffect* model_effect;
+    FieldMorphFade* mouth_morphs[FIELD_MOUTH_MORPH_COUNT];
     FieldMouthCells* mouth_cells;
-    FieldMorphFade* expression_morphs[6];
+    FieldMorphFade* expression_morphs[FIELD_EXPRESSION_MORPH_COUNT];
     float pushed_distance;
     s32 step_sound;
     u8 move_mode;
@@ -397,18 +395,17 @@ public:
     u8 step_ground_kind;
     u8 step_sound_bank;
     u8 steer_hold;
-    u8 update_mode;
-    u8 follows_track : 1;
+    u8 track_update_flags;
+    u8 track_finished : 1;
     u8 steer_blocked : 1;
     u8 is_streamed : 1;
     u8 load_requested : 1;
     u8 load_finished : 1;
     u8 fades_in : 1;
-    u8 unk5cd_6_7 : 2;
 };
 
-/** Map effect a field map runs once per frame, with vtable D_152ED0 in main data. */
-class FieldMapEffect
+/** Effect that animates the surface of an actor's model, with vtable D_152ED0 in main data. */
+class FieldModelEffect
 {
 public:
     /** @brief Advance the effect by a frame; the base effect does nothing. */

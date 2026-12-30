@@ -2147,7 +2147,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
                                 break;
                             }
 
-                            if (static_cast<LibRenderChannel*>(channel_node)->unk40 == 0)
+                            if (static_cast<LibRenderChannel*>(channel_node)->channel_type == LIB_CHANNEL_TEXTURE_SCROLL)
                             {
                                 u32 node_first;
                                 u32 node_second;
@@ -2186,7 +2186,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
                                 break;
                             }
 
-                            if (static_cast<LibRenderChannel*>(channel_node)->unk40 == 1)
+                            if (static_cast<LibRenderChannel*>(channel_node)->channel_type == LIB_CHANNEL_IMAGE_SEQUENCE)
                             {
                                 u32 node_first;
                                 u32 node_second;
@@ -2293,7 +2293,7 @@ s32 lib_animation_bind_channels(LibAnimation* object, void* scene, void* slots)
                                 break;
                             }
 
-                            if (static_cast<LibRenderChannel*>(channel_node)->unk40 == 2)
+                            if (static_cast<LibRenderChannel*>(channel_node)->channel_type == LIB_CHANNEL_PALETTE_BLEND)
                             {
                                 u32 node_first;
                                 u32 node_second;

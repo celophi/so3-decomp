@@ -128,8 +128,8 @@ public:
     void spawn_grey_cells(const FieldVec4A* position, const FieldVec4A* direction, s32 count);
 
     /**
-     * @brief Run the effect update, then kick up dust behind the moving actors' feet: every 32 ticks of an actor's timer
-     *        while it moves or is airborne, every 256 ticks while it stands.
+     * @brief Run the effect update, then puff grey cells in front of the characters' faces: every 32 ticks of an actor's timer
+     *        while it moves fast or talks, every 256 ticks otherwise.
      */
     void kick_up_dust();
 

@@ -9,7 +9,7 @@ class LibTextureScrollChannel;
 class LibModel;
 
 /** Map effect that pulses a model's colour and glow and scrolls its second texture coordinates, with vtable D_157080. */
-class FieldColorPulseEffect : public FieldMapEffect
+class FieldColorPulseEffect : public FieldModelEffect
 {
 public:
     /** @brief Start with no scroll, no glow and the cycle at its start. */
@@ -31,7 +31,7 @@ public:
 };
 
 /** Map effect that scrolls two pairs of targets in opposite directions, with vtable D_157090. */
-class FieldScrollPairEffect : public FieldMapEffect
+class FieldScrollPairEffect : public FieldModelEffect
 {
 public:
     /** @brief Start with both offsets at zero. */
@@ -50,7 +50,7 @@ public:
 };
 
 /** Map effect that scrolls one target's texture offset, with vtable D_1570A0. */
-class FieldScrollEffect : public FieldMapEffect
+class FieldScrollEffect : public FieldModelEffect
 {
 public:
     /** @brief Start with the offset at zero. */

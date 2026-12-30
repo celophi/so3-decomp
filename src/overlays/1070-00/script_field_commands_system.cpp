@@ -640,7 +640,7 @@ void FieldDisplayScript::select_packet(u32 offset, u32 packet)
             key = (active_packet >> 16) & 0xFFFF;
         }
 
-        if (g_field_context_ref->context->object_manager->find_object_by_id(key, 2) == 0)
+        if (g_field_context_ref->context->object_manager->find_object_by_id(key, FIELD_TYPE_ACTOR) == 0)
         {
             debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_SELECTED_OBJECT_NOT_FOUND, key, 0);
             return;

@@ -963,7 +963,7 @@ void FieldObjectManager::create_character_reflections()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            field_character_create_reflection(object);
+            field_character_create_reflection(static_cast<FieldCharacterActor*>(object));
         }
     }
 }
@@ -986,7 +986,7 @@ void FieldObjectManager::release_character_reflections()
 
         if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
-            field_character_release_reflection(object);
+            field_character_release_reflection(static_cast<FieldCharacterActor*>(object));
         }
     }
 }

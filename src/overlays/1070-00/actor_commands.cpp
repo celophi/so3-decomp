@@ -1334,7 +1334,7 @@ s32 FieldMovementModeCommand::execute()
         actor->follow_min_distance = follow_min_distance;
         actor->follow_max_distance = follow_max_distance;
         set_move_speed(actor, move_speed);
-        actor->formation_rotation = formation_rotation;
+        actor->formation_offset = formation_offset;
         break;
     }
 
