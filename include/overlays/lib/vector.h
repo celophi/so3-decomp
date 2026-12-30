@@ -582,6 +582,23 @@ static inline FieldVec4B operator-(const FieldVec4B& left, const FieldVec4A& rig
     return result;
 }
 
+/**
+ * @brief Divide all four components of a vector.
+ * @param left Vector to divide.
+ * @param right Divisor.
+ * @return The divided vector.
+ */
+static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+{
+    FieldVec4B result(left);
+    float scale = 1.0f / right;
+    result.x *= scale;
+    result.y *= scale;
+    result.z *= scale;
+    result.w *= scale;
+    return result;
+}
+
 class LibLight;
 class LibMatrix44Value;
 

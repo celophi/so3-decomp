@@ -45,13 +45,13 @@ s32 FieldFootPlacement::update(s32 probe_ground)
         return 0;
     }
 
-    float sink = 0.0f;
-    FieldCameraShake* tremor = static_cast<FieldCameraShake*>(
-        find_attached_object(g_field_context_ref->context->script, 5));
+    float scene_offset_y = 0.0f;
+    FieldCameraShake* shake = static_cast<FieldCameraShake*>(
+        find_attached_object(g_field_context_ref->context->script, CAMERA_SHAKE_KEY));
 
-    if (tremor)
+    if (shake)
     {
-        sink = tremor->light_offset_y;
+        scene_offset_y = shake->scene_offset_y;
     }
 
     if (!foot->matrix_ready)
@@ -60,7 +60,7 @@ s32 FieldFootPlacement::update(s32 probe_ground)
     }
 
     field_transform_position(foot, &foot_position);
-    foot_position.y += step_distance - sink;
+    foot_position.y += step_distance - scene_offset_y;
 
     if (!(actor->position.y - 10.0f + height_offset <= foot_position.y))
     {

@@ -460,7 +460,7 @@ s32 find_script_coordinates(FieldDisplayScript* state, u32 offset, float* positi
 void start_camera_shake(FieldDisplayScript* state, float strength, float duration, float ramp_duration, float speed)
 {
     FieldCameraShake* shake =
-        static_cast<FieldCameraShake*>(find_attached_object(state, 5));
+        static_cast<FieldCameraShake*>(find_attached_object(state, CAMERA_SHAKE_KEY));
 
     if (!shake)
     {

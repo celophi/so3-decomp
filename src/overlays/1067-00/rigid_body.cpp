@@ -4606,23 +4606,6 @@ static inline float read_mass(const float* mass)
 }
 
 /**
- * @brief Divide all four components of a vector by multiplying with the reciprocal.
- * @param left Vector to divide.
- * @param right Divisor.
- * @return The divided vector.
- */
-static inline FieldVec4B operator/(const FieldVec4B& left, float right)
-{
-    FieldVec4B result(left);
-    float scale = 1.0f / right;
-    result.x *= scale;
-    result.y *= scale;
-    result.z *= scale;
-    result.w *= scale;
-    return result;
-}
-
-/**
  * @brief Create the box and sphere shapes of an owner's records, then of its children, adding each shape's mass to
  *        the running total and moving the body's centre of mass towards it.
  * @param owner Shape owner whose records and children are added.

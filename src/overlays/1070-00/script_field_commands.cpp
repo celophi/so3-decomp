@@ -45,6 +45,7 @@
 #include "overlays/1067-00/follow_camera.h"
 #include "overlays/1067-00/player_actor.h"
 #include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/camera_shake.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/idle_command_list.h"
@@ -1646,7 +1647,7 @@ s32 FieldDisplayScript::change_map(u32 count)
  */
 s32 FieldDisplayScript::stop_camera_shake(u32 count)
 {
-    FieldScriptAttachment* shake = find_attached_object(this, 5);
+    FieldScriptAttachment* shake = find_attached_object(this, CAMERA_SHAKE_KEY);
 
     if (shake)
     {

@@ -1,189 +1,63 @@
 #include "include_asm.h"
-#include "overlays/1067-00/shape_channel.h"
-#include "types.h"
-#include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/bounds_sphere_vu0.h"
-#include "vu0.h"
-#include "overlays/1067-00/field_duration.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/menu_windows.h"
-#include "overlays/1067-00/menu_manager.h"
-#include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/named_actor.h"
-#include "overlays/1067-00/field_save.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/lib/panel.h"
-#include "overlays/lib/string_label.h"
-#include "overlays/1067-00/grid_marker.h"
-#include "main/system.h"
-#include "main/object.h"
-#include "overlays/lib/field_runtime.h"
-#include "overlays/1067-00/field_runtime.h"
-#include "overlays/lib/text_widget.h"
-#include "overlays/1067-00/text_marker.h"
-#include "sdk/main/libc_guess_0013A4C0.h"
-#include "overlays/lib/save_data.h"
-#include "overlays/lib/draw_widget.h"
-#include "overlays/lib/label_widgets.h"
-#include "overlays/lib/resource_widget_inlines.h"
-#include "overlays/lib/list_indicator_inlines.h"
-#include "overlays/lib/message_window_inlines.h"
-#include "overlays/lib/movement_widget_inlines.h"
-#include "main/sound.h"
-#include "overlays/lib/character_record.h"
-#include "overlays/lib/experience_table.h"
-#include "overlays/1067-00/hp_mp_gauge.h"
-#include "overlays/lib/item_allocation.h"
-#include "overlays/1067-00/selection_widgets.h"
-#include "overlays/lib/character.h"
-#include "overlays/lib/marker.h"
+#include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/camera_shake.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/lib/transform.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/animation_entries.h"
-#include "overlays/1067-00/height_map_object.h"
-#include "overlays/1067-00/menu_controller.h"
-#include "overlays/1067-00/window_base.h"
-#include "overlays/1067-00/map_object.h"
-#include "overlays/1067-00/release_rings.h"
-#include "main/release_queue.h"
-#include "sdk/main/libkernl_00121940.h"
-#include "overlays/1067-00/character_actor.h"
-#include "overlays/lib/texture_scroll_channel.h"
-#include "overlays/lib/palette_blend_channel.h"
-#include "angle.h"
-#include "overlays/lib/scene.h"
-#include "overlays/lib/model_entries.h"
-#include "overlays/lib/renderer.h"
-#include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/actor_face.h"
-#include "overlays/1067-00/scene_particles.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/foot_placement.h"
-#include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/map_effects.h"
-#include "overlays/1067-00/shadow_object.h"
-#include "ee.h"
-#include "overlays/lib/transitions.h"
-#include "overlays/lib/shape.h"
-#include "overlays/lib/shape_vu0.h"
-#include "overlays/lib/transform_inlines.h"
-#include "overlays/lib/quaternion.h"
-#include "overlays/lib/heap_probe.h"
-#include "sdk/main/libm_guess_0013F3E0.h"
-#include "sdk/main/libc_0013CA60.h"
-#include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
-#include "overlays/1067-00/script_actor_commands.h"
-#include "overlays/lib/light.h"
-#include "overlays/1067-00/light_actor.h"
-#include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/resource_loader_list.h"
-#include "overlays/1067-00/track_actor.h"
-#include "sdk/main/libc_guess_00137290.h"
-#include "sdk/main/libc_guess_0013CD50.h"
-#include "overlays/1067-00/script_field_commands_inlines.h"
-#include "overlays/1067-00/field_loader_storage.h"
-#include "overlays/1067-00/retained_field.h"
-#include "overlays/1067-00/map_shapes.h"
-#include "overlays/lib/moving_widget_inlines.h"
-#include "overlays/1067-00/object_lists.h"
-#include "overlays/1067-00/battle_resource_preloader.h"
-#include "clamp.h"
-#include "overlays/lib/tracks.h"
-#include "overlays/lib/quaternion_track.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/rigid_body.h"
-#include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/transform_list.h"
-#include "main/decode.h"
-#include "overlays/1067-00/item_panel.h"
-#include "overlays/lib/vector.h"
-#include "overlays/lib/model.h"
-#include "overlays/lib/scene_objects.h"
-#include "sdk/main/libc_0013C6D0.h"
-#include "overlays/lib/matrix.h"
-#include "overlays/lib/matrix_vu0.h"
-#include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/input_state.h"
-#include "overlays/1067-00/resource_buffer_loader.h"
-#include "overlays/1067-00/script_sound_commands.h"
-#include "overlays/lib/glow.h"
-#include "overlays/lib/color_fade.h"
-#include "main/entry_table.h"
-#include "main/utility.h"
-#include "overlays/lib/transform_vu0.h"
-#include "overlays/lib/render_buffer.h"
-#include "overlays/lib/clip_region.h"
-#include "overlays/lib/camera.h"
-#include "overlays/lib/depth_of_field.h"
-#include "overlays/1067-00/resource_widgets.h"
-#include "overlays/lib/indicators.h"
-#include "overlays/lib/render_channels.h"
-#include "overlays/lib/tooltip_frame.h"
-#include "gs.h"
-#include "main/decode_stream.h"
-#include "overlays/1067-00/field_archive.h"
-#include "main/heap.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/door_state.h"
-#include "overlays/1067-00/keyed_animation.h"
-#include "overlays/lib/counted_list.h"
+
+#define CAMERA_SHIFT_SCALE 0.2f
+#define FOCUS_SHIFT_SCALE 0.4f
+#define FOCUS_SHIFT_DISTANCE 40.0f
+#define STRENGTH_FADE_RATE 0.1f
+#define RETARGET_TIME 4.0f
+#define RANDOM_OFFSET_STEPS 20
+#define RANDOM_OFFSET_STEP_SIZE 0.075f
 
 /**
- * @brief Divide all four components of a vector by a scalar.
- * @param left Vector to scale.
- * @param right Divisor.
- * @return The scaled vector.
+ * @brief Move the map and every character.
+ * @param shift Distance from their usual place.
  */
-static inline FieldVec4B operator/(const FieldVec4B& left, float right)
+static inline void move_scene(const FieldVec4B& shift)
 {
-    FieldVec4B result(left);
-    float inverse = 1.0f / right;
-    result.x *= inverse;
-    result.y *= inverse;
-    result.z *= inverse;
-    result.w *= inverse;
-    return result;
-}
-
-/** @brief Move the field camera, its follow target and the scene lights by the current offset. */
-void FieldCameraShake::apply_offset()
-{
-    ResidentContext*& root = g_field_context_ref->context;
-    FieldCamera* camera = static_cast<FieldCamera*>(root->camera);
-    FieldFollowMotion* follow = &camera->focus;
-    FieldVec4B value;
-    FieldVec4B light;
-    value = reinterpret_cast<const FieldVec4B&>(offset) * 0.2f;
-    camera->motion.shake_offset = reinterpret_cast<FieldVec4A&>(value);
-    const FieldVec4B& follow_position = reinterpret_cast<const FieldVec4B&>(follow->target_position);
-    value = reinterpret_cast<const FieldVec4B&>(camera->motion.target_position) - follow_position;
-    value = reinterpret_cast<const FieldVec4B&>(offset) * 0.4f *
-            (40.0f + field_vector_length(reinterpret_cast<const FieldVec4A&>(value))) / 40.0f;
-    follow->shake_offset = reinterpret_cast<FieldVec4A&>(value);
-    light = reinterpret_cast<const FieldVec4B&>(offset) * -0.2f;
     ResidentContext*& context = g_field_context_ref->context;
 
     if (context->loader && context->loader->current_object)
     {
-        static_cast<LibTransform*>(context->loader->current_object->transform)
-            ->set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+        context->loader->current_object->transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&shift));
     }
 
-    FieldObjectManager* scene = g_field_context_ref->context->object_manager;
+    FieldObjectManager* objects = g_field_context_ref->context->object_manager;
 
-    if (scene)
+    if (objects)
     {
-        scene->root_transform.set_translation_vector(reinterpret_cast<LibVector4*>(&light));
+        objects->root_transform.set_translation_vector(reinterpret_cast<const LibVector4*>(&shift));
     }
+}
 
-    light_offset_y = light.y;
+/** @brief Move the camera and the point it looks at by the current offset, and the scene the other way. */
+void FieldCameraShake::apply_offset()
+{
+    ResidentContext*& context = g_field_context_ref->context;
+    FieldCamera* camera = static_cast<FieldCamera*>(context->camera);
+    FieldFollowMotion* focus = &camera->focus;
+    FieldVec4B value;
+    FieldVec4B scene_shift;
+    value = offset * CAMERA_SHIFT_SCALE;
+    camera->motion.shake_offset = value;
+
+    // The focus moves more the farther away it is, so the view turns by about the same angle at any distance.
+    const FieldVec4A& focus_position = focus->target_position;
+    value = camera->motion.target_position - focus_position;
+    value = offset * FOCUS_SHIFT_SCALE * (FOCUS_SHIFT_DISTANCE + field_vector_length(value)) / FOCUS_SHIFT_DISTANCE;
+    focus->shake_offset = value;
+
+    scene_shift = offset * -CAMERA_SHIFT_SCALE;
+    move_scene(scene_shift);
+    scene_offset_y = scene_shift.y;
 }
 
 /**
@@ -197,16 +71,44 @@ void FieldOrientedTransform::set_translation_vector(const FieldQword* value)
 }
 
 /**
- * @brief Ramp the strength in (or fade it out and release the object once it reaches zero), pick a new random
- *        target offset scaled by the strength every four time units, and drift the offset towards it.
+ * @brief Advance the ramp from the previous strength.
+ * @return Strength to shake at now.
  */
+inline float FieldCameraShake::advance_ramp()
+{
+    if (ramp_duration == 0.0f)
+    {
+        return strength;
+    }
+
+    if (ramp_elapsed >= ramp_duration)
+    {
+        return strength;
+    }
+
+    ramp_elapsed += g_frame_ticks;
+    return previous_strength + (strength - previous_strength) * ramp_elapsed / ramp_duration;
+}
+
+/**
+ * @brief Turn a random byte into an offset from -0.75 to 0.675, times the strength.
+ * @param bits Random bits; only the lowest eight are used.
+ * @param strength Strength of the shake.
+ * @return The offset.
+ */
+static inline float random_offset(s32 bits, float strength)
+{
+    return RANDOM_OFFSET_STEP_SIZE * ((bits & 0xFF) % RANDOM_OFFSET_STEPS - RANDOM_OFFSET_STEPS / 2) * strength;
+}
+
+/** @brief Move the offset from one random target to the next, and fade the shake out when its time is up. */
 void FieldCameraShake::update()
 {
-    float level;
+    float current_strength;
 
-    if (duration != 0.0f && !(elapsed < duration))
+    if (duration != 0.0f && elapsed >= duration)
     {
-        strength -= 0.1f * g_frame_ticks;
+        strength -= STRENGTH_FADE_RATE * g_frame_ticks;
 
         if (strength <= 0.0f)
         {
@@ -215,25 +117,12 @@ void FieldCameraShake::update()
             return;
         }
 
-        level = strength;
+        current_strength = strength;
     }
     else
     {
         elapsed += g_frame_ticks;
-
-        if (ramp_duration == 0.0f)
-        {
-            level = strength;
-        }
-        else if (!(ramp_elapsed < ramp_duration))
-        {
-            level = strength;
-        }
-        else
-        {
-            ramp_elapsed += g_frame_ticks;
-            level = previous_strength + (strength - previous_strength) * ramp_elapsed / ramp_duration;
-        }
+        current_strength = advance_ramp();
     }
 
     retarget_timer -= speed * g_frame_ticks;
@@ -242,32 +131,34 @@ void FieldCameraShake::update()
     {
         s32 seed = field_random();
         FieldVec4B target;
-        target.x = 0.075f * ((seed & 0xFF) % 20 - 10) * level;
-        target.y = 0.075f * ((seed >> 8 & 0xFF) % 20 - 10) * level;
-        target.z = 0.075f * ((seed >> 16 & 0xFF) % 20 - 10) * level;
-        target -= reinterpret_cast<const FieldVec4B&>(offset);
-        reinterpret_cast<FieldVec4B&>(offset_step) = target * (1.0f / (retarget_timer = 4.0f));
+        target.x = random_offset(seed, current_strength);
+        target.y = random_offset(seed >> 8, current_strength);
+        target.z = random_offset(seed >> 16, current_strength);
+        target -= offset;
+        retarget_timer = RETARGET_TIME;
+        offset_velocity = target / retarget_timer;
     }
 
-    reinterpret_cast<FieldVec4B&>(offset) += reinterpret_cast<const FieldVec4B&>(offset_step) * speed * g_frame_ticks;
+    offset += offset_velocity * speed * g_frame_ticks;
     offset.w = 1.0f;
     apply_offset();
 }
 
-/** @brief Clear the offset, apply it once more, then add this object to the resident queue. */
+/** @brief Put the camera and the scene back, then queue the shake for deletion. */
 void FieldCameraShake::release()
 {
-    offset = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
+    offset.set(FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f));
     apply_offset();
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
+// TODO: I think this meant to ramp from the current strength, but reset() clears it again, so every ramp starts at zero.
 /**
- * @brief Restart the shake, ramping from the current strength to a new one.
- * @param strength Strength to shake at.
- * @param duration Time before the shake fades out, or zero to shake until stopped.
- * @param ramp_duration Time to reach the new strength, or zero to switch at once.
+ * @brief Restart the shake, ramping up from zero.
+ * @param strength Strength to reach.
+ * @param duration Ticks before the shake fades out, or zero to shake until stopped.
+ * @param ramp_duration Ticks to reach the strength, or zero to start at it.
  * @param speed How fast the offset moves and picks new targets.
  */
 void FieldCameraShake::start(float strength, float duration, float ramp_duration, float speed)
@@ -280,14 +171,14 @@ void FieldCameraShake::start(float strength, float duration, float ramp_duration
     this->speed = speed;
 }
 
-/** @brief Destroy the object. */
+/** @brief Destroy the shake. */
 FieldCameraShake::~FieldCameraShake()
 {
 }
 
-/** @brief Clear the queued object's state. */
+/** @brief Set the key and start with no shake. */
 FieldCameraShake::FieldCameraShake()
 {
-    key = 5;
+    key = CAMERA_SHAKE_KEY;
     reset();
 }
