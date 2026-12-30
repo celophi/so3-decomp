@@ -1,22 +1,12 @@
 #!/usr/bin/env python3
-"""Pull the game's code out of a disc image, and list everything else on it.
+"""
+This script is used to extract the game's code from a disc image.
 
-Run it with `make extract ISO=/path/disc.iso`. It only accepts the disc
-releases in config/manifests/versions.json, and checks the whole image's hash
-before it starts.
+    make extract ISO=/path/disc.iso
 
-A disc has two kinds of files. The few visible files in the ISO9660
-filesystem (like the main executable, SLUS_204.88) I copy out as they are. The
-game keeps nearly everything else outside the filesystem, behind a resource
-table 2 MiB into the disc. A lot of those resources are compressed (SLZ) or
-compressed and encrypted (SLE). I decode each of those, and save every code
-module I find, either an ELF or an MWo3 overlay, under modules/. Everything
-else only gets listed in the manifest, apart from a few decoded resources
-whose hashes the version profile checks.
-
-The result goes to disc/<version>/ with a manifest.json describing all of it.
-Everything is built in a staging folder first, so a failed run never leaves a
-half-finished extraction behind.
+- `iso/` has the normal files from the disc.
+- `modules/` has the code found in the resource table, but not in nested containers (see inventory.py).
+- `manifest.json` lists every file and resource, including what was not extracted.
 """
 
 import argparse
@@ -41,19 +31,19 @@ DISC_RELEASES = ("us-disc1", "us-disc2")
 MANIFEST_SCHEMA_VERSION = 1
 EXTRACTOR_VERSION = 1
 SCOPE = "visible files and top-level code modules; nested PACK/ZLS archives are inventoried only"
-# The profile fields copied into the manifest to say which disc it came from.
+# Copied from the version into the manifest
 DISC_FIELDS = ("serial", "disc", "region", "revision", "iso_size", "iso_sha256")
 
 HASH_CHUNK_SIZE = 8 * 1024 * 1024
-# The visible files are small. Anything bigger means this isn't the disc I expect.
+# The normal files are small, so anything bigger means it's the wrong disc.
 MAX_VISIBLE_FILE_SIZE = 32 * 1024 * 1024
-# classify() only needs the first few bytes of a resource to recognise it.
+# This is enough bytes for classify() to recognize a resource.
 HEADER_PEEK_SIZE = 16
 PROGRESS_EVERY = 100
 
 CODE_FORMATS = ("ELF", "MWo3")
 COMPRESSED_FORMATS = ("SLZ", "SLE")
-TABLE_RESOURCE = 0  # The resource table lists itself as resource 0.
+TABLE_RESOURCE = 0  # The table lists itself first
 TABLE_FILE = "resources/0000.bin"
 
 
@@ -62,7 +52,7 @@ def digest(data: bytes) -> str:
 
 
 def hash_file(path: Path) -> str:
-    """Hash a file a piece at a time, so a whole disc image never has to fit in memory."""
+    """Hash a file in chunks, since a disc image is too big to load at once."""
     checksum = hashlib.sha256()
     with path.open("rb") as stream:
         while chunk := stream.read(HASH_CHUNK_SIZE):
@@ -78,7 +68,7 @@ def read_at(stream, offset: int, count: int) -> bytes:
 
 
 def save(root: Path, relative: str, data: bytes) -> dict:
-    """Write a file under root, and return the record the manifest keeps for it."""
+    """Write a file and return its manifest entry."""
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
@@ -90,7 +80,7 @@ def log(message: str) -> None:
 
 
 def module_info(kind: str, data: bytes) -> dict:
-    """Read a code module's header, for an ELF or an MWo3 overlay."""
+    """Read the header of an ELF or overlay."""
     return elf_info(data) if kind == "ELF" else overlay_info(data)
 
 
@@ -99,13 +89,12 @@ def module_extension(kind: str) -> str:
 
 
 def is_compressed(kind: str) -> bool:
-    # classify() adds the compression type to the name, like SLZ1 or SLE3.
+    # These have the compression type at the end, like SLZ1 or SLE3.
     return kind.startswith(COMPRESSED_FORMATS)
 
 
 def output_path(iso_name: str) -> str:
-    """Turn an ISO path like /SLUS_204.88;1 into the path I save it at, like iso/SLUS_204.88."""
-    # ISO9660 adds a version number after a semicolon, which I drop.
+    """Turn an ISO path like /SLUS_204.88;1 into iso/SLUS_204.88."""
     components = tuple(part.rsplit(";", 1)[0] for part in PurePosixPath(iso_name).parts[1:])
     require(all(part not in ("", ".", "..") and "\\" not in part for part in components),
             "unsafe ISO filename")
@@ -113,7 +102,7 @@ def output_path(iso_name: str) -> str:
 
 
 def extract_visible(iso_path: Path, destination: Path, profile: dict) -> tuple[list, bytes]:
-    """Copy out every file in the disc's filesystem, and return their records and the main executable."""
+    """Extract the normal files, and return their manifest entries and the main executable."""
     try:
         import pycdlib
     except ImportError as error:
@@ -155,11 +144,7 @@ def extract_visible(iso_path: Path, destination: Path, profile: dict) -> tuple[l
 
 
 class ResourceInventory:
-    """Walk the resource table, saving the code it finds along the way.
-
-    Each table entry gets filled in with what I found, and goes into the
-    manifest as it is.
-    """
+    """Go through the resource table, saving any code and filling in each entry for the manifest."""
 
     def __init__(self, destination: Path, profile: dict, boot: bytes, modules: list):
         self.destination = destination
@@ -167,7 +152,7 @@ class ResourceInventory:
         self.boot = boot
         self.modules = modules
         self.key = bytes.fromhex(profile["sle_key"])
-        # A few decoded blocks whose hashes the profile pins, keyed like "1067/0" (resource/block).
+        # Hashes to check for some decoded blocks, with keys like "1067/0" (resource/block)
         self.expected = profile.get("decoded_checks", {})
         self.verified_checks = set()
         self.compressed_count = 0
@@ -192,7 +177,7 @@ class ResourceInventory:
         if is_compressed(kind):
             keep = self.decode(entry, raw)
         elif kind == "ELF" and raw[:len(self.boot)] == self.boot:
-            # Another copy of the main executable, padded out to its allocation.
+            # This is another copy of the main executable.
             entry["alias_of"] = "iso/" + self.profile["boot_file"]
             keep = True
         else:
@@ -206,7 +191,7 @@ class ResourceInventory:
             log(f"Validated {self.compressed_count} compressed resources; found {len(self.modules)} code modules")
 
     def decode(self, entry: dict, raw: bytes) -> bool:
-        """Decode every block of a compressed resource. Returns whether any block was worth saving."""
+        """Decode a compressed resource, and return True if any of it was saved."""
         index = entry["index"]
         self.compressed_count += 1
         entry["blocks"] = []
@@ -242,7 +227,7 @@ class ResourceInventory:
 
 
 def read_resource_table(stream, destination: Path, profile: dict) -> tuple[bytes, list]:
-    """Read and check the resource table, save a copy, and return it with its entries."""
+    """Read, check, and save the resource table."""
     raw_table = read_at(stream, TABLE_OFFSET, TABLE_SIZE)
     require(digest(raw_table) == profile["table_sha256"], "resource table hash mismatch")
     entries = read_table(raw_table, profile["iso_size"])
@@ -253,7 +238,7 @@ def read_resource_table(stream, destination: Path, profile: dict) -> tuple[bytes
 
 
 def build_inventory(iso_path: Path, destination: Path, profile: dict) -> dict:
-    """Extract everything into destination, and return the manifest describing it."""
+    """Extract everything and return the manifest."""
     files, boot = extract_visible(iso_path, destination, profile)
     modules = [{"path": "iso/" + profile["boot_file"], "source": "iso9660",
                 "size": len(boot), "sha256": digest(boot), **elf_info(boot)}]
@@ -294,11 +279,12 @@ def check_disc(iso_path: Path, profile: dict) -> None:
 
 
 def extract(iso_path: Path, destination: Path, profile: dict) -> dict:
-    """Check the disc, extract it into a new destination folder, and return the manifest."""
+    """Check the disc and extract it into a new folder."""
     require(not destination.exists() and not destination.is_symlink(),
             f"output already exists: {destination}; choose a new --output directory")
     check_disc(iso_path, profile)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Use a temporary folder so a failed run doesn't leave anything behind.
     with TemporaryDirectory(prefix=".so3-extract-", dir=destination.parent) as staging:
         root = Path(staging) / "output"
         root.mkdir()
@@ -311,7 +297,7 @@ def extract(iso_path: Path, destination: Path, profile: dict) -> dict:
 
 
 def find_profile(iso_path: Path, version=None) -> tuple[str, dict]:
-    """Work out which supported release a disc image is from its size."""
+    """Find which version a disc image is from its size."""
     profiles = json.loads(CONFIG.read_text(encoding="utf-8"))["versions"]
     size = iso_path.stat().st_size
     candidates = [(name, profile) for name, profile in profiles.items()
