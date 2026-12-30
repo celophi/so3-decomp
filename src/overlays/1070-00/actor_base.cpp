@@ -760,18 +760,6 @@ void FieldActor::apply_motion()
 }
 
 /**
- * @brief Return a vector's xyz length.
- * @param v Vector to measure.
- * @return Length of the xyz components.
- */
-static inline float field_vector_length(const FieldVec4B& v)
-{
-    FieldVec4A out;
-    vu0_length_xyz(&out, &v);
-    return out.x;
-}
-
-/**
  * @brief Test whether the actor is trying to move, even if something holds it back.
  * @param actor Actor to test.
  * @return True when x, y or z is nonzero.

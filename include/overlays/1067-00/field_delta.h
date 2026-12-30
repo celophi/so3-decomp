@@ -50,4 +50,16 @@ static inline float field_vector_length(const FieldVec4A& v)
     return out.x;
 }
 
+/**
+ * @brief Return a vector's xyz length.
+ * @param v Vector to measure.
+ * @return Length of the xyz components.
+ */
+static inline float field_vector_length(const FieldVec4B& v)
+{
+    FieldVec4A out;
+    vu0_length_xyz(&out, &v);
+    return out.x;
+}
+
 #endif

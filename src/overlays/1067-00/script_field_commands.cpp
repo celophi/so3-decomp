@@ -29,6 +29,7 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/script_field_commands.h"
+#include "overlays/1067-00/camera_shake.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_loader.h"
@@ -1812,7 +1813,7 @@ s32 FieldDisplayScript::change_map(u32 count)
  */
 s32 FieldDisplayScript::stop_camera_shake(u32 count)
 {
-    FieldScriptAttachment* shake = find_attached_object(this, 5);
+    FieldScriptAttachment* shake = find_attached_object(this, CAMERA_SHAKE_KEY);
 
     if (shake)
     {

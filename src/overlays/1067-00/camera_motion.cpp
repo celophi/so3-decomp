@@ -707,23 +707,6 @@ static inline bool has_depth_of_field(const FieldCamera* camera)
 }
 
 /**
- * @brief Divide all four components of a vector.
- * @param left Vector to divide.
- * @param right Divisor.
- * @return The divided vector.
- */
-static inline FieldVec4B operator/(const FieldVec4B& left, float right)
-{
-    float scale = 1.0f / right;
-    FieldVec4B result(left);
-    result.x *= scale;
-    result.y *= scale;
-    result.z *= scale;
-    result.w *= scale;
-    return result;
-}
-
-/**
  * @brief Advance the camera's turn; at the end its turn flags are cleared.
  * @param motion Camera motion.
  */
