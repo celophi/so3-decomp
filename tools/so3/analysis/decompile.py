@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
-"""Make a first C or C++ draft of one function with m2c.
-
-m2c is a decompiler: it reads a function's assembly and writes C that does
-roughly the same thing. The draft almost never matches straight away, but it's
-a much better start than a blank file. Run it with `make decompile`:
+"""
+This script is used to make a first draft of a function with m2c.
+The draft almost never matches straight away, but it's a better start than a blank file.
 
     make decompile MODULE=1070-00 FUNCTION=func_00288650 [CONTEXT=working/context.h] [LANGUAGE=c++]
 
-I take the function out of Splat's assembly for its unit, after checking every
-instruction against the original, and give it to the pinned m2c. Each run gets
-a new folder, working/matching/<function>/<module>/m2c/run-001 and so on, so
-a rerun never overwrites a draft I've already started editing. The folder has:
-
-- target.s, the assembly m2c read,
-- draft.c or draft.cpp, and m2c's stderr.txt,
-- context.h, if I passed one with the types and declarations m2c should know,
-- run.json, which records exactly what went in, so the draft can be traced back.
+- Each run gets a new folder in working/matching/<function>/<module>/m2c/.
+- `target.s` is the assembly m2c read, and `draft.c` or `draft.cpp` is what it wrote.
+- `run.json` lists everything that went in, and `stderr.txt` has any errors.
+- `make m2c` downloads m2c first.
 """
 
 import argparse
@@ -27,34 +20,30 @@ import subprocess
 import sys
 import tarfile
 
-from tools.so3.analysis.analysis_tools import LOCK, ROOT, checked_file, sha256
-from tools.so3.analysis.identify_sdk import functions
+from tools.so3 import ROOT
+from tools.so3.analysis.analysis_tools import checked_file, manifest
+from tools.so3.analysis.splat_functions import check_function, function_texts
 from tools.so3.build.driver import full_asm_path
-from tools.so3.build.main import MAIN_CONFIG
+from tools.so3.build.main import MAIN_CONFIG, sha256
 from tools.so3.build.overlays import CONFIGS, OVERLAY_NAME, load_module
 from tools.so3.build.sdk import code_units
 
 MATCHING = Path('working/matching')
-MAX_RUNS = 9999  # Runs are numbered from run-001.
+MAX_RUNS = 9999
 
-# m2c's target names the CPU, the compiler, and the language.
 M2C_TARGET = 'mipsee-mwcc-{language}'
 SOURCE_SUFFIXES = {'c': 'c', 'c++': 'cpp'}
 
-# Splat's assembly sets these at the top of the file. A single function cut out
-# of it needs them too: $at is used like any other register, and branch delay
-# slots are written out as they are.
+# Splat sets these at the top of each file, so a single function needs them too.
 ASSEMBLY_PRELUDE = '.set noat\n.set noreorder\n'
 
 FUNCTION_NAME = re.compile(r'[A-Za-z_][\w.$]*')
 
 
 def m2c_entry():
-    """Find the pinned m2c, and check nobody has edited its extracted files."""
-    revision = json.loads(LOCK.read_text())['m2c_revision']
+    """Find m2c and check that none of its files have changed."""
+    revision = manifest()['m2c_revision']
     archive = checked_file(f'tools/m2c/{revision}.tar.gz')
-    # The archive's hash alone doesn't pin what actually runs, so I compare
-    # every extracted file with the archive too.
     with tarfile.open(archive) as source:
         for member in source.getmembers():
             if member.isfile():
@@ -65,46 +54,31 @@ def m2c_entry():
 
 
 def function_input(config, original, name):
-    """Find a function in the module and cut its assembly out of Splat's output.
-
-    Returns its details (address, size, hash, source file) and the assembly
-    to give m2c. The name has to match exactly one function in the module.
-    """
+    """Find a function in the module, and return its details and assembly."""
     found = []
     for unit in code_units(config):
         assembly = full_asm_path(config['options'], Path(unit['source']))
         if not assembly.is_file():
             raise ValueError(f'{assembly}: missing; run make split')
-        text = assembly.read_text()
-        if f'glabel {name}\n' not in text:
-            continue
-        # Reading the unit through identify_sdk.functions checks every
-        # instruction against the original bytes.
-        matches = [function for function, _ in functions(assembly, original, unit['start'], unit['end'], unit['base'])
-                   if function['name'] == name]
-        if len(matches) != 1:
-            raise ValueError(f'{assembly}: ambiguous or missing function extent: {name}')
-        # Stop at endlabel, so the alignment padding after the function is left
-        # out but the last delay slot stays in.
-        match = re.search(rf'^nonmatching {re.escape(name)}, 0x[0-9a-fA-F]+$.*?'
-                          rf'^endlabel {re.escape(name)}$', text, re.M | re.S)
-        if match is None:
-            raise ValueError(f'{assembly}: cannot extract {name}')
-        found.append(({**matches[0], 'source': unit['source'], 'assembly': str(assembly)},
-                      ASSEMBLY_PRELUDE + match[0] + '\n'))
+        for function in function_texts(assembly):
+            if function.name != name:
+                continue
+            details, _ = check_function(assembly, function, original, unit['start'], unit['end'], unit['base'])
+            found.append(({**details, 'source': unit['source'], 'assembly': str(assembly)},
+                          ASSEMBLY_PRELUDE + function.text + '\n'))
     if len(found) != 1:
         raise ValueError(f'expected one configured function named {name}; found {len(found)}')
     return found[0]
 
 
 def reserve_run(function, module):
-    """Create the next free run-NNN folder for this function."""
+    """Create the next free run folder, like run-001."""
     parent = ROOT / MATCHING / function / module / 'm2c'
     parent.mkdir(parents=True, exist_ok=True)
     for number in range(1, MAX_RUNS + 1):
         folder = parent / f'run-{number:03d}'
         try:
-            # mkdir fails if the folder exists, so two runs at once can't take the same number.
+            # This fails if the folder exists, so two runs can't share one.
             folder.mkdir()
             return folder
         except FileExistsError:
@@ -113,7 +87,10 @@ def reserve_run(function, module):
 
 
 def module_config_path(module):
-    return MAIN_CONFIG if module == 'main' else CONFIGS / f'{module}.yaml'
+    path = MAIN_CONFIG if module == 'main' else CONFIGS / f'{module}.yaml'
+    if not (ROOT / path).is_file():
+        raise ValueError(f'there is no module called {module}; the names are in {CONFIGS}/')
+    return path
 
 
 def check_names(module, function):
@@ -121,6 +98,10 @@ def check_names(module, function):
         raise ValueError('module must be main or an overlay name such as lib or 1070-00')
     if not FUNCTION_NAME.fullmatch(function):
         raise ValueError('invalid function name')
+
+
+def source_language(source):
+    return 'c++' if source.endswith('.cpp') else 'c'
 
 
 def m2c_command(entry, target, folder, has_context):
@@ -131,14 +112,14 @@ def m2c_command(entry, target, folder, has_context):
 
 
 def decompile(module, function, context=None, language=None):
-    """Write an m2c draft of one function into a new run folder, and return the folder."""
+    """Write a draft of one function into a new run folder."""
     check_names(module, function)
     config, original = load_module(ROOT / module_config_path(module))
     identity, assembly = function_input(config, original, function)
     entry, revision = m2c_entry()
     context_bytes = context.read_bytes() if context else None
-    # Unless I say otherwise, the draft is in the same language as the function's source file.
-    language = language or ('c++' if identity['source'].endswith('.cpp') else 'c')
+    # Use the same language as the source file by default.
+    language = language or source_language(identity['source'])
     if language not in SOURCE_SUFFIXES:
         raise ValueError('language must be c or c++')
     target = M2C_TARGET.format(language=language)

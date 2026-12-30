@@ -1,81 +1,114 @@
 #!/usr/bin/env python3
-"""Fetch optional, pinned analysis tools without changing the development image."""
+"""
+This script is used to download the extra tools I use to analyse the game.
+You don't need any of these to build it.
+
+- `make analysis-tools` downloads the SDK byte patterns and CCC for identify_sdk.py.
+- `make m2c` downloads the decompiler for `make decompile`.
+"""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
-import stat
+import sys
 import tarfile
 import urllib.request
 import zipfile
 
 from tools.so3 import ROOT
+from tools.so3.build.main import sha256
 
-LOCK = ROOT / 'config/manifests/analysis-tools.json'
+MANIFEST = ROOT / 'config/manifests/analysis-tools.json'
+GIT_EXCLUDE = ROOT / '.git/info/exclude'
+DOWNLOAD_TIMEOUT_SECONDS = 60
+MAKE_COMMANDS = {'sdk': 'make analysis-tools', 'm2c': 'make m2c'}
 
 
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
+def manifest():
+    return json.loads(MANIFEST.read_text())
 
 
-def records():
-    return json.loads(LOCK.read_text())['downloads']
+def is_intact(record):
+    """Check that a file is downloaded and its hash is right."""
+    path = ROOT / record['path']
+    return path.is_file() and sha256(path.read_bytes()) == record['sha256']
 
 
 def checked_file(path):
-    relative = str(Path(path).relative_to(ROOT)) if Path(path).is_absolute() else str(path)
-    record = next(r for r in records() if r['path'] == relative)
-    result = ROOT / relative
-    if not result.is_file() or sha256(result.read_bytes()) != record['sha256']:
-        raise ValueError(f'{relative}: missing or changed; run python -m tools.so3.analysis.analysis_tools '
-                         f'--tool {record.get("group", "sdk")}')
-    return result
+    """Get the path to a downloaded file, after checking its hash."""
+    record = next(record for record in manifest()['downloads'] if record['path'] == path)
+    if not is_intact(record):
+        raise ValueError(f'{path}: missing or changed; run {MAKE_COMMANDS[record["group"]]}')
+    return ROOT / path
 
 
-def setup(group="sdk"):
-    exclude = ROOT / '.git/info/exclude'
-    text = exclude.read_text()
-    for rule in ('/tools/ccc/', '/tools/ghidra-emotionengine-reloaded/', '/tools/m2c/', '/working/'):
-        if rule not in text.splitlines():
-            text += '\n' + rule + '\n'
-    exclude.write_text(text)
-    for record in records():
-        if record.get("group", "sdk") != group:
+def exclude_from_git(records):
+    """Hide the download folders and working/ from Git, only in this checkout."""
+    folders = sorted({'/'.join(Path(record['path']).parts[:2]) for record in records})
+    text = GIT_EXCLUDE.read_text()
+    missing = [rule for folder in [*folders, 'working'] if (rule := f'/{folder}/') not in text.splitlines()]
+    if missing:
+        GIT_EXCLUDE.write_text('\n'.join([text.rstrip('\n'), *missing]) + '\n')
+
+
+def download(record):
+    """Download one file and check its hash before saving it."""
+    with urllib.request.urlopen(record['url'], timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
+        data = response.read()
+    if sha256(data) != record['sha256']:
+        raise ValueError(f'{record["path"]}: download hash mismatch')
+    path = ROOT / record['path']
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Rename at the end so a stopped download can't leave a broken file.
+    temporary = path.with_name(path.name + '.tmp')
+    temporary.write_bytes(data)
+    temporary.replace(path)
+
+
+def unpack_zip(path):
+    with zipfile.ZipFile(path) as archive:
+        for entry in archive.infolist():
+            unpacked = Path(archive.extract(entry, path.parent))
+            # zipfile drops permissions, and the tools need them to run.
+            permissions = (entry.external_attr >> 16) & 0o777
+            if permissions and not entry.is_dir():
+                unpacked.chmod(permissions)
+
+
+def unpack(path):
+    """Unpack a zip or tar.gz next to itself. Other files are left alone."""
+    if path.name.endswith('.zip'):
+        unpack_zip(path)
+    elif path.name.endswith('.tar.gz'):
+        with tarfile.open(path) as archive:
+            archive.extractall(path.parent, filter='data')
+
+
+def setup(group='sdk'):
+    """Download whatever is missing from one group of tools, then unpack it."""
+    records = manifest()['downloads']
+    exclude_from_git(records)
+    for record in records:
+        if record['group'] != group:
             continue
-        path = ROOT / record['path']
-        if not path.is_file() or sha256(path.read_bytes()) != record['sha256']:
-            data = urllib.request.urlopen(record['url'], timeout=60).read()
-            if sha256(data) != record['sha256']:
-                raise ValueError(f'{record["path"]}: download hash mismatch')
-            path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(path.suffix + '.tmp')
-            temporary.write_bytes(data)
-            temporary.replace(path)
-        if path.suffix == '.zip':
-            with zipfile.ZipFile(path) as archive:
-                for entry in archive.infolist():
-                    destination = (path.parent / entry.filename).resolve()
-                    if not destination.is_relative_to(path.parent.resolve()):
-                        raise ValueError('archive member escapes tool directory')
-                    archive.extract(entry, path.parent)
-                    if not entry.is_dir():
-                        mode = (entry.external_attr >> 16) & 0o777
-                        destination.chmod(mode or 0o644)
-            executable = path.parent / 'ccc_v2.1_linux-musl/stdump'
-            executable.chmod(executable.stat().st_mode | stat.S_IXUSR)
-        elif path.name.endswith('.tar.gz'):
-            with tarfile.open(path) as archive:
-                archive.extractall(path.parent, filter='data')
+        if not is_intact(record):
+            download(record)
+        # Unpacking every time also repairs any changed files.
+        unpack(ROOT / record['path'])
         print(f'Checked {record["path"]}')
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--tool', choices=('sdk', 'm2c'), default='sdk')
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--tool', choices=tuple(MAKE_COMMANDS), default='sdk', help='which group to download')
     args = parser.parse_args()
-    setup(args.tool)
+    try:
+        setup(args.tool)
+        return 0
+    except (OSError, ValueError) as error:
+        print(f'error: {error}', file=sys.stderr)
+        return 1
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
