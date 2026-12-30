@@ -1053,16 +1053,7 @@ FieldMotionList::~FieldMotionList()
         }
     }
 
-    current = 0;
-
-    for (s32 i = 0; i < 2; i++)
-    {
-        if (cache[i])
-        {
-            cache[i]->release();
-            cache[i] = 0;
-        }
-    }
+    clear_cache();
 
     release_nodes();
 }

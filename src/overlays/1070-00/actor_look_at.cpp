@@ -9,6 +9,7 @@
 #include "overlays/lib/vector_inlines.h"
 #include "vu0.h"
 #include "overlays/lib/quaternion.h"
+#include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/transform_vu0.h"
 #include "overlays/lib/heap_probe.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
@@ -85,17 +86,6 @@ static inline void field_transform_translation(FieldVec4B* position, const LibTr
     position->y = matrix_row_vector(transform->base_transform, 1).w;
     position->z = matrix_row_vector(transform->base_transform, 2).w;
     position->w = 1.0f;
-}
-
-/**
- * @brief Flag a transform as moved, so its matrix is rebuilt.
- * @param transform Transform to flag.
- */
-static inline void field_mark_moved(LibTransform* transform)
-{
-    transform->transform_dirty = 1;
-    transform->matrix_ready = 0;
-    transform->matrix_changed = 0;
 }
 
 /**

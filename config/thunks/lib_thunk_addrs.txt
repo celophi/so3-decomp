@@ -55,8 +55,8 @@
 @48@submit_dma__14LibClass177A80FUi = 0x004AC3A0;
 @544@complete_dma__9LibCameraFUi = 0x004E2EC0;
 @544@submit_dma__9LibCameraFUi = 0x004E2ED0;
-@144@complete_dma__14LibClass174840FUi = 0x0044D0B0;
-@144@submit_dma__14LibClass174840FUi = 0x0044D0C0;
+@144@complete_dma__19LibFrameCapturePassFUi = 0x0044D0B0;
+@144@submit_dma__19LibFrameCapturePassFUi = 0x0044D0C0;
 @32@__dt__12LibFadeLabelFv = 0x0044BF50;
 @32@__dt__12LibContainerFv = 0x004C6700;
 @1440@complete_dma__13LibImageModelFUi = 0x0046B7D0;

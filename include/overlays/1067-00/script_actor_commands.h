@@ -40,24 +40,24 @@ const LibVector4* transform_offset_rotation(const LibTransform* transform);
 const LibVector4* transform_offset_scale(const LibTransform* transform);
 
 /**
- * @brief Release the actor's attached resources.
+ * @brief Switch the actor back to its own model and release the others.
  * @param actor Actor to update.
  */
-void release_attached_resources(FieldCharacterActor* actor);
+void release_alternative_models(FieldCharacterActor* actor);
 
 /**
- * @brief Load one of the actor's alternative models from its 'CHAR' resource and add its node to the actor's list.
+ * @brief Load an alternative model for the actor; select_model shows it.
  * @param actor Actor to update.
  * @param key Resource key.
  */
 void load_alternative_model(FieldCharacterActor* actor, u32 key);
 
 /**
- * @brief Clamp a signed byte to 4, store it, and set the adjacent active bit.
- * @param object Receiver holding the byte and flag.
- * @param value Signed byte to store.
+ * @brief Set how many wagons the actor pulls, and have its next update find them.
+ * @param object Character actor.
+ * @param value Number of wagons; more than FIELD_MAX_WAGONS counts as that.
  */
-void set_dangling_slot_count(FieldCharacterActor* object, s8 value);
+void set_wagon_count(FieldCharacterActor* object, s8 value);
 
 /**
  * @brief Create and register the field's singleton effect objects that don't exist yet.

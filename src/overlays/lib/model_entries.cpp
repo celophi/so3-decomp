@@ -516,7 +516,7 @@ LibWaterGrid::~LibWaterGrid()
 LibWaterGrid::LibWaterGrid()
 {
     unk19 = 1;
-    kind = 7;
+    kind = LIB_MODEL_ENTRY_WATER;
     heights = 0;
     velocities = 0;
     normals = 0;
@@ -2324,11 +2324,11 @@ void LibUvOffsetEntry::set_borrowed_data(void* value)
     set_offset_v(table->offset[1]);
 }
 
-/** @brief Start as an entry of kind 5 with blend mode 0. */
+/** @brief Start with blend mode 0. */
 LibUvOffsetEntry::LibUvOffsetEntry()
 {
     unk19 = 0;
-    kind = 5;
+    kind = LIB_MODEL_ENTRY_UV_OFFSET;
     blend_mode = 0;
 }
 
@@ -2477,29 +2477,14 @@ void LibColorEntry::set_borrowed_data(void* value)
     bits.borrow_words(count, words);
     records = reinterpret_cast<u8*>(table) + table->records_offset;
     FieldVec4A source(table->color[0], table->color[1], table->color[2], table->color[3]);
-    color = source;
-
-    if (color.x != 1.0f || color.y != 1.0f || color.z != 1.0f || color.w != 1.0f)
-    {
-        if (unk18 != 1 && list != 0)
-        {
-            list->payloads_dirty = 1;
-        }
-
-        unk18 = 1;
-        blend_mode = 0;
-    }
-    else
-    {
-        blend_mode = 2;
-    }
+    set_color(source);
 }
 
-/** @brief Start as an entry of kind 6 with a white colour. */
+/** @brief Start with a white colour. */
 LibColorEntry::LibColorEntry()
 {
     unk19 = 0;
-    kind = 6;
+    kind = LIB_MODEL_ENTRY_COLOR;
     color = FieldVec4A(1.0f, 1.0f, 1.0f, 1.0f);
     blend_mode = 0;
 }

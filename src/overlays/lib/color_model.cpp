@@ -436,7 +436,7 @@ void* func_00448A10(void* skip, u32 first_key, u32 second_key)
 
     if (first_key == LIB_TEXTURE_TAG_LATF)
     {
-        return reinterpret_cast<u8*>(static_cast<LibRenderer*>(g_renderer)->unk4458) + 0xA8;
+        return reinterpret_cast<u8*>(static_cast<LibRenderer*>(g_renderer)->frame_capture) + 0xA8;
     }
 
     LibRenderResource* resource;

@@ -546,24 +546,6 @@ void FieldPlayerActor::resolve_collisions()
 }
 
 /**
- * @brief Drop the motion list's current node and release its two blend nodes.
- * @param motion Motion list to clear.
- */
-static inline void clear_motion_nodes(FieldMotionList* motion)
-{
-    motion->current = 0;
-
-    for (s32 i = 0; i < 2; i++)
-    {
-        if (motion->cache[i])
-        {
-            motion->cache[i]->release();
-            motion->cache[i] = 0;
-        }
-    }
-}
-
-/**
  * @brief Clear the shadow track's flag, list and saved keys.
  * @param shadow Shadow track to clear.
  */
@@ -717,7 +699,7 @@ void FieldPlayerActor::reset_state(s32 keep)
 
     if (motion_list)
     {
-        clear_motion_nodes(motion_list);
+        motion_list->clear_cache();
 
         FieldMotionNode* node = motion_list->current;
 

@@ -525,7 +525,7 @@ void FieldItemPanel::update()
 {
     ResidentContext* context = g_field_context_ref->context;
 
-    if (context->unkde_2)
+    if (context->map_reloading)
     {
         return;
     }

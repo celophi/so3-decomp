@@ -15,6 +15,8 @@ struct FieldVec4B;
 class LibScene;
 class LibTransform;
 
+#define GRAVITY_CM_PER_S2 980.665f
+
 /**
  * @brief Move a point along with the first animated map shape that touches another shape.
  * @param object Map shapes.

@@ -783,7 +783,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
     const ResidentContext* field = g_field_context_ref->context;
 
-    if (field->state_flags.battle_starting || field->unkde_2 || field->unkde_3 || field->state_flags.menu_open ||
+    if (field->state_flags.battle_starting || field->map_reloading || field->unkde_3 || field->state_flags.menu_open ||
         field->state_flags.menu_active)
     {
         return;
@@ -1422,7 +1422,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
 
 void FieldDebugState::update()
 {
-    if (g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->unkde_2 ||
+    if (g_field_context_ref->context->state_flags.battle_starting || g_field_context_ref->context->map_reloading ||
         g_field_context_ref->context->state_flags.menu_open || field_movie_active(g_field_context_ref) ||
         g_field_context_ref->context->state_flags.menu_active)
     {

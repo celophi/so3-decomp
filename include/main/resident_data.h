@@ -197,8 +197,7 @@ struct ResidentContext
     u8 near_save_point : 1;
     u8 movie_skipped : 1;
 #ifdef SO3_FIELD_1070
-    // TODO: 1070-00 closes the action prompt and holds block loaders while this is set; the map reload sets it.
-    u8 unkde_2 : 1;
+    u8 map_reloading : 1;
     u8 unkde_3 : 1;
     u8 unkde_4_7 : 4;
 #else

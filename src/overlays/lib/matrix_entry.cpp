@@ -304,5 +304,5 @@ LibClass177A80::LibClass177A80()
     second_matrices = 0;
     matrix_set = 0;
     unk19 = 1;
-    kind = 1;
+    kind = LIB_MODEL_ENTRY_MATRIX;
 }

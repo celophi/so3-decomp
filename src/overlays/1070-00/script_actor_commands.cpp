@@ -608,11 +608,11 @@ s32 FieldDisplayScript::ignore_opcode_d0(u32 count)
 }
 
 /**
- * @brief Pass the signed byte operand to the receiver.
+ * @brief Set how many wagons the selected actor pulls.
  * @param count Argument count (unused).
  * @return One.
  */
-s32 FieldDisplayScript::set_actor_dangling_slots(u32 count)
+s32 FieldDisplayScript::set_actor_wagon_count(u32 count)
 {
     FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(find_owner());
 
@@ -622,12 +622,12 @@ s32 FieldDisplayScript::set_actor_dangling_slots(u32 count)
         return 1;
     }
 
-    set_dangling_slot_count(actor, *(const s8*)current);
+    set_wagon_count(actor, *(const s8*)current);
     return 1;
 }
 
 /**
- * @brief Queue switching the selected actor to an alternate model, or back to its own.
+ * @brief Queue switching the selected actor to an alternative model, or back to its own.
  * @param count Argument count (unused).
  * @return Always one.
  */
@@ -694,8 +694,7 @@ s32 FieldDisplayScript::snap_to_object(u32 count)
 }
 
 /**
- * @brief Load an alternative model for each operand on the selected character, or release its attached resources
- * when the first operand is -1.
+ * @brief Load alternative models for the selected character, or release them when the first operand is OWN_MODEL_KEY.
  * @param count Number of operand words.
  * @return Always one.
  */
@@ -709,9 +708,9 @@ s32 FieldDisplayScript::load_alternative_models(u32 count)
         return 1;
     }
 
-    if (*(const s32*)current == -1)
+    if (*(const s32*)current == OWN_MODEL_KEY)
     {
-        release_attached_resources(actor);
+        release_alternative_models(actor);
     }
     else
     {

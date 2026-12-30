@@ -784,8 +784,8 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
             if (layer == 0)
             {
-                this->unk4458->packet_built = 0;
-                list[total++] = this->unk4458;
+                this->frame_capture->packet_built = 0;
+                list[total++] = this->frame_capture;
             }
 
             for (s32 k = 0; k < counts[8]; k++)
@@ -849,8 +849,8 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
 
             if (layer == 0)
             {
-                this->unk4458->packet_built = 0;
-                list[total++] = this->unk4458;
+                this->frame_capture->packet_built = 0;
+                list[total++] = this->frame_capture;
             }
 
             for (s32 k = 0; k < counts[8]; k++)
@@ -944,8 +944,8 @@ s32 LibRenderer::func_004D1550(LibTransformOwner** list, s32 layer)
     {
         if (layer == 0)
         {
-            this->unk4458->packet_built = 0;
-            list[total++] = this->unk4458;
+            this->frame_capture->packet_built = 0;
+            list[total++] = this->frame_capture;
         }
 
         for (s32 k = 0; k < counts[8]; k++)
@@ -2018,7 +2018,7 @@ LibRenderer::~LibRenderer()
         cameras[i]->destroy();
     }
 
-    unk4458->destroy();
+    frame_capture->destroy();
     unk445c->destroy();
     unk4460->destroy();
     blur_pass->destroy();
@@ -2081,7 +2081,7 @@ LibRenderer::LibRenderer(LibDisplay* target)
         address += D_004ED300[i] * 4;
     }
 
-    unk4458 = reinterpret_cast<LibRendererPass*>(new (0) LibClass174840(target));
+    frame_capture = new (0) LibFrameCapturePass(target);
     unk445c = reinterpret_cast<LibRendererPass*>(new (0) LibClass1747C0);
     unk4460 = reinterpret_cast<LibRendererPass*>(new (0) LibClass172750);
     blur_pass = reinterpret_cast<LibRendererPass*>(new (0) LibBlurPass);

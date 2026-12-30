@@ -2562,7 +2562,7 @@ void FieldLoader::step_scene_load()
         }
 
         field_controllers_clear_state_bit(g_field_context_ref->context->controllers);
-        static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = 1;
+        static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_mode = 1;
         ResidentContext* context = g_field_context_ref->context;
         g_frame_ticks = 1.0f;
         g_frame_seconds = 1.0f / 60.0f;
@@ -2722,7 +2722,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     extra->enabled = 0;
     extra->display = 0;
     g_renderer_extra_enabled = 0;
-    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9c = 0;
+    static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_requested = 0;
     resident_sound_free_read_ahead(g_sound);
     resident_sound_stop_all(g_sound, 0);
     release_link_shapes(1);

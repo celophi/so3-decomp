@@ -59,51 +59,49 @@ struct FieldShapeContact
 {
     struct FieldEventShape* shape;
     u8 active;
-    u8 unk05[3];
 };
 
-/** Lib-heap record in one of FieldCharacterActor's four dangling slots: a scene entry that swings under gravity. */
-struct FieldDanglingSlot
+#define FIELD_MAX_WAGONS 4
+
+/** Wagon that a pack animal pulls; it is part of the animal's model. */
+struct FieldTowedWagon
 {
     static void* operator new(u32 size);
 
     static void operator delete(void* object);
 
     /**
-     * @brief Swing a dangling slot's entry transform under gravity towards the ground, keeping it at its rest length
-     * from the transform, then turn the entry to point along the result.
+     * @brief Pull the wagon along behind its owner, on the ground unless the owner flies, and point its hitch at it.
      */
-    void swing_under_gravity();
+    void follow_owner();
 
-    /** @brief Start with no entry, no child and the flag clear. */
-    FieldDanglingSlot()
+    /** @brief Start attached to nothing. */
+    FieldTowedWagon()
     {
-        entry = 0;
-        child = 0;
+        hitch = 0;
+        body = 0;
         is_initialized = 0;
         fall_speed = 0;
     }
 
     u8 unk00[0x10];
-    FieldVec4A tip;
+    FieldVec4A position;
     FieldCharacterActor* owner;
-    LibTransform* transform;
-    LibTransform* entry;
-    LibTransform* child;
-    float rest_length;
-    float rest_height;
+    LibTransform* owner_transform;
+    LibTransform* hitch;
+    LibTransform* body;
+    float length;
+    float hitch_offset_y;
     float ground_clearance;
     float fall_speed;
     u8 is_initialized : 1;
-    u8 unk40_1_7 : 7;
-    u8 unk41[0xF];
 };
 
 class LibScene;
 
 /**
  * FieldAnimatedActor that walks by itself (wander, follow, track, push), with feet, a face, a look-at helper, a shadow
- * and dangling slots, and can be streamed in and out; vtable D_152F00 in main data. Its constructor sets
+ * and wagons, and can be streamed in and out; vtable D_152F00 in main data. Its constructor sets
  * FIELD_TYPE_CHARACTER.
  */
 class FieldCharacterActor : public FieldAnimatedActor
@@ -136,8 +134,8 @@ public:
     virtual bool reload();
 
     /**
-     * @brief Run the base handler, then give the shadow the actor's colour and pass the argument on to it.
-     * @param mode Argument passed through.
+     * @brief Set the blend mode, and give the reflection the same mode and colour.
+     * @param mode Blend mode.
      */
     virtual void apply_blend_mode(s32 mode);
 
@@ -150,7 +148,7 @@ public:
     /** @brief Update the actor. */
     virtual void update();
 
-    /** @brief Refresh the attachments, then the child objects while the object may act. */
+    /** @brief Apply the actor's motion to its model, then have its wagons follow it. */
     virtual void apply_motion();
 
     /**
@@ -187,7 +185,7 @@ public:
     virtual s32 copy_from(void* other);
 
     /**
-     * @brief Show or hide the actor, then its shadow's marked entries.
+     * @brief Show or hide the actor, then its reflection.
      * @param enable Nonzero to show the actor.
      * @param update Nonzero to store the setting on the actor.
      */
@@ -201,28 +199,21 @@ public:
     /** @brief Stand still, from the first motion step on. */
     virtual void play_idle_motion();
 
-    /**
-     * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
-     *
-     * Runs only while the refresh flag is set and clears it once the colour is white.
-     */
+    /** @brief Tint every model part black while the actor is unlit, and white once when it is lit again. */
     void apply_lit_colour();
 
     /**
-     * @brief Fill the actor's dangling slots from the scene entries whose name starts with "JOINT", each with its first
-     * child whose name starts with "GRAVITY".
-     * @param create Nonzero to allocate each slot; zero to refill the existing ones, stopping at the first empty one.
+     * @brief Find the wagons in the actor's model: each hitch is named "JOINT" and has the wagon, "GRAVITY", as a child.
+     * @param create Nonzero to create the wagons; zero to attach the existing ones to a new copy of the model.
      */
-    void fill_slots_from_scene(s32 create);
+    void bind_wagons(s32 create);
 
     /**
-     * @brief Make a model the actor's current scene and bind its transform entries.
-     *
-     * The motion list replays its current node on the new model, drops its nodes and rebinds its target.
+     * @brief Switch the actor to another model and go on with the same motion.
      * @param model Model to switch to.
-     * @param flag Nonzero when the model's node is being released.
+     * @param is_own_model Whether it's the actor's own; an alternative model skips the motions loaded for the own one.
      */
-    void set_current_model(LibScene* model, s32 flag);
+    void set_current_model(LibScene* model, s32 is_own_model);
 
     /**
      * @brief Switch the actor to MOVE_MODE_PUSHED, unless it is in an event, and set its scaled push vector.
@@ -263,6 +254,15 @@ public:
      * @return Whether a step sound was queued.
      */
     bool update_footsteps();
+
+    /**
+     * @brief Test whether a streamed actor has been loaded.
+     * @return True once its load was requested and has finished.
+     */
+    bool has_loaded() const
+    {
+        return load_requested ? load_finished : 0;
+    }
 
     /**
      * @brief Test whether the actor counts as present: it isn't streamed, or its load was requested.
@@ -334,7 +334,7 @@ public:
     FieldVec4A previous_displacement;
     FieldVec4A smoothed_velocity;
     FieldVec4A formation_rotation;
-    FieldUpdateList alternate_models;
+    FieldUpdateList alternative_models;
     u32 follow_target_id;
     float follow_min_distance;
     float follow_max_distance;
@@ -346,9 +346,9 @@ public:
     float load_range_scale;
     float wander_drop;
     float wander_ground_offset;
-    FieldDanglingSlot* dangling_slots[4];
-    s8 slot_count;
-    u8 rebuild_slots : 1;
+    FieldTowedWagon* wagons[FIELD_MAX_WAGONS];
+    s8 wagon_count;
+    u8 rebuild_wagons : 1;
     u8 ignores_load_range : 1;
     u8 in_base_update : 1;
     u8 is_lit : 1;

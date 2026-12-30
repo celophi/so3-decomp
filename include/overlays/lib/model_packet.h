@@ -4,10 +4,10 @@
 #include "types.h"
 #include "overlays/lib/model.h"
 
-/** Screen-to-texture scale of the captured frame (LibClass174840::build_packet); model packets' texture scrolls start from it. */
+/** Screen-to-texture scale of the captured frame (LibFrameCapturePass::build_packet); model packets' texture scrolls start from it. */
 extern LibVector4 D_00508210[];
 
-/** Texture offset of the captured frame (LibClass174840::build_packet); model packets' texture scrolls start from it. */
+/** Texture offset of the captured frame (LibFrameCapturePass::build_packet); model packets' texture scrolls start from it. */
 extern LibVector4 D_00508220[];
 
 /** Partial view of the model's draw packet at unk220, written through the uncached accelerated segment. */

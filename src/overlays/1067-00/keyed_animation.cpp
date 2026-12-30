@@ -874,19 +874,9 @@ void FieldMotionList::set_parameters(u32 key, u16 flags, float start_frame, floa
 
 FieldMotionList::~FieldMotionList()
 {
-    s32 i;
     delete blend;
     blend = 0;
-    current = 0;
-
-    for (i = 0; i < 2; i++)
-    {
-        if (cache[i])
-        {
-            cache[i]->release();
-            cache[i] = 0;
-        }
-    }
+    clear_cache();
 
     release_nodes();
 }

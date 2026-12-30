@@ -83,7 +83,7 @@ void LibClass1747C0::build_packet(const void* matrix, void* context)
  * @brief Send the packet's pending data on VIF1 in normal mode.
  * @param channel DMA channel; unused.
  */
-void LibClass174840::submit_dma(u32 channel)
+void LibFrameCapturePass::submit_dma(u32 channel)
 {
     dma_pending = 1;
     *D1_QWC = qwc;
@@ -96,7 +96,7 @@ void LibClass174840::submit_dma(u32 channel)
  * @brief Finish the packet once its transfer is done.
  * @param channel DMA channel; unused.
  */
-void LibClass174840::complete_dma(u32 channel)
+void LibFrameCapturePass::complete_dma(u32 channel)
 {
     lib_finish_packet(this);
 }
@@ -116,12 +116,12 @@ extern float D_001B6554;
  * @param matrix Camera whose screen offset shifts the copy, or null.
  * @param context Opaque caller context; unused.
  */
-void LibClass174840::build_packet(const void* matrix, void* context)
+void LibFrameCapturePass::build_packet(const void* matrix, void* context)
 {
     const LibCamera* camera = static_cast<const LibCamera*>(matrix);
-    g_frame_capture_mode = unk9d;
+    g_frame_capture_mode = capture_mode;
 
-    if (!unk9c)
+    if (!capture_requested)
     {
         packet_built = 0;
         return;
@@ -134,10 +134,10 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     words[0] = 0x06008000;
     u32* tag = words + 1;
     owner = static_cast<LibRenderer*>(g_renderer);
-    LibDisplayArea* area = &static_cast<LibDisplay*>(unk94)->display_area;
+    LibDisplayArea* area = &display->display_area;
     LibImageInfo request;
 
-    switch (unk9d)
+    switch (capture_mode)
     {
     case 0:
         request.data_size = area->width * ((area->height + 63) & ~63) * 2;
@@ -156,19 +156,19 @@ void LibClass174840::build_packet(const void* matrix, void* context)
         break;
     }
 
-    s32 psm = unk9d == 2 ? 0 : 2;
+    s32 psm = capture_mode == 2 ? 0 : 2;
 
     request.psm = psm;
-    request.width_log2 = unk9d == 0 ? 10 : 9;
+    request.width_log2 = capture_mode == 0 ? 10 : 9;
 
-    D_001B6554 = unk9d == 0 ? 1.0f / 1024.0f : 1.0f / area->width;
+    D_001B6554 = capture_mode == 0 ? 1.0f / 1024.0f : 1.0f / area->width;
 
     D_00508210[0].x = 2045.0f / area->width;
     D_00508210[0].y = 2045.0f / area->height;
     D_00508220[0].x = 0.5f;
     D_00508220[0].y = 0.5f;
 
-    switch (unk9d)
+    switch (capture_mode)
     {
     case 0:
     {
@@ -232,7 +232,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     cursor[11] = GS_REGISTER_XYOFFSET_1;
     cursor += 12;
 
-    switch (unk9d)
+    switch (capture_mode)
     {
     case 0:
         *cursor++ = (area->width - 1) << 16 | ((s64)area->height - 1) << 48;
@@ -248,9 +248,9 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_SCISSOR_1;
     *cursor++ = 0x30000;
     *cursor++ = GS_REGISTER_TEST_1;
-    *cursor++ = unk9d == 0 ? 1ULL : 0x61ULL;
+    *cursor++ = capture_mode == 0 ? 1ULL : 0x61ULL;
     *cursor++ = GS_REGISTER_TEX1_1;
-    u32 base = (u32)(static_cast<LibDisplay*>(unk94)->func_004DBC70() << 13) >> 8;
+    u32 base = (u32)(display->func_004DBC70() << 13) >> 8;
     *cursor++ = (s64)(s32)(area->pixel_format << 20 | (base | (area->width / 64) << 14) | 0x28000000) |
                 (0x8000ULL << 16 | 2ULL << 32);
     *cursor++ = GS_REGISTER_TEX0_1;
@@ -270,7 +270,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     strip_tag->fields.register3 = GIF_REGISTER_XYZ2;
     cursor++;
 
-    switch (unk9d)
+    switch (capture_mode)
     {
     case 0:
         for (s32 i = 0; i < strips; i++)
@@ -319,7 +319,7 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     }
     }
 
-    if (unk9d)
+    if (capture_mode)
     {
         *cursor++ = GIF_TAG_NREG(1) | 2;
         *cursor = 0;
@@ -353,38 +353,38 @@ void LibClass174840::build_packet(const void* matrix, void* context)
     *cursor++ = GS_REGISTER_TEX1_1;
     *cursor++ = 0;
     *cursor++ = GS_REGISTER_TEXFLUSH;
-    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(0);
+    *cursor++ = display->func_004DBCA0(0);
     *cursor++ = GS_REGISTER_FRAME_1;
-    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(1);
+    *cursor++ = display->func_004DBCA0(1);
     *cursor++ = GS_REGISTER_ZBUF_1;
-    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(2);
+    *cursor++ = display->func_004DBCA0(2);
     *cursor++ = GS_REGISTER_XYOFFSET_1;
-    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(3);
+    *cursor++ = display->func_004DBCA0(3);
     *cursor++ = GS_REGISTER_SCISSOR_1;
-    *cursor++ = static_cast<LibDisplay*>(unk94)->func_004DBCA0(4);
+    *cursor++ = display->func_004DBCA0(4);
     *cursor++ = GS_REGISTER_TEST_1;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     qwc = resident_packet_end_unmask_path3(packet);
     *tag = VIF_DIRECTHL(qwc - 2);
-    unk9c = 0;
+    capture_requested = 0;
     packet_built = 1;
 }
 
 /** @brief Delete the packet and destroy the object. */
-LibClass174840::~LibClass174840()
+LibFrameCapturePass::~LibFrameCapturePass()
 {
     delete packet;
 }
 
 /**
  * @brief Set up the transform and allocate the packet.
- * @param unk94 Stored at unk94.
+ * @param target Display to copy from.
  */
-LibClass174840::LibClass174840(void* unk94)
+LibFrameCapturePass::LibFrameCapturePass(void* target)
 {
-    this->unk94 = unk94;
-    unk9c = 0;
-    unk9d = 0;
+    display = static_cast<LibDisplay*>(target);
+    capture_requested = 0;
+    capture_mode = 0;
     build_pass = 0;
     type_id = 0x900;
     draw_flags = 0x400;

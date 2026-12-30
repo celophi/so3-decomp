@@ -308,6 +308,16 @@ public:
         return false;
     }
 
+    /**
+     * @brief Set the object's colour.
+     * @param value New colour.
+     */
+    void set_color(const FieldVec4B& value)
+    {
+        // TODO: The game copies this as a FieldVec4B, but my constructor needs color to be a FieldVec4A.
+        reinterpret_cast<FieldVec4B&>(color) = value;
+    }
+
     u8 unk14[0xC];
     FieldVec4A position;
     FieldVec4A rotation;

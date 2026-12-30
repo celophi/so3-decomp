@@ -1137,7 +1137,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 set_actor_dangling_slots(u32 count);
+    virtual s32 set_actor_wagon_count(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.

@@ -227,6 +227,21 @@ public:
         }
     }
 
+    /** @brief Forget the current animation and release the two cached ones. */
+    void clear_cache()
+    {
+        current = 0;
+
+        for (s32 i = 0; i < 2; i++)
+        {
+            if (cache[i])
+            {
+                cache[i]->release();
+                cache[i] = 0;
+            }
+        }
+    }
+
     FieldAnimatedActor* actor;
     FieldMotionNode* current;
     FieldMotionNode* cache[2];

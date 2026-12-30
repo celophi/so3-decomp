@@ -280,14 +280,23 @@ public:
 };
 
 /**
- * @brief Let a motion list move its actor by the channel of a root bone.
+ * @brief Set the root bone whose channel says when a motion moves the actor.
  * @param motion Motion list.
  * @param target Bone whose channel says when to move.
+ * @param root_motion Whether motions move the actor at all.
  */
-static inline void bind_motion_target(FieldMotionList* motion, void* target)
+static inline void bind_motion_target(FieldMotionList* motion, void* target, bool root_motion = true)
 {
     motion->channel_target = target;
-    motion->flags |= MOTION_ROOT_MOTION;
+
+    if (root_motion)
+    {
+        motion->flags |= MOTION_ROOT_MOTION;
+    }
+    else
+    {
+        motion->flags &= ~MOTION_ROOT_MOTION;
+    }
 
     FieldMotionNode* node = motion->current;
 

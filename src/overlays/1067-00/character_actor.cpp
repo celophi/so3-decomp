@@ -35,7 +35,7 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/character_actor.h"
-#include "overlays/1067-00/character_unload_request.h"
+#include "overlays/1067-00/character_stream_request.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/1067-00/actor_look_at.h"
 #include "overlays/1067-00/track_actor.h"
@@ -44,21 +44,15 @@ extern const char g_character_transform_name[];
 
 extern const char g_character_motion_root_name[];
 
-extern const char g_dangling_joint_prefix[];
+extern const char g_wagon_hitch_prefix[];
 
-extern const char g_dangling_child_prefix[];
-
-/**
- * @brief Measure the largest free heap block.
- * @return Free bytes.
- */
-s32 lib_largest_free_block();
+extern const char g_wagon_body_prefix[];
 
 /** Starting to talk. */
 extern const FieldMotionStep g_talk_step[];
 
-/** List node holding one of an actor's alternative models, with vtable D_152EE0 in main data. */
-class FieldAlternateModelNode : public FieldListObject
+/** One of the models an actor can switch between: its own, or an alternative one. */
+class FieldAlternativeModelNode : public FieldListObject
 {
 public:
     static void* operator new(u32 size);
@@ -66,7 +60,7 @@ public:
     static void operator delete(void* object);
 
     /** @brief Start with no model and both flags clear. */
-    FieldAlternateModelNode()
+    FieldAlternativeModelNode()
     {
         model = 0;
         is_own_model = 0;
@@ -74,15 +68,12 @@ public:
     }
 
     /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
-    virtual ~FieldAlternateModelNode();
+    virtual ~FieldAlternativeModelNode();
 
     /**
-     * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
-     *
-     * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
-     * written back afterwards with negative components clamped to zero.
-     * @param resource Model resource.
-     * @param key Resource key stored in the node.
+     * @brief Build the model from its resource and leave it hidden.
+     * @param resource 'CHAR' resource.
+     * @param key Resource key.
      */
     void build_model(void* resource, u32 key);
 
@@ -91,14 +82,15 @@ public:
     s32 key;
     u8 is_own_model : 1;
     u8 current : 1;
-    u8 unk20_2_7 : 6;
 };
 
 static const s32 STREAM_RELOAD_FREE_MEMORY = 0x100000;
+static const s32 STREAM_RELEASE_DELAY = 2;
 static const float STREAM_FADE_TICKS = 15.0f;
+static const float FALL_SPEED_SCALE = 10.0f;
 static const float STEER_TURN_STEP = 10.0f * DEGREES_TO_RADIANS;
 
-FieldCharacterUnloadRequest::~FieldCharacterUnloadRequest()
+FieldCharacterStreamRequest::~FieldCharacterStreamRequest()
 {
 }
 
@@ -106,159 +98,200 @@ FieldCharacterUnloadRequest::~FieldCharacterUnloadRequest()
  * @brief Report the list kind a stream request goes in.
  * @return Always 9.
  */
-s32 FieldCharacterUnloadRequest::get_default_list_kind()
+s32 FieldCharacterStreamRequest::get_default_list_kind()
 {
     return 9;
 }
 
 /** @brief Detach the request and add it to the resident release queue. */
-void FieldCharacterUnloadRequest::release()
+void FieldCharacterStreamRequest::release()
 {
     lib_object_detach_owner(this);
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
 /**
- * @brief Swing a dangling slot's entry transform under gravity towards the ground, keeping it at its rest length
- * from the transform, then turn the entry to point along the result.
+ * @brief Rebuild a transform's matrix if it is out of date.
+ * @param transform Transform to update.
  */
-void FieldDanglingSlot::swing_under_gravity()
+static inline void ensure_matrix(LibTransform* transform)
+{
+    if (!transform->matrix_ready)
+    {
+        transform->update_transform_matrix();
+    }
+}
+
+/**
+ * @brief Read a transform's position from its matrix.
+ * @param transform Transform to read.
+ * @param position Receives the position.
+ */
+static inline void read_position(const LibTransform* transform, FieldVec4A& position)
+{
+    position.x = transform->transform.m[0][3];
+    position.y = transform->transform.m[1][3];
+    position.z = transform->transform.m[2][3];
+    position.w = 1.0f;
+}
+
+/**
+ * @brief Read a transform's position from its matrix without the offset part.
+ * @param transform Transform to read.
+ * @param position Receives the position.
+ */
+static inline void read_base_position(const LibTransform* transform, FieldVec4B& position)
+{
+    position.x = matrix_row_vector(transform->base_transform, 0).w;
+    position.y = matrix_row_vector(transform->base_transform, 1).w;
+    position.z = matrix_row_vector(transform->base_transform, 2).w;
+    position.w = 1.0f;
+}
+
+/**
+ * @brief Scale a vector's x, y and z.
+ * @param vector Vector to scale.
+ * @param scale Factor.
+ */
+static inline void scale_xyz(FieldVec4A& vector, float scale)
+{
+    vector.x *= scale;
+    vector.y *= scale;
+    vector.z *= scale;
+}
+
+/**
+ * @brief Add two vectors' x, y and z.
+ * @param sum Receives the sum, with the first vector's w.
+ * @param first First vector.
+ * @param second Second vector.
+ */
+static inline void add_xyz(FieldVec4A& sum, const FieldVec4A& first, const FieldVec4A& second)
+{
+    sum.x = first.x + second.x;
+    sum.y = first.y + second.y;
+    sum.z = first.z + second.z;
+    sum.w = first.w;
+}
+
+/**
+ * @brief Subtract two vectors' x, y and z.
+ * @param difference Receives the difference, with the first vector's w.
+ * @param first Vector to subtract from.
+ * @param second Vector to subtract.
+ */
+static inline void subtract_xyz(FieldVec4A& difference, const FieldVec4A& first, const FieldVec4A& second)
+{
+    difference.x = first.x - second.x;
+    difference.y = first.y - second.y;
+    difference.z = first.z - second.z;
+    difference.w = first.w;
+}
+
+/**
+ * @brief Drop a wagon towards the ground until it stands on its wheels.
+ * @param wagon Wagon to move.
+ * @param ground Height of the ground under it. The y axis points down.
+ */
+static inline void drop_to_ground(FieldTowedWagon* wagon, float ground)
+{
+    // The full gravity is added on every update, however long the frame was.
+    wagon->fall_speed += GRAVITY_CM_PER_S2;
+    float y = wagon->position.y;
+    wagon->position.y = y + 1.0f / FALL_SPEED_SCALE * (wagon->fall_speed * g_frame_seconds);
+
+    if (y != ground)
+    {
+        float lowest = ground - wagon->ground_clearance;
+
+        if (lowest < wagon->position.y)
+        {
+            wagon->position.y = lowest;
+            wagon->fall_speed = 0.0f;
+        }
+    }
+}
+
+/** @brief Pull the wagon along behind its owner, on the ground unless the owner flies, and point its hitch at it. */
+void FieldTowedWagon::follow_owner()
 {
     if (!is_initialized)
     {
         is_initialized = 1;
+        ensure_matrix(hitch);
+        FieldVec4B hitch_position;
+        read_base_position(hitch, hitch_position);
+        ensure_matrix(body);
+        FieldVec4A body_position;
+        read_position(body, body_position);
 
-        if (!this->entry->matrix_ready)
-        {
-            this->entry->update_transform_matrix();
-        }
-
-        FieldVec4A anchor;
-        LibTransform* entry = this->entry;
-        anchor.x = entry->base_transform.m[0][3];
-        anchor.y = entry->base_transform.m[1][3];
-        anchor.z = entry->base_transform.m[2][3];
-        anchor.w = 1.0f;
-
-        if (!this->child->matrix_ready)
-        {
-            this->child->update_transform_matrix();
-        }
-
-        FieldVec4A tip;
-        LibTransform* child = this->child;
-        tip.x = child->transform.m[0][3];
-        tip.y = child->transform.m[1][3];
-        tip.z = child->transform.m[2][3];
-        tip.w = 1.0f;
-
-        FieldDelta delta = field_delta(anchor, tip);
-        rest_length = field_length(delta);
-        rest_height = delta.y;
-        LibTransform* transform = this->transform;
-        delta.x = matrix_row_vector(transform->base_transform, 0).w;
-        delta.y = matrix_row_vector(transform->base_transform, 1).w;
-        delta.z = matrix_row_vector(transform->base_transform, 2).w;
-        delta.w = 1.0f;
-        ground_clearance = delta.y - tip.y;
-        this->tip = tip;
+        FieldVec4B delta = hitch_position - body_position;
+        length = field_vector_length(delta);
+        hitch_offset_y = delta.y;
+        read_base_position(owner_transform, delta);
+        ground_clearance = delta.y - body_position.y;
+        position = body_position;
     }
 
-    if (!this->entry->matrix_ready)
-    {
-        this->entry->update_transform_matrix();
-    }
-
-    FieldVec4A base;
-    LibTransform* entry = this->entry;
+    ensure_matrix(hitch);
+    FieldVec4A hitch_position;
+    LibTransform* tow_point = hitch;
+    read_position(tow_point, hitch_position);
     ResidentContextRef* context = g_field_context_ref;
-    base.x = entry->transform.m[0][3];
-    base.y = entry->transform.m[1][3];
-    base.z = entry->transform.m[2][3];
-    base.w = 1.0f;
-    float ground = reinterpret_cast<FieldLoader*>(context->context->loader)
-                       ->ground_height_at(reinterpret_cast<const FieldVec4B*>(&this->tip), 0);
+    float ground = context->context->loader->ground_height_at(reinterpret_cast<const FieldVec4B*>(&position), 0);
 
     if (!field_motion_flag(owner, ACTOR_FLAG_FLYING))
     {
-        fall_speed += 980.665f;
-        float y = this->tip.y;
-        this->tip.y = y + 0.1f * (fall_speed * g_frame_seconds);
-
-        if (y != ground)
-        {
-            float limit = ground - ground_clearance;
-
-            if (limit < this->tip.y)
-            {
-                this->tip.y = limit;
-                fall_speed = 0.0f;
-            }
-        }
+        drop_to_ground(this, ground);
     }
 
     FieldVec4A offset;
-    offset.x = this->tip.x - base.x;
-    offset.y = this->tip.y - base.y;
-    offset.z = this->tip.z - base.z;
-    offset.w = this->tip.w;
+    subtract_xyz(offset, position, hitch_position);
     offset.w = 1.0f;
-    float scale = rest_length / field_vector_length(offset);
-    offset.x *= scale;
-    offset.y *= scale;
-    offset.z *= scale;
+    scale_xyz(offset, length / field_vector_length(offset));
 
     if (field_motion_flag(owner, ACTOR_FLAG_FLYING))
     {
-        fall_speed = 10.0f * ((base.y + offset.y - this->tip.y) / g_frame_seconds);
+        fall_speed = FALL_SPEED_SCALE * ((hitch_position.y + offset.y - position.y) / g_frame_seconds);
     }
 
-    this->tip.x = base.x + offset.x;
-    this->tip.y = base.y + offset.y;
-    this->tip.z = base.z + offset.z;
-    this->tip.w = base.w;
+    add_xyz(position, hitch_position, offset);
 
-    if (!this->transform->matrix_ready)
-    {
-        this->transform->update_transform_matrix();
-    }
-
-    LibMatrix44Value matrix = *this->transform->get_transform_matrix();
-    matrix.m[0][3] = 0.0f;
-    matrix.m[1][3] = 0.0f;
-    matrix.m[2][3] = 0.0f;
-    vu0_start_microprogram_2d0_vf1_vf4(&matrix);
+    ensure_matrix(owner_transform);
+    LibMatrix44Value world_to_owner = *owner_transform->get_transform_matrix();
+    world_to_owner.m[0][3] = 0.0f;
+    world_to_owner.m[1][3] = 0.0f;
+    world_to_owner.m[2][3] = 0.0f;
+    vu0_start_microprogram_2d0_vf1_vf4(&world_to_owner);
     vu0_wait_microprogram();
-    vu0_store_vf1_vf4(&matrix);
+    vu0_store_vf1_vf4(&world_to_owner);
     offset.w = 1.0f;
-    lib_transform_vector(&matrix, &offset, &offset);
-    offset.y += rest_height;
+    lib_transform_vector(&world_to_owner, &offset, &offset);
+
+    // The hitch sits higher than the body, so without this the wagon would tilt on level ground.
+    offset.y += hitch_offset_y;
     FieldVec4B rotation;
     const FieldVec4A& zero = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
-    base = zero;
-    offset.x *= -1.0f;
-    offset.y *= -1.0f;
-    offset.z *= -1.0f;
+    hitch_position = zero;
+    scale_xyz(offset, -1.0f);
     offset.w = 1.0f;
-    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&base), reinterpret_cast<LibVector4*>(&offset), 0.0f);
-    lib_quaternion_from_euler(&rotation, &base.x);
-    this->entry->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
-    LibTransform* rotated = this->entry;
-    rotated->transform_dirty = 1;
-    rotated->matrix_ready = 0;
-    rotated->matrix_changed = 0;
-    this->entry->update_transform_matrix();
+
+    // This puts the angles in place of the start point.
+    lib_direction_angles_xz(reinterpret_cast<LibVector4*>(&hitch_position), reinterpret_cast<LibVector4*>(&offset), 0.0f);
+    lib_quaternion_from_euler(&rotation, &hitch_position.x);
+    hitch->set_orientation(reinterpret_cast<const LibVector4*>(&rotation));
+    field_mark_moved(hitch);
+    hitch->update_transform_matrix();
 }
 
 /**
- * @brief Build a model node's scene from its 'CHAR' resource and move the scene's objects into the main renderer.
+ * @brief Build the model from its resource and leave it hidden.
  *
- * The scene is built against a temporary renderer. The light list's colour at 0x310 is saved before the build and
- * written back afterwards with negative components clamped to zero.
- * @param resource Model resource.
- * @param key Resource key stored in the node.
+ * A model's data can set the ambient light and the frame capture mode, so both are put back afterwards.
+ * @param resource 'CHAR' resource.
+ * @param key Resource key.
  */
-void FieldAlternateModelNode::build_model(void* resource, u32 key)
+void FieldAlternativeModelNode::build_model(void* resource, u32 key)
 {
     if (model)
     {
@@ -285,7 +318,7 @@ void FieldAlternateModelNode::build_model(void* resource, u32 key)
     float green = g_light_list->ambient.y;
     float blue = g_light_list->ambient.z;
     lib_scene_use_data(model, (u8*)RESIDENT_ALIGN_RESOURCE(resource));
-    u8 saved = g_frame_capture_mode;
+    u8 capture_mode = g_frame_capture_mode;
 
     if (!lib_scene_build_objects(model, g_display, g_update_list, g_light_list, g_display_manager, renderer, 1))
     {
@@ -299,7 +332,7 @@ void FieldAlternateModelNode::build_model(void* resource, u32 key)
 
     for (;;)
     {
-        if (&renderer->sentinel == next)
+        if (at_list_end(&renderer->sentinel, next))
         {
             break;
         }
@@ -307,43 +340,22 @@ void FieldAlternateModelNode::build_model(void* resource, u32 key)
         object = next;
         next = next->previous;
         lib_object_detach_owner(object);
-        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, object, -1);
+        static_cast<LibRenderer*>(g_renderer)->insert_node_after(g_renderer, object, LibUpdateList::DEFAULT_NODE_KIND);
     }
 
     model->renderer = static_cast<LibRenderer*>(g_renderer);
-    static_cast<LibRenderer*>(g_renderer)->unk4458->unk9d = saved;
+    static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_mode = capture_mode;
 
-    LibLightList* lights = g_light_list;
-
-    if (red < 0.0f)
-    {
-        red = 0.0f;
-    }
-
-    if (green < 0.0f)
-    {
-        green = 0.0f;
-    }
-
-    if (blue < 0.0f)
-    {
-        blue = 0.0f;
-    }
-
-    lights->ambient.x = red;
-    lights->ambient.y = green;
-    lights->ambient.z = blue;
+    lib_light_list_set_ambient(g_light_list, red, green, blue);
     delete renderer;
     lib_scene_set_hidden(model, true);
 }
 
-/**
- * @brief Step the request through its memory check, delay and release stages; free it when done or when the actor is gone.
- */
-void FieldCharacterUnloadRequest::update()
+/** @brief Load the character once there is enough memory, or unload it and then free its resources. */
+void FieldCharacterStreamRequest::update()
 {
-    FieldCharacterActor* actor = reinterpret_cast<FieldCharacterActor*>(
-        g_field_context_ref->context->object_manager->find_object_by_id(actor_id, 8));
+    FieldCharacterActor* actor = static_cast<FieldCharacterActor*>(
+        g_field_context_ref->context->object_manager->find_object_by_id(actor_id, FIELD_TYPE_CHARACTER));
     ResidentContext* context = g_field_context_ref->context;
 
     if (context->is_suspended || !actor)
@@ -356,7 +368,7 @@ void FieldCharacterUnloadRequest::update()
     switch (stage)
     {
         case STREAM_STAGE_RELOAD:
-            if (!(actor->load_requested ? actor->load_finished : 0))
+            if (!actor->has_loaded())
             {
                 break;
             }
@@ -386,7 +398,7 @@ void FieldCharacterUnloadRequest::update()
 
             this->owner->unload(1);
             stage = STREAM_STAGE_RELEASE;
-            release_delay = 2;
+            release_delay = STREAM_RELEASE_DELAY;
             return;
         case STREAM_STAGE_RELEASE:
             if (rings_have_entries(g_field_context_ref->context->release_rings))
@@ -415,8 +427,8 @@ void FieldCharacterUnloadRequest::update()
 }
 
 /**
- * @brief Run the base handler, then copy the position to the attached object and pass the argument on to it.
- * @param mode Argument passed through.
+ * @brief Set the blend mode, and give the reflection the same mode and colour.
+ * @param mode Blend mode.
  */
 void FieldCharacterActor::apply_blend_mode(s32 mode)
 {
@@ -424,17 +436,12 @@ void FieldCharacterActor::apply_blend_mode(s32 mode)
 
     if (reflection)
     {
-        FieldObject* attached = reflection;
-        reinterpret_cast<FieldVec4B&>(attached->color) = reinterpret_cast<const FieldVec4B&>(color);
+        reflection->set_color(reinterpret_cast<const FieldVec4B&>(color));
         reflection->apply_blend_mode(mode);
     }
 }
 
-/**
- * @brief Set the colour of each renderable entry's first kind 6 link to white or black, following the lit flag.
- *
- * Runs only while the refresh flag is set and clears it once the colour is white.
- */
+/** @brief Tint every model part black while the actor is unlit, and white once when it is lit again. */
 void FieldCharacterActor::apply_lit_colour()
 {
     if (!light_refresh)
@@ -454,39 +461,23 @@ void FieldCharacterActor::apply_lit_colour()
         color = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    for (LibModel* entry = static_cast<LibModel*>(lib_find_renderable_entry(scene, 0));
-         entry != 0;
-         entry = static_cast<LibModel*>(lib_find_next_renderable_entry(scene, entry)))
+    for (LibModel* model = static_cast<LibModel*>(lib_find_renderable_entry(scene, 0));
+         model != 0;
+         model = static_cast<LibModel*>(lib_find_next_renderable_entry(scene, model)))
     {
-        LibListSentinel* links = &entry->children.sentinel;
+        LibListSentinel* entries = &model->children.sentinel;
 
-        if (links == 0)
+        if (entries == 0)
         {
             continue;
         }
 
-        for (LibColorEntry* link = static_cast<LibColorEntry*>(links->next); !at_list_end(links, link);
-             link = static_cast<LibColorEntry*>(link->next))
+        for (LibColorEntry* entry = static_cast<LibColorEntry*>(entries->next); !at_list_end(entries, entry);
+             entry = static_cast<LibColorEntry*>(entry->next))
         {
-            if (link->kind == 6)
+            if (entry->kind == LIB_MODEL_ENTRY_COLOR)
             {
-                link->color = color;
-
-                if (!(link->color.x == 1.0f && link->color.y == 1.0f && link->color.z == 1.0f && link->color.w == 1.0f))
-                {
-                    if (link->unk18 != 1 && link->list)
-                    {
-                        link->list->payloads_dirty = true;
-                    }
-
-                    link->unk18 = 1;
-                    link->blend_mode = 0;
-                }
-                else
-                {
-                    link->blend_mode = 2;
-                }
-
+                entry->set_color(color);
                 break;
             }
         }
@@ -498,7 +489,7 @@ void FieldCharacterActor::apply_lit_colour()
     }
 }
 
-/** @brief Refresh the attachments, then the child objects while the object may act. */
+/** @brief Apply the actor's motion to its model, then have its wagons follow it. */
 void FieldCharacterActor::apply_motion()
 {
     if (is_streamed && !(load_requested && load_finished))
@@ -508,13 +499,13 @@ void FieldCharacterActor::apply_motion()
 
     FieldActor::apply_motion();
 
-    if (is_active() && slot_count)
+    if (is_active() && wagon_count)
     {
-        for (s32 i = 0; i < slot_count; i++)
+        for (s32 i = 0; i < wagon_count; i++)
         {
-            if (dangling_slots[i] != 0)
+            if (wagons[i] != 0)
             {
-                dangling_slots[i]->swing_under_gravity();
+                wagons[i]->follow_owner();
             }
         }
     }
@@ -536,29 +527,29 @@ void set_move_speed(FieldCharacterActor* object, float value)
 }
 
 /**
- * @brief Point a slot at its owner, transform, entry and child.
- * @param slot Slot to fill.
- * @param owner Owning actor.
- * @param transform Owner's transform.
- * @param entry Scene entry.
- * @param child Entry child.
+ * @brief Attach a wagon to its owner and to the parts that move it.
+ * @param wagon Wagon to attach.
+ * @param owner Actor that pulls it.
+ * @param owner_transform Actor's transform.
+ * @param hitch Part the wagon turns around.
+ * @param body Wagon itself.
  */
-static inline void bind_slot(FieldDanglingSlot* slot, FieldCharacterActor* owner, LibTransform* transform, LibTransform* entry, LibTransform* child)
+static inline void bind_wagon(FieldTowedWagon* wagon, FieldCharacterActor* owner, LibTransform* owner_transform,
+                              LibTransform* hitch, LibTransform* body)
 {
-    slot->owner = owner;
-    slot->transform = transform;
-    slot->entry = entry;
-    slot->child = child;
+    wagon->owner = owner;
+    wagon->owner_transform = owner_transform;
+    wagon->hitch = hitch;
+    wagon->body = body;
 }
 
 /**
- * @brief Fill the actor's dangling slots from the scene entries whose name starts with "JOINT", each with its first
- * child whose name starts with "GRAVITY".
- * @param create Nonzero to allocate each slot; zero to refill the existing ones, stopping at the first empty one.
+ * @brief Find the wagons in the actor's model: each hitch is named "JOINT" and has the wagon, "GRAVITY", as a child.
+ * @param create Nonzero to create the wagons; zero to attach the existing ones to a new copy of the model.
  */
-void FieldCharacterActor::fill_slots_from_scene(s32 create)
+void FieldCharacterActor::bind_wagons(s32 create)
 {
-    if (slot_count == 0)
+    if (wagon_count == 0)
     {
         return;
     }
@@ -568,9 +559,9 @@ void FieldCharacterActor::fill_slots_from_scene(s32 create)
 
     for (s32 i = 0; i < count; i++)
     {
-        LibTransform* entry = static_cast<LibTransform*>(scene->entries[i].handle);
+        LibTransform* hitch = static_cast<LibTransform*>(scene->entries[i].handle);
 
-        if (entry == 0)
+        if (hitch == 0)
         {
             continue;
         }
@@ -585,56 +576,56 @@ void FieldCharacterActor::fill_slots_from_scene(s32 create)
         char name[32];
         lib_copy_entry_name(scene, i, name);
 
-        if (strncmp(name, g_dangling_joint_prefix, 5) != 0)
+        if (strncmp(name, g_wagon_hitch_prefix, sizeof("JOINT") - 1) != 0)
         {
             continue;
         }
 
-        LibTransform* child = 0;
+        LibTransform* body = 0;
 
         for (s32 j = 0; j < children; j++)
         {
             lib_copy_entry_name(scene, lib_get_entry_child_index(scene, i, j), name);
 
-            if (strncmp(name, g_dangling_child_prefix, 7) == 0)
+            if (strncmp(name, g_wagon_body_prefix, sizeof("GRAVITY") - 1) == 0)
             {
-                child = static_cast<LibTransform*>(lib_get_entry_child(scene, i, j));
+                body = static_cast<LibTransform*>(lib_get_entry_child(scene, i, j));
                 break;
             }
         }
 
-        if (child == 0)
+        if (body == 0)
         {
             continue;
         }
 
-        FieldDanglingSlot* slot;
+        FieldTowedWagon* wagon;
 
         if (create)
         {
-            slot = new FieldDanglingSlot;
+            wagon = new FieldTowedWagon;
         }
         else
         {
-            slot = dangling_slots[found];
+            wagon = wagons[found];
 
-            if (slot == 0)
+            if (wagon == 0)
             {
                 return;
             }
         }
 
-        bind_slot(slot, this, transform, entry, child);
+        bind_wagon(wagon, this, transform, hitch, body);
 
         if (create)
         {
-            slot->is_initialized = 0;
+            wagon->is_initialized = 0;
         }
 
-        dangling_slots[found] = slot;
+        wagons[found] = wagon;
         found++;
 
-        if (found >= slot_count)
+        if (found >= wagon_count)
         {
             return;
         }
@@ -642,19 +633,19 @@ void FieldCharacterActor::fill_slots_from_scene(s32 create)
 }
 
 /**
- * @brief Set how many dangling slots the actor has (at most 4) and have the next update rebuild them.
+ * @brief Set how many wagons the actor pulls, and have its next update find them.
  * @param object Character actor.
- * @param value Slot count.
+ * @param value Number of wagons; more than FIELD_MAX_WAGONS counts as that.
  */
-void set_dangling_slot_count(FieldCharacterActor* object, s8 value)
+void set_wagon_count(FieldCharacterActor* object, s8 value)
 {
-    if (value > 4)
+    if (value > FIELD_MAX_WAGONS)
     {
-        value = 4;
+        value = FIELD_MAX_WAGONS;
     }
 
-    object->slot_count = value;
-    object->rebuild_slots = 1;
+    object->wagon_count = value;
+    object->rebuild_wagons = 1;
 }
 
 /**
@@ -686,65 +677,11 @@ void FieldCharacterActor::set_visible(u8 enable, s32 update)
 }
 
 /**
- * @brief Drop the motion list's current node and release its two blend nodes.
- * @param motion Motion list to clear.
- */
-static inline void clear_nodes(FieldMotionList* motion)
-{
-    motion->current = 0;
-
-    for (s32 i = 0; i < 2; i++)
-    {
-        if (motion->cache[i])
-        {
-            motion->cache[i]->release();
-            motion->cache[i] = 0;
-        }
-    }
-}
-
-/**
- * @brief Set the motion list's animation target and whether the animation moves the actor, and rebind the current node's channel to it.
- * @param motion Motion list to update.
- * @param target Animation target.
- * @param root_motion Whether the animation moves the actor.
- */
-static inline void bind_target(FieldMotionList* motion, void* target, bool root_motion)
-{
-    motion->channel_target = target;
-
-    if (root_motion)
-    {
-        motion->flags |= MOTION_ROOT_MOTION;
-    }
-    else
-    {
-        motion->flags &= ~MOTION_ROOT_MOTION;
-    }
-
-    FieldMotionNode* node = motion->current;
-
-    if (node && motion->channel_target)
-    {
-        if (node->animation && motion->channel_target)
-        {
-            node->channel = lib_animation_find_channel(node->animation, motion->channel_target, LIB_ANIMATION_KIND_SWITCH, 0);
-        }
-        else
-        {
-            node->channel = 0;
-        }
-    }
-}
-
-/**
- * @brief Make a model the actor's current scene and bind its transform entries.
- *
- * The motion list replays its current node on the new model, drops its nodes and rebinds its target.
+ * @brief Switch the actor to another model and go on with the same motion.
  * @param model Model to switch to.
- * @param flag Nonzero when the model's node is being released.
+ * @param is_own_model Whether it's the actor's own; an alternative model skips the motions loaded for the own one.
  */
-void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
+void FieldCharacterActor::set_current_model(LibScene* model, s32 is_own_model)
 {
     if (scene == model)
     {
@@ -777,9 +714,9 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
                               node->frame < 0.0f ? -1.0f * node->frame : 0.0f, node->speed, node->end_frame);
     }
 
-    clear_nodes(motion_list);
+    motion_list->clear_cache();
 
-    if (flag)
+    if (is_own_model)
     {
         motion_list->flags &= ~MOTION_SKIP_LISTED;
     }
@@ -789,41 +726,41 @@ void FieldCharacterActor::set_current_model(LibScene* model, s32 flag)
     }
 
     root_motion_bone = lib_find_named_entry(scene, g_character_motion_root_name);
-    bind_target(motion_list, root_motion_bone, (motion_list->flags & MOTION_ROOT_MOTION) != 0);
+    bind_motion_target(motion_list, root_motion_bone, (motion_list->flags & MOTION_ROOT_MOTION) != 0);
 }
 
 /**
- * @brief Switch the actor to one of its alternate models, or with key -1 back to its own.
+ * @brief Show one of the actor's loaded models in place of the current one.
  * @param actor Actor to update.
- * @param key Key of the alternate model, or -1.
+ * @param key Key of the alternative model, or OWN_MODEL_KEY.
  */
 void select_model(FieldCharacterActor* actor, u32 key)
 {
-    LibListSentinel* node = &actor->alternate_models.sentinel;
-    FieldAlternateModelNode* found = 0;
+    LibListSentinel* link = &actor->alternative_models.sentinel;
+    FieldAlternativeModelNode* found = 0;
 
     for (;;)
     {
-        node = node->next;
+        link = link->next;
 
-        if (&actor->alternate_models.sentinel == node)
+        if (at_list_end(&actor->alternative_models.sentinel, link))
         {
             break;
         }
 
-        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
-        shape->current = 0;
+        FieldAlternativeModelNode* node = reinterpret_cast<FieldAlternativeModelNode*>(link);
+        node->current = 0;
 
-        if (key == -1)
+        if (key == OWN_MODEL_KEY)
         {
-            if (shape->is_own_model)
+            if (node->is_own_model)
             {
-                found = shape;
+                found = node;
             }
         }
-        else if (key == shape->key)
+        else if (key == node->key)
         {
-            found = shape;
+            found = node;
         }
     }
 
@@ -838,47 +775,48 @@ void select_model(FieldCharacterActor* actor, u32 key)
 }
 
 /**
- * @brief Detach and release every shape in the actor's list, noting on each whether its record was handed back.
+ * @brief Switch the actor back to its own model and release the others.
  * @param actor Actor to update.
  */
-void release_attached_resources(FieldCharacterActor* actor)
+void release_alternative_models(FieldCharacterActor* actor)
 {
-    FieldAlternateModelNode* shape;
-    LibListSentinel* node = actor->alternate_models.sentinel.next;
+    FieldAlternativeModelNode* node;
+    LibListSentinel* next = actor->alternative_models.sentinel.next;
 
     for (;;)
     {
-        if (&actor->alternate_models.sentinel == node)
+        if (at_list_end(&actor->alternative_models.sentinel, next))
         {
             break;
         }
 
-        shape = reinterpret_cast<FieldAlternateModelNode*>(node);
-        node = node->next;
+        node = reinterpret_cast<FieldAlternativeModelNode*>(next);
+        next = next->next;
 
-        if (shape->is_own_model && shape->model)
+        // The node deletes its model unless it's the current one.
+        if (node->is_own_model && node->model)
         {
-            actor->set_current_model(shape->model, 1);
-            shape->current = 1;
+            actor->set_current_model(node->model, 1);
+            node->current = 1;
         }
         else
         {
-            shape->current = 0;
+            node->current = 0;
         }
 
-        lib_object_detach_owner(shape);
-        shape->release();
+        lib_object_detach_owner(node);
+        node->release();
     }
 }
 
 /**
- * @brief Load one of the actor's alternative models from its 'CHAR' resource and add its node to the actor's list.
+ * @brief Load an alternative model for the actor; select_model shows it.
  * @param actor Actor to update.
  * @param key Resource key.
  */
 void load_alternative_model(FieldCharacterActor* actor, u32 key)
 {
-    FieldAlternateModelNode* node = new FieldAlternateModelNode;
+    FieldAlternativeModelNode* node = new FieldAlternativeModelNode;
 
     if (node != 0)
     {
@@ -889,7 +827,7 @@ void load_alternative_model(FieldCharacterActor* actor, u32 key)
             g_building_object = actor;
             node->build_model(resource, key);
             g_building_object = 0;
-            actor->alternate_models.append_node(node, -1);
+            actor->alternative_models.append_node(node, LibUpdateList::DEFAULT_NODE_KIND);
         }
     }
 }
@@ -1005,7 +943,7 @@ bool FieldCharacterActor::reload()
             return false;
         }
 
-        fill_slots_from_scene(0);
+        bind_wagons(0);
     }
     else
     {
@@ -2106,19 +2044,19 @@ s32 FieldCharacterActor::load_resource(s32 key)
         return 0;
     }
 
-    FieldAlternateModelNode* found = 0;
-    LibListSentinel* node = &alternate_models.sentinel;
+    FieldAlternativeModelNode* found = 0;
+    LibListSentinel* node = &alternative_models.sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&alternate_models.sentinel == node)
+        if (&alternative_models.sentinel == node)
         {
             break;
         }
 
-        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+        FieldAlternativeModelNode* shape = reinterpret_cast<FieldAlternativeModelNode*>(node);
 
         if (shape->is_own_model)
         {
@@ -2139,14 +2077,14 @@ s32 FieldCharacterActor::load_resource(s32 key)
 
     if (found == 0)
     {
-        found = new FieldAlternateModelNode;
+        found = new FieldAlternativeModelNode;
 
         if (found == 0)
         {
             return 0;
         }
 
-        alternate_models.append_node(found, -1);
+        alternative_models.append_node(found, -1);
     }
 
     LibScene* model = scene;
@@ -3079,7 +3017,7 @@ void field_character_request_unload(FieldCharacterActor* actor, s32 flag)
     if (actor->is_streamed && actor->load_requested)
     {
         actor->fade_in_timer = 0;
-        FieldCharacterUnloadRequest* request = new (0) FieldCharacterUnloadRequest;
+        FieldCharacterStreamRequest* request = new (0) FieldCharacterStreamRequest;
         request->bind(actor, actor->load_finished ? STREAM_STAGE_UNLOAD : STREAM_STAGE_RELEASE);
 
         if (flag)
@@ -3150,7 +3088,7 @@ void FieldCharacterActor::pre_update()
                 if (resources->load_character_resources((u32)resource_key, motion_set, is_positive(field_context_unk44())) != 0)
                 {
                     resources->increment_counters((u32)resource_key, motion_set);
-                    FieldCharacterUnloadRequest* request = new (0) FieldCharacterUnloadRequest;
+                    FieldCharacterStreamRequest* request = new (0) FieldCharacterStreamRequest;
                     request->bind(this, STREAM_STAGE_RELOAD);
                     g_update_list->append_node(request, -1);
                     load_finished = 1;
@@ -3213,20 +3151,20 @@ void FieldCharacterActor::update()
 
     pre_update();
 
-    if (!is_streamed && rebuild_slots)
+    if (!is_streamed && rebuild_wagons)
     {
-        rebuild_slots = 0;
+        rebuild_wagons = 0;
 
-        for (s32 i = 0; i < 4; i++)
+        for (s32 i = 0; i < FIELD_MAX_WAGONS; i++)
         {
-            if (dangling_slots[i])
+            if (wagons[i])
             {
-                delete dangling_slots[i];
-                dangling_slots[i] = 0;
+                delete wagons[i];
+                wagons[i] = 0;
             }
         }
 
-        fill_slots_from_scene(1);
+        bind_wagons(1);
     }
 
     if (event_face_timer > 0.0f)
@@ -3309,18 +3247,18 @@ void FieldMapEffect::update()
 void FieldCharacterActor::unload(s32 mode)
 {
     FieldAnimatedActor::unload(mode);
-    LibListSentinel* node = &alternate_models.sentinel;
+    LibListSentinel* node = &alternative_models.sentinel;
 
     for (;;)
     {
         node = node->next;
 
-        if (&alternate_models.sentinel == node)
+        if (&alternative_models.sentinel == node)
         {
             break;
         }
 
-        FieldAlternateModelNode* shape = reinterpret_cast<FieldAlternateModelNode*>(node);
+        FieldAlternativeModelNode* shape = reinterpret_cast<FieldAlternativeModelNode*>(node);
 
         if (!shape->current && shape->model != 0)
         {
@@ -3424,14 +3362,14 @@ void FieldCharacterActor::release()
         reflection = 0;
     }
 
-    release_attached_resources(this);
+    release_alternative_models(this);
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < FIELD_MAX_WAGONS; i++)
     {
-        if (dangling_slots[i])
+        if (wagons[i])
         {
-            delete dangling_slots[i];
-            dangling_slots[i] = 0;
+            delete wagons[i];
+            wagons[i] = 0;
         }
     }
 
@@ -3509,13 +3447,13 @@ FieldCharacterActor::FieldCharacterActor()
     fade_in_timer = 0;
     event_face_timer = 0.0f;
 
-    for (s32 i = 0; i < 4; i++)
+    for (s32 i = 0; i < FIELD_MAX_WAGONS; i++)
     {
-        dangling_slots[i] = 0;
+        wagons[i] = 0;
     }
 
-    slot_count = 0;
-    rebuild_slots = false;
+    wagon_count = 0;
+    rebuild_wagons = false;
     blink_timer = 0.0f;
     landing_timer = 20.0f;
     face_hold_timer = 0.0f;
@@ -3530,7 +3468,7 @@ FieldCharacterActor::FieldCharacterActor()
 }
 
 /** @brief Destroy the model unless it is the actor's current one, then destroy the node. */
-FieldAlternateModelNode::~FieldAlternateModelNode()
+FieldAlternativeModelNode::~FieldAlternativeModelNode()
 {
     if (!current && model != 0)
     {

@@ -442,7 +442,7 @@ void FieldMenuCamera::update()
 
     if (context->is_suspended || context->state_flags.exit_pending || context->is_disc_notice_shown() ||
         field_event_skip_prompt_open(g_field_context_ref) || g_field_context_ref->context->transition_active ||
-        g_field_context_ref->context->unkde_2 || g_field_context_ref->context->debug_state->options_locked || g_field_context_ref->context->state_flags.menu_active)
+        g_field_context_ref->context->map_reloading || g_field_context_ref->context->debug_state->options_locked || g_field_context_ref->context->state_flags.menu_active)
     {
         return;
     }

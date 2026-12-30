@@ -460,8 +460,8 @@ static inline void vu0_start_microprogram_250_vf1_vf8(const void* left, const vo
 /**
  * @brief Load a matrix into vf1-vf4 and start the microprogram at 0x2D0.
  *
- * The program leaves its result matrix in vf1-vf4. I haven't worked out what
- * it computes yet; about 50 places in Lib and the field modules run it.
+ * The program inverts the matrix, pivoting on the diagonal, and leaves the
+ * inverse in vf1-vf4.
  * @param matrix 16-byte aligned matrix.
  * @see Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf, 5.4.6).
  * @see func_004CF580 in Lib; func_0020A9D0 in 1067-00.
