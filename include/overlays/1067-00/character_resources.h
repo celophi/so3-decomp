@@ -11,7 +11,7 @@ class FieldRangeLoader;
 class FieldLoaderManager;
 class FieldSceneResourceRequest;
 
-/** Resource sizes, base file key, player file offset and file ranges for a field selection. */
+/** A map's file, map screen cells, player file and extra file ranges. */
 struct FieldResourceDescriptor
 {
     u32 byte_count;
@@ -19,11 +19,20 @@ struct FieldResourceDescriptor
     u32 map_cell_count;
     s16 file_key;
     s16 first_range;
-    s8 map_variant;
+    s8 map_object_index;
     u8 player_file_offset;
     u8 range_count;
     s8 map_area;
 };
+
+/** File offset and size of one range in a field resource file. */
+struct FieldResourceRange
+{
+    u32 offset;
+    u32 byte_count;
+};
+
+extern FieldResourceRange g_field_resource_ranges[];
 
 /**
  * @brief Point a loader at one file range of the current field's resource file, with a fresh request record.
@@ -38,42 +47,43 @@ s32 point_loader_at_file(FieldRangeLoader* loader, s32 key);
  * @brief Ask the loader with a key to remove itself.
  * @param manager The field's loader manager.
  * @param key Loader key.
- * @param unused Unused.
+ * @param load_kind Unused.
  */
-void remove_loader_by_key(void* manager, u32 key, u32 unused);
+void remove_loader_by_key(FieldLoaderManager* manager, u32 key, u32 load_kind);
+
+#define FIELD_LOADER_NOT_FOUND 0xFE
 
 /**
  * @brief Report the request state of the loader with a key.
  * @param manager The field's loader manager.
  * @param key Loader key.
- * @param unused Unused.
- * @return The loader's request state, or 0xFE when no loader has the key.
+ * @param load_kind Unused.
+ * @return The loader's request state, or FIELD_LOADER_NOT_FOUND when no loader has the key.
  */
-u8 loader_state_for_key(void* manager, u32 key, u32 unused);
+u8 loader_state_for_key(FieldLoaderManager* manager, u32 key, u32 load_kind);
 
 #ifdef SO3_FIELD_1070
 /**
  * @brief Find the loader with a key.
  * @param manager The field's loader manager.
  * @param key Loader key.
- * @param unused Unused.
+ * @param load_kind Unused.
  * @return The loader, or null.
  */
-FieldRangeLoader* find_loader_by_key(void* manager, u32 key, u32 unused);
+FieldRangeLoader* find_loader_by_key(FieldLoaderManager* manager, u32 key, u32 load_kind);
 #endif
 
 extern FieldResourceDescriptor g_field_resources[];
 
 /**
- * @brief Compute a scaled value from the resident word, with a minimum of 0x400.
- * @param object Holder of the field context; unused.
- * @return Scaled value, or 0x400 when the calculation is smaller.
+ * @brief Return how many bytes a resource stream may decode this frame.
+ * @param object Unused.
+ * @return 1 KiB for each of the 242 visible lines the frame drawer has not reached yet, at least 1 KiB.
  */
 s32 stream_decode_budget(const ResidentContextRef* object);
 
 /**
- * 0x94-byte list of the field's loaders that are still reading; it notifies its callback once every loader has
- * finished.
+ * List of the field's loaders that have finished reading. It notifies its callback once every loader in it is complete.
  */
 class FieldLoaderManager : public FieldListObject, public FieldUpdateList
 {
@@ -118,9 +128,9 @@ public:
     void release_all_requests();
 
     /**
-     * @brief Release every loader's requests and move the loaders to the field's loader list.
+     * @brief Send every loader back to the field's loader list, to read its file again.
      */
-    void retire_loaders();
+    void reload_all_requests();
 
     u8 unk8c[4];
     FieldCallback* finished_callback;
@@ -174,7 +184,7 @@ public:
 
     u8 unk34[4];
     s32 key;
-    void* range;
+    FieldResourceRange* range;
 };
 
 /**
@@ -184,13 +194,13 @@ public:
  */
 inline FieldRangeLoader* FieldLoaderManager::find_loader(u32 key)
 {
-    FieldListLinks* node = reinterpret_cast<FieldListLinks*>(&sentinel);
+    FieldListLinks* node = list_head();
 
     for (;;)
     {
         node = node->next;
 
-        if (reinterpret_cast<FieldListLinks*>(&sentinel) == node)
+        if (list_head() == node)
         {
             break;
         }
@@ -205,16 +215,16 @@ inline FieldRangeLoader* FieldLoaderManager::find_loader(u32 key)
 }
 
 /**
- * 0x64-byte script loader that reads a bundle and adds a 'CHAR' block loader for each of its blocks, stream-decoding
- * the ones not flagged for a copy.
+ * Loader the script's create_resource_loader command makes. It reads a file of characters and animations and lists
+ * each block for the field: some stay packed until a character needs them, the rest are decoded right away.
  */
 class FieldScriptResourceLoader : public FieldRangeLoader
 {
 public:
-    /** @brief Initialize the byte-buffer loader. */
+    /** @brief Start as a script loader. */
     FieldScriptResourceLoader()
     {
-        load_kind = 0;
+        load_kind = FIELD_LOAD_KIND_SCRIPT;
     }
 
     virtual ~FieldScriptResourceLoader();
@@ -226,11 +236,11 @@ public:
     virtual void update_requests(s32 cancel_request);
 
     /**
-     * @brief Add a 'CHAR' block loader for the loader's current bundle block to the field's resource list.
-     * @param data Block data: the part buffer when streamed, else the finished allocation.
-     * @param streamed Nonzero marks the block as a stream to decode.
+     * @brief List the current block with the field's resources.
+     * @param data The block's data.
+     * @param packed One when the data is still packed, zero when it is decoded.
      */
-    void add_char_block_loader(void* data, s32 streamed);
+    void add_block_loader(void* data, s32 packed);
 
     u8* decode_buffer;
     s32 block_index;
@@ -238,19 +248,19 @@ public:
 };
 
 /**
- * Loader the script's create_scene_loader command makes: it reads a bundle and adds a 'CHAR' block loader for a copy
- * of its first block. Vtable D_1521C0 in main data.
+ * Loader the script's load_sound_bank command makes: it reads a file holding one sound bank and lists the bank for the
+ * field. Vtable D_1521C0 in main data.
  */
-class FieldSingleBlockLoader : public FieldRangeLoader
+class FieldSoundBankLoader : public FieldRangeLoader
 {
 public:
-    /** @brief Initialize the loader. */
-    FieldSingleBlockLoader()
+    /** @brief Start as a sound bank loader. */
+    FieldSoundBankLoader()
     {
-        load_kind = 3;
+        load_kind = FIELD_LOAD_KIND_SOUND_BANK;
     }
 
-    virtual ~FieldSingleBlockLoader();
+    virtual ~FieldSoundBankLoader();
 
     /**
      * @brief Advance the loader or handle a cancellation request.

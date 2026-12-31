@@ -109,32 +109,33 @@ s32 FieldDisplayScript::ignore_opcode_d7(u32 count)
 }
 
 /**
- * @brief Release the scene-resource loader (load kind 3) with the key in the next word.
+ * @brief Release the sound bank with the key in the next word.
  * @param count Number of command operand words; unused.
  * @return Always 1.
  */
-s32 FieldDisplayScript::release_scene_loader(u32 count)
+s32 FieldDisplayScript::release_sound_bank(u32 count)
 {
     const u32* cursor = current;
     current = cursor + 1;
-    remove_loader_by_key(g_field_context_ref->context->loader_manager, *cursor, 3);
+    remove_loader_by_key(g_field_context_ref->context->loader_manager, *cursor, FIELD_LOAD_KIND_SOUND_BANK);
     return 1;
 }
 
 /**
- * @brief Wait while the keyed callback or a matching scene-resource loader is still busy.
+ * @brief Wait until the sound bank with the operand key has loaded.
  * @param count Number of command operand words; unused.
  * @return Zero while waiting, otherwise one.
  */
-s32 FieldDisplayScript::wait_for_loader(u32 count)
+s32 FieldDisplayScript::wait_for_sound_bank(u32 count)
 {
     u32 key = *current;
-    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, 3);
+    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, FIELD_LOAD_KIND_SOUND_BANK);
 
     switch (status)
     {
-    case 5:
+    case FIELD_REQUEST_COMPLETE:
         return 1;
+    // Never reached: a missing loader gives FIELD_LOADER_NOT_FOUND, not 0xFF.
     case 0xFF:
     {
         FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
@@ -151,7 +152,7 @@ s32 FieldDisplayScript::wait_for_loader(u32 count)
 
             FieldRangeLoader* loader = static_cast<FieldRangeLoader*>(node);
 
-            if (loader->get_load_kind() == 3 && key == loader->key)
+            if (loader->get_load_kind() == FIELD_LOAD_KIND_SOUND_BANK && key == loader->key)
             {
                 delay = 1.0f;
                 return 0;
@@ -169,13 +170,13 @@ s32 FieldDisplayScript::wait_for_loader(u32 count)
 }
 
 /**
- * @brief Create a scene-resource loader for the script's key and register it with the field's loaders.
+ * @brief Start loading the sound bank with the operand key.
  * @param count Number of command operand words; unused.
  * @return One to advance to the following command.
  */
-s32 FieldDisplayScript::create_scene_loader(u32 count)
+s32 FieldDisplayScript::load_sound_bank(u32 count)
 {
-    FieldSingleBlockLoader* loader = new FieldSingleBlockLoader;
+    FieldSoundBankLoader* loader = new FieldSoundBankLoader;
     point_loader_at_file(loader, *current);
     FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
     LibUpdateList& list = *manager;

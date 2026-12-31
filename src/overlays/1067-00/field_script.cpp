@@ -2083,7 +2083,7 @@ s32 FieldScript::move_music_level(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::create_scene_loader(u32 count)
+s32 FieldScript::load_sound_bank(u32 count)
 {
     return 1;
 }
@@ -2093,7 +2093,7 @@ s32 FieldScript::create_scene_loader(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::wait_for_loader(u32 count)
+s32 FieldScript::wait_for_sound_bank(u32 count)
 {
     return 1;
 }
@@ -2103,7 +2103,7 @@ s32 FieldScript::wait_for_loader(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::release_scene_loader(u32 count)
+s32 FieldScript::release_sound_bank(u32 count)
 {
     return 1;
 }

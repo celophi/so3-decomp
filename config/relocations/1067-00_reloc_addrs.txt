@@ -490,12 +490,12 @@ rom:0xD2F78 reloc:MIPS_HI16 symbol:__vt__19FieldFootprintModel addend:0xB4
 rom:0xD2F80 reloc:MIPS_LO16 symbol:__vt__19FieldFootprintModel addend:0xB4
 rom:0xD36B0 reloc:MIPS_HI16 symbol:__vt__19FieldFootprintModel addend:0xB4
 rom:0xD36B8 reloc:MIPS_LO16 symbol:__vt__19FieldFootprintModel addend:0xB4
-// ~FieldSingleBlockLoader and ~FieldScriptResourceLoader (character_resources): FieldCallback secondary vtables (+0x2C).
-rom:0x41420 reloc:MIPS_HI16 symbol:__vt__22FieldSingleBlockLoader addend:0x2C
-rom:0x41428 reloc:MIPS_LO16 symbol:__vt__22FieldSingleBlockLoader addend:0x2C
-// func_00286770 (script_sound_commands) builds a FieldSingleBlockLoader inline.
-rom:0xA9420 reloc:MIPS_HI16 symbol:__vt__22FieldSingleBlockLoader addend:0x2C
-rom:0xA9428 reloc:MIPS_LO16 symbol:__vt__22FieldSingleBlockLoader addend:0x2C
+// ~FieldSoundBankLoader and ~FieldScriptResourceLoader (character_resources): FieldCallback secondary vtables (+0x2C).
+rom:0x41420 reloc:MIPS_HI16 symbol:__vt__20FieldSoundBankLoader addend:0x2C
+rom:0x41428 reloc:MIPS_LO16 symbol:__vt__20FieldSoundBankLoader addend:0x2C
+// func_00286770 (script_sound_commands) builds a FieldSoundBankLoader inline.
+rom:0xA9420 reloc:MIPS_HI16 symbol:__vt__20FieldSoundBankLoader addend:0x2C
+rom:0xA9428 reloc:MIPS_LO16 symbol:__vt__20FieldSoundBankLoader addend:0x2C
 rom:0x4143C reloc:MIPS_HI16 symbol:__vt__16FieldRangeLoader addend:0x2C
 rom:0x41444 reloc:MIPS_LO16 symbol:__vt__16FieldRangeLoader addend:0x2C
 rom:0x42650 reloc:MIPS_HI16 symbol:__vt__25FieldScriptResourceLoader addend:0x2C

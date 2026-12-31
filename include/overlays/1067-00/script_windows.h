@@ -1800,21 +1800,21 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 create_scene_loader(u32 count);
+    virtual s32 load_sound_bank(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 wait_for_loader(u32 count);
+    virtual s32 wait_for_sound_bank(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 release_scene_loader(u32 count);
+    virtual s32 release_sound_bank(u32 count);
 
     virtual s32 ignore_opcode_d7(u32 count);
 
