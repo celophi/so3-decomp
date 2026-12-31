@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/fountain_effect.h"
-#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/BlockEffect.h"
 #include "main/resident_data.h"
 #include "vu0.h"
 #include "overlays/lib/camera_context.h"

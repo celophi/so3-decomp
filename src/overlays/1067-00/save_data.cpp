@@ -17,7 +17,7 @@
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 
 extern FieldMenuRuntime* g_menu_runtime;
 

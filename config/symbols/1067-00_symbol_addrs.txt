@@ -289,7 +289,7 @@ face_plane__16FieldBoundingBoxFi = 0x001E6FC0; // type:func
 triangle_plane__FPC10FieldVec4AP10FieldVec4A = 0x0023E2F0; // type:func
 
 // FieldUpdateList: Lib list class (no added data) with inline destructor;
-// kept copy in keyed_animation, slot methods in object_lists. FieldMotionList
+// kept copy in keyed_animation, slot methods in CharacterManager. FieldMotionList
 // derives from it; FieldMotionBlend keeps its vtable pointer at 0xC.
 __vt__15FieldUpdateList = 0x001502A0; // size:0x3C
 __vt__15FieldMotionList = 0x001502E0; // size:0x3C
@@ -3766,7 +3766,7 @@ __ct__26FieldContextResourceLoaderFv = 0x002DB080; // type:func
 __vt__24FieldInventionInfoLoader = 0x00157240; // size:0x50
 __dt__24FieldInventionInfoLoaderFv = 0x00291BE0; // type:func
 update_requests__24FieldInventionInfoLoaderFi = 0x00291C90; // type:func
-// FieldBattleStart and its FieldCalledFlagCallback receiver (battle_start).
+// FieldBattleStart and its FieldCalledFlagCallback receiver (BattleSwitcher).
 __vt__16FieldBattleStart = 0x0015ACF0; // size:0x30
 __vt__23FieldCalledFlagCallback = 0x0015AD20; // size:0x10
 get_default_list_kind__16FieldBattleStartFv = 0x002CBAA0; // type:func
@@ -3793,7 +3793,7 @@ release__16FieldProgramExitFv = 0x002D4D50; // type:func
 update__16FieldProgramExitFv = 0x002D4D80; // type:func
 on_notify__16FieldProgramExitFPv = 0x002D5060; // type:func
 __ct__16FieldProgramExitFv = 0x002D5070; // type:func
-// FieldChangeMovie (movie_player; release is in script_object).
+// FieldChangeMovie (movie_player; release is in FldScenario).
 __vt__16FieldChangeMovie = 0x00157040; // size:0x30
 release__16FieldChangeMovieFv = 0x0020F6C0; // type:func
 update__16FieldChangeMovieFv = 0x0028D4A0; // type:func
@@ -3821,7 +3821,7 @@ __vt__24FieldKeyedAnimationEntry = 0x00151240; // size:0x1C
 __dt__24FieldKeyedAnimationEntryFv = 0x00207580; // type:func
 update__24FieldKeyedAnimationEntryFv = 0x00207630; // type:func
 __ct__24FieldKeyedAnimationEntryFPvUi = 0x002077E0; // type:func
-// FieldLoader (field_loader).
+// FieldLoader (MapManager).
 __vt__11FieldLoader = 0x00153CD0; // size:0x44
 __vt__14FieldSemaphore = 0x00153AB8; // size:0xC
 __dt__11FieldLoaderFv = 0x0025E4D0; // type:func
@@ -3902,7 +3902,7 @@ set_default_draw_bucket__21FieldImageUploadBatchFv = 0x002D82F0; // type:func
 release_texture__15LibTextureCacheFUiUi = 0x004D9250; // type:func absolute:True
 update__13LibPacketListFv = 0x004E1080; // type:func absolute:True
 on_packet_complete__13LibPacketListFUi = 0x004E1020; // type:func absolute:True
-// FieldMapWindow and FieldNotifiedFlag (field_map).
+// FieldMapWindow and FieldNotifiedFlag (Minimap).
 __vt__14FieldMapWindow = 0x00153730; // size:0x88
 __vt__27FieldNotifyingMessageWindow = 0x001537F0; // size:0xDC
 __dt__27FieldNotifyingMessageWindowFv = 0x002554D0; // type:func size:0xE0

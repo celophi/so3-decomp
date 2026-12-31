@@ -6,7 +6,7 @@
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/item_panel.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "main/dma_queue.h"
 #include "overlays/lib/transform_owner_inlines.h"

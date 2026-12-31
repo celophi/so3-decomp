@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/camera_motion.h"
-#include "overlays/1067-00/retained_resource_loader.h"
+#include "overlays/1067-00/ReadInventInfoData.h"
 
 extern FieldSavedState* g_saved_field_state;
 extern FieldCameraMotion* g_saved_camera_motion;

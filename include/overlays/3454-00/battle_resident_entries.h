@@ -4,7 +4,7 @@
 #include "main/entry_table.h"
 #include "main/system.h"
 #include "overlays/1067-00/field_loader_storage.h"
-#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/FldSavedState.h"
 #include "overlays/lib/screen_transitions.h"
 
 /**

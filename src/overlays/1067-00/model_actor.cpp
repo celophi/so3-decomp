@@ -18,7 +18,7 @@
 #include "overlays/1067-00/model_actor.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/animation_entries.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 
 /** @brief Do nothing. */
 void FieldProxyActor::restore_visibility()

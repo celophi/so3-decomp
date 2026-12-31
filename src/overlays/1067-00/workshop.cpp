@@ -2,7 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/workshop.h"
 #include "overlays/1067-00/event_actor.h"
-#include "overlays/1067-00/field_script.h"
+#include "overlays/1067-00/Scenario.h"
 #include "overlays/1067-00/shop.h"
 #include "overlays/lib/item_allocation.h"
 #include "overlays/lib/code_widgets.h"

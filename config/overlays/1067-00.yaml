@@ -55,19 +55,19 @@ segments:
     subsegments:
       # Linker padding: .text starts on a 128-byte boundary after the 64-byte MWo3 header.
       - [0x40, pad, text_align]
-      - [0x80, cpp, object_lists]
-      - [0x4210, cpp, resource_requests]
+      - [0x80, cpp, CharacterManager]
+      - [0x4210, cpp, cbasefile]
       - [0x98D0, cpp, corner_boxes]
       - [0xA1E0, cpp, keyed_animation]
       - [0xBCD0, cpp, animation_channels]
       - [0xC200, cpp, target_shapes]
       - [0x10EE0, cpp, event_shapes]
       - [0x12F60, cpp, script_camera_commands]
-      - [0x14AE0, cpp, script_actor_commands]
+      - [0x14AE0, cpp, SceChar]
       - [0x1C7F0, cpp, script_field_commands]
       - [0x21EE0, cpp, follow_camera]
       - [0x22890, cpp, idle_command_list]
-      - [0x23390, cpp, retained_field]
+      - [0x23390, cpp, FldSavedState]
       - [0x24EC0, cpp, animated_actor]
       - [0x266F0, cpp, field_object]
       - [0x283A0, cpp, shadow_object]
@@ -77,55 +77,55 @@ segments:
       - [0x2C0A0, cpp, camera_motion]
       - [0x2E820, cpp, map_object]
       - [0x2EC50, cpp, map_shapes]
-      - [0x31130, cpp, script_object]
-      - [0x32670, cpp, script_windows]
-      - [0x351E0, cpp, field_script]
+      - [0x31130, cpp, FldScenario]
+      - [0x32670, cpp, SceMessage]
+      - [0x351E0, cpp, Scenario]
       - [0x3AD70, cpp, script_party_commands]
       - [0x3F1F0, cpp, script_inventor_commands]
-      - [0x3FB40, cpp, script_flow_commands]
-      - [0x41400, cpp, character_resources]
-      - [0x42800, cpp, player_actor]
+      - [0x3FB40, cpp, SceSystem]
+      - [0x41400, cpp, ReadPackingData]
+      - [0x42800, cpp, HeroCharacter]
       - [0x478C0, cpp, input_state]
       - [0x47C40, cpp, field_camera]
-      - [0x49600, cpp, actor_base]
+      - [0x49600, cpp, FldCharacter]
       - [0x4BE30, cpp, screen_transitions]
       - [0x4E110, cpp, pad_vibration]
-      - [0x4E430, cpp, actor_commands]
+      - [0x4E430, cpp, CharacterCommand]
       - [0x53450, cpp, camera_shake]
-      - [0x53D00, cpp, character_actor]
+      - [0x53D00, cpp, NPCCharacter]
       - [0x5B970, cpp, vector_curve]
       - [0x5C3A0, cpp, timed_command_list]
       - [0x5C5C0, cpp, enemy_actor]
       - [0x5D2D0, cpp, field_change]
-      - [0x5D980, cpp, resource_loader_list]
+      - [0x5D980, cpp, ReadFileData]
       - [0x5DE50, cpp, selection_widgets]
-      - [0x60010, cpp, rigid_body]
+      - [0x60010, cpp, PhysicSimulationCharacter]
       - [0x6BE70, cpp, named_actor]
       - [0x6F000, cpp, transform_list]
       - [0x6F130, cpp, shape_channel]
       - [0x6F890, cpp, release_rings]
       - [0x6FC80, cpp, model_actor]
-      - [0x711B0, cpp, field_map]
+      - [0x711B0, cpp, Minimap]
       - [0x76E70, cpp, menu_camera]
       - [0x78150, cpp, event_actor]
-      - [0x7A3D0, cpp, field_loader]
+      - [0x7A3D0, cpp, MapManager]
       - [0x83430, cpp, menu_runtime]
       - [0x86330, cpp, field_duration]
       - [0x868F0, cpp, menu_controller]
       - [0x87340, cpp, menu_windows]
       - [0x91A90, cpp, height_map_object]
-      - [0x94340, cpp, context_resource_loader]
+      - [0x94340, cpp, ReadMapData]
       - [0x94FE0, cpp, component_curve]
-      - [0x95620, cpp, grid_effect]
+      - [0x95620, cpp, ParticleManager]
       - [0x963A0, cpp, sprite_grid_effect]
-      - [0x99150, cpp, script_command_tables]
+      - [0x99150, cpp, SceSpecialEvent]
       - [0x9AF50, cpp, field_transition]
       - [0x9B550, cpp, resource_channel]
       - [0x9B700, cpp, light_actor]
       - [0x9BDB0, cpp, footprint_controller]
-      - [0x9BFE0, cpp, battle_resource_preloader]
+      - [0x9BFE0, cpp, ReadBattleData]
       - [0x9D060, cpp, field_sounds]
-      - [0xA0000, cpp, particle_effects]
+      - [0xA0000, cpp, BlockEffect]
       - [0xA90E0, cpp, script_sound_commands]
       - [0xAB250, cpp, glow_effects]
       - [0xACB70, cpp, door_state]
@@ -135,9 +135,9 @@ segments:
       - [0xB1510, cpp, actor_look_at]
       - [0xB2D20, cpp, actor_face]
       - [0xB3320, cpp, foot_placement]
-      - [0xB3D00, cpp, track_actor]
+      - [0xB3D00, cpp, DummyCharacter]
       - [0xB4090, cpp, script_list_window]
-      - [0xB4800, cpp, retained_resource_loader]
+      - [0xB4800, cpp, ReadInventInfoData]
       - [0xB59A0, cpp, invention_info_manager]
       - [0xB6120, cpp, eased_value]
       - [0xB6290, cpp, delayed_link_list]
@@ -150,19 +150,19 @@ segments:
       - [0xDEEA0, cpp, packet_drawer]
       - [0xDF190, cpp, menu_screen]
       - [0xDFC40, cpp, screen_drawer]
-      - [0xE0D20, cpp, default_settings]
-      - [0xE0D80, cpp, white_breath]
+      - [0xE0D20, cpp, DrawSetting]
+      - [0xE0D80, cpp, WhiteBreath]
       - [0xE2AF0, cpp, skill_status]
-      - [0xE3160, cpp, warp_effect]
+      - [0xE3160, cpp, WarpEffect]
       - [0xE4C00, cpp, fountain_effect]
-      - [0xE6750, cpp, paired_actors]
+      - [0xE6750, cpp, ChessManager]
       - [0xED840, cpp, hit_effects]
-      - [0xEE720, cpp, battle_start]
+      - [0xEE720, cpp, BattleSwitcher]
       - [0xF0010, cpp, script_message_window]
       - [0xF0440, cpp, list_window]
       - [0xF10D0, cpp, window_base]
       - [0xF1920, cpp, menu_manager]
-      - [0xF42C0, cpp, music_loader]
+      - [0xF42C0, cpp, ReadBGMData]
       - [0xF4600, cpp, item_panel]
       - [0xF6850, cpp, menu_resources]
       - [0xF6D80, cpp, save_point]
@@ -189,7 +189,7 @@ segments:
       # the same order as the code files, so when a file's own rodata is compiled, I
       # give it a .rodata entry and it lands where the game had it.
       - [0x123D80, databin, data]
-      - [0x13D400, .rodata, resource_requests]
+      - [0x13D400, .rodata, cbasefile]
       - [0x13D434, pad, request_mode_table_align]
       - [0x13D440, .rodata, corner_boxes]
       - [0x13D458, .rodata, keyed_animation]
@@ -207,7 +207,7 @@ segments:
       - [0x13D4CB, pad, camera_format_align]
       - start: 0x13D4D0
         type: .rodata
-        name: script_flow_commands
+        name: SceSystem
         linker_section: .rodata.0031A850
         rodata_anchors:
           - {function: evaluate_operator__11FieldScriptFUi, offset: 0x0, size: 0x54}
@@ -215,7 +215,7 @@ segments:
       - [0x13D524, rodatabin, rodata_31A8A4]
       - start: 0x13D640
         type: .rodata
-        name: rigid_body
+        name: PhysicSimulationCharacter
         linker_section: .rodata.0031A9C0
         rodata_anchors:
           - {function: record_box_sphere_contact__14FieldRigidBodyFP18FieldBoundingShapeP19FieldBoundingSphereP20FieldShapeDescriptorPv, offset: 0x0, size: 0x20}
@@ -225,7 +225,7 @@ segments:
       - [0x13D6A0, rodatabin, rodata_31AA20]
       - start: 0x13D6C0
         type: .rodata
-        name: rigid_body
+        name: PhysicSimulationCharacter
         linker_section: .rodata.0031AA40
         rodata_anchors:
           - {function: collide_boxes__14FieldRigidBodyFP16FieldBoundingBoxP16FieldBoundingBoxP20FieldShapeDescriptorP20FieldShapeDescriptorP14FieldRigidBody, offset: 0x0, size: 0x18}
@@ -305,7 +305,7 @@ segments:
       - [0x13DBF8, rodatabin, rodata_31AF78]
       - start: 0x13DC70
         type: .rodata
-        name: paired_actors
+        name: ChessManager
         linker_section: .rodata.0031AFF0
         rodata_anchors:
           - {function: update__15FieldBoardPieceFv, table: 1, offset: 0x0, size: 0x18}

@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "main/decode_stream.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 /** One 16-byte block record in a loaded resource archive. */
 struct FieldArchiveEntry

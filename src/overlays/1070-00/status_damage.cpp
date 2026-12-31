@@ -5,7 +5,7 @@
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "main/resident_data.h"
 #include "main/entry_table.h"

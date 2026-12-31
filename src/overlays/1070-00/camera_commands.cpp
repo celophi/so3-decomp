@@ -5,7 +5,7 @@
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/camera_commands.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1070-00/debug_build.h"
 
 /**

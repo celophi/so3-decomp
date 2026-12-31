@@ -1,8 +1,8 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_sound_commands.h"
-#include "overlays/1067-00/actor_commands.h"
+#include "overlays/1067-00/CharacterCommand.h"
 #include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "vu0.h"
 #include "align.h"
 #include "main/resident_data.h"
@@ -13,7 +13,7 @@
 #include "main/archive.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/field_runtime.h"
-#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/BattleSwitcher.h"
 
 /**
  * @brief Request the music track in the next word, reading ahead the voice in the word after it.

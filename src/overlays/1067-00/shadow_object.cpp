@@ -14,7 +14,7 @@
 #include "overlays/lib/matrix.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/lib/quaternion.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/lib/ground.h"
 
 /** What a reflection part copies and how. */

@@ -12,7 +12,7 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/lib/save_data.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 
 static const float DEFAULT_NEAR_DEPTH = 40.0f;
 static const float DEFAULT_FAR_DEPTH = 1000000.0f;

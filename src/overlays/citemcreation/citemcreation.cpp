@@ -19,8 +19,8 @@
 #include "overlays/1067-00/window_model.h"
 #include "overlays/1067-00/workshop.h"
 #include "overlays/1067-00/screen_transitions.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/FldScenario.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_sounds.h"
 
 /** Consecutive label keys: COOK, ALCH, CRFT, CMPD, SMTH, WRIT, ENG, SYTH. */

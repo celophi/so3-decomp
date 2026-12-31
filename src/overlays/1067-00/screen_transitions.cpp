@@ -4,7 +4,7 @@
 #include "main/resident_data.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/image_capture.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/transitions.h"
@@ -13,7 +13,7 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/screen_transitions.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)

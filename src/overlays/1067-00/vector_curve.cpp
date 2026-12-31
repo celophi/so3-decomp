@@ -3,7 +3,7 @@
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/quaternion_track.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/vector_curve.h"
 
 /**

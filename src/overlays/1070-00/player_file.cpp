@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1067-00/character_resources.h"
+#include "overlays/1067-00/ReadPackingData.h"
 #include "overlays/1067-00/player_file.h"
 
 #define END_OF_SETS -1

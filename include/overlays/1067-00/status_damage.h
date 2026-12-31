@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/string_label.h"
-#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/SceChar.h"
 #include "overlays/1067-00/row_containers.h"
 
 class FieldScript;

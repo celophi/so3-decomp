@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/selection_cursor.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/text_marker.h"
 
 class FieldShapeEntry;

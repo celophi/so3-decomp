@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/hit_effects.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/ChessManager.h"
+#include "overlays/1067-00/BlockEffect.h"
 #include "overlays/1067-00/target_shapes.h"
 #include "main/resident_data.h"
 #include "sdk/main/libc_guess_0013CD50.h"
@@ -14,7 +14,7 @@
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/ParticleManager.h"
 
 /**
  * @brief Bind a named actor to a transform: keep the transform's matrix relative to the current object, copy its

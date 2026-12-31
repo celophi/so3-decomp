@@ -1,11 +1,11 @@
 #include "include_asm.h"
 #include "overlays/1067-00/credits.h"
-#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/BattleSwitcher.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
+#include "overlays/1067-00/ChessManager.h"
 #include "overlays/1067-00/save_data.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "main/dma_queue.h"
 #include "overlays/1067-00/field_runtime.h"
@@ -28,7 +28,7 @@
 #include "types.h"
 #include "align.h"
 #include "overlays/lib/counted_list.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 extern const char g_fld_staff_roll_cpp_name[];
 extern const char g_staffroll_cpp_name[];

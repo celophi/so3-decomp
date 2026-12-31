@@ -20,7 +20,7 @@ extern const char g_particleobject_h_name[];
 #include "main/utility.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/1067-00/field_class_154E20_inlines.h"
-#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1070-00/debug_build.h"
 

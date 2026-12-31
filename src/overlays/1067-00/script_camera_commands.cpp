@@ -6,9 +6,9 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/script_camera_commands.h"
 #include "overlays/1067-00/camera_commands.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/lib/depth_of_field.h"
 
 extern const char g_default_camera_text[];

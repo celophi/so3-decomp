@@ -19,13 +19,13 @@
 #include "sdk/main/libc_0013C6D0.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/credits.h"
-#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/BattleSwitcher.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/paired_actors.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/ChessManager.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "main/dma_queue.h"
 #include "overlays/lib/label_widgets.h"
@@ -43,7 +43,7 @@
 #include "overlays/1070-00/debug_build.h"
 #include "types.h"
 #include "overlays/lib/counted_list.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 extern const char g_check_save_data_and_inherit_cpp_name[];
 

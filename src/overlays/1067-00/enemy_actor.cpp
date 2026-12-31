@@ -2,13 +2,13 @@
 #include "main/resident_data.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/enemy_actor.h"
-#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/HeroCharacter.h"
 #include "vu0.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 /**
  * @brief Test bits of the actor flags.

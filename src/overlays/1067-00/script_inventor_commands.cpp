@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_inventor_commands.h"
 #include "overlays/1067-00/named_actor.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_party_commands.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "main/resident_data.h"

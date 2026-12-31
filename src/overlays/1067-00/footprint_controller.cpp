@@ -1,5 +1,5 @@
 #include "overlays/1067-00/footprint_controller.h"
-#include "overlays/1067-00/actor_base.h"
+#include "overlays/1067-00/FldCharacter.h"
 #include "main/resident_data.h"
 
 /** @brief Leave a footprint for every actor that makes them and isn't flying. */

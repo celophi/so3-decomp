@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/field_list.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 /** Script opcodes the field code looks for by number. */
 enum FieldScriptOpcodes

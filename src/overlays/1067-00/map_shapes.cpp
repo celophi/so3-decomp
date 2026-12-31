@@ -14,7 +14,7 @@
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/1067-00/map_shapes.h"
 #include "overlays/1067-00/animation_entries.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 
 /** Format used for camera table-entry names. */
 static const char g_camera_name_format[] = "Camera%02d";

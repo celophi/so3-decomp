@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FIELD_RESTORE_H
 
 #include "types.h"
-#include "overlays/1067-00/context_resource_loader.h"
+#include "overlays/1067-00/ReadMapData.h"
 
 struct FieldVec4A;
 

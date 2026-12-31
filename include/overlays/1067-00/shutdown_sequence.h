@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_SHUTDOWN_SEQUENCE_H
 
 #include "types.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 /**
  * @brief Run shutdown stages zero through three over four object-list updates.

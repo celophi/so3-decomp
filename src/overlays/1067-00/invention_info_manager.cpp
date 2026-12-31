@@ -1,15 +1,15 @@
 #include "overlays/1067-00/invention_info_manager.h"
-#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/FldSavedState.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/field_restore.h"
 #include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "main/resident_data.h"
 #include "overlays/lib/save_data.h"
 #include "main/sound.h"
 #include "overlays/lib/color_fade.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_runtime.h"
 
 #define INVENTION_INFO_LOAD_DELAY 5.0f

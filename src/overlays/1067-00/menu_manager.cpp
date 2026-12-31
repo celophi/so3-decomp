@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/menu_windows.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "main/resident_data.h"
 #include "overlays/lib/color_fade.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -16,7 +16,7 @@
 #include "overlays/1067-00/menu_manager.h"
 #include "overlays/1067-00/input_state.h"
 #include "overlays/1067-00/menu_runtime.h"
-#include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/cbasefile.h"
 
 extern FieldMenuRuntime* g_menu_runtime;
 

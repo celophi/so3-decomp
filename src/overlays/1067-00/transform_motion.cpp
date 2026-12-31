@@ -2,7 +2,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 /** @brief Start moving along the track from the current position. */
 void FieldTransformMotion::start_track()

@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/model_base.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 class FieldImageUploadBatch;
 class LibContainer;

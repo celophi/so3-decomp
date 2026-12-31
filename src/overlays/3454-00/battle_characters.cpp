@@ -54,7 +54,7 @@
 #include "overlays/3454-00/battle_sprites.h"
 #include "overlays/3454-00/battle_trophies.h"
 #include "overlays/lib/character.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 #include "overlays/lib/marker_inlines.h"
 #include "overlays/lib/moving_widget_inlines.h"
 #include "overlays/3454-00/battle_script.h"

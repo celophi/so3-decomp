@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/shape.h"
-#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/PhysicSimulationCharacter.h"
 
 struct FieldVec4A;
 struct FieldVec4B;

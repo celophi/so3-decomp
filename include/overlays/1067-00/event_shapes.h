@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_EVENT_SHAPES_H
 
 #include "types.h"
-#include "overlays/1067-00/actor_base.h"
+#include "overlays/1067-00/FldCharacter.h"
 
 class FieldScriptCylinderShape;
 class FieldScriptRectShape;

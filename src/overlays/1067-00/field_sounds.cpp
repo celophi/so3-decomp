@@ -2,7 +2,7 @@
 #include "overlays/1067-00/light_actor.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/music_loader.h"
+#include "overlays/1067-00/ReadBGMData.h"
 #include "main/resident_data.h"
 #include "main/sound.h"
 #include "ee.h"
@@ -13,8 +13,8 @@
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/1067-00/field_sounds.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/FldScenario.h"
+#include "overlays/1067-00/MapManager.h"
 
 /** Bank kind in the top byte of a sound number, and the number in the bank below it. */
 enum FieldSoundNumberBits

@@ -1,7 +1,7 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/height_map_object.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/keyed_animation.h"
 #include "overlays/1070-00/debug_build.h"
 

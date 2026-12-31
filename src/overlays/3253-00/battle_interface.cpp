@@ -67,7 +67,7 @@
 #include "main/utility.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/item_allocation.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 #include "overlays/lib/update_list.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/lib/widget_aggregate.h"

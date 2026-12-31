@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/heap_probe.h"
 #include "main/resident_data.h"
 #include "overlays/lib/save_data.h"
@@ -8,7 +8,7 @@
 #include "angle.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/event_shapes.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/target_shapes.h"
 
 /**

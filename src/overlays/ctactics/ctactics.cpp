@@ -14,7 +14,7 @@
 #include "overlays/lib/movement_widget_inlines.h"
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/resource_widgets.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 #define TACTICS_STAT_WORD_XOR_KEY 0x7DE3F7E3
 #define TACTICS_STAT_HALFWORD_XOR_KEY 0x7E93

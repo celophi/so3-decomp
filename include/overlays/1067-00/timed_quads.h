@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_TIMED_QUADS_H
 
 #include "types.h"
-#include "overlays/1067-00/context_resource_loader.h"
+#include "overlays/1067-00/ReadMapData.h"
 #include "overlays/1067-00/field_vector4.h"
 
 class FieldTimedQuadController;

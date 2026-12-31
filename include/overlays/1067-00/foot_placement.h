@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FOOT_PLACEMENT_H
 
 #include "types.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 
 struct FieldVec4B;
 class LibTrackRoot;

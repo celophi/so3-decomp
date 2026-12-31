@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FIELD_CONTEXT_H
 
 #include "types.h"
-#include "overlays/1067-00/context_resource_loader.h"
+#include "overlays/1067-00/ReadMapData.h"
 #include "overlays/1067-00/eased_value.h"
 #include "overlays/1067-00/field_runtime.h"
 

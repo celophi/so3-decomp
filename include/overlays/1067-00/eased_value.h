@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_EASED_VALUE_H
 
 #include "types.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/curve.h"
 
 /** Listed field object that eases a value along its curve, with vtable D_1573D0 in main data. */

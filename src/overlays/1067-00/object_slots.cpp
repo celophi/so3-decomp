@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/lib/object_registry.h"
 #include "overlays/1067-00/object_slots.h"
 

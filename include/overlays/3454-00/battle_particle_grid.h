@@ -10,7 +10,7 @@
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/lib/particle_grid.h"
 #include "overlays/lib/particle_grid_methods.h"
-#include "overlays/1067-00/grid_effect.h"
+#include "overlays/1067-00/ParticleManager.h"
 #include "overlays/3454-00/battle_checks.h"
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_model_settings.h"

@@ -61,7 +61,7 @@ segments:
       - [0x19B0, cpp, shape_channel]
       - [0x2540, cpp, release_rings]
       - [0x2940, cpp, camera_shake]
-      - [0x3210, cpp, retained_field]
+      - [0x3210, cpp, FldSavedState]
       - [0x4280, cpp, animation_entries]
       - [0x48F0, cpp, input_state]
       - [0x4C70, cpp, shadow_object]
@@ -76,7 +76,7 @@ segments:
       - [0x1B880, cpp, camera_motion]
       - [0x1E4E0, cpp, event_actor]
       - [0x20F00, cpp, transform_motion]
-      - [0x218B0, cpp, character_resources]
+      - [0x218B0, cpp, ReadPackingData]
       - [0x23FA0, cpp, transform_list]
       - [0x240D0, cpp, model_actor]
       - [0x253E0, cpp, field_sounds]
@@ -88,25 +88,25 @@ segments:
       - [0x34360, cpp, map_shapes]
       - [0x36A60, cpp, enemy_actor]
       - [0x37960, cpp, resource_channel]
-      - [0x37D80, cpp, resource_loader_list]
+      - [0x37D80, cpp, ReadFileData]
       - [0x382B0, cpp, timed_command_list]
-      - [0x384D0, cpp, battle_resource_preloader]
+      - [0x384D0, cpp, ReadBattleData]
       - [0x3A2B0, cpp, target_shapes]
       - [0x3EB20, cpp, field_transition]
       - [0x3F130, cpp, footprint_controller]
-      - [0x3F460, cpp, object_lists]
-      - [0x422F0, cpp, resource_requests]
+      - [0x3F460, cpp, CharacterManager]
+      - [0x422F0, cpp, cbasefile]
       - [0x458C0, cpp, pad_vibration]
-      - [0x45BE0, cpp, player_actor]
+      - [0x45BE0, cpp, HeroCharacter]
       - [0x4AAF0, cpp, sprite_grid_effect]
-      - [0x4D940, cpp, script_object]
+      - [0x4D940, cpp, FldScenario]
       - [0x4F190, cpp, script_camera_commands]
-      - [0x50FF0, cpp, script_flow_commands_battle]
+      - [0x50FF0, cpp, SceBattle]
       - [0x51810, cpp, event_shapes]
-      - [0x550E0, cpp, grid_effect]
+      - [0x550E0, cpp, ParticleManager]
       - [0x55890, cpp, script_field_commands_message]
       - [0x55D50, cpp, script_field_commands_system]
-      - [0x56D80, cpp, script_windows]
+      - [0x56D80, cpp, SceMessage]
       - [0x59030, cpp, follow_camera]
       - [0x59910, cpp, screen_transitions]
       - [0x5BB20, cpp, field_script_movie]
@@ -114,28 +114,28 @@ segments:
       - [0x60430, cpp, script_inventor_commands]
       - [0x60A50, cpp, script_field_commands_map_change]
       - [0x61030, cpp, field_change]
-      - [0x616C0, cpp, field_script]
+      - [0x616C0, cpp, Scenario]
       - [0x66DA0, cpp, script_field_commands]
-      - [0x6A640, cpp, script_command_tables]
-      - [0x6C0E0, cpp, field_loader]
-      - [0x74620, cpp, battle_start]
+      - [0x6A640, cpp, SceSpecialEvent]
+      - [0x6C0E0, cpp, MapManager]
+      - [0x74620, cpp, BattleSwitcher]
       - [0x75E50, cpp, corner_boxes]
       - [0x76760, cpp, height_map_object]
-      - [0x798E0, cpp, field_map]
+      - [0x798E0, cpp, Minimap]
       - [0x7E9E0, cpp, idle_command_list]
       - [0x7F500, cpp, keyed_animation]
       - [0x81230, cpp, animation_channels]
-      - [0x817A0, cpp, particle_effects]
+      - [0x817A0, cpp, BlockEffect]
       - [0x8A930, cpp, script_sound_commands]
-      - [0x8BC70, cpp, script_sound_commands_disc_notice]
+      - [0x8BC70, cpp, CheckDisc]
       - [0x8C8E0, cpp, script_sound_commands_spark]
       - [0x8CD10, cpp, animated_actor]
-      - [0x8E730, cpp, actor_base]
+      - [0x8E730, cpp, FldCharacter]
       - [0x90F10, cpp, light_actor]
-      - [0x915D0, cpp, script_field_commands_event_camera]
+      - [0x915D0, cpp, SceEventCamera]
       - [0x91BB0, cpp, glow_effects]
-      - [0x93490, cpp, character_actor]
-      - [0x9AFB0, cpp, script_actor_commands]
+      - [0x93490, cpp, NPCCharacter]
+      - [0x9AFB0, cpp, SceChar]
       - [0xA3730, cpp, door_state]
       - [0xA5530, cpp, movie_player]
       - [0xA8A20, cpp, record_selection]
@@ -143,11 +143,11 @@ segments:
       - [0xA9060, cpp, actor_look_at]
       - [0xAA890, cpp, actor_face]
       - [0xAAE90, cpp, foot_placement]
-      - [0xAB850, cpp, track_actor]
-      - [0xABB60, cpp, script_flow_commands]
+      - [0xAB850, cpp, DummyCharacter]
+      - [0xABB60, cpp, SceSystem]
       - [0xACEF0, cpp, script_list_window]
-      - [0xAD330, cpp, actor_commands]
-      - [0xB1F80, cpp, retained_resource_loader]
+      - [0xAD330, cpp, CharacterCommand]
+      - [0xB1F80, cpp, ReadInventInfoData]
       - [0xB3090, cpp, invention_info_manager]
       - [0xB37D0, cpp, eased_value]
       - [0xB3940, cpp, delayed_link_list]
@@ -155,24 +155,24 @@ segments:
       - [0xCFC10, cpp, retained_field_archive_list]
       - [0xD0A60, cpp, timed_quads]
       - [0xD1A10, cpp, packet_drawer]
-      - [0xD1D30, cpp, context_resource_loader]
+      - [0xD1D30, cpp, ReadMapData]
       - [0xD25C0, cpp, menu_screen]
       - [0xD30F0, cpp, screen_drawer]
-      - [0xD4200, cpp, default_settings]
-      - [0xD4260, cpp, white_breath]
+      - [0xD4200, cpp, DrawSetting]
+      - [0xD4260, cpp, WhiteBreath]
       - [0xD5FD0, cpp, skill_status]
-      - [0xD6660, cpp, warp_effect]
-      - [0xD8100, cpp, debug]
-      - [0xDC410, cpp, rigid_body]
+      - [0xD6660, cpp, WarpEffect]
+      - [0xD8100, cpp, Debug]
+      - [0xDC410, cpp, PhysicSimulationCharacter]
       - [0xE83A0, cpp, menu_runtime]
       - [0xEAEE0, cpp, field_context]
       - [0xF8490, cpp, fountain_effect]
-      - [0xF9FE0, cpp, paired_actors]
+      - [0xF9FE0, cpp, ChessManager]
       - [0x1018D0, cpp, hit_effects]
       - [0x102760, cpp, script_message_window]
       - [0x102B30, cpp, window_base]
       - [0x1040A0, cpp, menu_manager]
-      - [0x106C50, cpp, music_loader]
+      - [0x106C50, cpp, ReadBGMData]
       - [0x106F90, cpp, item_panel]
       - [0x108F30, cpp, menu_resources]
       - [0x109460, cpp, save_point]
@@ -189,7 +189,7 @@ segments:
       - [0x111830, cpp, path_motion_camera]
       - [0x1123C0, cpp, path_motion_character]
       - [0x112EE0, cpp, item_use]
-      - [0x121450, cpp, read_item_graphic_data]
+      - [0x121450, cpp, ReadItemGraphicData]
       - [0x122910, cpp, select_window2]
       - [0x122CA0, cpp, factor_select_window]
       - [0x123120, cpp, item_debugger]
@@ -245,7 +245,7 @@ segments:
       - [0x151E68, rodatabin, rodata_334968]
       - start: 0x1520B0
         type: .rodata
-        name: resource_requests
+        name: cbasefile
         linker_section: .rodata.00334BB0
         rodata_anchors:
           - {function: decode_request_resources__27FieldResourceRequestHandlerFP19FieldResourceLoader, offset: 0x0, size: 0x34}
@@ -285,7 +285,7 @@ segments:
       - [0x152A48, rodatabin, rodata_335548]
       - start: 0x152AB0
         type: .rodata
-        name: script_flow_commands
+        name: SceSystem
         linker_section: .rodata.003355B0
         rodata_anchors:
           - {function: evaluate_operator__11FieldScriptFUi, offset: 0x0, size: 0x54}
@@ -341,21 +341,21 @@ segments:
       - [0x152DD8, rodatabin, rodata_3358D8]
       - start: 0x1534F0
         type: .rodata
-        name: rigid_body
+        name: PhysicSimulationCharacter
         linker_section: .rodata.00335FF0
         rodata_anchors:
           - {function: record_box_sphere_contact__14FieldRigidBodyFP18FieldBoundingShapeP19FieldBoundingSphereP20FieldShapeDescriptorPv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - start: 0x153510
         type: .rodata
-        name: rigid_body
+        name: PhysicSimulationCharacter
         linker_section: .rodata.00336010
         rodata_anchors:
           - {function: record_target_sphere_box_contacts__14FieldRigidBodyFP19FieldBoundingSphereP16FieldBoundingBoxPvP20FieldShapeDescriptorP14FieldRigidBody, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - start: 0x153530
         type: .rodata
-        name: rigid_body
+        name: PhysicSimulationCharacter
         linker_section: .rodata.00336030
         rodata_anchors:
           - {function: record_target_box_sphere_contacts__14FieldRigidBodyFP16FieldBoundingBoxP19FieldBoundingSphereP20FieldShapeDescriptorPvP14FieldRigidBody, offset: 0x0, size: 0x20}
@@ -363,7 +363,7 @@ segments:
       - [0x153550, rodatabin, rodata_336050]
       - start: 0x153570
         type: .rodata
-        name: rigid_body
+        name: PhysicSimulationCharacter
         linker_section: .rodata.00336070
         rodata_anchors:
           - {function: collide_boxes__14FieldRigidBodyFP16FieldBoundingBoxP16FieldBoundingBoxP20FieldShapeDescriptorP20FieldShapeDescriptorP14FieldRigidBody, offset: 0x0, size: 0x18}
@@ -395,7 +395,7 @@ segments:
       - [0x1536B0, rodatabin, rodata_3361B0]
       - start: 0x1537D0
         type: .rodata
-        name: paired_actors
+        name: ChessManager
         linker_section: .rodata.003362D0
         rodata_anchors:
           - {function: update__15FieldBoardPieceFv, offset: 0x0, size: 0x18, table: 1}
@@ -403,7 +403,7 @@ segments:
       - [0x1537E8, rodatabin, rodata_3362E8]
       - start: 0x1537F0
         type: .rodata
-        name: paired_actors
+        name: ChessManager
         linker_section: .rodata.003362F0
         rodata_anchors:
           - {function: update__15FieldBoardPieceFv, offset: 0x0, size: 0x1C, table: 0}
@@ -411,7 +411,7 @@ segments:
       - [0x15380C, rodatabin, rodata_33630C]
       - start: 0x153810
         type: .rodata
-        name: paired_actors
+        name: ChessManager
         linker_section: .rodata.00336310
         rodata_anchors:
           - {function: update__14FieldBoardGameFv, offset: 0x0, size: 0x18}

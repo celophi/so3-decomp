@@ -17,7 +17,7 @@
 #include "sdk/main/libkernl_00121940.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/1067-00/field_object.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 
 /**
  * @brief Report this object's default list kind.

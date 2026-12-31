@@ -4,8 +4,8 @@ extern const char g_particleobject_h_name_2[];
 
 #include "main/resident_data.h"
 #include "align.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/MapManager.h"
+#include "overlays/1067-00/BlockEffect.h"
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/vector_inlines.h"

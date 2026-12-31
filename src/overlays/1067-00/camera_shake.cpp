@@ -6,7 +6,7 @@
 #include "overlays/lib/transform.h"
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 
 #define CAMERA_SHIFT_SCALE 0.2f
 #define FOCUS_SHIFT_SCALE 0.4f

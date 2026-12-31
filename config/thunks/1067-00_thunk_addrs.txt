@@ -1,6 +1,6 @@
 // MWCC this-adjusting thunks, by compiler name, at the address of the copy the
 // original linker kept. tools/so3/build/text_order.py drops every other copy.
-// FieldObjectManager (vtable D_14FE30); kept copies end object_lists.
+// FieldObjectManager (vtable D_14FE30); kept copies end CharacterManager.
 @120@__dt__18FieldObjectManagerFv = 0x001E1570;
 @120@release__18FieldObjectManagerFv = 0x001E1550;
 @120@func_001DF3D0__18FieldObjectManagerFv = 0x001E1560;
@@ -8,9 +8,9 @@
 @120@func_001DF360__18FieldObjectManagerFv = 0x001E1540;
 @120@update__18FieldObjectManagerFv = 0x001E1540;
 @144@on_notify__18FieldObjectManagerFPv = 0x001E1580;
-// FieldResourceRequestHandler (vtable D_150120); kept copy ends resource_requests.
+// FieldResourceRequestHandler (vtable D_150120); kept copy ends cbasefile.
 @20@on_notify__27FieldResourceRequestHandlerFPv = 0x001E6C40;
-// FieldResourcePreloader (vtable D_14FFB0); kept copy ends object_lists.
+// FieldResourcePreloader (vtable D_14FFB0); kept copy ends CharacterManager.
 @24@on_notify__22FieldResourcePreloaderFPv = 0x001E1530;
 // FieldKeyedResourceLoader secondary interface at offset 0x18.
 @24@on_notify__24FieldKeyedResourceLoaderFPv = 0x001E6C20;
@@ -34,7 +34,7 @@
 @20@on_notify__24FieldInventionInfoReturnFPv = 0x002DBC40;
 // FieldInventionInfoEnter (vtable D_15B830); kept copy ends field_save.
 @20@on_notify__23FieldInventionInfoEnterFPv = 0x002DB1C0;
-// FieldBattleStart (vtable D_15ACF0); kept copy ends battle_start.
+// FieldBattleStart (vtable D_15ACF0); kept copy ends BattleSwitcher.
 @20@on_notify__16FieldBattleStartFPv = 0x002CD380;
 // FieldProgramExit (vtable D_15B1D0); kept copy ends resource_buffer_loader.
 @20@on_notify__16FieldProgramExitFPv = 0x002D5250;
@@ -42,14 +42,14 @@
 @20@on_notify__16FieldChangeMovieFPv = 0x0028E210;
 // FieldStatusPanel (vtable D_15B800); kept copy ends status_damage.
 @20@on_notify__16FieldStatusPanelFPv = 0x002DA0C0;
-// FieldArchiveList (vtable D_150E10); kept copy ends retained_field.
+// FieldArchiveList (vtable D_150E10); kept copy ends FldSavedState.
 @20@__dt__16FieldArchiveListFv = 0x00202230;
 // FieldMapAnimationList (vtable D_151260); kept copy ends animation_entries.
 @20@__dt__21FieldMapAnimationListFv = 0x00207AE0;
-// FieldLoader (vtable D_153CD0); kept copies end field_loader.
+// FieldLoader (vtable D_153CD0); kept copies end MapManager.
 @20@ground_height_at__11FieldLoaderFPC10FieldVec4BP8LibModel = 0x00260770;
 @24@on_notify__11FieldLoaderFPv = 0x00260780;
-// field_loader also has second copies of the resource preloader's and scene loader's members. Their
+// MapManager also has second copies of the resource preloader's and scene loader's members. Their
 // destructors bring the two classes' vtables, so later copies of these thunks follow 153CD0's.
 @24@on_notify__22FieldResourcePreloaderFPv = 0x00260790;
 @24@on_notify__24FieldSceneResourceLoaderFPv = 0x002607A0;
@@ -87,9 +87,9 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @240@refresh_rows__15LibRowContainerFi = 0x002D83E0;
 @1200@set_fade_visible__23FieldFadingRowContainerFUc = 0x002D83F0;
 @1200@set_fade_alpha__23FieldFadingRowContainerFf = 0x002D8400;
-// FieldMapWindow (vtable D_153730); kept copy ends field_map.
+// FieldMapWindow (vtable D_153730); kept copy ends Minimap.
 @144@on_notify__14FieldMapWindowFPv = 0x002541C0;
-// FieldMapCompletionWindow (vtable D_153640, LibCallbackTransform part at +0x20); kept copies end field_map.
+// FieldMapCompletionWindow (vtable D_153640, LibCallbackTransform part at +0x20); kept copies end Minimap.
 @32@build_packet__24FieldMapCompletionWindowFPCvPv = 0x002541D0;
 @32@__dt__24FieldMapCompletionWindowFv = 0x002541E0;
 // FieldStatusGauges (vtable D_159AB0); kept copies end screen_drawer.
@@ -121,18 +121,18 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @32@render__12LibContainerFv = 0x002D8360;
 @176@on_packet_complete__12LibContainerFUi = 0x002D8370;
 @32@update_and_draw__12LibContainerFbbb = 0x002D8390;
-// A later copy of the scene loader thunk, left at the end of retained_resource_loader by FieldInventionInfoLoader's vtable.
+// A later copy of the scene loader thunk, left at the end of ReadInventInfoData by FieldInventionInfoLoader's vtable.
 @24@on_notify__24FieldSceneResourceLoaderFPv = 0x00292D10;
 @32@__dt__16FieldScriptLabelFv = 0x001FF250;
 // LibFadeLabel's thunk, kept in Lib (the field label inlines its destructor).
 @32@__dt__12LibFadeLabelFv = 0x0044BF50;
-// FieldScriptChoiceWindow (vtable D_151B40); kept copies end script_windows.
+// FieldScriptChoiceWindow (vtable D_151B40); kept copies end SceMessage.
 @32@render__23FieldScriptChoiceWindowFv = 0x00212530;
 @32@build_packet__23FieldScriptChoiceWindowFPCvPv = 0x00212540;
 @32@__dt__23FieldScriptChoiceWindowFv = 0x00212550;
 // FieldEventSkipWindow (vtable D_157180); kept copy ends script_list_window.
 @32@__dt__20FieldEventSkipWindowFv = 0x00291B70;
-// FieldScriptMessageWindow (vtable D_151C60) and LibMessageWindow's shared thunk; kept copies end script_windows.
+// FieldScriptMessageWindow (vtable D_151C60) and LibMessageWindow's shared thunk; kept copies end SceMessage.
 @32@render__24FieldScriptMessageWindowFv = 0x002124F0;
 @32@update_and_draw__16LibMessageWindowFbbb = 0x00212500;
 @32@build_packet__24FieldScriptMessageWindowFPCvPv = 0x00212510;
@@ -167,7 +167,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @1600@submit_dma__8LibModelFUi = 0x00207570;
 // FieldSaveData FieldCallback part at 4; kept copy ends save_data.
 @4@on_notify__13FieldSaveDataFPv = 0x002F3300;
-// FieldDisplayScript FieldUpdateList part at 0x4CC and FieldCharacterNames part at 0x5A0; kept copies end script_object.
+// FieldDisplayScript FieldUpdateList part at 0x4CC and FieldCharacterNames part at 0x5A0; kept copies end FldScenario.
 @1228@__dt__18FieldDisplayScriptFv = 0x0020F9D0;
 @1228@__dt__11FieldScriptFv = 0x002180E0;
 @1440@get_character_name__18FieldDisplayScriptFi = 0x0020F9E0;
@@ -187,7 +187,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @1452@__dt__21FieldScaledImageModelFv = 0x002764C0;
 // SkillStatusAttachment (vtable D_159F20); kept copy ends skill_status.
 @32@__dt__21SkillStatusAttachmentFv = 0x002C04D0;
-// FieldBoardGame (vtable D_15AAF0); kept copy ends paired_actors.
+// FieldBoardGame (vtable D_15AAF0); kept copy ends ChessManager.
 @32@__dt__14FieldBoardGameFv = 0x002CABB0;
 
 // FieldMenuCamera (vtable D_1537C0), FieldCallback at 0x14; kept copy ends menu_camera.

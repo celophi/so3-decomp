@@ -1,4 +1,4 @@
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/eased_value.h"
 
 /** @brief Delete the object through its virtual destructor. */

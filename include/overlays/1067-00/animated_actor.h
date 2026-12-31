@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_ANIMATED_ACTOR_H
 
 #include "types.h"
-#include "overlays/1067-00/actor_base.h"
+#include "overlays/1067-00/FldCharacter.h"
 #include "overlays/1067-00/keyed_animation.h"
 
 class FieldAnimatedActor;

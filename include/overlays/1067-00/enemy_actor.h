@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_ENEMY_ACTOR_H
 
 #include "types.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 
 class FieldEnemyActor;
 struct FieldVec4A;

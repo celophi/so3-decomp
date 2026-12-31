@@ -6,5 +6,5 @@ __dt__18LibWidgetAggregateFv
 // before FieldTextureTransition::update; nothing calls it, so the linker drops it.
 field_transition_unused_scale__Ff
 // field_effect_unused_trail_storage stands in for whatever made the trail elements and the
-// bit set whose copies the game keeps in grid_effect; nothing calls it, so the linker drops it.
+// bit set whose copies the game keeps in ParticleManager; nothing calls it, so the linker drops it.
 field_effect_unused_trail_storage__FiPP13LibGridBitset

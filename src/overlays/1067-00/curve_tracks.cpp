@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/lib/quaternion_track.h"
 #include "clamp.h"

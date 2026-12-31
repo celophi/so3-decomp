@@ -6,7 +6,7 @@
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/lib/draw_widget.h"
@@ -17,7 +17,7 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/render_buffer.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 /** Dropped item that hops, spins and fades out, with vtable D_15B090 in main data. */
 class FieldItemDrop : public FieldObject
