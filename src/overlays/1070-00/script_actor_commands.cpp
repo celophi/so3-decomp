@@ -2728,12 +2728,12 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
         float y = *(s32*)current++;
         float z = *(s32*)current++;
         float w = *current++;
-        float drop = 0.0f;
+        float height = 0.0f;
         float ground_offset = -30.0f;
 
         if (count > 6)
         {
-            drop = *current++;
+            height = *current++;
 
             if (count > 7)
             {
@@ -2741,7 +2741,7 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
             }
         }
 
-        command = new FieldMovementModeCommand(mode, speed, x, y, z, w, drop, ground_offset);
+        command = new FieldMovementModeCommand(mode, speed, x, y, z, w, height, ground_offset);
         break;
     }
     case MOVE_MODE_FOLLOW:

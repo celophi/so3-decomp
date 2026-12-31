@@ -109,6 +109,12 @@ static const float STREAM_FADE_TICKS = 15.0f;
 static const float FALL_SPEED_SCALE = 10.0f;
 static const float PUSH_SPEED = 1.5f;
 static const float PUSH_DISTANCE = 100.0f;
+static const float PUSH_GOAL_SCALE = 100.0f;
+static const s32 WANDER_WAIT_TICKS = 360;
+static const s32 ENEMY_WANDER_WAIT_TICKS = 180;
+static const float WANDER_STUCK_TICKS = 60.0f;
+static const float WANDER_TEST_RADII = 3.0f;
+static const float FOLLOW_STOP_DISTANCE = 80.0f;
 static const float DODGE_ANGLE_STEP = 7.5f * DEGREES_TO_RADIANS;
 static const float MAX_DODGE_ANGLE = 50.0f * DEGREES_TO_RADIANS;
 static const u8 STEER_HOLD_UPDATES = 3;
@@ -2432,6 +2438,157 @@ static inline LibMatrix44Value operator*(const LibMatrix44Value& left, const Lib
 }
 
 /**
+ * @brief Count a timer down to zero.
+ * @param timer Timer to change.
+ */
+static inline void count_down(float& timer)
+{
+    timer -= field_frame_ticks();
+
+    if (timer <= 0.0f)
+    {
+        timer = 0.0f;
+    }
+}
+
+/**
+ * @brief Take the height out of a move, unless the actor flies.
+ * @param actor Actor that moves.
+ * @param move Move to change.
+ */
+static inline void keep_level(const FieldCharacterActor* actor, FieldVec4B& move)
+{
+    if (!field_motion_flag(actor, ACTOR_FLAG_FLYING))
+    {
+        move.y = 0.0f;
+    }
+}
+
+/**
+ * @brief Start waiting once the actor reaches its wander target, or after a second of getting nowhere.
+ * @param distance Distance left to the target.
+ * @param speed Distance the actor moved this frame.
+ */
+inline void FieldCharacterActor::update_wander_wait(float distance, float speed)
+{
+    if (distance <= speed && !(actor_flags & (ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP)))
+    {
+        wander_target.w = resident_random_range(0, WANDER_WAIT_TICKS);
+    }
+    else if (speed == 0.0f || (actor_flags & ACTOR_FLAG_HIT_MAP))
+    {
+        wander_target.w -= field_frame_ticks();
+
+        if (wander_target.w < -WANDER_STUCK_TICKS)
+        {
+            if (type_flags & FIELD_TYPE_ENEMY)
+            {
+                wander_target.w = resident_random_range(0, ENEMY_WANDER_WAIT_TICKS);
+            }
+            else
+            {
+                wander_target.w = resident_random_range(0, WANDER_WAIT_TICKS);
+            }
+        }
+    }
+}
+
+/**
+ * @brief Pick a random distance to either side of the wander centre.
+ * @return Distance from minus the wander radius up to the radius.
+ */
+inline float FieldCharacterActor::random_wander_offset()
+{
+    return 2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w;
+}
+
+/** @brief Pick a random place in the wander area to go to. */
+inline void FieldCharacterActor::pick_wander_target()
+{
+    wander_target.x = wander_center.x + random_wander_offset();
+
+    if (wander_height)
+    {
+        wander_target.y = wander_center.y - wander_height * (field_random() & 0xFFFF) / 65536.0f;
+    }
+    else
+    {
+        wander_target.y = wander_center.y + random_wander_offset();
+    }
+
+    wander_target.z = wander_center.z + random_wander_offset();
+
+    if (field_motion_flag(this, ACTOR_FLAG_FLYING))
+    {
+        float ground =
+            wander_ground_offset + g_field_context_ref->context->loader->ground_height_at(&wander_target, 0);
+
+        if (ground < wander_target.y)
+        {
+            wander_target.y = ground;
+        }
+    }
+}
+
+/** @brief Move the transform back to the actor after testing another place with it. */
+inline void FieldCharacterActor::restore_transform()
+{
+    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&position));
+    transform->update_transform_matrix();
+}
+
+/**
+ * @brief Make a move the actor's facing and velocity.
+ * @param move Move to face along.
+ */
+inline void FieldCharacterActor::face_along(const FieldVec4B& move)
+{
+    reinterpret_cast<FieldVec4B&>(facing).set(move);
+    reinterpret_cast<FieldVec4B&>(velocity).set(move);
+}
+
+/** @brief Go back to the movement mode the actor had before it was pushed. */
+inline void FieldCharacterActor::end_push()
+{
+    if (move_mode == MOVE_MODE_PUSHED)
+    {
+        move_mode = pushed_move_mode;
+    }
+
+    pushed_distance = 0.0f;
+}
+
+/** @brief Advance the eyes, the expression and the mouth by a frame. */
+inline void FieldCharacterActor::update_face()
+{
+    if (eyes)
+    {
+        eyes->advance_frame();
+    }
+
+    for (s32 i = 0; i < FIELD_EXPRESSION_MORPH_COUNT; i++)
+    {
+        if (expression_morphs[i])
+        {
+            expression_morphs[i]->update();
+        }
+    }
+
+    for (s32 i = 0; i < FIELD_MOUTH_MORPH_COUNT; i++)
+    {
+        if (mouth_morphs[i])
+        {
+            mouth_morphs[i]->update();
+        }
+    }
+
+    if (mouth_cells)
+    {
+        mouth_cells->apply_mouth_cell();
+    }
+}
+
+/**
  * @brief Work out the actor's move for this frame from its movement mode, then update its face and attached objects.
  */
 void FieldCharacterActor::step_motion()
@@ -2478,36 +2635,14 @@ void FieldCharacterActor::step_motion()
         {
             if (wander_target.w == 0.0f)
             {
-                wander_target.x = wander_center.x + (2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w);
-
-                if (wander_drop)
-                {
-                    wander_target.y = wander_center.y - wander_drop * (field_random() & 0xFFFF) / 65536.0f;
-                }
-                else
-                {
-                    wander_target.y = wander_center.y + (2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w);
-                }
-
-                wander_target.z = wander_center.z + (2.0f * wander_center.w * (field_random() & 0xFFFF) / 65536.0f - wander_center.w);
-
-                if (field_motion_flag(this, ACTOR_FLAG_FLYING))
-                {
-                    float ground =
-                        wander_ground_offset + g_field_context_ref->context->loader->ground_height_at(&wander_target, 0);
-
-                    if (ground < wander_target.y)
-                    {
-                        wander_target.y = ground;
-                    }
-                }
+                pick_wander_target();
 
                 if (shape_channel)
                 {
                     FieldVec4B ahead = wander_target - reinterpret_cast<const FieldVec4B&>(this->position);
                     ahead.w = 1.0f;
                     lib_normalize4(&ahead.x);
-                    ahead = ahead * (3.0f * actor_radius(this)) + reinterpret_cast<const FieldVec4B&>(this->position);
+                    ahead = ahead * (WANDER_TEST_RADII * actor_radius(this)) + reinterpret_cast<const FieldVec4B&>(this->position);
                     transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&ahead));
                     transform->update_transform_matrix();
                     mark_transpose_current(transform);
@@ -2515,8 +2650,7 @@ void FieldCharacterActor::step_motion()
 
                     if (channel && channel->test_resource(shape_channel->get_shape()))
                     {
-                        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
-                        transform->update_transform_matrix();
+                        restore_transform();
                         break;
                     }
 
@@ -2525,24 +2659,17 @@ void FieldCharacterActor::step_motion()
 
                     if (list->find_overlapping_object(&found))
                     {
-                        transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
-                        transform->update_transform_matrix();
+                        restore_transform();
                         break;
                     }
 
-                    transform->set_translation_vector(reinterpret_cast<const LibVector4*>(&this->position));
-                    transform->update_transform_matrix();
+                    restore_transform();
                     wander_target.w = -1.0f;
                 }
             }
             else if (wander_target.w > 0.0f)
             {
-                wander_target.w -= field_frame_ticks();
-
-                if (wander_target.w <= 0.0f)
-                {
-                    wander_target.w = 0.0f;
-                }
+                count_down(wander_target.w);
 
                 break;
             }
@@ -2552,34 +2679,12 @@ void FieldCharacterActor::step_motion()
             velocity.z = wander_target.z - this->position.z;
             velocity.w = wander_target.w;
 
-            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
-            {
-                velocity.y = 0.0f;
-            }
+            keep_level(this, velocity);
 
             float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(velocity));
             float speed = field_vector_length(displacement);
 
-            if (distance <= speed && !(actor_flags & (ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP)))
-            {
-                wander_target.w = resident_random_range(0, 360);
-            }
-            else if (speed == 0.0f || (actor_flags & ACTOR_FLAG_HIT_MAP))
-            {
-                wander_target.w -= field_frame_ticks();
-
-                if (wander_target.w < -60.0f)
-                {
-                    if (type_flags & FIELD_TYPE_ENEMY)
-                    {
-                        wander_target.w = resident_random_range(0, 180);
-                    }
-                    else
-                    {
-                        wander_target.w = resident_random_range(0, 360);
-                    }
-                }
-            }
+            update_wander_wait(distance, speed);
 
             velocity.w = 1.0f;
             lib_normalize4(&velocity.x);
@@ -2601,12 +2706,9 @@ void FieldCharacterActor::step_motion()
             FieldVec4B offset = reinterpret_cast<const FieldVec4B&>(leader->position);
             offset -= home_position;
 
-            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
-            {
-                offset.y = 0.0f;
-            }
+            keep_level(this, offset);
 
-            float moved = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
+            float leader_from_home = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
             const FieldVec4A* position = &leader->position;
             offset.set(*position);
             LibMatrix44Value matrix;
@@ -2615,13 +2717,10 @@ void FieldCharacterActor::step_motion()
             lib_transform_vector(&matrix, &formation_offset, &place);
             offset = offset + place - reinterpret_cast<const FieldVec4B&>(this->position);
 
-            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
-            {
-                offset.y = 0.0f;
-            }
+            keep_level(this, offset);
 
             float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
-            bool reset = (follow_max_distance != 0.0f && moved > follow_max_distance) || distance < follow_min_distance || distance < 80.0f;
+            bool reset = (follow_max_distance != 0.0f && leader_from_home > follow_max_distance) || distance < follow_min_distance || distance < FOLLOW_STOP_DISTANCE;
 
             if (!steer_towards(&leader->position, reset, &velocity, reinterpret_cast<const FieldVec4A*>(&offset)))
             {
@@ -2666,8 +2765,7 @@ void FieldCharacterActor::step_motion()
 
                 if ((track_update_flags & TRACK_UPDATE_FACE_MOVE) && field_frame_ticks() != 0.0f)
                 {
-                    reinterpret_cast<FieldVec4B&>(facing).set(velocity);
-                    reinterpret_cast<FieldVec4B&>(this->velocity).set(velocity);
+                    face_along(velocity);
                 }
 
                 moving = false;
@@ -2691,19 +2789,14 @@ void FieldCharacterActor::step_motion()
             FieldVec4B goal;
             bool reset;
 
-            if (!(pushed_distance < PUSH_DISTANCE) || (actor_flags & (ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP)))
+            if (pushed_distance >= PUSH_DISTANCE || (actor_flags & (ACTOR_FLAG_HIT_OBJECT | ACTOR_FLAG_HIT_MAP)))
             {
-                if (move_mode == MOVE_MODE_PUSHED)
-                {
-                    move_mode = pushed_move_mode;
-                }
-
-                pushed_distance = 0.0f;
+                end_push();
                 reset = true;
             }
             else
             {
-                goal = push_velocity * 100.0f + reinterpret_cast<const FieldVec4B&>(this->position);
+                goal = push_velocity * PUSH_GOAL_SCALE + reinterpret_cast<const FieldVec4B&>(this->position);
                 reset = false;
             }
 
@@ -2728,32 +2821,7 @@ void FieldCharacterActor::step_motion()
         }
     }
 
-    if (eyes)
-    {
-        eyes->advance_frame();
-    }
-
-    for (s32 i = 0; i < FIELD_EXPRESSION_MORPH_COUNT; i++)
-    {
-        if (expression_morphs[i])
-        {
-            expression_morphs[i]->update();
-        }
-    }
-
-    for (s32 i = 0; i < FIELD_MOUTH_MORPH_COUNT; i++)
-    {
-        if (mouth_morphs[i])
-        {
-            mouth_morphs[i]->update();
-        }
-    }
-
-    if (mouth_cells)
-    {
-        mouth_cells->apply_mouth_cell();
-    }
-
+    update_face();
     apply_lit_colour();
 }
 
@@ -3463,7 +3531,7 @@ FieldCharacterActor::FieldCharacterActor()
     landing_timer = 20.0f;
     mouth_hold_timer = 0.0f;
     load_range_scale = 1.0f;
-    wander_drop = 0.0f;
+    wander_height = 0.0f;
     placed_on_ground = false;
     is_lit = false;
     light_refresh = false;

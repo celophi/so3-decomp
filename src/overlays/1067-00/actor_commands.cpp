@@ -1311,16 +1311,16 @@ s32 FieldRunScriptCommand::execute()
 }
 
 /**
- * @brief Store the wander centre, drop and ground offset that movement mode 1 uses.
+ * @brief Store the wander centre, height and ground offset that movement mode 1 uses.
  * @param actor Actor to update.
  * @param center Wander centre.
- * @param drop Wander drop.
- * @param ground_offset Wander ground offset.
+ * @param height How far above the centre a target can be, or zero to use the radius both ways.
+ * @param ground_offset Added to the ground height for the lowest place a flying actor goes to; negative is up.
  */
-static inline void set_wander_parameters(FieldCharacterActor* actor, const FieldVec4B& center, float drop, float ground_offset)
+static inline void set_wander_parameters(FieldCharacterActor* actor, const FieldVec4B& center, float height, float ground_offset)
 {
     actor->wander_center = center;
-    actor->wander_drop = drop;
+    actor->wander_height = height;
     actor->wander_ground_offset = ground_offset;
 }
 
@@ -1342,7 +1342,7 @@ s32 FieldMovementModeCommand::execute()
     switch (mode)
     {
     case MOVE_MODE_WANDER:
-        set_wander_parameters(actor, wander_center, wander_drop, wander_ground_offset);
+        set_wander_parameters(actor, wander_center, wander_height, wander_ground_offset);
         set_move_speed(actor, move_speed);
         break;
     case MOVE_MODE_FOLLOW:

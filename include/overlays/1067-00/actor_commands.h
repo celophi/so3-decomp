@@ -1896,16 +1896,16 @@ public:
      * @param y Wander centre y.
      * @param z Wander centre z.
      * @param w Wander centre w.
-     * @param drop Wander drop.
-     * @param ground_offset Wander ground offset.
+     * @param height How far above the centre a target can be, or zero to use the radius both ways.
+     * @param ground_offset Added to the ground height for the lowest place a flying actor goes to; negative is up.
      */
-    FieldMovementModeCommand(s32 mode, float speed, float x, float y, float z, float w, float drop, float ground_offset)
+    FieldMovementModeCommand(s32 mode, float speed, float x, float y, float z, float w, float height, float ground_offset)
     {
         code = FIELD_COMMAND_MOVEMENT_MODE;
         this->mode = mode;
         move_speed = speed;
         wander_center = FieldVec4A(x, y, z, w);
-        wander_drop = drop;
+        wander_height = height;
         wander_ground_offset = ground_offset;
     }
 
@@ -1945,7 +1945,7 @@ public:
     u32 follow_target_id;
     float follow_min_distance;
     float follow_max_distance;
-    float wander_drop;
+    float wander_height;
     float wander_ground_offset;
 };
 
