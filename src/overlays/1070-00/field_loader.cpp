@@ -2238,7 +2238,7 @@ void FieldLoader::step_scene_load()
 
                     if (!(battle->setup_flags & BATTLE_SETUP_KEEP_BATTLE_MUSIC))
                     {
-                        if (saved && saved->battle_music == AFTER_BATTLE_MUSIC_RESUME)
+                        if (saved && saved->after_battle_music == AFTER_BATTLE_MUSIC_RESUME)
                         {
                             FieldSoundList* music = g_field_context_ref->context->sounds;
 

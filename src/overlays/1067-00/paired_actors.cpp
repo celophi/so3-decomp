@@ -1987,7 +1987,7 @@ void FieldBoardGame::add_piece(s8 type, s8 square, s32 turned)
 
     u32 kind = g_board_template_kinds[type].flags;
     FieldCharacterActor* actor = copy_slot_actor(this, type, value + 1);
-    actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
+    actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_PROP | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
     FieldBoardSquareRecord* record = &square_records[square];
     place_actor(actor, FieldVec4A(100000.0f, record->y - 52.0f, record->z, 1.0f));
     s16 angle = turned ? 180 : 0;
@@ -2421,7 +2421,7 @@ void FieldBoardGame::update()
                     value++;
                 }
 
-                actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
+                actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_PROP | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
                 FieldVec4B position(FieldVec4A(record->x, record->y - 30.0f, record->z, 1.0f));
                 position.w = 1.0f;
                 actor->set_position(reinterpret_cast<FieldVec4A*>(&position));
@@ -2536,7 +2536,7 @@ void FieldBoardGame::update()
                 {
                     actor = copy_actor(base, value);
                     value++;
-                    actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
+                    actor->actor_flags = ACTOR_FLAG_FLYING | ACTOR_FLAG_PROP | ACTOR_FLAG_NO_COLLISION | ACTOR_FLAG_LEVEL_FACING | ACTOR_FLAG_IGNORE_GROUND;
                 }
 
                 FieldBoardSquareRecord* record = &square_records[pending_keys[key_index]];

@@ -169,9 +169,9 @@ public:
 
     /**
      * @brief Allocate the scene-resource buffer or advance an existing read.
-     * @param cancel_request Nonzero prevents a new read and is forwarded for an active read.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 
     /** @brief Submit the scene-resource request. */
     virtual void start_current_read();
@@ -230,10 +230,10 @@ public:
     virtual ~FieldScriptResourceLoader();
 
     /**
-     * @brief Advance resource-block decoding or handle a cancellation request.
-     * @param cancel_request One requests cancellation; zero advances loading.
+     * @brief Move the read and the decoding on, or drop them while another loader goes first.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 
     /**
      * @brief List the current block with the field's resources.
@@ -263,10 +263,10 @@ public:
     virtual ~FieldSoundBankLoader();
 
     /**
-     * @brief Advance the loader or handle a cancellation request.
-     * @param cancel_request One requests cancellation; zero advances loading.
+     * @brief Move the loader on, or drop its read while another loader goes first.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 };
 
 #endif

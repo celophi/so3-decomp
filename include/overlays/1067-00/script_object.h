@@ -1355,11 +1355,11 @@ public:
     virtual s32 set_battle_music(u32 count);
 
     /**
-     * @brief Set the scripted battle's music from the next word.
+     * @brief Set the music that plays after the scripted battle from the next word.
      * @param count Number of command operand words.
      * @return Always 1.
      */
-    virtual s32 set_scripted_battle_music(u32 count);
+    virtual s32 set_after_battle_music(u32 count);
 
     /**
      * @brief Set or clear the battle option bits in the next word, as the following word's bit 0 says.

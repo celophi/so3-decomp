@@ -561,11 +561,11 @@ s32 FieldDisplayScript::set_battle_options(u32 count)
 }
 
 /**
- * @brief Set the scripted battle's music from the next word.
+ * @brief Set the music that plays after the scripted battle from the next word.
  * @param count Number of command operand words.
  * @return Always 1.
  */
-s32 FieldDisplayScript::set_scripted_battle_music(u32 count)
+s32 FieldDisplayScript::set_after_battle_music(u32 count)
 {
     g_field_context_ref->context->scripted_battle.music = *current;
     return 1;

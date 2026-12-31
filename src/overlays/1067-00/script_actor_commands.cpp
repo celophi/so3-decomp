@@ -1994,11 +1994,11 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
         u32 target_id = *current++;
         float min_distance = *current++;
         FieldVec4A offset(0.0f, 0.0f, 0.0f, 0.0f);
-        float max_distance = 3.4028235e+38f;
+        float home_range = 3.4028235e+38f;
 
         if (count > 4)
         {
-            max_distance = *current++;
+            home_range = *current++;
 
             if (count > 5)
             {
@@ -2008,7 +2008,7 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
             }
         }
 
-        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, max_distance, offset);
+        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, home_range, offset);
         break;
     }
     }
@@ -2460,7 +2460,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
     if (flags & 0x4)
     {
-        actor->actor_flags |= ACTOR_FLAG_NO_DUST;
+        actor->actor_flags |= ACTOR_FLAG_PROP;
     }
 
     if (flags & 0x8)
@@ -2819,14 +2819,14 @@ s32 FieldSceneResourceLoader::poll_request_release()
 
 /**
  * @brief Advance record requests or handle a requested cancellation.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldSceneResourceLoader::update_requests(s32 cancel_request)
+void FieldSceneResourceLoader::update_requests(s32 must_wait)
 {
     switch (request_state)
     {
     case 0:
-        if (!cancel_request && requests)
+        if (!must_wait && requests)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
@@ -2842,7 +2842,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
 
         break;
     case 1:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             for (s32 i = 0; i < request_count; i++)
             {
@@ -2868,7 +2868,7 @@ void FieldSceneResourceLoader::update_requests(s32 cancel_request)
 
         break;
     case 9:
-        if (!cancel_request)
+        if (!must_wait)
         {
             start_current_read();
         }

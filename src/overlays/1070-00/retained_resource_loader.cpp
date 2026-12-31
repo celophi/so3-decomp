@@ -151,9 +151,9 @@ s32 FieldContextResourceLoader::poll_request_release()
 
 /**
  * @brief Mark the field context busy once, then start reads only while the field is idle.
- * @param cancel_request One requests cancellation; zero advances loading.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldInventionInfoLoader::update_requests(s32 cancel_request)
+void FieldInventionInfoLoader::update_requests(s32 must_wait)
 {
     if (!paused_preload)
     {
@@ -165,7 +165,7 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
     {
     case FIELD_REQUEST_IDLE:
     {
-        if (cancel_request)
+        if (must_wait)
         {
             break;
         }
@@ -202,7 +202,7 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
         request_state = FIELD_REQUEST_COMPLETE;
         break;
     default:
-        FieldSceneResourceLoader::update_requests(cancel_request);
+        FieldSceneResourceLoader::update_requests(must_wait);
         break;
     case FIELD_REQUEST_COMPLETE:
         break;

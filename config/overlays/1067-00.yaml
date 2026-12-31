@@ -151,7 +151,7 @@ segments:
       - [0xDF190, cpp, menu_screen]
       - [0xDFC40, cpp, screen_drawer]
       - [0xE0D20, cpp, default_settings]
-      - [0xE0D80, cpp, dust_effect]
+      - [0xE0D80, cpp, white_breath]
       - [0xE2AF0, cpp, skill_status]
       - [0xE3160, cpp, warp_effect]
       - [0xE4C00, cpp, fountain_effect]

@@ -370,7 +370,7 @@ public:
     FieldUpdateList alternative_models;
     u32 follow_target_id;
     float follow_min_distance;
-    float follow_max_distance;
+    float follow_home_range;
     float turn_back_timer;
     float talk_timer;
     float mouth_hold_timer;
@@ -394,7 +394,7 @@ public:
     FieldVec4B push_velocity;
     FieldVec4B home_position;
     float move_speed;
-    float idle_time;
+    float breath_timer;
     FieldReflectionObject* reflection;
     float unk54c;
     float unk550;
@@ -403,8 +403,8 @@ public:
     float previous_ground_ahead;
     float previous_slope;
     float slope;
-    float landing_timer;
-    float fade_in_timer;
+    float footstep_delay;
+    float unload_timer;
     float steer_heading;
     float steer_offset;
     void* door_entry;

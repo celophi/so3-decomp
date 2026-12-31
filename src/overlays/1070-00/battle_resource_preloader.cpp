@@ -358,9 +358,9 @@ static inline bool release_map_loaders(FieldBattleResourcePreloader* preloader)
 
 /**
  * @brief Read the next file when nothing else is loading and there is enough memory.
- * @param cancel One to cancel the reads, zero to go on.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldBattleResourcePreloader::update_requests(s32 cancel)
+void FieldBattleResourcePreloader::update_requests(s32 must_wait)
 {
     ResidentContext* context = g_field_context_ref->context;
     ResidentContextStateFlags* flags = &context->state_flags;
@@ -374,7 +374,7 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
         }
         else
         {
-            FieldResourcePreloader::update_requests(cancel);
+            FieldResourcePreloader::update_requests(must_wait);
         }
 
         return;
@@ -384,13 +384,13 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
     {
         if (request_state == FIELD_REQUEST_RECLAIMING)
         {
-            FieldResourcePreloader::update_requests(cancel);
+            FieldResourcePreloader::update_requests(must_wait);
             return;
         }
 
         if (request_state == FIELD_REQUEST_READING)
         {
-            cancel = 1;
+            must_wait = 1;
         }
         else
         {
@@ -398,7 +398,7 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
         }
     }
 
-    if (request_state == FIELD_REQUEST_IDLE && cancel == 0)
+    if (request_state == FIELD_REQUEST_IDLE && must_wait == 0)
     {
         if (context->sounds->music_delay > 0.0f)
         {
@@ -461,7 +461,7 @@ void FieldBattleResourcePreloader::update_requests(s32 cancel)
         return;
     }
 
-    FieldResourcePreloader::update_requests(cancel);
+    FieldResourcePreloader::update_requests(must_wait);
 }
 
 #define FIELD_LOADER_READ_MESSAGE g_read_file_adr_format_3

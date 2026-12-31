@@ -393,7 +393,7 @@ FieldSavedState::FieldSavedState()
 
     script_map_flag = g_field_context_ref->context->script_map_flag;
     near_save_point = g_field_context_ref->context->near_save_point;
-    battle_music = g_field_context_ref->context->scripted_battle.music;
+    after_battle_music = g_field_context_ref->context->scripted_battle.music;
     screen_step = g_field_context_ref->context->screen_step;
     object_slots = g_field_context_ref->context->object_slots;
     fixed_frame_step = g_fixed_frame_step;

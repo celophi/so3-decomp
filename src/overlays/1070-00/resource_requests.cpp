@@ -1459,15 +1459,15 @@ void FieldKeyedResourceLoader::release()
 
 /**
  * @brief Allocate storage for the next keyed request and advance its loader state.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
+void FieldKeyedResourceLoader::update_requests(s32 must_wait)
 {
     advance_requests();
 
     if (request_state == FIELD_REQUEST_IDLE)
     {
-        if (cancel_request == 0)
+        if (must_wait == 0)
         {
             if (current_request == 0)
             {
@@ -1586,7 +1586,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
     }
     else
     {
-        FieldResourceLoader::update_requests(cancel_request);
+        FieldResourceLoader::update_requests(must_wait);
     }
 }
 

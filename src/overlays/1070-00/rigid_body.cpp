@@ -47,7 +47,7 @@
 #include "overlays/1067-00/rigid_integrate_vu0.h"
 #include "overlays/lib/quaternion_vu0.h"
 #include "overlays/lib/heap_probe.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/lib/image_model.h"
 #include "overlays/lib/clip_region.h"

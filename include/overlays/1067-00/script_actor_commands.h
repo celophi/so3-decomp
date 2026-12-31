@@ -99,9 +99,9 @@ public:
 
     /**
      * @brief Advance reads or handle cancellation.
-     * @param cancel_request One requests cancellation; zero advances reads.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 
     /**
      * @brief Poll cancellation and release request buffers once reads finish.
@@ -155,9 +155,9 @@ public:
 
     /**
      * @brief Advance record requests or handle a requested cancellation.
-     * @param cancel_request One requests cancellation; zero advances reads.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    void update_requests_copy2(s32 cancel_request);
+    void update_requests_copy2(s32 must_wait);
 
     /**
      * @brief Finish or cancel pending records.
@@ -196,9 +196,9 @@ public:
 
     /**
      * @brief Advance record requests or handle a requested cancellation.
-     * @param cancel_request One requests cancellation; zero advances reads.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    void update_requests_copy(s32 cancel_request);
+    void update_requests_copy(s32 must_wait);
 
     /**
      * @brief Advance the current request and skip marked records after it finishes.

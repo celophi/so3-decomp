@@ -233,7 +233,7 @@ public:
     u32 battle_flags;
     s32 battle_options;
     s32 enemy_battle_flag;
-    s16 battle_music;
+    s16 after_battle_music;
     s16 battle_area;
 #ifdef SO3_FIELD_1070
     char map_caption[0x40];

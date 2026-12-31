@@ -117,9 +117,9 @@ public:
 
     /**
      * @brief Advance retained resource reads and handle cancellation or field-state changes.
-     * @param cancel_request One requests cancellation; zero advances loading.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 
     /**
      * @brief Release request buffers and delay the next read when cleanup found a buffer.

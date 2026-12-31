@@ -12,7 +12,7 @@ struct LibUpdateList;
  *
  * The 140-byte owner has a Lib list base at offset 0x14. Loaders point back to
  * that list through their owner field. Updates snapshot its nodes by list
- * kind, allow entry zero to load and request cancellation from later entries.
+ * kind, let the first loader go on and make the later ones wait.
  */
 class FieldResourceLoaderList : public FieldListObject, public LibUpdateList
 {
@@ -40,7 +40,7 @@ public:
     virtual void update();
 
     /**
-     * @brief Update snapshot entry zero and cancel later entries while the field permits it.
+     * @brief While the field permits it, let the first loader in the snapshot go on and make the later ones wait.
      * Null entries and nodes no longer registered with the list are skipped.
      */
     virtual void update_nodes();

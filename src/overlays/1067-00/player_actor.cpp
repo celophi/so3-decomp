@@ -617,7 +617,7 @@ void FieldPlayerActor::reset_state(s32 keep)
     walk_scale = 1.0f;
     run_scale = 1.0f;
     turn_duration_scale = 1.0f;
-    landing_timer = 20.0f;
+    footstep_delay = 20.0f;
     record_timer = 0;
     input_delay = 16.0f;
     repel_time = 0.0f;
@@ -2312,7 +2312,7 @@ void FieldPlayerActor::update()
         handle_action_button();
     }
 
-    idle_time += field_frame_ticks();
+    breath_timer += field_frame_ticks();
     FieldAnimatedActor::update();
 
     if (record_timer <= 0.0f)
@@ -2325,7 +2325,7 @@ void FieldPlayerActor::update()
     else
     {
         record_timer -= field_frame_ticks();
-        landing_timer = 0.0f;
+        footstep_delay = 0.0f;
 
         if (left_foot)
         {

@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_DUST_EFFECT_H
-#define SO3_OVERLAYS_1067_00_DUST_EFFECT_H
+#ifndef SO3_OVERLAYS_1067_00_WHITE_BREATH_H
+#define SO3_OVERLAYS_1067_00_WHITE_BREATH_H
 
 #include "types.h"
 #include "overlays/1067-00/context_resource_loader.h"
@@ -7,19 +7,19 @@
 #include "overlays/1067-00/grid_effect.h"
 
 /**
- * Footstep dust (key 10) with vtable D_159DD0 in main data: its update slot is FieldEffect::kick_up_dust, which puffs
+ * Breath in cold air (key 10) with vtable D_159DD0 in main data: its update slot is FieldEffect::breathe_out, which puffs
  * grey cells in front of the characters' faces.
  */
-class FieldFootstepDustEffect : public FieldParticleEffect
+class FieldWhiteBreathEffect : public FieldParticleEffect
 {
 public:
     /** @brief Start with key 10. */
-    FieldFootstepDustEffect()
+    FieldWhiteBreathEffect()
     {
         key = 10;
     }
 
-    virtual ~FieldFootstepDustEffect();
+    virtual ~FieldWhiteBreathEffect();
 
     /**
      * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
@@ -31,8 +31,8 @@ public:
     virtual void create_grid();
 };
 
-/** One puff of FieldFootstepDustParticles. */
-class FieldFootstepDustParticle : public LibParticleCell, public LibSpriteMotion
+/** One puff of FieldWhiteBreathParticles. */
+class FieldWhiteBreathParticle : public LibParticleCell, public LibSpriteMotion
 {
 public:
     enum
@@ -40,11 +40,11 @@ public:
         FEATURES = LIB_CELL_SPRITE
     };
 
-    FieldFootstepDustParticle()
+    FieldWhiteBreathParticle()
     {
     }
 
-    virtual ~FieldFootstepDustParticle()
+    virtual ~FieldWhiteBreathParticle()
     {
     }
 
@@ -57,11 +57,11 @@ public:
     u8 unk80_1_7 : 7;
 };
 
-/** Dust of a footstep, for FieldFootstepDustEffect. */
-class FieldFootstepDustParticles : public FieldSpriteEffectGrid<FieldFootstepDustParticle>
+/** Puffs of breath, for FieldWhiteBreathEffect. */
+class FieldWhiteBreathParticles : public FieldSpriteEffectGrid<FieldWhiteBreathParticle>
 {
 public:
-    virtual ~FieldFootstepDustParticles();
+    virtual ~FieldWhiteBreathParticles();
 
     /** @brief Start over at the first cell. */
     virtual void begin_pass(LibTransform* model)
@@ -96,22 +96,22 @@ public:
     virtual s32 fill_batch(s32 capacity, void* vertices);
 };
 
-/** Controller a script command adds to create the footstep dust effect, with vtable D_159E10 in main data. */
-class FieldFootstepDustController : public FieldController
+/** Controller a script command adds to create the white breath effect, with vtable D_159E10 in main data. */
+class FieldWhiteBreathController : public FieldController
 {
 public:
     /** @brief Start with no effect created. */
-    FieldFootstepDustController()
+    FieldWhiteBreathController()
     {
 #ifndef SO3_FIELD_1070
         effect = 0;
 #endif
     }
 
-    virtual ~FieldFootstepDustController();
+    virtual ~FieldWhiteBreathController();
 
     /**
-     * @brief Update the controller: on the first update, create the footstep dust effect and add it to the field's
+     * @brief Update the controller: on the first update, create the white breath effect and add it to the field's
      *        effect list; if the allocation fails, try again next update.
      */
     virtual void update();

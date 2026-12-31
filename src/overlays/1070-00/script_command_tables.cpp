@@ -590,13 +590,13 @@ s32 FieldScript::add_warp_effect()
 }
 
 /**
- * @brief Create a FieldFootstepDustController and add it to the context's object list.
+ * @brief Create a FieldWhiteBreathController and add it to the context's object list.
  * @param object Script state; unused.
  * @return Always 1.
  */
-s32 add_footstep_dust(void* object)
+s32 add_white_breath(void* object)
 {
-    FieldFootstepDustController* controller = new FieldFootstepDustController;
+    FieldWhiteBreathController* controller = new FieldWhiteBreathController;
 
     if (!controller)
     {

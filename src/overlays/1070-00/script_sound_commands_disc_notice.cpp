@@ -54,7 +54,7 @@
 #include "overlays/1067-00/light_actor.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/light.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1070-00/debug_build.h"
 #include "types.h"

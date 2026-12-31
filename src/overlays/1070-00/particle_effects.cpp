@@ -28,7 +28,7 @@ extern const char g_particleobject_h_name_2[];
 #include "align.h"
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 #include "overlays/1070-00/debug_build.h"
 
 extern const char g_particle_water_drop_h_name_2[];
@@ -851,7 +851,7 @@ void FieldSmokeEffect::update()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
  * @param target Linked image model.
  */
-void FieldFootstepDustEffect::setup_model(LibImageModel* target)
+void FieldWhiteBreathEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);

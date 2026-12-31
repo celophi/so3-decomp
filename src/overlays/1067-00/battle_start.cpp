@@ -598,7 +598,7 @@ void FieldBattleStart::update()
             place_after_battle(camera, info);
             index = info->resource_index;
             saved->script.event_active = 0;
-            saved->battle_music = AFTER_BATTLE_MUSIC_RESUME;
+            saved->after_battle_music = AFTER_BATTLE_MUSIC_RESUME;
             storage->state = FIELD_START_AFTER_BATTLE_MOVED;
         }
         else

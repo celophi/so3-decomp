@@ -35,13 +35,14 @@ extern FieldShapeRecord* g_hit_shape_records;
  * Bits of FieldActor::actor_flags. Nothing tests ACTOR_FLAG_NO_REFLECTION: the command that sets it hides the reflection
  * itself, and the reflection comes back the next time the actor steps onto a mirror. ACTOR_FLAG_NO_TURN_ANIMATION stops the
  * stepping motion of a turn in place, not the turn. An actor with ACTOR_FLAG_PASS_THROUGH_OBJECTS isn't stopped by others,
- * but still stops them.
+ * but still stops them. An actor with ACTOR_FLAG_PROP is a thing, not somebody: it has no breath in cold air and no marker
+ * on the map. ACTOR_FLAG_NO_FOOT_EFFECTS takes away a character's footprints, breath and map marker.
  */
 enum FieldActorFlags
 {
     ACTOR_FLAG_ALPHA_FADING = 0x1,
     ACTOR_FLAG_FLYING = 0x2,
-    ACTOR_FLAG_NO_DUST = 0x4,
+    ACTOR_FLAG_PROP = 0x4,
     ACTOR_FLAG_NO_COLLISION = 0x8,
     ACTOR_FLAG_NO_EVENT_TURN = 0x20,
     ACTOR_FLAG_IN_EVENT = 0x40,

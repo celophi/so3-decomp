@@ -46,9 +46,9 @@ public:
 
     /**
      * @brief Advance reads or handle cancellation.
-     * @param cancel_request One requests cancellation; zero advances reads.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 
     /**
      * @brief Poll cancellation and release request buffers once reads finish.
@@ -147,9 +147,9 @@ public:
 
     /**
      * @brief Advance the keyed loader's record requests.
-     * @param cancel_request One requests cancellation; zero advances reads.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request);
+    virtual void update_requests(s32 must_wait);
 
     /**
      * @brief Advance the keyed loader's current request.

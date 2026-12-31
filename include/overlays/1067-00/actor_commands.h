@@ -1841,7 +1841,7 @@ public:
     virtual ~FieldSetPositionCommand();
 
     /**
-     * @brief Move the actor to the position; character actors also restart their landing timer at 10.
+     * @brief Move the actor to the position; character actors also make no step sounds for 10 ticks.
      * @return Always one.
      */
     virtual s32 execute();
@@ -1915,10 +1915,10 @@ public:
      * @param speed Move speed.
      * @param target_id Object ID to follow.
      * @param min_distance Minimum follow distance.
-     * @param max_distance Maximum follow distance.
+     * @param home_range How far from the follower's home the leader may go, or zero for no limit.
      * @param offset Place to keep, as seen by the leader.
      */
-    FieldMovementModeCommand(s32 mode, float speed, u32 target_id, float min_distance, float max_distance,
+    FieldMovementModeCommand(s32 mode, float speed, u32 target_id, float min_distance, float home_range,
                              const FieldVec4A& offset)
     {
         code = FIELD_COMMAND_MOVEMENT_MODE;
@@ -1926,7 +1926,7 @@ public:
         move_speed = speed;
         follow_target_id = target_id;
         follow_min_distance = min_distance;
-        follow_max_distance = max_distance;
+        follow_home_range = home_range;
         formation_offset = offset;
     }
 
@@ -1944,7 +1944,7 @@ public:
     float move_speed;
     u32 follow_target_id;
     float follow_min_distance;
-    float follow_max_distance;
+    float follow_home_range;
     float wander_height;
     float wander_ground_offset;
 };

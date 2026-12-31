@@ -1607,15 +1607,15 @@ void FieldKeyedResourceLoader::release()
 
 /**
  * @brief Allocate storage for the next keyed request and advance its loader state.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
+void FieldKeyedResourceLoader::update_requests(s32 must_wait)
 {
     advance_requests();
 
     if (request_state == FIELD_REQUEST_IDLE)
     {
-        if (cancel_request == 0 && !resource_reads_busy())
+        if (must_wait == 0 && !resource_reads_busy())
         {
             if (current_request == 0)
             {
@@ -1705,7 +1705,7 @@ void FieldKeyedResourceLoader::update_requests(s32 cancel_request)
     }
     else
     {
-        FieldResourceLoader::update_requests(cancel_request);
+        FieldResourceLoader::update_requests(must_wait);
     }
 }
 
@@ -1964,14 +1964,14 @@ FieldResourceLoader::~FieldResourceLoader()
 
 /**
  * @brief Advance record requests or handle a requested cancellation.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldResourceLoader::update_requests(s32 cancel_request)
+void FieldResourceLoader::update_requests(s32 must_wait)
 {
     switch (request_state)
     {
     case FIELD_REQUEST_IDLE:
-        if (!cancel_request && requests)
+        if (!must_wait && requests)
         {
             FlushCache(0);
             FieldResourceRequest* record = &requests[current_request];
@@ -1987,7 +1987,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
 
         break;
     case FIELD_REQUEST_READING:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             for (s32 i = 0; i < request_count; i++)
             {
@@ -2013,7 +2013,7 @@ void FieldResourceLoader::update_requests(s32 cancel_request)
 
         break;
     case FIELD_REQUEST_CANCELLED:
-        if (!cancel_request)
+        if (!must_wait)
         {
             start_current_read();
         }

@@ -74,7 +74,7 @@
 #include "overlays/1067-00/contact_impulse_vu0.h"
 #include "overlays/1067-00/rigid_integrate_vu0.h"
 #include "overlays/lib/quaternion_vu0.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 #include "overlays/lib/clip_region.h"
 #include "overlays/1067-00/menu_screen.h"
 #include "main/main.h"
@@ -136,9 +136,9 @@ void FieldContextResourceLoader::finish_requests()
  *
  * The first read waits for the start delay and for any other scene loader that still holds
  * buffers; a finished set of requests notifies the completion callback.
- * @param cancel_request One requests cancellation; zero advances loading.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldContextResourceLoader::update_requests(s32 cancel_request)
+void FieldContextResourceLoader::update_requests(s32 must_wait)
 {
     switch (request_state)
     {
@@ -148,7 +148,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
             break;
         }
 
-        if (!cancel_request)
+        if (!must_wait)
         {
             if (g_resource_archive->read_busy || resident_update_resource_queue(g_resource_queue))
             {
@@ -252,7 +252,7 @@ void FieldContextResourceLoader::update_requests(s32 cancel_request)
 
     if (request_state != FIELD_REQUEST_IDLE && request_state != CONTEXT_REQUESTS_READ)
     {
-        FieldSceneResourceLoader::update_requests(cancel_request);
+        FieldSceneResourceLoader::update_requests(must_wait);
     }
 }
 

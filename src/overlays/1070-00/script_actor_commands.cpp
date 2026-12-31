@@ -2751,11 +2751,11 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
         u32 target_id = *current++;
         float min_distance = *current++;
         FieldVec4A offset(0.0f, 0.0f, 0.0f, 0.0f);
-        float max_distance = 3.4028235e+38f;
+        float home_range = 3.4028235e+38f;
 
         if (count > 4)
         {
-            max_distance = *current++;
+            home_range = *current++;
 
             if (count > 5)
             {
@@ -2765,7 +2765,7 @@ s32 FieldDisplayScript::queue_movement_mode(u32 count)
             }
         }
 
-        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, max_distance, offset);
+        command = new FieldMovementModeCommand(mode, speed, target_id, min_distance, home_range, offset);
         break;
     }
     }
@@ -3490,7 +3490,7 @@ s32 FieldDisplayScript::init_actor_from_script(FieldCharacterActor* actor, u32 c
 
     if (flags & 0x4)
     {
-        actor->actor_flags |= ACTOR_FLAG_NO_DUST;
+        actor->actor_flags |= ACTOR_FLAG_PROP;
     }
 
     if (flags & 0x8)

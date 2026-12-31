@@ -21,9 +21,9 @@ class FieldMusicLoader : public FieldResourceLoader
 
         /**
          * @brief Allocate the next record's buffer and start its read once the field is idle.
-         * @param cancel_request Nonzero skips the start while the loader is idle.
+         * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
          */
-        virtual void update_requests(s32 cancel_request);
+        virtual void update_requests(s32 must_wait);
 
         u8 replaced : 1;
         u8 unk34_1_7 : 7;

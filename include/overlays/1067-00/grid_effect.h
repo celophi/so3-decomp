@@ -131,7 +131,7 @@ public:
      * @brief Run the effect update, then puff grey cells in front of the characters' faces: every 32 ticks of an actor's timer
      *        while it moves fast or talks, every 256 ticks otherwise.
      */
-    void kick_up_dust();
+    void breathe_out();
 
     u32 key;
     LibImageModel* image_model;

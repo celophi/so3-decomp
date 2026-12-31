@@ -574,10 +574,10 @@ public:
 #endif
 
     /**
-     * @brief Advance resource reads or handle a cancellation request.
-     * @param cancel_request One requests cancellation; zero advances loading.
+     * @brief Move the reads on, or drop them while another loader goes first.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel_request) = 0;
+    virtual void update_requests(s32 must_wait) = 0;
 
     /**
      * @brief Poll cancellation and release request buffers when cleanup can proceed.
@@ -1304,9 +1304,9 @@ public:
 
     /**
      * @brief Advance resource reads or wait for their cancellation and cleanup.
-     * @param flag One to request cancellation, zero to continue loading.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 flag);
+    virtual void update_requests(s32 must_wait);
 
     /**
      * @brief Poll cancellation and release the requests when cleanup can proceed.
@@ -1408,9 +1408,9 @@ public:
 
     /**
      * @brief Advance resource reads or wait for their cancellation and cleanup.
-     * @param flag One to request cancellation, zero to continue loading.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    void update_requests_copy(s32 flag);
+    void update_requests_copy(s32 must_wait);
 
     /**
      * @brief Advance past the completed read and skip requests marked as finished.

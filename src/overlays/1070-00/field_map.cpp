@@ -760,7 +760,7 @@ void FieldMapWindow::draw_actor_markers()
         }
         else if (actor->type_flags & FIELD_TYPE_CHARACTER)
         {
-            if (has_actor_flag(actor, 0x80000) || has_actor_flag(actor, 4))
+            if (has_actor_flag(actor, ACTOR_FLAG_NO_FOOT_EFFECTS) || has_actor_flag(actor, ACTOR_FLAG_PROP))
             {
                 continue;
             }

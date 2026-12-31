@@ -39,9 +39,9 @@ FieldInventionInfoLoader::~FieldInventionInfoLoader()
 
 /**
  * @brief Mark the field context busy once, then start reads only while the field is idle.
- * @param cancel_request One requests cancellation; zero advances loading.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldInventionInfoLoader::update_requests(s32 cancel_request)
+void FieldInventionInfoLoader::update_requests(s32 must_wait)
 {
     if (!paused_preload)
     {
@@ -53,7 +53,7 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
     {
     case FIELD_REQUEST_IDLE:
     {
-        if (cancel_request)
+        if (must_wait)
         {
             break;
         }
@@ -90,7 +90,7 @@ void FieldInventionInfoLoader::update_requests(s32 cancel_request)
         request_state = FIELD_REQUEST_COMPLETE;
         break;
     default:
-        FieldSceneResourceLoader::update_requests(cancel_request);
+        FieldSceneResourceLoader::update_requests(must_wait);
         break;
     case FIELD_REQUEST_COMPLETE:
         break;
@@ -206,14 +206,14 @@ FieldSceneResourceLoader* FieldSceneResourceLoader::deleting_destructor_copy(s16
 // TODO: An unreferenced second copy of FieldSceneResourceLoader::update_requests; nothing here calls it.
 /**
  * @brief Advance record requests or handle a requested cancellation.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldSceneResourceLoader::update_requests_copy2(s32 cancel_request)
+void FieldSceneResourceLoader::update_requests_copy2(s32 must_wait)
 {
     switch (request_state)
     {
     case FIELD_REQUEST_IDLE:
-        if (!cancel_request && requests)
+        if (!must_wait && requests)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
@@ -229,7 +229,7 @@ void FieldSceneResourceLoader::update_requests_copy2(s32 cancel_request)
 
         break;
     case FIELD_REQUEST_READING:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             for (s32 i = 0; i < request_count; i++)
             {
@@ -255,7 +255,7 @@ void FieldSceneResourceLoader::update_requests_copy2(s32 cancel_request)
 
         break;
     case FIELD_REQUEST_CANCELLED:
-        if (!cancel_request)
+        if (!must_wait)
         {
             start_current_read();
         }

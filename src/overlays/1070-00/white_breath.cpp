@@ -4,7 +4,7 @@ extern const char g_particleobject_h_name_5[];
 
 #include "include_asm.h"
 #include "vu0.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 #include "overlays/1067-00/character_actor.h"
 #include "overlays/1067-00/particle_effects.h"
 #include "main/resident_data.h"
@@ -18,6 +18,9 @@ extern const char g_particleobject_h_name_5[];
 #include "ee.h"
 #include "align.h"
 #include "overlays/1070-00/debug_build.h"
+
+// White breath is the developers' own name for this: the debug build has a WhiteBreath.h. It's the breath you can see in the
+// cold, most likely straight from the Japanese "shiroi iki" (white breath).
 
 extern const char g_white_breath_h_name[];
 
@@ -34,13 +37,13 @@ static inline float field_vector_length(const FieldVec4A* v)
 }
 
 /**
- * @brief Test whether an actor is in a state that raises no dust.
+ * @brief Test whether an actor has no visible breath.
  * @param actor Actor to test.
- * @return Nonzero when one of the blocking actor flags is set.
+ * @return Nonzero for props and actors without foot effects.
  */
-static inline s32 field_actor_dust_blocked(const FieldCharacterActor* actor)
+static inline s32 has_no_breath(const FieldCharacterActor* actor)
 {
-    if (actor->actor_flags & (ACTOR_FLAG_NO_DUST | ACTOR_FLAG_NO_FOOT_EFFECTS))
+    if (actor->actor_flags & (ACTOR_FLAG_PROP | ACTOR_FLAG_NO_FOOT_EFFECTS))
     {
         return 1;
     }
@@ -64,7 +67,7 @@ static inline bool field_list_at_head(const FieldListLinks* head, const FieldLis
     return false;
 }
 
-FieldFootstepDustParticles::~FieldFootstepDustParticles()
+FieldWhiteBreathParticles::~FieldWhiteBreathParticles()
 {
 }
 
@@ -75,7 +78,7 @@ FieldFootstepDustParticles::~FieldFootstepDustParticles()
  * @param output FieldParticleOutput records.
  * @return Entries used.
  */
-s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* vertices)
+s32 FieldWhiteBreathParticles::fill_batch(s32 capacity, void* vertices)
 {
     FieldParticleOutput* record = static_cast<FieldParticleOutput*>(vertices);
     s32 processed = 0;
@@ -88,7 +91,7 @@ s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* vertices)
             continue;
         }
 
-        FieldFootstepDustParticle* cell = &cells[cursor];
+        FieldWhiteBreathParticle* cell = &cells[cursor];
         record->position.set(cell->position);
         record->color.set(cell->color);
         record->size.x = 0.0f;
@@ -140,7 +143,7 @@ s32 FieldFootstepDustParticles::fill_batch(s32 capacity, void* vertices)
  * @param cell Claimed cell.
  * @param colour Cell colour.
  */
-static inline void fill_drift_cell(FieldFootstepDustParticle* cell, const FieldVec4A& colour)
+static inline void fill_drift_cell(FieldWhiteBreathParticle* cell, const FieldVec4A& colour)
 {
     cell->color = colour;
     cell->size = 1.0f;
@@ -156,7 +159,7 @@ static inline void fill_drift_cell(FieldFootstepDustParticle* cell, const FieldV
  */
 static inline void start_drift_cell(LibParticleCell* claimed, const FieldVec4A& colour)
 {
-    fill_drift_cell(static_cast<FieldFootstepDustParticle*>(claimed), colour);
+    fill_drift_cell(static_cast<FieldWhiteBreathParticle*>(claimed), colour);
 }
 
 /**
@@ -185,8 +188,8 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
         velocity.x *= resident_random_range(3, 12);
         velocity.y = resident_random_range(0, 20) / 10.0f;
         velocity.z *= resident_random_range(3, 12);
-        static_cast<FieldFootstepDustParticle*>(claimed)->velocity.set(velocity);
-        static_cast<FieldFootstepDustParticle*>(claimed)->size = resident_random_range(10, 60) / 100.0f;
+        static_cast<FieldWhiteBreathParticle*>(claimed)->velocity.set(velocity);
+        static_cast<FieldWhiteBreathParticle*>(claimed)->size = resident_random_range(10, 60) / 100.0f;
     }
 }
 
@@ -194,7 +197,7 @@ void FieldEffect::spawn_grey_cells(const FieldVec4A* position, const FieldVec4A*
  * @brief Run the effect update, then puff grey cells in front of the characters' faces: every 32 ticks of an actor's timer
  *        while it moves fast or talks, every 256 ticks otherwise.
  */
-void FieldEffect::kick_up_dust()
+void FieldEffect::breathe_out()
 {
     this->FieldEffect::update();
 
@@ -225,14 +228,14 @@ void FieldEffect::kick_up_dust()
         LibTransformOwner* attachment =
             reinterpret_cast<LibTransformOwner*>(get_look_at_head(actor));
 
-        u8 blocked = field_actor_dust_blocked(actor);
+        u8 blocked = has_no_breath(actor);
 
         if (blocked || !attachment || !actor->is_active())
         {
             continue;
         }
 
-        s32 timer = (s32)actor->idle_time;
+        s32 timer = (s32)actor->breath_timer;
         float speed = field_vector_length(&actor->displacement);
 
         if (!(speed <= 208.33334f * g_frame_seconds && actor->talk_timer <= 0.0f))
@@ -275,7 +278,7 @@ void FieldEffect::kick_up_dust()
  * @brief Set up the linked image model: primitive, fog off, flags, and the field's FISP image 1.
  * @param target Linked image model.
  */
-void FieldFootstepDustEffect::setup_model(LibImageModel* target)
+void FieldWhiteBreathEffect::setup_model(LibImageModel* target)
 {
     target->set_primitive(3, 1, 1, 0.5f);
     target->set_fog_enabled(0);
@@ -293,17 +296,17 @@ void FieldFootstepDustEffect::setup_model(LibImageModel* target)
 }
 
 /**
- * @brief Update the controller: on the first update, create the footstep dust effect and add it to the field's
+ * @brief Update the controller: on the first update, create the white breath effect and add it to the field's
  *        effect list; if the allocation fails, try again next update.
  */
-void FieldFootstepDustController::update()
+void FieldWhiteBreathController::update()
 {
     if (started)
     {
         return;
     }
 
-    FieldFootstepDustEffect* effect = new FieldFootstepDustEffect;
+    FieldWhiteBreathEffect* effect = new FieldWhiteBreathEffect;
 
     if (effect == 0)
     {
@@ -315,14 +318,14 @@ void FieldFootstepDustController::update()
 }
 
 /** @brief Destroy the object. */
-FieldFootstepDustEffect::~FieldFootstepDustEffect()
+FieldWhiteBreathEffect::~FieldWhiteBreathEffect()
 {
 }
 
 /** @brief Create a grid of 200 single-column cells. */
-void FieldFootstepDustEffect::create_grid()
+void FieldWhiteBreathEffect::create_grid()
 {
-    FieldFootstepDustParticles* grid = new (84, g_white_breath_h_name) FieldFootstepDustParticles;
+    FieldWhiteBreathParticles* grid = new (84, g_white_breath_h_name) FieldWhiteBreathParticles;
 
     if (grid)
     {
@@ -331,12 +334,12 @@ void FieldFootstepDustEffect::create_grid()
     }
 }
 
-FieldFootstepDustController::~FieldFootstepDustController()
+FieldWhiteBreathController::~FieldWhiteBreathController()
 {
 }
 
 /** @brief Clear the controller's state bit. */
-void FieldFootstepDustController::clear_state_bit()
+void FieldWhiteBreathController::clear_state_bit()
 {
     started = 0;
 }

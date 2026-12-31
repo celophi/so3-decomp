@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_WARP_EFFECT_H
 
 #include "types.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 
 class FieldWarpEffect;
 struct FieldVec4A;

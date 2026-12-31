@@ -1265,7 +1265,7 @@ s32 FieldSetMoveSpeedCommand::execute()
 }
 
 /**
- * @brief Move the actor to the position; character actors also restart their landing timer at 10.
+ * @brief Move the actor to the position; character actors also make no step sounds for 10 ticks.
  * @return Always one.
  */
 s32 FieldSetPositionCommand::execute()
@@ -1277,7 +1277,7 @@ s32 FieldSetPositionCommand::execute()
     if (actor->type_flags & FIELD_TYPE_CHARACTER)
     {
         set_physics_delay(actor, 10.0f);
-        static_cast<FieldCharacterActor*>(actor)->landing_timer = 10.0f;
+        static_cast<FieldCharacterActor*>(actor)->footstep_delay = 10.0f;
     }
 
     return 1;
@@ -1332,7 +1332,7 @@ s32 FieldMovementModeCommand::execute()
     case MOVE_MODE_FOLLOW:
         actor->follow_target_id = follow_target_id;
         actor->follow_min_distance = follow_min_distance;
-        actor->follow_max_distance = follow_max_distance;
+        actor->follow_home_range = follow_home_range;
         set_move_speed(actor, move_speed);
         actor->formation_offset = formation_offset;
         break;

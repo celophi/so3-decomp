@@ -102,7 +102,7 @@ u8 field_reclaim_loader_buffers(FieldResourceLoaderList* owner, FieldListObject*
 }
 
 /**
- * @brief Allow snapshot entry zero to load and request cancellation from later entries.
+ * @brief Let the first loader in the snapshot go on, and make the later ones wait.
  *
  * Skipping a null or detached entry zero does not promote another loader.
  */

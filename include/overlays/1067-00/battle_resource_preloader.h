@@ -48,9 +48,9 @@ public:
 
     /**
      * @brief Read the next file when nothing else is loading and there is enough memory.
-     * @param cancel One to cancel the reads, zero to go on.
+     * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
      */
-    virtual void update_requests(s32 cancel);
+    virtual void update_requests(s32 must_wait);
 
     /** @brief Finish the current read and go to the next file. */
     virtual void advance_requests();

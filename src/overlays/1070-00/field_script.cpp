@@ -1859,7 +1859,7 @@ s32 FieldScript::set_battle_music(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::set_scripted_battle_music(u32 count)
+s32 FieldScript::set_after_battle_music(u32 count)
 {
     return 1;
 }

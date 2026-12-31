@@ -1,5 +1,5 @@
 #include "include_asm.h"
-#include "overlays/1067-00/dust_effect.h"
+#include "overlays/1067-00/white_breath.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/battle_object.h"

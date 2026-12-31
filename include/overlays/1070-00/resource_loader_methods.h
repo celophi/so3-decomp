@@ -50,14 +50,14 @@ FIELD_LOADER::~FIELD_LOADER()
 
 /**
  * @brief Advance the requests' reads, or handle a cancellation or removal.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FIELD_LOADER::update_requests(s32 cancel_request)
+void FIELD_LOADER::update_requests(s32 must_wait)
 {
     switch (request_state)
     {
     case FIELD_REQUEST_IDLE:
-        if (!cancel_request && requests)
+        if (!must_wait && requests)
         {
             FlushCache(0);
             FIELD_LOADER_REQUEST* record = &requests[current_request];
@@ -73,7 +73,7 @@ void FIELD_LOADER::update_requests(s32 cancel_request)
 
         break;
     case FIELD_REQUEST_READING:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             for (s32 i = 0; i < request_count; i++)
             {
@@ -99,7 +99,7 @@ void FIELD_LOADER::update_requests(s32 cancel_request)
 
         break;
     case FIELD_REQUEST_CANCELLED:
-        if (!cancel_request)
+        if (!must_wait)
         {
             start_current_read();
         }

@@ -2393,7 +2393,7 @@ void FieldLoader::step_scene_load()
 
                     if (!(battle->setup_flags & BATTLE_SETUP_KEEP_BATTLE_MUSIC))
                     {
-                        if (saved && saved->battle_music == AFTER_BATTLE_MUSIC_RESUME)
+                        if (saved && saved->after_battle_music == AFTER_BATTLE_MUSIC_RESUME)
                         {
                             FieldSoundList* music = g_field_context_ref->context->sounds;
 
@@ -3552,14 +3552,14 @@ s32 FieldSceneResourceLoader::poll_request_release_copy()
 // here is unknown.
 /**
  * @brief Advance record requests or handle a requested cancellation.
- * @param cancel_request One requests cancellation; zero advances reads.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
+void FieldSceneResourceLoader::update_requests_copy(s32 must_wait)
 {
     switch (request_state)
     {
     case 0:
-        if (!cancel_request && requests)
+        if (!must_wait && requests)
         {
             FlushCache(0);
             FieldSceneResourceRequest* record = &requests[current_request];
@@ -3575,7 +3575,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
 
         break;
     case 1:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             for (s32 i = 0; i < request_count; i++)
             {
@@ -3601,7 +3601,7 @@ void FieldSceneResourceLoader::update_requests_copy(s32 cancel_request)
 
         break;
     case 9:
-        if (!cancel_request)
+        if (!must_wait)
         {
             start_current_read();
         }
@@ -3811,14 +3811,14 @@ s32 FieldResourcePreloader::poll_request_release_copy()
 // here is unknown.
 /**
  * @brief Advance resource reads or wait for their cancellation and cleanup.
- * @param flag One to request cancellation, zero to continue loading.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldResourcePreloader::update_requests_copy(s32 flag)
+void FieldResourcePreloader::update_requests_copy(s32 must_wait)
 {
     switch (request_state)
     {
     case 0:
-        if (!flag && requests)
+        if (!must_wait && requests)
         {
             FlushCache(0);
             FieldPreloadRequest* record = &requests[current_request];
@@ -3834,7 +3834,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
 
         break;
     case 1:
-        if (flag == 1)
+        if (must_wait == 1)
         {
             for (s32 i = 0; i < request_count; i++)
             {
@@ -3860,7 +3860,7 @@ void FieldResourcePreloader::update_requests_copy(s32 flag)
 
         break;
     case 9:
-        if (!flag)
+        if (!must_wait)
         {
             start_current_read();
         }

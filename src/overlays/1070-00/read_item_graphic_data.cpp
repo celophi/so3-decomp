@@ -376,13 +376,13 @@ static inline ResidentResourceHeader* find_item_block(const FieldItemGraphicLoad
 
 /**
  * @brief Load, decode, build and turn the item's model.
- * @param cancel_request One requests cancellation; zero advances the load.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldItemGraphicLoader::update_requests(s32 cancel_request)
+void FieldItemGraphicLoader::update_requests(s32 must_wait)
 {
     if (cancelled)
     {
-        cancel_request = 1;
+        must_wait = 1;
     }
 
     if (start_delay > 0.0f && request_state == FIELD_REQUEST_IDLE)
@@ -394,12 +394,12 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
     switch (request_state)
     {
     case FIELD_ITEM_GRAPHIC_PAUSED:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             break;
         }
     case FIELD_ITEM_GRAPHIC_LOADED:
-        if (!cancel_request)
+        if (!must_wait)
         {
             request_state = FIELD_ITEM_GRAPHIC_DECODE_NEXT;
         }
@@ -581,7 +581,7 @@ void FieldItemGraphicLoader::update_requests(s32 cancel_request)
         break;
     }
 
-    FieldSceneResourceLoader::update_requests(cancel_request);
+    FieldSceneResourceLoader::update_requests(must_wait);
 
     if (hidden_changed && scene)
     {

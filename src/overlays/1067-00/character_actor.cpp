@@ -110,9 +110,22 @@ static const s32 STEP_PITCH_SPREAD = 0xC4;
 /** Step sounds go by ground, then by kind, each with a walking and a running one; those on edges come after them. */
 static const s32 STEP_GROUND_KINDS = 11;
 #define STEP_SOUNDS_PER_GROUND 22
+static const s32 STEP_SOUND_KINDS = 12;
+static const s32 DEFAULT_STEP_SOUND_KIND = 9;
+static const s32 EDGE_STEP_SOUND_BANKS = 2;
+#define EDGE_STEP_SOUNDS_PER_BANK 9
 static const s32 FIRST_STEP_SOUND = 0x32;
 static const s32 FIRST_EDGE_STEP_SOUND = FIRST_STEP_SOUND + STEP_GROUND_KINDS * STEP_SOUNDS_PER_GROUND;
 static const float STEER_TURN_STEP = 10.0f * DEGREES_TO_RADIANS;
+/** The way ahead is tested along both sides of the body, low and high. */
+static const float STEER_SIDE_RADII = 0.75f;
+static const float STEER_LOW_TEST_HEIGHT = 15.0f;
+static const float STEER_HIGH_TEST_SHARE = 0.75f;
+static const float STEER_LOOK_AHEAD_PER_HOLD = 100.0f;
+/** Past this distance the actor speeds up to catch up with its target. */
+static const float CATCH_UP_DISTANCE = 300.0f;
+static const float CATCH_UP_RANGE = 200.0f;
+static const float MAX_CATCH_UP_SCALE = 1.75f;
 
 FieldCharacterStreamRequest::~FieldCharacterStreamRequest()
 {
@@ -440,7 +453,7 @@ void FieldCharacterStreamRequest::update()
                 FieldCharacterActor* owner = this->owner;
                 context->archives->release_character_resources(owner->resource_key, owner->motion_set);
                 owner->load_finished = 0;
-                owner->fade_in_timer = 0;
+                owner->unload_timer = 0;
             }
 
             break;
@@ -1494,6 +1507,37 @@ static inline void lift_foot(FieldFootPlacement* foot)
 }
 
 /**
+ * @brief Get the place of a kind's sounds among the step sounds of one ground.
+ * @param kind Step sound kind, from 1.
+ * @return Place, from 1.
+ */
+static inline u8 step_sound_column(u8 kind)
+{
+    if (kind > STEP_SOUND_KINDS)
+    {
+        kind = DEFAULT_STEP_SOUND_KIND;
+    }
+
+    switch (kind)
+    {
+    case 9:
+        kind = 11;
+        break;
+    case 10:
+        kind = 2;
+        break;
+    case 11:
+        kind = 9;
+        break;
+    case 12:
+        kind = 10;
+        break;
+    }
+
+    return kind;
+}
+
+/**
  * @brief Update both feet, then play a step sound for each foot that has just touched down.
  * @return Whether a step sound was queued.
  */
@@ -1508,9 +1552,9 @@ bool FieldCharacterActor::update_footsteps()
     left_foot->update(planted);
     right_foot->update(planted);
 
-    if (!(landing_timer <= 0.0f))
+    if (!(footstep_delay <= 0.0f))
     {
-        landing_timer -= g_frame_ticks;
+        footstep_delay -= g_frame_ticks;
         lift_foot(left_foot);
         lift_foot(right_foot);
         return false;
@@ -1527,32 +1571,13 @@ bool FieldCharacterActor::update_footsteps()
             return false;
         }
 
-        if (kind > 12)
-        {
-            kind = 9;
-        }
-
-        switch (kind)
-        {
-        case 9:
-            kind = 11;
-            break;
-        case 10:
-            kind = 2;
-            break;
-        case 11:
-            kind = 9;
-            break;
-        case 12:
-            kind = 10;
-            break;
-        }
+        kind = step_sound_column(kind);
 
         if (has_actor_flags(ACTOR_FLAG_ON_EDGE) && !has_actor_flags(ACTOR_FLAG_EDGE_CLIMBING))
         {
-            u8 step = step_sound_bank >= 2 ? 0 : step_sound_bank;
+            u8 step = step_sound_bank >= EDGE_STEP_SOUND_BANKS ? 0 : step_sound_bank;
 
-            id = (u8)(kind - 1) + step * 9 + FIRST_EDGE_STEP_SOUND;
+            id = (u8)(kind - 1) + step * EDGE_STEP_SOUNDS_PER_BANK + FIRST_EDGE_STEP_SOUND;
         }
         else
         {
@@ -2244,10 +2269,10 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
                 return 0;
             }
 
-            float reach = 0.75f * static_cast<FieldBoundShapeChannel*>(shape_channel)->volume.spheres[0].w;
+            float reach = STEER_SIDE_RADII * static_cast<FieldBoundShapeChannel*>(shape_channel)->volume.spheres[0].w;
             side.x = reach * lib_cosine_degree9(HALF_PI + angle);
             side.z = reach * lib_sine_degree9(HALF_PI + angle);
-            float step = 100.0f * steer_hold;
+            float step = STEER_LOOK_AHEAD_PER_HOLD * steer_hold;
             ahead.x = step * lib_cosine_degree9(angle);
             ahead.z = step * lib_sine_degree9(angle);
             FieldActor* current = static_cast<FieldActor*>(g_field_context_ref->context->loader->current_object);
@@ -2268,21 +2293,21 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
             FieldVec4B from;
             FieldVec4B to;
             from = reinterpret_cast<const FieldVec4B&>(position) + side;
-            from.y -= 15.0f;
+            from.y -= STEER_LOW_TEST_HEIGHT;
             to = from + ahead;
             u8 hit = collision_hits_segment(shape, &from, &to);
             hit |= list->test_listed_shapes(this, &from, &to);
-            from.y -= 0.75f * actor_height(this);
-            to.y -= 0.75f * actor_height(this);
+            from.y -= STEER_HIGH_TEST_SHARE * actor_height(this);
+            to.y -= STEER_HIGH_TEST_SHARE * actor_height(this);
             hit |= collision_hits_segment(shape, &from, &to);
             hit |= list->test_listed_shapes(this, &from, &to);
             from = reinterpret_cast<const FieldVec4B&>(position) - side;
-            from.y -= 15.0f;
+            from.y -= STEER_LOW_TEST_HEIGHT;
             to = from + ahead;
             hit |= collision_hits_segment(shape, &from, &to);
             hit |= list->test_listed_shapes(this, &from, &to);
-            from.y -= 0.75f * actor_height(this);
-            to.y -= 0.75f * actor_height(this);
+            from.y -= STEER_HIGH_TEST_SHARE * actor_height(this);
+            to.y -= STEER_HIGH_TEST_SHARE * actor_height(this);
             hit |= collision_hits_segment(shape, &from, &to);
             hit |= list->test_listed_shapes(this, &from, &to);
 
@@ -2350,13 +2375,13 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
                 steer_hold = STEER_HOLD_UPDATES;
                 float scale = 1.0f;
 
-                if (distance > 300.0f)
+                if (distance > CATCH_UP_DISTANCE)
                 {
-                    scale += (distance - 300.0f) / 200.0f;
+                    scale += (distance - CATCH_UP_DISTANCE) / CATCH_UP_RANGE;
 
-                    if (scale > 1.75f)
+                    if (scale > MAX_CATCH_UP_SCALE)
                     {
-                        scale = 1.75f;
+                        scale = MAX_CATCH_UP_SCALE;
                     }
                 }
 
@@ -2691,7 +2716,7 @@ void FieldCharacterActor::step_motion()
             keep_level(this, offset);
 
             float distance = field_vector_length(reinterpret_cast<const FieldVec4A&>(offset));
-            bool reset = (follow_max_distance != 0.0f && leader_from_home > follow_max_distance) || distance < follow_min_distance || distance < FOLLOW_STOP_DISTANCE;
+            bool reset = (follow_home_range != 0.0f && leader_from_home > follow_home_range) || distance < follow_min_distance || distance < FOLLOW_STOP_DISTANCE;
 
             if (!steer_towards(&leader->position, reset, &velocity, reinterpret_cast<const FieldVec4A*>(&offset)))
             {
@@ -3092,7 +3117,7 @@ void field_character_request_unload(FieldCharacterActor* actor, s32 flag)
 {
     if (actor->is_streamed && actor->load_requested)
     {
-        actor->fade_in_timer = 0;
+        actor->unload_timer = 0;
         FieldCharacterStreamRequest* request = new (0) FieldCharacterStreamRequest;
         request->bind(actor, actor->load_finished ? STREAM_STAGE_UNLOAD : STREAM_STAGE_RELEASE);
 
@@ -3171,11 +3196,11 @@ void FieldCharacterActor::pre_update()
                 }
             }
 
-            fade_in_timer = STREAM_FADE_TICKS;
+            unload_timer = STREAM_FADE_TICKS;
         }
-        else if (fade_in_timer > 0.0f)
+        else if (unload_timer > 0.0f)
         {
-            fade_in_timer -= g_frame_ticks;
+            unload_timer -= g_frame_ticks;
         }
         else
         {
@@ -3184,7 +3209,7 @@ void FieldCharacterActor::pre_update()
 
         if (!fades_in)
         {
-            if (fade_in_timer > 0.0f && fade_in_timer < STREAM_FADE_TICKS)
+            if (unload_timer > 0.0f && unload_timer < STREAM_FADE_TICKS)
             {
                 reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(FIELD_COMMAND_ALPHA_FADE);
                 reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(FIELD_COMMAND_WAIT_ALPHA_FADE);
@@ -3192,7 +3217,7 @@ void FieldCharacterActor::pre_update()
                 fades_in = 1;
             }
         }
-        else if (fade_in_timer == STREAM_FADE_TICKS && load_finished && !is_hidden)
+        else if (unload_timer == STREAM_FADE_TICKS && load_finished && !is_hidden)
         {
             reinterpret_cast<FieldListLinks*>(&commands)->remove_commands_with_code(FIELD_COMMAND_ALPHA_FADE);
             color = FieldVec4A(1.0f, 1.0f, 1.0f, 0.0f);
@@ -3208,7 +3233,7 @@ void FieldCharacterActor::pre_update()
 /** @brief Update the actor. */
 void FieldCharacterActor::update()
 {
-    idle_time += field_frame_ticks();
+    breath_timer += field_frame_ticks();
 
     if (talk_timer > 0.0f)
     {
@@ -3487,7 +3512,7 @@ FieldCharacterActor::FieldCharacterActor()
     step_sound_bank = 0;
     step_sound = -1;
     move_speed = 1.0f;
-    idle_time = resident_random_range(0, 500);
+    breath_timer = resident_random_range(0, 500);
     lean_scale = 0;
     lean = 0;
     wander_ground_offset = -30.0f;
@@ -3520,7 +3545,7 @@ FieldCharacterActor::FieldCharacterActor()
     load_finished = false;
     ignores_load_range = false;
     pushed_distance = 0.0f;
-    fade_in_timer = 0;
+    unload_timer = 0;
     turn_back_timer = 0.0f;
 
     for (s32 i = 0; i < FIELD_MAX_WAGONS; i++)
@@ -3531,7 +3556,7 @@ FieldCharacterActor::FieldCharacterActor()
     wagon_count = 0;
     rebuild_wagons = false;
     talk_timer = 0.0f;
-    landing_timer = 20.0f;
+    footstep_delay = 20.0f;
     mouth_hold_timer = 0.0f;
     load_range_scale = 1.0f;
     wander_height = 0.0f;

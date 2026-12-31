@@ -35,9 +35,9 @@ s32 FieldRangeLoader::get_default_list_kind()
 
 /**
  * @brief Once the file is read, list a copy of its sound bank with the field's resources.
- * @param cancel_request Nonzero cancels; forwarded to the base update.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldSoundBankLoader::update_requests(s32 cancel_request)
+void FieldSoundBankLoader::update_requests(s32 must_wait)
 {
     if (!range)
     {
@@ -83,7 +83,7 @@ void FieldSoundBankLoader::update_requests(s32 cancel_request)
     }
     }
 
-    FieldRangeLoader::update_requests(cancel_request);
+    FieldRangeLoader::update_requests(must_wait);
 }
 
 /**
@@ -180,9 +180,9 @@ static inline u8* allocate_block_buffer(FieldScriptResourceLoader* loader, Resid
 
 /**
  * @brief Once the file is read, copy or decode its blocks one at a time and list each with the field's resources.
- * @param cancel_request One makes a loader whose file was just read wait; zero lets it go on.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldScriptResourceLoader::update_requests(s32 cancel_request)
+void FieldScriptResourceLoader::update_requests(s32 must_wait)
 {
     if (!range)
     {
@@ -192,14 +192,14 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
     switch (request_state)
     {
     case FIELD_REQUEST_WAITING:
-        if (cancel_request == 1)
+        if (must_wait == 1)
         {
             break;
         }
     case FIELD_REQUEST_READ:
         block_index = 0;
 
-        if (!cancel_request)
+        if (!must_wait)
         {
             request_state = FIELD_REQUEST_NEXT_BLOCK;
         }
@@ -254,7 +254,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
         break;
     }
 
-    FieldRangeLoader::update_requests(cancel_request);
+    FieldRangeLoader::update_requests(must_wait);
 }
 
 /** @brief Release the requests, and destroy the blocks this loader listed. */
@@ -288,9 +288,9 @@ void FieldRangeLoader::start_current_read()
 
 /**
  * @brief Allocate the scene-resource buffer or advance an existing read.
- * @param cancel_request Nonzero prevents a new read and is forwarded for an active read.
+ * @param must_wait One while another loader goes first, which drops a running read; zero to go on.
  */
-void FieldRangeLoader::update_requests(s32 cancel_request)
+void FieldRangeLoader::update_requests(s32 must_wait)
 {
     switch (request_state)
     {
@@ -298,7 +298,7 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
     {
         ResidentContext* context = g_field_context_ref->context;
 
-        if (!context->state_flags.battle_starting && !context->is_suspended && !cancel_request)
+        if (!context->state_flags.battle_starting && !context->is_suspended && !must_wait)
         {
             if (range->offset)
             {
@@ -327,7 +327,7 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
         break;
     }
     default:
-        FieldSceneResourceLoader::update_requests(cancel_request);
+        FieldSceneResourceLoader::update_requests(must_wait);
         break;
     }
 
