@@ -147,17 +147,3 @@ The lip sync data is in the sound files. A `LIPT` chunk says which `VSC` chunk
 goes with each voice, and the `VSC` chunk has the mouth shapes and the frames
 they start on.
 
-These are the files to look at:
-
-| File | Contents |
-| --- | --- |
-| [actor_base.cpp](../src/overlays/1067-00/actor_base.cpp) | Position, falling, and collision |
-| [animated_actor.cpp](../src/overlays/1067-00/animated_actor.cpp) | Animations |
-| [character_actor.cpp](../src/overlays/1067-00/character_actor.cpp) | Wandering, following, step sounds, loading, and wagons |
-| [actor_look_at.cpp](../src/overlays/1067-00/actor_look_at.cpp) | Head and eyes |
-| [actor_face.cpp](../src/overlays/1067-00/actor_face.cpp) | Mouths |
-| [foot_placement.cpp](../src/overlays/1067-00/foot_placement.cpp) | Feet |
-| [player_actor.cpp](../src/overlays/1067-00/player_actor.cpp) | Your character |
-| [enemy_actor.cpp](../src/overlays/1067-00/enemy_actor.cpp) | Enemies |
-| [script_windows.cpp](../src/overlays/1067-00/script_windows.cpp) | Text windows, and moving the mouth |
-| [sound_stream.cpp](../src/main/sound_stream.cpp) | Finding the lip sync data |
