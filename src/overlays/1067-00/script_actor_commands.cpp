@@ -373,7 +373,7 @@ s32 FieldDisplayScript::remove_resource_entries(u32 count)
     }
     else if (key != 0xFFFFFFFF)
     {
-        remove_loader_by_key(g_field_context_ref->context->loader_manager, key, 0);
+        remove_loader_by_key(g_field_context_ref->context->loader_manager, key, FIELD_LOAD_KIND_SCRIPT);
     }
 
     return 1;
@@ -387,11 +387,11 @@ s32 FieldDisplayScript::remove_resource_entries(u32 count)
 s32 FieldDisplayScript::wait_for_resource_loader(u32 count)
 {
     u32 key = *current;
-    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, 0);
+    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, FIELD_LOAD_KIND_SCRIPT);
 
     switch (status)
     {
-    case 0xFE:
+    case FIELD_LOADER_NOT_FOUND:
     {
         FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
         FieldListLinks* node = manager->list_head();
@@ -417,8 +417,9 @@ s32 FieldDisplayScript::wait_for_resource_loader(u32 count)
 
         return 1;
     }
-    case 5:
+    case FIELD_REQUEST_COMPLETE:
         return 1;
+    // Never reached: loader_state_for_key has no 0xFF.
     case 0xFF:
     {
         FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
@@ -479,7 +480,7 @@ FieldRangeLoader::~FieldRangeLoader()
 FieldRangeLoader::FieldRangeLoader()
 {
     range = 0;
-    load_kind = 4;
+    load_kind = FIELD_LOAD_KIND_RANGE;
 }
 
 /**

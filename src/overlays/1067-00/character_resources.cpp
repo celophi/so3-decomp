@@ -3,6 +3,7 @@
 #include "main/archive.h"
 #include "main/resident_data.h"
 #include "sdk/main/libkernl_00121940.h"
+#include "overlays/lib/heap_probe.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/1067-00/resource_loader_list.h"
 #include "overlays/1067-00/field_archive.h"
@@ -10,29 +11,16 @@
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/character_resources.h"
 
-/** File offset and size of one range in a field resource file. */
-struct FieldResourceRange
-{
-    u32 offset;
-    u32 byte_count;
-};
+#define BLOCK_DECODE_FREE_MEMORY 0x100000
 
-extern FieldResourceRange g_field_resource_ranges[];
-
-/**
- * @brief Measure the largest free heap block.
- * @return Free bytes.
- */
-s32 lib_largest_free_block();
-
-/** @brief Release the scene-resource records and destroy the inherited loader. */
+/** @brief Release the requests and the listed blocks. */
 inline FieldRangeLoader::~FieldRangeLoader()
 {
     release_requests();
 }
 
-/** @brief Release the loader. */
-FieldSingleBlockLoader::~FieldSingleBlockLoader()
+/** @brief Destroy the loader. */
+FieldSoundBankLoader::~FieldSoundBankLoader()
 {
 }
 
@@ -46,11 +34,10 @@ s32 FieldRangeLoader::get_default_list_kind()
 }
 
 /**
- * @brief Once the bundle is read, copy its first block to a fresh buffer and add a 'CHAR' block loader for it to
- *        the field's resource list, then finish; run the base update.
+ * @brief Once the file is read, list a copy of its sound bank with the field's resources.
  * @param cancel_request Nonzero cancels; forwarded to the base update.
  */
-void FieldSingleBlockLoader::update_requests(s32 cancel_request)
+void FieldSoundBankLoader::update_requests(s32 cancel_request)
 {
     if (!range)
     {
@@ -59,15 +46,13 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
 
     switch (request_state)
     {
-    case 2:
+    case FIELD_REQUEST_READ:
     {
         FieldArchive* bundle = reinterpret_cast<FieldArchive*>(requests->buffer_address());
         void* previous_heap = resident_exchange_allocation_heap(0);
         u8* copy = new (0) u8[bundle->entries[0].size + 0x80];
         resident_exchange_allocation_heap(previous_heap);
-        memcpy(align_128(copy),
-                     reinterpret_cast<u8*>(bundle) + bundle->entries[0].offset,
-                     bundle->entries[0].size);
+        memcpy(align_128(copy), bundle->block(0), bundle->entries[0].size);
         requests->release_buffer();
         FieldArchiveLoader* block = new (0) FieldArchiveLoader;
 
@@ -82,11 +67,11 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
         u32 kind = record->kind;
         block->allocation = copy;
         block->kind = kind;
-        block->resource_key = resource_key & 0x0FFFFFFF;
+        block->resource_key = resource_key & FIELD_ARCHIVE_KEY_ID;
         block->persistent = false;
         block->started = false;
         block->key = loader_key;
-        g_field_context_ref->context->archives->append_node(block, -1);
+        g_field_context_ref->context->archives->append_node(block, LibUpdateList::DEFAULT_NODE_KIND);
         request_state = FIELD_REQUEST_COMPLETE;
 
         if (completion_callback)
@@ -102,21 +87,22 @@ void FieldSingleBlockLoader::update_requests(s32 cancel_request)
 }
 
 /**
- * @brief Add a 'CHAR' block loader for the loader's current bundle block to the field's resource list.
- * @param data Block data: the part buffer when streamed, else the finished allocation.
- * @param streamed Nonzero marks the block as a stream to decode.
+ * @brief List the current block with the field's resources.
+ * @param data The block's data.
+ * @param packed One when the data is still packed, zero when it is decoded.
  */
-void FieldScriptResourceLoader::add_char_block_loader(void* data, s32 streamed)
+void FieldScriptResourceLoader::add_block_loader(void* data, s32 packed)
 {
     FlushCache(0);
-    u8* bundle = reinterpret_cast<u8*>(requests->buffer_address());
+    FieldArchive* bundle = reinterpret_cast<FieldArchive*>(requests->buffer_address());
     FieldArchiveLoader* block = new (0) FieldArchiveLoader;
-    FieldArchiveEntry* record = reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index;
-    u32 resource_key = record->key & 0x7FFFFFFF;
+    FieldArchiveEntry* entries = bundle->entries;
+    FieldArchiveEntry* record = &entries[block_index];
+    u32 resource_key = record->key & ~FIELD_ARCHIVE_KEY_STAY_PACKED;
     s32 loader_key = key;
     u32 kind = record->kind;
 
-    if (streamed)
+    if (packed)
     {
         block->buffer = data;
     }
@@ -126,25 +112,24 @@ void FieldScriptResourceLoader::add_char_block_loader(void* data, s32 streamed)
     }
 
     block->kind = kind;
-    block->resource_key = resource_key & 0x0FFFFFFF;
+    block->resource_key = resource_key & FIELD_ARCHIVE_KEY_ID;
     block->persistent = false;
-    block->started = streamed;
+    block->started = packed;
     block->key = loader_key;
-    g_field_context_ref->context->archives->append_node(block, -1);
+    g_field_context_ref->context->archives->append_node(block, LibUpdateList::DEFAULT_NODE_KIND);
 }
 
 /**
- * @brief Step the loader to its bundle's next block: finish (release the bundle unless kept, tell the
- *        completion callback) after the last one, else go back to state 3.
+ * @brief Move the loader on to its next block, or finish after the last one.
  * @param loader Loader to advance.
  */
 static inline void advance_block(FieldScriptResourceLoader* loader)
 {
     FlushCache(0);
-    u8* bundle = reinterpret_cast<u8*>(loader->requests->buffer_address());
+    FieldArchive* bundle = reinterpret_cast<FieldArchive*>(loader->requests->buffer_address());
     loader->block_index++;
 
-    if (reinterpret_cast<s32*>(bundle)[1] <= loader->block_index)
+    if (bundle->entry_count <= loader->block_index)
     {
         if (!loader->keep_buffer)
         {
@@ -160,14 +145,42 @@ static inline void advance_block(FieldScriptResourceLoader* loader)
     }
     else
     {
-        loader->request_state = 3;
+        loader->request_state = FIELD_REQUEST_NEXT_BLOCK;
     }
 }
 
 /**
- * @brief Load the bundle's blocks one at a time: flagged blocks are copied and handed to a block loader to
- *        decode, the rest are stream-decoded here over several updates; run the base update.
- * @param cancel_request One cancels a pending start; zero starts loading.
+ * @brief Allocate the buffer a block is decoded into, freeing other loaders' buffers when memory is short.
+ * @param loader Loader that keeps its own buffers.
+ * @param source Packed block.
+ * @return The buffer, or null when there is no room yet.
+ */
+static inline u8* allocate_block_buffer(FieldScriptResourceLoader* loader, ResidentResourceHeader* source)
+{
+    u8* buffer;
+    FlushCache(0);
+    u8 reclaimed = 0;
+
+    if (lib_largest_free_block() < BLOCK_DECODE_FREE_MEMORY)
+    {
+        reclaimed = field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(loader->owner), loader);
+    }
+
+    void* previous_heap = resident_exchange_allocation_heap(0);
+    buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+    resident_exchange_allocation_heap(previous_heap);
+
+    if (!buffer && reclaimed)
+    {
+        buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, source, 0, 1);
+    }
+
+    return buffer;
+}
+
+/**
+ * @brief Once the file is read, copy or decode its blocks one at a time and list each with the field's resources.
+ * @param cancel_request One makes a loader whose file was just read wait; zero lets it go on.
  */
 void FieldScriptResourceLoader::update_requests(s32 cancel_request)
 {
@@ -178,34 +191,33 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
 
     switch (request_state)
     {
-    case 6:
+    case FIELD_REQUEST_WAITING:
         if (cancel_request == 1)
         {
             break;
         }
-    case 2:
+    case FIELD_REQUEST_READ:
         block_index = 0;
 
         if (!cancel_request)
         {
-            request_state = 3;
+            request_state = FIELD_REQUEST_NEXT_BLOCK;
         }
         else
         {
-            request_state = 6;
+            request_state = FIELD_REQUEST_WAITING;
             break;
         }
-    case 3:
+    case FIELD_REQUEST_NEXT_BLOCK:
     {
-        u8* bundle = reinterpret_cast<u8*>(requests->buffer_address());
+        FieldArchive* bundle = reinterpret_cast<FieldArchive*>(requests->buffer_address());
         u8* copy;
-        void* heap;
-        u8* source = bundle + (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->offset;
+        ResidentResourceHeader* source = bundle->block(block_index);
 
-        if ((reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->key & 0x80000000)
+        if (bundle->entries[block_index].key & FIELD_ARCHIVE_KEY_STAY_PACKED)
         {
-            heap = resident_exchange_allocation_heap(0);
-            copy = new (0) u8[(reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size];
+            void* heap = resident_exchange_allocation_heap(0);
+            copy = new (0) u8[bundle->entries[block_index].size];
             resident_exchange_allocation_heap(heap);
 
             if (!copy)
@@ -214,44 +226,27 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
                 return;
             }
 
-            memcpy(copy, source, (reinterpret_cast<FieldArchiveEntry*>(bundle + 0x10) + block_index)->size);
-            add_char_block_loader(copy, 1);
+            memcpy(copy, source, bundle->entries[block_index].size);
+            add_block_loader(copy, 1);
             advance_block(this);
             break;
         }
 
-        FlushCache(0);
-        u8 reclaimed = 0;
-
-        if (lib_largest_free_block() < 0x100000)
-        {
-            reclaimed = field_reclaim_loader_buffers(static_cast<FieldResourceLoaderList*>(owner), this);
-        }
-
-        void* previous_heap = resident_exchange_allocation_heap(0);
-        u8* buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(source), 0, 1);
-        resident_exchange_allocation_heap(previous_heap);
-
-        if (!buffer && reclaimed)
-        {
-            buffer = resident_allocate_decode_buffer(g_resident_resource_decoder, reinterpret_cast<ResidentResourceHeader*>(source), 0, 1);
-        }
-
-        decode_buffer = buffer;
+        decode_buffer = allocate_block_buffer(this, source);
 
         if (!decode_buffer)
         {
             return;
         }
 
-        resident_start_stream_decode(g_resident_resource_decoder, &decode_stream, reinterpret_cast<ResidentResourceHeader*>(source),
+        resident_start_stream_decode(g_resident_resource_decoder, &decode_stream, source,
                                      reinterpret_cast<u8*>(align_128(decode_buffer)), 0);
-        request_state = 4;
+        request_state = FIELD_REQUEST_DECODING;
     }
-    case 4:
+    case FIELD_REQUEST_DECODING:
         if (resident_continue_stream_decode(g_resident_resource_decoder, &decode_stream, stream_decode_budget(g_field_context_ref)))
         {
-            add_char_block_loader(decode_buffer, 0);
+            add_block_loader(decode_buffer, 0);
             advance_block(this);
             decode_buffer = 0;
         }
@@ -262,7 +257,7 @@ void FieldScriptResourceLoader::update_requests(s32 cancel_request)
     FieldRangeLoader::update_requests(cancel_request);
 }
 
-/** @brief Release every request slot, then drop the scene's resource entry for this loader's key. */
+/** @brief Release the requests, and destroy the blocks this loader listed. */
 void FieldRangeLoader::release_requests()
 {
     FieldSceneResourceLoader::release_requests();
@@ -272,17 +267,17 @@ void FieldRangeLoader::release_requests()
 /** @brief Read the loader's file range when the range has an offset, else start a whole-file read. */
 void FieldRangeLoader::start_current_read()
 {
-    u32 offset = *static_cast<u32*>(range);
+    u32 offset = range->offset;
 
     if (offset)
     {
         FieldSceneResourceRequest* record = requests;
         u32 submitted_byte_count = record->byte_capacity;
-        FieldCallback* owner = this;
-        resident_queue_resource_range_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), offset >> 11, submitted_byte_count, 0x80000000, -1, owner);
+        FieldCallback* callback = this;
+        resident_queue_resource_range_request(g_resource_queue, record->file_key, (void*)record->buffer_address(), offset / DISC_SECTOR_SIZE, submitted_byte_count, FIELD_RESOURCE_READ_TAG, -1, callback);
         u32 byte_count = requests->byte_capacity;
         u32 buffer_address = requests->buffer_address();
-        requests->request_address = resident_find_resource_request(g_resource_queue, requests->file_key, buffer_address, 0x80000000, byte_count, 0);
+        requests->request_address = resident_find_resource_request(g_resource_queue, requests->file_key, buffer_address, FIELD_RESOURCE_READ_TAG, byte_count, 0);
         request_state = FIELD_REQUEST_READING;
     }
     else
@@ -305,11 +300,9 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
 
         if (!context->state_flags.battle_starting && !context->is_suspended && !cancel_request)
         {
-            FieldResourceRange* file_range = static_cast<FieldResourceRange*>(range);
-
-            if (file_range->offset)
+            if (range->offset)
             {
-                requests->set_capacity(file_range->byte_count);
+                requests->set_capacity(range->byte_count);
             }
             else
             {
@@ -341,11 +334,11 @@ void FieldRangeLoader::update_requests(s32 cancel_request)
     if (request_state == FIELD_REQUEST_COMPLETE)
     {
         lib_object_detach_owner(this);
-        g_field_context_ref->context->loader_manager->append_node(this, -1);
+        g_field_context_ref->context->loader_manager->append_node(this, LibUpdateList::DEFAULT_NODE_KIND);
     }
 }
 
-/** @brief Once the resident read has finished and records may move on, mark the read done (state 2). */
+/** @brief Once the read has finished, mark the file as read. */
 void FieldRangeLoader::advance_requests()
 {
     if (request_ready())
@@ -354,9 +347,41 @@ void FieldRangeLoader::advance_requests()
 
         if (request_state == FIELD_REQUEST_READING && !resource_reads_busy())
         {
-            request_state = 2;
+            request_state = FIELD_REQUEST_READ;
         }
     }
+}
+
+/**
+ * @brief Replace a loader's requests with fresh ones.
+ * @param loader Loader to change.
+ * @param count Number of requests.
+ */
+static inline void allocate_loader_requests(FieldRangeLoader* loader, s32 count)
+{
+    if (loader->uses_current_heap)
+    {
+        if (loader->requests != 0)
+        {
+            delete[] loader->requests;
+        }
+
+        loader->requests = new (0) FieldSceneResourceRequest[count];
+    }
+    else
+    {
+        void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
+
+        if (loader->requests != 0)
+        {
+            delete[] loader->requests;
+        }
+
+        loader->requests = new (0) FieldSceneResourceRequest[count];
+        resident_exchange_allocation_heap(previous_heap);
+    }
+
+    loader->request_capacity = count;
 }
 
 /**
@@ -384,29 +409,7 @@ s32 point_loader_at_file(FieldRangeLoader* loader, s32 key)
 
     loader->range = range;
 
-    if (loader->uses_current_heap)
-    {
-        if (loader->requests != 0)
-        {
-            delete[] loader->requests;
-        }
-
-        loader->requests = new (0) FieldSceneResourceRequest[1];
-    }
-    else
-    {
-        void* previous_heap = resident_exchange_allocation_heap(g_field_context_ref->context->field_heap);
-
-        if (loader->requests != 0)
-        {
-            delete[] loader->requests;
-        }
-
-        loader->requests = new (0) FieldSceneResourceRequest[1];
-        resident_exchange_allocation_heap(previous_heap);
-    }
-
-    loader->request_capacity = 1;
+    allocate_loader_requests(loader, 1);
     loader->requests->file_key = g_field_resources[index].file_key + 1;
     loader->key = key;
     return 1;
@@ -471,9 +474,9 @@ void FieldLoaderManager::update()
 }
 
 /**
- * @brief Release every loader's requests and move the loaders to the field's loader list.
+ * @brief Send every loader back to the field's loader list, to read its file again.
  */
-void FieldLoaderManager::retire_loaders()
+void FieldLoaderManager::reload_all_requests()
 {
     FieldListLinks* node = list_head()->next;
 
@@ -490,7 +493,7 @@ void FieldLoaderManager::retire_loaders()
         loader->release_requests();
         loader->request_state = FIELD_REQUEST_IDLE;
         lib_object_detach_owner(loader);
-        g_field_context_ref->context->loader_list->append_node(loader, -1);
+        g_field_context_ref->context->loader_list->append_node(loader, LibUpdateList::DEFAULT_NODE_KIND);
     }
 }
 
@@ -498,11 +501,11 @@ void FieldLoaderManager::retire_loaders()
  * @brief Ask the loader with a key to remove itself.
  * @param manager The field's loader manager.
  * @param key Loader key.
- * @param unused Unused.
+ * @param load_kind Unused.
  */
-void remove_loader_by_key(void* manager, u32 key, u32 unused)
+void remove_loader_by_key(FieldLoaderManager* manager, u32 key, u32 load_kind)
 {
-    FieldRangeLoader* loader = static_cast<FieldLoaderManager*>(manager)->find_loader(key);
+    FieldRangeLoader* loader = manager->find_loader(key);
 
     if (loader != 0)
     {
@@ -514,22 +517,22 @@ void remove_loader_by_key(void* manager, u32 key, u32 unused)
  * @brief Report the request state of the loader with a key.
  * @param manager The field's loader manager.
  * @param key Loader key.
- * @param unused Unused.
- * @return The loader's request state, or 0xFE when no loader has the key.
+ * @param load_kind Unused.
+ * @return The loader's request state, or FIELD_LOADER_NOT_FOUND when no loader has the key.
  */
-u8 loader_state_for_key(void* manager, u32 key, u32 unused)
+u8 loader_state_for_key(FieldLoaderManager* manager, u32 key, u32 load_kind)
 {
-    FieldRangeLoader* loader = static_cast<FieldLoaderManager*>(manager)->find_loader(key);
+    FieldRangeLoader* loader = manager->find_loader(key);
 
     if (loader == 0)
     {
-        return 0xFE;
+        return FIELD_LOADER_NOT_FOUND;
     }
 
     return loader->request_state;
 }
 
-/** @brief Release the byte-buffer loader. */
+/** @brief Destroy the script loader. */
 FieldScriptResourceLoader::~FieldScriptResourceLoader()
 {
 }

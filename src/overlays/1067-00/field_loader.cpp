@@ -2498,7 +2498,7 @@ void FieldLoader::step_scene_load()
 
                 start_screen_transition(field_display(), 0, 0x80000000, 0x80000000, 0, 0, 0, 0.0f, 0.0f, 0.0f);
                 g_field_context_ref->context->effects->reset_objects();
-                g_field_context_ref->context->loader_manager->retire_loaders();
+                g_field_context_ref->context->loader_manager->reload_all_requests();
             }
 
             static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = saved->blur_enabled;
@@ -2628,7 +2628,7 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE));
     saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
     load_options = request->load_options;
-    map_object_index = g_field_resources[map_index].map_variant;
+    map_object_index = g_field_resources[map_index].map_object_index;
     fades_in = 0;
 
     if (storage->state == FIELD_START_AFTER_BATTLE || storage->state == FIELD_START_AFTER_INVENTION_INFO)

@@ -1534,25 +1534,25 @@ public:
     virtual s32 move_music_level(u32 count);
 
     /**
-     * @brief Create a scene-resource loader for the script's key and register it with the field's loaders.
+     * @brief Start loading the sound bank with the operand key.
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
-    virtual s32 create_scene_loader(u32 count);
+    virtual s32 load_sound_bank(u32 count);
 
     /**
-     * @brief Wait while the keyed callback or a matching scene-resource loader is still busy.
+     * @brief Wait until the sound bank with the operand key has loaded.
      * @param count Number of command operand words; unused.
      * @return Zero while waiting, otherwise one.
      */
-    virtual s32 wait_for_loader(u32 count);
+    virtual s32 wait_for_sound_bank(u32 count);
 
     /**
-     * @brief Consume one script word and invoke the matching node's release handler.
+     * @brief Release the sound bank with the key in the next word.
      * @param count Number of command operand words; unused.
      * @return One to advance to the following command.
      */
-    virtual s32 release_scene_loader(u32 count);
+    virtual s32 release_sound_bank(u32 count);
 
     /**
      * @brief Skip this command, as the base script does.

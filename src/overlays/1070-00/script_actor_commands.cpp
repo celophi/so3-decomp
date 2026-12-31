@@ -452,7 +452,7 @@ s32 FieldDisplayScript::remove_resource_entries(u32 count)
     }
     else if (key != 0xFFFFFFFF)
     {
-        remove_loader_by_key(g_field_context_ref->context->loader_manager, key, 0);
+        remove_loader_by_key(g_field_context_ref->context->loader_manager, key, FIELD_LOAD_KIND_SCRIPT);
     }
 
     return 1;
@@ -466,11 +466,11 @@ s32 FieldDisplayScript::remove_resource_entries(u32 count)
 s32 FieldDisplayScript::wait_for_resource_loader(u32 count)
 {
     u32 key = *current;
-    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, 0);
+    u8 status = loader_state_for_key(g_field_context_ref->context->loader_manager, key, FIELD_LOAD_KIND_SCRIPT);
 
     switch (status)
     {
-    case 0xFE:
+    case FIELD_LOADER_NOT_FOUND:
     {
         FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
         FieldListLinks* node = manager->list_head();
@@ -496,8 +496,9 @@ s32 FieldDisplayScript::wait_for_resource_loader(u32 count)
 
         return 1;
     }
-    case 5:
+    case FIELD_REQUEST_COMPLETE:
         return 1;
+    // Never reached: loader_state_for_key has no 0xFF.
     case 0xFF:
     {
         FieldResourceLoaderList* manager = g_field_context_ref->context->loader_list;
@@ -554,7 +555,7 @@ s32 FieldDisplayScript::create_resource_loader(u32 count)
 
         FieldResourceLoadTask* task = static_cast<FieldResourceLoadTask*>(node);
 
-        if (task->get_load_kind() == 0 && key == static_cast<FieldRangeLoader*>(task)->key)
+        if (task->get_load_kind() == FIELD_LOAD_KIND_SCRIPT && key == static_cast<FieldRangeLoader*>(task)->key)
         {
             debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_RESOURCE_ALREADY_LOADED, key, 0);
             return 1;
@@ -563,7 +564,7 @@ s32 FieldDisplayScript::create_resource_loader(u32 count)
 
     FieldLoaderManager* finished = g_field_context_ref->context->loader_manager;
 
-    if (finished && find_loader_by_key(finished, key, 0))
+    if (finished && find_loader_by_key(finished, key, FIELD_LOAD_KIND_SCRIPT))
     {
         debug_warn(g_field_context_ref->context->debug_state, FIELD_WARNING_RESOURCE_ALREADY_LOADED, key, 0);
         return 1;

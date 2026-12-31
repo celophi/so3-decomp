@@ -14,6 +14,13 @@ struct FieldArchiveEntry
     u32 offset;
 };
 
+/** Parts of an archive block's key. */
+enum
+{
+    FIELD_ARCHIVE_KEY_ID = 0x0FFFFFFF,
+    FIELD_ARCHIVE_KEY_STAY_PACKED = 0x80000000
+};
+
 /** Resource archive header; entry_count block records start at 0x10. */
 struct FieldArchive
 {
