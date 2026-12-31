@@ -49,7 +49,7 @@ Going downhill, a foot could end up inside the ground. The game checks for that
 and bends the leg to pull the foot back up. The main character also has separate
 animations for walking and running uphill.
 
-## Moving Around Town
+## Town
 
 Townspeople pick a random spot near close to where they belong, walk to it, wait
 up to six seconds, and pick another one.
@@ -85,7 +85,7 @@ After you escape from a battle, enemies ignore you for about three seconds.
 There are also three items that do the same thing for 30 seconds, one minute, or
 two minutes. I haven't matched them to their names yet.
 
-## Appearing and Disappearing
+## Camera Appearance
 
 The PS2 doesn't have much memory, so some characters are only loaded while the
 camera is near them. That's why you can see people fade in as you walk through a
