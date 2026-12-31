@@ -1,7 +1,7 @@
 # Field Characters
 
-This is what I've found about how characters work.
-It covers the people in towns, your own character, and the enemies you can see before a battle. 
+This is what I've found about how characters work. It covers the people in
+towns, your own character, and the enemies you can see before a battle.
 
 ## Talking
 
@@ -51,26 +51,31 @@ animations for walking and running uphill.
 
 ## Moving Around Town
 
-Townspeople pick a random spot near close to where they belong, walk to it, wait up
-to six seconds, and pick another one.
+Townspeople pick a random spot near close to where they belong, walk to it, wait
+up to six seconds, and pick another one.
 
 You can push some characters out of the way. There is a flag that controls that,
-but anyone who's following someone can be pushed too. It's just so you can't get 
+but anyone who's following someone can be pushed too. It's just so you can't get
 trapped in a doorway or something.
 
 Followers don't walk right behind their leader. Each one has its own spot to
 stand in, and stops once it's close enough. If there's a wall in the way, they
-try turning a little to one side, then the other, then a little more, until
-they find a way through.
+try turning a little to one side, then the other, then a little more, until they
+find a way through.
 
 ## Enemies
 
-Each enemy can be set with a flag to chase you, run away from you, or do neither.
+Each enemy can be set with a flag to chase you, run away from you, or do
+neither.
 
-The ones that chase you have a reset position. They use a form of proximity to determine whether they come up to you, and after straying away from the reset position far enough they give up and return to the starting position and whatever they were doing previously.
+The ones that chase you have a reset position. They use a form of proximity to
+determine whether they come up to you, and after straying away from the reset
+position far enough they give up and return to the starting position and
+whatever they were doing previously.
 
 They also don't watch you all the time. They check where you are every so often,
-and run to that spot until the next check. The type of enemy determines the frequency.
+and run to that spot until the next check. The type of enemy determines the
+frequency.
 
 The ones that run away have a list of places to run to. They pick one of the
 closest two that isn't in your direction. If there isn't one, they run straight
@@ -90,19 +95,18 @@ town. When you get far enough away, they fade out and the game frees the memory.
 
 ### Wagons
 
-Animals that pull a wagon are actually pulling it, but this isn't like full on physics.
-The wagon isn't part of the animation. The code drags it along behind the animal, 
-keeps it the same distance away, and drops it until the wheels are on the ground. 
-One character can pull up to four. This is surprising for me, I wouldn't have expected it to work this way.
-There is also some simple gravity.
+Animals that pull a wagon are actually pulling it, but this isn't like full on
+physics. The wagon isn't part of the animation. The code drags it along behind
+the animal, keeps it the same distance away, and drops it until the wheels are
+on the ground. One character can pull up to four. This is surprising for me, I
+wouldn't have expected it to work this way. There is also some simple gravity.
 
 ### Swapped Eyes
 
-Note that there's a small mistake in the code that moves the eyes. 
-For some characters, when both eyes are told to jump somewhere right away, 
-the left eye gets the right eye's position and the other way around. 
-It gets corrected one frame later, so I doubt anyone has ever noticed!
-There's a fun fact for the day.
+Note that there's a small mistake in the code that moves the eyes. For some
+characters, when both eyes are told to jump somewhere right away, the left eye
+gets the right eye's position and the other way around. It gets corrected one
+frame later, so I doubt anyone has ever noticed! There's a fun fact for the day.
 
 ## Unknowns
 
