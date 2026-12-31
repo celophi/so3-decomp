@@ -323,6 +323,37 @@ public:
     void pre_update();
 
     /**
+     * @brief Start waiting once the actor reaches its wander target, or after a second of getting nowhere.
+     * @param distance Distance left to the target.
+     * @param speed Distance the actor moved this frame.
+     */
+    void update_wander_wait(float distance, float speed);
+
+    /**
+     * @brief Pick a random distance to either side of the wander centre.
+     * @return Distance from minus the wander radius up to the radius.
+     */
+    float random_wander_offset();
+
+    /** @brief Pick a random place in the wander area to go to. */
+    void pick_wander_target();
+
+    /** @brief Move the transform back to the actor after testing another place with it. */
+    void restore_transform();
+
+    /**
+     * @brief Make a move the actor's facing and velocity.
+     * @param move Move to face along.
+     */
+    void face_along(const FieldVec4B& move);
+
+    /** @brief Go back to the movement mode the actor had before it was pushed. */
+    void end_push();
+
+    /** @brief Advance the eyes, the expression and the mouth by a frame. */
+    void update_face();
+
+    /**
      * @brief Work out the actor's move for this frame from its movement mode, then update its face and attached objects.
      */
     virtual void step_motion();
@@ -346,7 +377,7 @@ public:
     float lean_scale;
     float lean;
     float load_range_scale;
-    float wander_drop;
+    float wander_height;
     float wander_ground_offset;
     FieldTowedWagon* wagons[FIELD_MAX_WAGONS];
     s8 wagon_count;
