@@ -17,6 +17,7 @@
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/door_state.h"
+#include "overlays/1067-00/field_context.h"
 
 void field_release_loader_buffers(FieldResourceLoaderList* owner, s16 load_kind);
 

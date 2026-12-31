@@ -95,7 +95,9 @@ enum FieldShapeMasks
     SHAPE_MASK_ALL = 0xFF
 };
 
-/** How start_track_mode makes the actor follow its motion track. */
+#define TRACK_WALK_SPEED 138.8889f
+
+/** How start_track_mode makes the actor follow its motion track; a track speed of 1 is TRACK_WALK_SPEED, 5 km/h in cm/s. */
 enum FieldTrackUpdateFlags
 {
     TRACK_UPDATE_WALK = 0x1,

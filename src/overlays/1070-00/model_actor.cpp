@@ -580,7 +580,7 @@ void FieldProxyActor::step_motion()
             field_copy_vector(&step, FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
         }
 
-        step *= 138.8889f * g_frame_seconds;
+        step *= TRACK_WALK_SPEED * g_frame_seconds;
         reinterpret_cast<FieldVec4B&>(velocity).set(step);
 
         if (track_options & TRACK_UPDATE_FACE_MOVE)

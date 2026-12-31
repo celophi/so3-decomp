@@ -9,6 +9,7 @@
 class FieldCamera;
 struct LibSystemSettings;
 struct ResidentContext;
+struct ResidentContextRef;
 
 /**
  * @brief Create the field camera and its look-at transform if they are missing, reset them to the default view and
@@ -99,5 +100,35 @@ public:
     u8 unk14[4];
     float alpha;
 };
+
+/**
+ * @brief Test whether the field script has a movie, from when it's queued until it's torn down.
+ * @param ref Field context reference.
+ * @return One when it has a full-screen movie or one placed in the scene, otherwise zero.
+ */
+s32 field_movie_active(const ResidentContextRef* ref);
+
+/**
+ * @brief Work out how many bytes a loader may decode this frame.
+ * @param ref Unused.
+ * @return 1 KiB for each screen line the last frame's updates left in the field, bar the last 20, and at least 1 KiB.
+ */
+s32 stream_decode_budget(const ResidentContextRef* ref);
+
+/**
+ * @brief Test whether the event-skip prompt is open.
+ * @param ref Unused.
+ * @return One while it is, otherwise zero.
+ */
+s32 field_event_skip_prompt_open(const ResidentContextRef* ref);
+
+#ifndef SO3_FIELD_1070
+/**
+ * @brief Test whether the current map only shows the cells the player has explored.
+ * @param ref Field context reference.
+ * @return One when there is a map window and its image has FIELD_MAP_IMAGE_EXPLORED_CELLS, otherwise zero.
+ */
+s32 field_map_shows_explored_cells(const ResidentContextRef* ref);
+#endif
 
 #endif

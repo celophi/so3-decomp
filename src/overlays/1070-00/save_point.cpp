@@ -8,7 +8,7 @@
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/save_point.h"
 #include "overlays/1067-00/FldScenario.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/model.h"

@@ -16,7 +16,7 @@
 #include "overlays/lib/image_capture.h"
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/MapManager.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 
 /**
  * @brief Scale script timing by the frame time step.

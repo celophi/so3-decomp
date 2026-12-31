@@ -1257,7 +1257,7 @@ s32 FieldDisplayScript::queue_attach_actor(u32 count)
 
     u32 key = *current++;
 
-    if (owner->type_flags & FIELD_TYPE_TRACK)
+    if (owner->type_flags & FIELD_TYPE_DUMMY)
     {
         key |= ATTACH_KEY_FOLLOW_POSITION;
     }
@@ -3198,7 +3198,7 @@ s32 FieldDisplayScript::queue_delay(u32 count)
 s32 FieldDisplayScript::create_actor_at(u32 count)
 {
     s32 position_count;
-    FieldTrackActor* actor = new FieldTrackActor;
+    FieldDummyActor* actor = new FieldDummyActor;
 
     if (!actor)
     {

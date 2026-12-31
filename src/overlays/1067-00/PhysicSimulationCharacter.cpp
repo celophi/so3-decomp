@@ -38,6 +38,7 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/PhysicSimulationCharacter.h"
 #include "overlays/1067-00/FldScenario.h"
+#include "overlays/1067-00/field_context.h"
 
 static const float FLOAT_MAX = 3.4028235e38f;
 static const float SPHERE_VOLUME_FACTOR = 4.1887903f;
@@ -3506,7 +3507,7 @@ void FieldRigidBody::collide_with_player()
     FieldActionPrompt* widget = g_action_prompt;
 
     if (g_field_context_ref->context->transition_active || ignore_player ||
-        !field_map_keeps_explored_cells(g_field_context_ref) ||
+        !field_map_shows_explored_cells(g_field_context_ref) ||
         ((!widget || (widget && !field_widget_active(widget))) && g_field_context_ref->context->script->event_active))
     {
         return;

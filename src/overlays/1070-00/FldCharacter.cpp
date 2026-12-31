@@ -742,7 +742,7 @@ void FieldActor::apply_motion()
         const LibTransform* transform = carrier->transform;
         FieldVec4B carrier_position;
 
-        if ((carrier->type_flags & (FIELD_TYPE_PROXY | FIELD_TYPE_TRACK)) || !transform)
+        if ((carrier->type_flags & (FIELD_TYPE_PROXY | FIELD_TYPE_DUMMY)) || !transform)
         {
             carrier_position.set(parent->position);
         }

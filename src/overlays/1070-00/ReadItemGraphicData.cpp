@@ -15,6 +15,7 @@
 #include "overlays/1067-00/ReadFileData.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/script_party_commands.h"
+#include "overlays/1067-00/field_context.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/character.h"

@@ -89,7 +89,7 @@
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 #include "types.h"
 
 /** @brief Start moving along the track and stop following the object. */

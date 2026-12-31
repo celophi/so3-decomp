@@ -513,7 +513,7 @@ void FieldProxyActor::step_motion()
         }
 
         float seconds = g_frame_seconds;
-        step *= 138.8889f * seconds;
+        step *= TRACK_WALK_SPEED * seconds;
         step.w = 1.0f;
         reinterpret_cast<FieldVec4B&>(velocity).set(step);
 

@@ -107,7 +107,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/SceChar.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 
 /** Receiver that only records that it was notified; the map completion window cuts its text short once it is. */
 class FieldNotifiedFlag : public FieldCallback

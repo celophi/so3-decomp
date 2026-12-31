@@ -1,20 +1,24 @@
-#include "include_asm.h"
-#include "overlays/1067-00/DummyCharacter.h"
-#include "overlays/1067-00/menu_resources.h"
-#include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/Minimap.h"
 #include "overlays/lib/lod_controller.h"
+#include "overlays/1067-00/DummyCharacter.h"
 #include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/MapManager.h"
+#include "overlays/1067-00/Minimap.h"
+#include "overlays/1067-00/field_context.h"
+#include "overlays/1067-00/menu_resources.h"
+#include "overlays/1067-00/path_motion.h"
+
+#define LINES_PER_FIELD 262
+#define DECODE_SPARE_LINES 20
+#define DECODE_BYTES_PER_LINE 1024
 
 /**
- * @brief Test whether the field script is playing a movie.
- * @param object Field context reference.
- * @return One when the script has a movie player or a movie slot, otherwise zero.
+ * @brief Test whether the field script has a movie, from when it's queued until it's torn down.
+ * @param ref Field context reference.
+ * @return One when it has a full-screen movie or one placed in the scene, otherwise zero.
  */
-s32 field_movie_active(const ResidentContextRef* object)
+s32 field_movie_active(const ResidentContextRef* ref)
 {
-    FieldDisplayScript* script = object->context->script;
+    FieldDisplayScript* script = ref->context->script;
 
     if (script != 0)
     {
@@ -33,40 +37,35 @@ s32 field_movie_active(const ResidentContextRef* object)
 }
 
 /**
- * @brief Return how many bytes a resource stream may decode this frame.
- * @param object Unused.
- * @return 1 KiB for each of the 242 visible lines the frame drawer has not reached yet, at least 1 KiB.
+ * @brief Work out how many bytes a loader may decode this frame.
+ * @param ref Unused.
+ * @return 1 KiB for each screen line the last frame's updates left in the field, bar the last 20, and at least 1 KiB.
  */
-s32 stream_decode_budget(const ResidentContextRef* object)
+s32 stream_decode_budget(const ResidentContextRef* ref)
 {
-    s32 result = (0xF2 - g_frame_drawer->frame_start_line % 0x106) * 1024;
+    s32 budget = (LINES_PER_FIELD - DECODE_SPARE_LINES - g_frame_drawer->frame_start_line % LINES_PER_FIELD) * DECODE_BYTES_PER_LINE;
 
-    if (result < 0x400)
-    {
-        result = 0x400;
-    }
-
-    return result;
+    return budget < DECODE_BYTES_PER_LINE ? DECODE_BYTES_PER_LINE : budget;
 }
 
 /**
  * @brief Test whether the event-skip prompt is open.
- * @param object Unused.
- * @return One while the field script shows the prompt, otherwise zero.
+ * @param ref Unused.
+ * @return One while it is, otherwise zero.
  */
-s32 field_event_skip_prompt_open(void* object)
+s32 field_event_skip_prompt_open(const ResidentContextRef* ref)
 {
     return g_field_context_ref->context->script->event_skip_prompt != 0;
 }
 
 /**
- * @brief Test whether the current map's image only shows the cells the player has explored.
- * @param object Holder of the field context.
- * @return One when there is a map window and its image is flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
+ * @brief Test whether the current map only shows the cells the player has explored.
+ * @param ref Field context reference.
+ * @return One when there is a map window and its image has FIELD_MAP_IMAGE_EXPLORED_CELLS, otherwise zero.
  */
-s32 field_map_keeps_explored_cells(const ResidentContextRef* object)
+s32 field_map_shows_explored_cells(const ResidentContextRef* ref)
 {
-    FieldMapWindow* window = object->context->loader->map_window;
+    FieldMapWindow* window = ref->context->loader->map_window;
 
     if (window == 0)
     {
@@ -81,7 +80,7 @@ s32 field_map_keeps_explored_cells(const ResidentContextRef* object)
     return 0;
 }
 
-FieldTrackActor::~FieldTrackActor()
+FieldDummyActor::~FieldDummyActor()
 {
 }
 
@@ -90,16 +89,16 @@ FieldTrackActor::~FieldTrackActor()
  * @param flags Unused.
  * @param lean_scale Unused.
  */
-void FieldTrackActor::start_track_mode(u8 flags, float lean_scale)
+void FieldDummyActor::start_track_mode(u8 flags, float lean_scale)
 {
-    moving_on_track = 1;
+    moving_on_track = true;
 }
 
 /**
- * @brief Create the motion track if it is missing and mark the actor loaded, without loading anything.
+ * @brief Mark the actor loaded, creating its motion track if it is missing; there is no model to load.
  * @return Always true.
  */
-bool FieldTrackActor::reload()
+bool FieldDummyActor::reload()
 {
     if (!motion_track)
     {
@@ -111,8 +110,8 @@ bool FieldTrackActor::reload()
     return true;
 }
 
-/** @brief Save the position and, while moving, take the motion track's next step as the correction. */
-void FieldTrackActor::step_motion()
+/** @brief Save the position and, while moving, correct the displacement to the motion track's next step. */
+void FieldDummyActor::step_motion()
 {
     begin_motion_frame();
 
@@ -125,11 +124,11 @@ void FieldTrackActor::step_motion()
         if (finished)
         {
             step.set(FieldVec4B(0.0f, 0.0f, 0.0f, 1.0f));
-            moving_on_track = 0;
+            moving_on_track = false;
             motion_track->clear();
         }
 
-        step *= 138.8889f * g_frame_seconds;
-        reinterpret_cast<FieldVec4B&>(correction) = step - reinterpret_cast<FieldVec4B&>(displacement);
+        step *= TRACK_WALK_SPEED * g_frame_seconds;
+        reinterpret_cast<FieldVec4B&>(correction) = step - displacement;
     }
 }
