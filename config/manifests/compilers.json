@@ -355,7 +355,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/actor_face.cpp",
+      "source": "src/overlays/1070-00/CharacterFace.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {

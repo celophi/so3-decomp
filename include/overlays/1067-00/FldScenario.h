@@ -114,9 +114,9 @@ public:
     virtual void stop_voices(s8 index, u32 release);
 
     /**
-     * @brief Get a field request's progress.
-     * @param index Request slot, or a negative value for none.
-     * @return The slot's progress, or -1 for a negative slot.
+     * @brief Get what the mouth should do for a voice slot.
+     * @param index Voice slot, or a negative value for none.
+     * @return Code from the playing voice's lip data, zero while the voice waits, or -1 for a free or negative slot.
      */
     virtual s32 get_voice_state(s8 index);
 

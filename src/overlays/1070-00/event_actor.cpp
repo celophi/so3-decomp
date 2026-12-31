@@ -110,7 +110,7 @@
 #include "overlays/1067-00/segment_clamp_vu0.h"
 #include "overlays/1067-00/CharacterCommand.h"
 #include "overlays/1067-00/DummyCharacter.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/transform_list.h"
 #include "main/archive.h"
 #include "overlays/lib/transitions.h"

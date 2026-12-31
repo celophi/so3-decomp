@@ -59,7 +59,7 @@
 #include "overlays/lib/model_entries.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/field_transition.h"

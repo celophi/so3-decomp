@@ -27,7 +27,7 @@
 #include "overlays/1067-00/field_sounds_inlines.h"
 #include "overlays/lib/light_random.h"
 #include "overlays/lib/model.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/SceChar.h"
 #include "overlays/lib/light.h"

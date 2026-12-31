@@ -65,7 +65,7 @@
 #include "overlays/1067-00/enemy_actor.h"
 #include "overlays/1067-00/target_shapes.h"
 #include "overlays/1067-00/DummyCharacter.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/transform_list.h"
 #include "main/archive.h"
 #include "sdk/main/libkernl_00121940.h"
