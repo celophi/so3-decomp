@@ -75,9 +75,9 @@ void FieldDisplayScript::refresh_field_character_state()
 
     if (set)
     {
-        if (resident_sound_bank_set_get_pending(set))
+        if (resident_sound_bank_set_is_loading(set))
         {
-            resident_sound_bank_set_apply_pending(set);
+            resident_sound_bank_set_stop_loading(set);
             resident_sound_bank_set_cancel(set);
         }
 

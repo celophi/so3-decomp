@@ -2558,14 +2558,14 @@ bool lib_scene_copy(LibScene* scene, LibScene* source, u8 with_transforms)
                 {
                     if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        retain_link_shape(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_shape(static_cast<LibListObject*>(entry->handle), RETAINED_LINK_SCENE);
                     }
                 }
                 else if (kind == 26 || kind == 30 || kind == 32)
                 {
                     if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        retain_link_collider(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_collider(static_cast<LibListObject*>(entry->handle), RETAINED_LINK_SCENE);
                     }
                 }
             }
@@ -6407,14 +6407,14 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
                 {
                     if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        retain_link_shape(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_shape(static_cast<LibListObject*>(entry->handle), RETAINED_LINK_SCENE);
                     }
                 }
                 else if (kind == 26 || kind == 30 || kind == 32)
                 {
                     if (!static_cast<LibLinkShape*>(entry->handle)->unretained)
                     {
-                        retain_link_collider(static_cast<LibListObject*>(entry->handle), 0);
+                        retain_link_collider(static_cast<LibListObject*>(entry->handle), RETAINED_LINK_SCENE);
                     }
                 }
             }

@@ -58,7 +58,7 @@ void FieldProgramExit::update()
             return;
         }
 
-        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->sound_banks))
+        if (resident_sound_bank_set_is_loading(g_field_context_ref->context->sound_banks))
         {
             return;
         }
@@ -81,7 +81,7 @@ void FieldProgramExit::update()
             camera->depth_of_field = 0;
         }
 
-        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
+        release_map_objects(g_field_context_ref->context->loader, 0, 0);
         static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
         static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
         LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;

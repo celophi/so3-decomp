@@ -15,7 +15,7 @@ struct ResidentSoundBankSetState
 {
     u8 pad00[0x24];
     u8 unk24;
-    bool unk25;
+    bool loading;
 };
 
 /**
@@ -36,25 +36,29 @@ void resident_sound_bank_set_cancel(ResidentSoundBankSet* set)
 }
 
 /**
- * @brief Move the set state from byte 0x25 to byte 0x24 when set.
- * @param object Object containing the state bytes.
+ * @brief Stop loading banks, so that resident_sound_bank_set_cancel can cancel their reads.
+ * @param object Sound bank set.
  */
-void resident_sound_bank_set_apply_pending(void* object)
+void resident_sound_bank_set_stop_loading(void* object)
 {
     ResidentSoundBankSetState* receiver = (ResidentSoundBankSetState*)object;
 
-    if (receiver->unk25 != 0)
+    if (receiver->loading != 0)
     {
-        receiver->unk25 = 0;
+        receiver->loading = 0;
         receiver->unk24 = 1;
     }
 }
 
-/** Return the unsigned byte at receiver offset 0x25. */
-bool resident_sound_bank_set_get_pending(void* object)
+/**
+ * @brief Report whether the set is still loading banks.
+ * @param object Sound bank set.
+ * @return True while it is.
+ */
+bool resident_sound_bank_set_is_loading(void* object)
 {
     const ResidentSoundBankSetState* receiver = (const ResidentSoundBankSetState*)object;
-    return receiver->unk25;
+    return receiver->loading;
 }
 
 /**

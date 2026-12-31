@@ -205,7 +205,7 @@ public:
     FieldVec4A return_rotation;
     u8 player_shape_contacts[0x40];
     float return_camera_heading;
-    s32 resource_index;
+    s32 map_index;
     FieldCamera* camera;
     FieldObjectManager* object_manager;
     ResidentHeap* field_heap;

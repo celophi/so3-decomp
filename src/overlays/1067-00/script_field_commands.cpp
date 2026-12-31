@@ -214,8 +214,8 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
     resident_sound_set_listener(g_sound, motion->attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
     create_action_prompt(1);
-    release_link_shapes(1);
-    release_link_colliders(1);
+    release_link_shapes(RETAINED_LINK_SCRIPT);
+    release_link_colliders(RETAINED_LINK_SCRIPT);
     resident_sound_free_read_ahead(g_sound);
 }
 
@@ -442,7 +442,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
         shape->set_orientation(&orientation);
         shape->bounce = bounce;
         shape->owner_id = owner;
-        retain_link_collider(shape, 1);
+        retain_link_collider(shape, RETAINED_LINK_SCRIPT);
         g_update_list->append_node(shape, -1);
     }
     else
@@ -454,7 +454,7 @@ s32 FieldDisplayScript::add_box_shape(u32 count)
         shape->extent_x = extent_x;
         shape->extent_z = extent_z;
         shape->owner_id = owner;
-        retain_link_collider(shape, 1);
+        retain_link_collider(shape, RETAINED_LINK_SCRIPT);
         g_update_list->append_node(shape, -1);
     }
 
@@ -509,7 +509,7 @@ s32 FieldDisplayScript::add_capsule_shape(u32 count)
     shape->radius = radius;
     copy_vector_with_y(axis, &shape->local_axis, length);
     shape->transform_dirty = 1;
-    retain_link_shape(shape, 1);
+    retain_link_shape(shape, RETAINED_LINK_SCRIPT);
     g_update_list->append_node(shape, -1);
     return 1;
 }
@@ -1501,7 +1501,7 @@ void FieldMapChange::start_map_change(s32 map_index, const FieldVec4B* position,
     g_field_context_ref->context->sounds->stop_sounds();
     g_field_context_ref->context->script->stop_voices(-1, 1);
     g_field_context_ref->context->player->set_visible(0, 1);
-    release_resource_buffers(g_field_context_ref->context->loader, keep_resources, 0);
+    release_map_objects(g_field_context_ref->context->loader, keep_resources, 0);
 
     if (g_field_context_ref->context->item_panel)
     {

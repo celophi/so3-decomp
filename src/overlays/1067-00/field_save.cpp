@@ -203,7 +203,7 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 0x14:
-        if (resident_sound_bank_set_get_pending(context->sound_banks))
+        if (resident_sound_bank_set_is_loading(context->sound_banks))
         {
             break;
         }
@@ -226,7 +226,7 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 0x1C:
-        release_resource_buffers(context->loader, 0, 0);
+        release_map_objects(context->loader, 0, 0);
         state++;
         break;
     case 0x1E:
@@ -239,8 +239,8 @@ void FieldInventionInfoEnter::update()
         state++;
         break;
     case 0x22:
-        release_link_shapes(1);
-        release_link_colliders(1);
+        release_link_shapes(RETAINED_LINK_SCRIPT);
+        release_link_colliders(RETAINED_LINK_SCRIPT);
         state++;
         break;
     case 0x24:

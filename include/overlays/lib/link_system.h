@@ -58,15 +58,22 @@ extern u8 g_link_arrays_use_retained;
 
 extern LibClass1730D8 D_001B6500;
 
+/** Who added a retained link shape or collider: a loaded scene or a field script. */
+enum RetainedLinkTag
+{
+    RETAINED_LINK_SCENE,
+    RETAINED_LINK_SCRIPT
+};
+
 /**
  * @brief Detach and destroy every retained link shape that was added with a tag.
- * @param tag Tag to release.
+ * @param tag RetainedLinkTag to release.
  */
 void release_link_shapes(u8 tag);
 
 /**
  * @brief Detach and destroy every retained link collider that was added with a tag.
- * @param tag Tag to release.
+ * @param tag RetainedLinkTag to release.
  */
 void release_link_colliders(u8 tag);
 

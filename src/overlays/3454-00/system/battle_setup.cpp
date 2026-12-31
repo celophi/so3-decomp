@@ -2889,7 +2889,7 @@ void update_battle_setup(Battle1ED3E0Object12* self)
     {
         BattleCamera* intro_camera = self->app->camera;
 
-        if (self->unk24 >= 4 && self->unk34 >= 2 && self->unk48_bits.bit1 != 0 && intro_camera->is_intro_over != 0 && !resident_sound_bank_set_get_pending((void*)self->unkdc) &&
+        if (self->unk24 >= 4 && self->unk34 >= 2 && self->unk48_bits.bit1 != 0 && intro_camera->is_intro_over != 0 && !resident_sound_bank_set_is_loading((void*)self->unkdc) &&
             self->unk46 >= 2 && self->unk4a_bits.bit1 != 0 && self->unk49_bits.bit3 != 0)
         {
             g_battle->status->phase = 3;

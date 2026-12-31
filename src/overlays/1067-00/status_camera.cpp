@@ -744,7 +744,7 @@ void FieldDiscChangeScreen::update()
         music->stop_sounds();
         music->release_nodes();
         switch_music_track(music, -1, 60, 0);
-        release_resource_buffers(g_field_context_ref->context->loader, 0, map_index < 0);
+        release_map_objects(g_field_context_ref->context->loader, 0, map_index < 0);
         g_field_context_ref->context->player->set_visible(0, 1);
         g_field_context_ref->context->event_shapes->release_nodes();
         release_script_label(g_field_context_ref->context->script);

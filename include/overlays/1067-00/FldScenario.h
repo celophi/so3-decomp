@@ -1369,11 +1369,11 @@ public:
     virtual s32 set_battle_options(u32 count);
 
     /**
-     * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
-     * @param count Number of operand words; with fewer than six the second angle copies the first.
+     * @brief Set the map to go to after the scripted battle, and where the player and camera are there.
+     * @param count Number of operand words; without a sixth one the player faces the same way as the camera.
      * @return Always one.
      */
-    virtual s32 read_camera_setup(u32 count);
+    virtual s32 set_after_battle_place(u32 count);
 
     /**
      * @brief Combine a temporary flag's truth value into the script result, like combine_variable_truth for key 0x5000

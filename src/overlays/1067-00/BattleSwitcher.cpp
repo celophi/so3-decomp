@@ -68,11 +68,20 @@ static inline u32 aligned_resource_size(s32 key)
  * @brief Add up the sizes of the battle program and its common file, in whole disc sectors.
  * @return Size in bytes.
  */
-u32 battle_program_size()
+static inline u32 battle_resource_size()
 {
     u32 program_size = aligned_resource_size(FIELD_BATTLE_RESOURCE_PROGRAM);
     u32 common_size = aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON);
     return program_size + common_size;
+}
+
+/**
+ * @brief Get the size of the buffer that takes the battle program and its common file.
+ * @return Size in bytes.
+ */
+u32 battle_program_size()
+{
+    return battle_resource_size();
 }
 
 /**
@@ -93,18 +102,6 @@ static inline void* align_heap_block(void* memory)
 static inline ResidentResourceQueue* resource_queue()
 {
     return g_resource_queue;
-}
-
-/**
- * @brief Sum the aligned sizes of the two battle program resources.
- * @return Combined aligned size.
- */
-// TODO: this is battle_program_size() again, but I couldn't match with a call to it.
-static inline u32 battle_resource_size()
-{
-    u32 program_size = aligned_resource_size(FIELD_BATTLE_RESOURCE_PROGRAM);
-    u32 common_size = aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON);
-    return program_size + common_size;
 }
 
 /**
@@ -144,16 +141,12 @@ static inline s32 stream_start_pending(ResidentSound* sound)
 
 /**
  * @brief Clear the retained commands and positions, and the battle setup when asked.
- * @param storage Resident entry 6.
+ * @param storage Loader storage.
  * @param reset_setup Whether to reset the battle setup too.
  */
 static inline void reset_storage(FieldLoaderStorage* storage, bool reset_setup)
 {
-    memset(storage->commands, 0, sizeof(storage->commands));
-    memset(storage->positions, 0, sizeof(storage->positions));
-    storage->position_count = 0;
-    storage->command_count = 0;
-    storage->battle_result = BATTLE_OUTCOME_WON;
+    storage->reset_lists();
 
     if (reset_setup)
     {
@@ -273,7 +266,7 @@ inline void FieldBattleStart::create_transition(FieldSavedState* saved)
         transition = new (0) LibScreenWarp;
         transition->strips = new (0) u8[transition->strip_count * transition->strip_size + 0x80];
 
-        if (preloader && (preloader->current_request > LibBattleSetup::FILE_FIRST_MEMBER || preloader->request_state == FIELD_REQUEST_COMPLETE))
+        if (preloader && (preloader->current_request > LibBattleSetup::PREPARED_FIRST_MEMBER || preloader->request_state == FIELD_REQUEST_COMPLETE))
         {
             set_transition_style(transition, SCREEN_WARP_SWIRL);
         }
@@ -290,8 +283,8 @@ inline void FieldBattleStart::create_transition(FieldSavedState* saved)
 /** @brief Release the field's shapes, effects and camera images, and stop its sounds and voices. */
 static inline void clear_field()
 {
-    release_link_shapes(1);
-    release_link_colliders(1);
+    release_link_shapes(RETAINED_LINK_SCRIPT);
+    release_link_colliders(RETAINED_LINK_SCRIPT);
     resident_sound_free_read_ahead(g_sound);
     g_field_context_ref->context->sounds->stop_or_suspend_sounds();
     g_field_context_ref->context->script->destroy_attachments();
@@ -327,7 +320,7 @@ static inline void clear_field()
  */
 static inline void put_objects_away(FieldSavedState* saved, FieldLoaderManager* manager, ResidentScriptedBattle* info)
 {
-    if (info->resource_index != -1)
+    if (info->map_index != -1)
     {
         g_field_context_ref->context->sounds->release_nodes();
         g_field_context_ref->context->effects->release_nodes();
@@ -364,7 +357,7 @@ static inline void disable_screen_effects()
  */
 static inline void pass_preloaded_files(LibBattleSetup* setup, FieldBattleResourcePreloader* preloader)
 {
-    for (s32 i = LibBattleSetup::FILE_STAGE; i < preloader->request_count; i++)
+    for (s32 i = LibBattleSetup::PREPARED_STAGE; i < preloader->request_count; i++)
     {
         if (preloader->requests[i].read_complete)
         {
@@ -435,7 +428,7 @@ inline void FieldBattleStart::drop_preloader(FieldBattleResourcePreloader* prelo
     if (id == preloader->selected_id() && area == preloader->selected_area() && preloader->requests)
     {
         delete[] preloader->requests;
-        // TODO: I need both of these stores for this to match.
+        // TODO: The game clears this twice. One store may come from a helper that I haven't found.
         preloader->requests = 0;
         preloader->requests = 0;
     }
@@ -454,6 +447,53 @@ static inline u32 add_guard_flags(u32 options)
     options |= (g_field_context_ref->context->battle_options & BATTLE_OPTION_GUARD_ENEMIES_3) ? BATTLE_SETUP_GUARD_ENEMIES_3 : 0;
     options |= (g_field_context_ref->context->battle_options & BATTLE_OPTION_GUARD_ENEMIES_0) ? BATTLE_SETUP_GUARD_ENEMIES_0 : 0;
     return options;
+}
+
+/**
+ * @brief Note the map to go back to after the battle, and move the player and camera when it's another one.
+ * @param saved Saved field state.
+ * @param storage Loader storage.
+ * @param camera Field camera.
+ * @param info Scripted battle.
+ * @return Map index.
+ */
+static inline s32 note_return_map(FieldSavedState* saved, FieldLoaderStorage* storage, FieldCamera* camera, ResidentScriptedBattle* info)
+{
+    s32 index = g_field_context_ref->context->loader->map_index;
+
+    if (info->map_index != -1)
+    {
+        saved->map_index = info->map_index;
+        place_after_battle(camera, info);
+        index = info->map_index;
+        saved->script.event_active = 0;
+        saved->after_battle_music = AFTER_BATTLE_MUSIC_RESUME;
+        storage->state = FIELD_START_AFTER_BATTLE_MOVED;
+    }
+    else
+    {
+        storage->state = FIELD_START_AFTER_BATTLE;
+    }
+
+    return index;
+}
+
+/**
+ * @brief Prepare the battle from its id, the tutorial, the outfits and the music.
+ * @param setup Battle setup.
+ * @param preloader Battle preloader, or null.
+ */
+inline void FieldBattleStart::prepare_setup(LibBattleSetup* setup, const FieldBattleResourcePreloader* preloader)
+{
+    setup->reset();
+
+    if (preloader && has_tutorial(preloader))
+    {
+        setup->buffer->tutorial_id = preloader->tutorial_id;
+    }
+
+    setup->prepare(id, formation, area, outfit_flags());
+    setup->set_music(g_field_context_ref->context->battle_music);
 }
 
 /** @brief Start the battle: set up the transition, load the battle program, put the field away and hand over. */
@@ -511,7 +551,7 @@ void FieldBattleStart::update()
     case BATTLE_START_CLEAR_FIELD:
     {
         clear_field();
-        FieldChangeRequest* change = new FieldChangeRequest(-1, (info->resource_index != -1 ? FIELD_CHANGE_RELEASE_LOADER_NODES : 0) | FIELD_CHANGE_KEEP_BATTLE_PRELOADER);
+        FieldChangeRequest* change = new FieldChangeRequest(-1, (info->map_index != -1 ? FIELD_CHANGE_RELEASE_LOADER_NODES : 0) | FIELD_CHANGE_KEEP_BATTLE_PRELOADER);
         g_update_list->append_node(change, -1);
         change->done_callback = this;
         step++;
@@ -523,7 +563,7 @@ void FieldBattleStart::update()
             return;
         }
 
-        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->sound_banks))
+        if (resident_sound_bank_set_is_loading(g_field_context_ref->context->sound_banks))
         {
             return;
         }
@@ -533,7 +573,7 @@ void FieldBattleStart::update()
             return;
         }
 
-        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
+        release_map_objects(g_field_context_ref->context->loader, 0, 0);
 
         put_objects_away(saved, manager, info);
         disable_screen_effects();
@@ -558,58 +598,35 @@ void FieldBattleStart::update()
         reset_storage(storage, (flags & BATTLE_FLAG_VERSUS) ? false : true);
         storage->transition = transition;
         FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
-        u32 buffer = reinterpret_cast<u32>(lib_allocate_highest(aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON), 0));
-        u32 source = reinterpret_cast<u32>(program_buffer);
-        source = source ? source : preloader->requests->buffer_base;
+        void* buffer = lib_allocate_highest(aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON), 0);
+        u8* source = static_cast<u8*>(program_buffer);
+        source = source ? source : reinterpret_cast<u8*>(preloader->requests->buffer_base);
         FlushCache(0);
-        u32 data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_PROGRAM);
-        memcpy(reinterpret_cast<void*>(buffer), reinterpret_cast<const void*>(data), aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON));
+        u8* data = source + aligned_resource_size(FIELD_BATTLE_RESOURCE_PROGRAM);
+        memcpy(buffer, data, aligned_resource_size(FIELD_BATTLE_RESOURCE_COMMON));
         u32 options = flags >> 8;
         LibBattleSetup* setup = &storage->battle_setup;
 
         if (!(flags & BATTLE_FLAG_VERSUS))
         {
-            setup->reset();
-
-            if (preloader && has_tutorial(preloader))
-            {
-                setup->buffer->tutorial_id = preloader->tutorial_id;
-            }
-
-            setup->prepare(id, formation, area, outfit_flags());
-            setup->set_music(g_field_context_ref->context->battle_music);
+            prepare_setup(setup, preloader);
             options = add_guard_flags(options);
         }
 
         setup->buffer->setup_flags = options;
         setup->buffer->encounter_kind = flags;
-        setup->set_file_buffer(LibBattleSetup::FILE_COMMON, buffer, 1);
+        setup->set_file_buffer(LibBattleSetup::PREPARED_COMMON, reinterpret_cast<u32>(buffer), 1);
 
         if (preloader)
         {
             pass_preloaded_files(setup, preloader);
         }
 
-        s32 index = g_field_context_ref->context->loader->map_index;
-
-        if (info->resource_index != -1)
-        {
-            saved->resource_index = info->resource_index;
-            place_after_battle(camera, info);
-            index = info->resource_index;
-            saved->script.event_active = 0;
-            saved->after_battle_music = AFTER_BATTLE_MUSIC_RESUME;
-            storage->state = FIELD_START_AFTER_BATTLE_MOVED;
-        }
-        else
-        {
-            storage->state = FIELD_START_AFTER_BATTLE;
-        }
-
+        s32 index = note_return_map(saved, storage, camera, info);
         saved->battle_flags = flags;
         saved->battle_options = g_field_context_ref->context->battle_options;
         list_field_files(storage, index);
-        g_field_context_ref->context->battle_program = reinterpret_cast<void*>(source);
+        g_field_context_ref->context->battle_program = source;
         bool counted = true;
 
         if (preloader && preloader->tutorial_id >= 0)
@@ -708,7 +725,7 @@ static inline void release_script_effects()
  */
 static inline void choose_music(ResidentScriptedBattle* info, u32 flags)
 {
-    s16 track = g_field_context_ref->context->battle_music == FIELD_MUSIC_NONE ? FIELD_DEFAULT_BATTLE_MUSIC : g_field_context_ref->context->battle_music;
+    s16 track = g_field_context_ref->context->battle_music == FIELD_MUSIC_NONE ? BATTLE_DEFAULT_MUSIC : g_field_context_ref->context->battle_music;
     FieldSoundList* music = g_field_context_ref->context->sounds;
 
     switch (info->music)
@@ -766,7 +783,7 @@ FieldBattleStart::FieldBattleStart(const LibVector4* position, s32 id, u8 format
     g_field_context_ref->context->state_flags.battle_starting = 1;
     ResidentScriptedBattle* info = &g_field_context_ref->context->scripted_battle;
 
-    if (info->resource_index != -1)
+    if (info->map_index != -1)
     {
         g_field_context_ref->context->script->load_script(0, 0, 0);
     }

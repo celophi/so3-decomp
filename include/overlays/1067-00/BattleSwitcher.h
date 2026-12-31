@@ -6,8 +6,6 @@
 #include "overlays/lib/screen_transitions.h"
 #include "overlays/1067-00/CharacterManager.h"
 
-#define FIELD_DEFAULT_BATTLE_MUSIC 0x37
-
 #define FIELD_PROGRAM_REQUEST_TAG 0x80000001
 #define FIELD_PROGRAM_REQUEST_PRIORITY 0x34BC1
 
@@ -84,6 +82,13 @@ public:
      * @param preloader Battle preloader.
      */
     void drop_preloader(FieldBattleResourcePreloader* preloader);
+
+    /**
+     * @brief Prepare the battle from its id, the tutorial, the outfits and the music.
+     * @param setup Battle setup.
+     * @param preloader Battle preloader, or null.
+     */
+    void prepare_setup(LibBattleSetup* setup, const FieldBattleResourcePreloader* preloader);
 
     FieldCalledFlagCallback program_read;
     LibScreenWarp* transition;

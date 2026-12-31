@@ -1968,7 +1968,7 @@ s32 FieldScript::set_battle_options(u32 count)
  * @param count Argument count (unused).
  * @return Always 1.
  */
-s32 FieldScript::read_camera_setup(u32 count)
+s32 FieldScript::set_after_battle_place(u32 count)
 {
     return 1;
 }

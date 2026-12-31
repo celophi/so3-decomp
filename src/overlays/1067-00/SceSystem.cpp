@@ -512,14 +512,14 @@ s32 FieldDisplayScript::combine_temporary_flag_truth(u32 count)
 }
 
 /**
- * @brief Read the camera setup operands: a mode, a three-component vector and one or two angles.
- * @param count Number of operand words; with fewer than six the second angle copies the first.
+ * @brief Set the map to go to after the scripted battle, and where the player and camera are there.
+ * @param count Number of operand words; without a sixth one the player faces the same way as the camera.
  * @return Always one.
  */
-s32 FieldDisplayScript::read_camera_setup(u32 count)
+s32 FieldDisplayScript::set_after_battle_place(u32 count)
 {
     ResidentScriptedBattle* setup = &g_field_context_ref->context->scripted_battle;
-    setup->resource_index = *current++;
+    setup->map_index = *current++;
     setup->player_x = (s32)*current++;
     setup->player_y = (s32)*current++;
     setup->player_z = (s32)*current++;

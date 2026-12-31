@@ -210,16 +210,16 @@ bool lib_scene_build_objects(LibScene* scene, LibDisplay* display, LibUpdateList
 /**
  * @brief Add an object to the retained link shapes, reusing a free slot first.
  * @param object Object to retain.
- * @param kind Kind byte stored with it.
+ * @param tag RetainedLinkTag stored with it.
  */
-void retain_link_shape(LibListObject* object, u8 kind);
+void retain_link_shape(LibListObject* object, u8 tag);
 
 /**
  * @brief Add an object to the retained link colliders, reusing a free slot first.
  * @param object Object to retain.
- * @param kind Kind byte stored with it.
+ * @param tag RetainedLinkTag stored with it.
  */
-void retain_link_collider(LibListObject* object, u8 kind);
+void retain_link_collider(LibListObject* object, u8 tag);
 
 extern LibClass173080 D_507C40;
 

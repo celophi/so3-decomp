@@ -208,12 +208,12 @@ void* start_field_transition(FieldLoader* loader, u32 resource_index, u32 notify
 void move_light_scale(FieldLoader* loader, float duration, const FieldVec4B* target);
 
 /**
- * @brief Release the loader's current field object and its attached objects.
+ * @brief Release the loader's map objects and map window.
  * @param loader Loader to release.
- * @param reset_only Nonzero only resets and releases the current map object.
+ * @param reset_only Nonzero to only reset and release the current map object.
  * @param take_scripts Nonzero takes over the current map object's script buffers after freeing the loader's own.
  */
-void release_resource_buffers(FieldLoader* loader, s32 reset_only, s32 take_scripts);
+void release_map_objects(FieldLoader* loader, s32 reset_only, s32 take_scripts);
 
 /**
  * @brief Store the flags and update flag bit 1.

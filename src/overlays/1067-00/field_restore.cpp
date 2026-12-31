@@ -66,7 +66,7 @@ void FieldInventionInfoReturn::update()
         flags &= ~0x80;
         section->flags[0xB7] = flags;
         g_field_context_ref->context->controllers->release_nodes();
-        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
+        release_map_objects(g_field_context_ref->context->loader, 0, 0);
         loader_state(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
         FieldSavedState* saved = g_saved_field_state;
         resident_store_entry(entries, saved, RESIDENT_ENTRY_SAVED_FIELD);

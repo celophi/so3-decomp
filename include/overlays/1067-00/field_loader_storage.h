@@ -52,14 +52,20 @@ struct FieldLoaderStorage
         battle_result = BATTLE_OUTCOME_WON;
     }
 
-    /** @brief Clear the commands and positions, and reset the battle setup. */
-    void reset()
+    /** @brief Clear the commands, the positions and the battle's result. */
+    void reset_lists()
     {
         memset(commands, 0, sizeof(commands));
         memset(positions, 0, sizeof(positions));
         position_count = 0;
         command_count = 0;
         battle_result = BATTLE_OUTCOME_WON;
+    }
+
+    /** @brief Clear the commands and positions, and reset the battle setup. */
+    void reset()
+    {
+        reset_lists();
         battle_setup.reset();
     }
 

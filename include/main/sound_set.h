@@ -39,17 +39,17 @@ extern "C" {
 #endif
 
 /**
- * @brief Move the set state from byte 0x25 to byte 0x24 when set.
- * @param object Object containing the state bytes.
+ * @brief Stop loading banks, so that resident_sound_bank_set_cancel can cancel their reads.
+ * @param object Sound bank set.
  */
-void resident_sound_bank_set_apply_pending(void* object);
+void resident_sound_bank_set_stop_loading(void* object);
 
 /**
- * @brief Read the byte at offset 0x25 of an object.
- * @param object Object to read; the field context passes its object at offset 0x24.
- * @return The byte at offset 0x25.
+ * @brief Report whether the set is still loading banks.
+ * @param object Sound bank set.
+ * @return True while it is.
  */
-bool resident_sound_bank_set_get_pending(void* object);
+bool resident_sound_bank_set_is_loading(void* object);
 
 /** Store a resident data pointer in the shared global. */
 void resident_sound_bank_set_install_variants(const void* value);

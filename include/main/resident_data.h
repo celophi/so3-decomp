@@ -30,7 +30,7 @@ enum AfterBattleMusic
 struct ResidentScriptedBattle
 {
     s16 music;
-    s16 resource_index;
+    s16 map_index;
     s16 camera_degrees;
     s16 player_degrees;
     u8 unk08[8];

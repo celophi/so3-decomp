@@ -683,7 +683,7 @@ void FieldChangeMovie::update()
         FieldSoundList* music = g_field_context_ref->context->sounds;
         music->stop_sounds();
         music->release_nodes();
-        release_resource_buffers(g_field_context_ref->context->loader, 0, 1);
+        release_map_objects(g_field_context_ref->context->loader, 0, 1);
         g_field_context_ref->context->player->set_visible(0, 1);
         g_field_context_ref->context->event_shapes->release_nodes();
         release_script_label(g_field_context_ref->context->script);
