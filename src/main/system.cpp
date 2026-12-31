@@ -196,7 +196,7 @@ ResidentSoundStream* resident_system_get_sound_stream(ResidentSystem* system)
 /**
  * @brief Get the resident system's entry table.
  * @param system Resident system.
- * @return Entry table at offset 0x13990.
+ * @return Entry table.
  */
 ResidentEntryTable* resident_get_entry_table(ResidentSystem* system)
 {

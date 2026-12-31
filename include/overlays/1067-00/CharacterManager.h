@@ -1363,8 +1363,8 @@ public:
     void allocate_requests(s32 count);
 
     /**
-     * @brief Free the buffer of the last request record, other than the current one, that can release it.
-     * @return 1 when a record was freed and reset, otherwise 0.
+     * @brief Free the last buffer that isn't being read into, to make room; the first request keeps its buffer.
+     * @return One when a buffer was freed, otherwise zero.
      */
     s32 free_last_request_buffer();
 

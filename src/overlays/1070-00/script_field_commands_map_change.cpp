@@ -222,7 +222,7 @@ FieldMapReload::FieldMapReload()
     FieldChangeRequest* change = new FieldChangeRequest(map_index, 2);
     change->done_callback = this;
     g_update_list->append_node(change, -1);
-    release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
+    release_map_objects(g_field_context_ref->context->loader, 0, 0);
     release_script_label(g_field_context_ref->context->script);
     g_field_context_ref->context->item_panel->release_retained_objects();
     g_field_context_ref->context->player->set_visible(0, 1);

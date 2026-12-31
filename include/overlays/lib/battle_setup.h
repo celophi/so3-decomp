@@ -19,6 +19,9 @@
 #define LIB_PROTECTED_LARGE_KEY_BASE 0x12652C
 #define LIB_PROTECTED_LARGE_BIAS 689
 #define LIB_PROTECTED_LARGE_MAX 6400
+
+#define BATTLE_DEFAULT_MUSIC 0x37
+
 /** Partial owner whose nonvirtual destructor releases its two buffers. */
 class LibBufferOwner
 {
@@ -304,18 +307,18 @@ public:
     s32 get_file_key(s32 index);
 
     /**
-     * @brief Store a halfword value in the backing buffer, mapping -1 to 0x37.
-     * @param value Value to store.
+     * @brief Set the battle's music.
+     * @param track Music track, or -1 for BATTLE_DEFAULT_MUSIC.
      */
-    void set_music(s32 value);
+    void set_music(s32 track);
 
     /**
-     * @brief Store two values in an entry when the index is in range.
-     * @param index Entry index.
-     * @param value Word value.
-     * @param state Byte value.
+     * @brief Set the memory that holds one of the battle's files.
+     * @param index File or PreparedFile place; others are ignored.
+     * @param file_buffer Address of the file's data, or zero when it isn't loaded.
+     * @param owns_buffer Nonzero when the buffer goes with the file and has to be freed.
      */
-    void set_file_buffer(s32 index, u32 value, s32 state);
+    void set_file_buffer(s32 index, u32 file_buffer, s32 owns_buffer);
 
 #ifdef SO3_FIELD_1070
     // TODO: the buffer is 16 bytes shorter in the older main the Field build (1070-00) links against; which of its

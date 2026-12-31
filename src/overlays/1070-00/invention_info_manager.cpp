@@ -85,7 +85,7 @@ inline void FieldInventionInfoManager::load_field()
         }
         else
         {
-            g_field_context_ref->context->loader->acquire_context_loader(saved_state->resource_index, PLAYER_FILE_NEVER);
+            g_field_context_ref->context->loader->acquire_context_loader(saved_state->map_index, PLAYER_FILE_NEVER);
             load_started = 1;
         }
     }
@@ -129,7 +129,7 @@ inline void FieldInventionInfoManager::start_return()
         switch_music_track(sounds, FIELD_MUSIC_NONE, INVENTION_INFO_MUSIC_FADE_FRAMES, 0);
     }
 
-    FieldInventionInfoReturn* restore = new (123, g_invention_infomation_manager_cpp_name) FieldInventionInfoReturn(saved_state->resource_index);
+    FieldInventionInfoReturn* restore = new (123, g_invention_infomation_manager_cpp_name) FieldInventionInfoReturn(saved_state->map_index);
     restore->done_callback = this;
     g_update_list->append_node(restore, LibUpdateList::DEFAULT_NODE_KIND);
 }

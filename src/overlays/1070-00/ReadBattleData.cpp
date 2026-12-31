@@ -80,7 +80,7 @@ void FieldBattleResourcePreloader::forget_unbuffered_reads()
 }
 
 /**
- * @brief Free the last buffer that isn't being read into, to make room.
+ * @brief Free the last buffer that isn't being read into, to make room; the first request keeps its buffer.
  * @return One when a buffer was freed, otherwise zero.
  */
 s32 FieldResourcePreloader::free_last_request_buffer()
@@ -410,7 +410,7 @@ void FieldBattleResourcePreloader::update_requests(s32 must_wait)
             return;
         }
 
-        if (resident_sound_bank_set_get_pending(g_field_context_ref->context->sound_banks))
+        if (resident_sound_bank_set_is_loading(g_field_context_ref->context->sound_banks))
         {
             return;
         }

@@ -1872,7 +1872,7 @@ void update_battle_setup(BattleSetup* self)
         BattleOpeningCamera* opening_camera = (BattleOpeningCamera*)self->app->camera;
 
         if (self->music_step >= 4 && self->voice_step >= 2 && self->is_transition_finished && opening_camera->is_opening_finished != 0 &&
-            !resident_sound_bank_set_get_pending(self->sound_banks) && self->sound_bank_step >= 2 && self->is_tutorial_ready)
+            !resident_sound_bank_set_is_loading(self->sound_banks) && self->sound_bank_step >= 2 && self->is_tutorial_ready)
         {
             g_battle->status->phase = 3;
             BattleOpeningCamera* camera = (BattleOpeningCamera*)self->app->camera;

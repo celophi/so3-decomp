@@ -8,6 +8,7 @@
 #include "main/release_queue.h"
 #include "main/sound.h"
 #include "main/item_category.h"
+#include "overlays/lib/vector.h"
 
 struct LibSystemSettings;
 
@@ -30,14 +31,10 @@ enum AfterBattleMusic
 struct ResidentScriptedBattle
 {
     s16 music;
-    s16 resource_index;
+    s16 map_index;
     s16 camera_degrees;
     s16 player_degrees;
-    u8 unk08[8];
-    float player_x;
-    float player_y;
-    float player_z;
-    u8 unk1c[4];
+    FieldVec4A player_position;
 };
 
 /** Flag byte at field context offset 0xDD (a separate member: functions testing two of its bits keep its address). */

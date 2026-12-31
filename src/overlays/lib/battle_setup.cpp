@@ -220,34 +220,34 @@ s32 LibBattleSetup::get_file_key(s32 index)
 }
 
 /**
- * @brief Store a halfword value in the backing buffer, mapping -1 to 0x37.
- * @param value Value to store.
+ * @brief Set the battle's music.
+ * @param track Music track, or -1 for BATTLE_DEFAULT_MUSIC.
  */
-void LibBattleSetup::set_music(s32 value)
+void LibBattleSetup::set_music(s32 track)
 {
-    if ((s16)value == -1)
+    if ((s16)track == -1)
     {
-        value = 0x37;
+        track = BATTLE_DEFAULT_MUSIC;
     }
 
-    buffer->music = value;
+    buffer->music = track;
 }
 
 /**
- * @brief Store two values in an entry when the index is in range.
- * @param index Entry index.
- * @param value Word value.
- * @param state Byte value.
+ * @brief Set the memory that holds one of the battle's files.
+ * @param index File or PreparedFile place; others are ignored.
+ * @param file_buffer Address of the file's data, or zero when it isn't loaded.
+ * @param owns_buffer Nonzero when the buffer goes with the file and has to be freed.
  */
-void LibBattleSetup::set_file_buffer(s32 index, u32 value, s32 state)
+void LibBattleSetup::set_file_buffer(s32 index, u32 file_buffer, s32 owns_buffer)
 {
     if (index >= 0)
     {
-        if (index < 0x1A)
+        if (index < FILE_COUNT)
         {
             LibBattleFile* entry = &buffer->entries[index];
-            entry->buffer = value;
-            entry->owns_buffer = state;
+            entry->buffer = file_buffer;
+            entry->owns_buffer = owns_buffer;
         }
     }
 }
@@ -727,7 +727,7 @@ static inline void reset_buffer(LibBattleSetup* object)
         entry->file_key = -1;
     }
 
-    object->buffer->music = 0x37;
+    object->buffer->music = BATTLE_DEFAULT_MUSIC;
     object->buffer->tutorial_id = -1;
     object->buffer->unk66C = 0x5A;
 }

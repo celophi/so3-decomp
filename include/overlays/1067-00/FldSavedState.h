@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FLD_SAVED_STATE_H
 
 #include "types.h"
+#include "main/entry_table.h"
 #include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/field_context.h"
 #include "overlays/1067-00/ParticleManager.h"
@@ -205,7 +206,7 @@ public:
     FieldVec4A return_rotation;
     u8 player_shape_contacts[0x40];
     float return_camera_heading;
-    s32 resource_index;
+    s32 map_index;
     FieldCamera* camera;
     FieldObjectManager* object_manager;
     ResidentHeap* field_heap;
@@ -222,7 +223,7 @@ public:
     FieldStatusPanel* status_panel;
     FieldCallback* transition_callback;
     ResidentHeap* battle_heap;
-    u32 battle_heap_block;
+    void* battle_heap_block;
     s32 screen_step;
 #ifdef SO3_FIELD_1070
     u32 debug_options;
@@ -288,5 +289,15 @@ public:
     void take_object_lists();
 #endif
 } __attribute__((aligned(16)));
+
+/**
+ * @brief Find the saved field in the resident entry table.
+ * @param table Resident entry table.
+ * @return The saved field.
+ */
+static inline FieldSavedState* find_saved_field(void* table)
+{
+    return reinterpret_cast<FieldSavedState*>(resident_find_entry(table, RESIDENT_ENTRY_SAVED_FIELD));
+}
 
 #endif

@@ -510,12 +510,12 @@ void FieldLoader::on_notify(void* request)
 }
 
 /**
- * @brief Release the loader's current field object and its attached objects.
+ * @brief Release the loader's map objects and map window.
  * @param loader Loader to release.
- * @param reset_only Nonzero only resets and releases the current map object.
+ * @param reset_only Nonzero to only reset and release the current map object.
  * @param take_scripts Nonzero takes over the current map object's script buffers after freeing the loader's own.
  */
-void release_resource_buffers(FieldLoader* loader, s32 reset_only, s32 take_scripts)
+void release_map_objects(FieldLoader* loader, s32 reset_only, s32 take_scripts)
 {
     FieldObject* current = loader->current_object;
 
@@ -2420,7 +2420,7 @@ void FieldLoader::step_scene_load()
 
                         if (track == FIELD_MUSIC_NONE)
                         {
-                            track = FIELD_DEFAULT_BATTLE_MUSIC;
+                            track = BATTLE_DEFAULT_MUSIC;
                         }
 
                         g_field_context_ref->context->sounds->music = track;
@@ -2725,10 +2725,10 @@ void FieldLoader::start_scene(FieldContextResourceLoader* request, const FieldVe
     static_cast<LibRenderer*>(g_renderer)->frame_capture->capture_requested = 0;
     resident_sound_free_read_ahead(g_sound);
     resident_sound_stop_all(g_sound, 0);
-    release_link_shapes(1);
-    release_link_colliders(1);
+    release_link_shapes(RETAINED_LINK_SCRIPT);
+    release_link_colliders(RETAINED_LINK_SCRIPT);
     g_physics_substeps = 0;
-    release_resource_buffers(this, fades_in, 0);
+    release_map_objects(this, fades_in, 0);
 
     if (!fades_in)
     {
@@ -3151,7 +3151,7 @@ bool remove_context_loaders()
 /** @brief Stop the loader, release its buffers and worker thread, and clear the global ground hooks. */
 FieldLoader::~FieldLoader()
 {
-    release_resource_buffers(this, 0, 0);
+    release_map_objects(this, 0, 0);
     delete[] buffers;
     buffers = 0;
     delete thread;

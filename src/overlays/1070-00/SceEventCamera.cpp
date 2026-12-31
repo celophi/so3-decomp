@@ -255,7 +255,7 @@ void FieldDisplayScript::set_event_camera(u32 flags)
     move_level(g_field_context_ref->context->sounds, 100.0f, 0.0f);
     resident_sound_set_listener(g_sound, motion->attached_transform, LISTENER_OFFSET, LISTENER_RANGE);
     create_action_prompt(1);
-    release_link_shapes(1);
-    release_link_colliders(1);
+    release_link_shapes(RETAINED_LINK_SCRIPT);
+    release_link_colliders(RETAINED_LINK_SCRIPT);
     resident_sound_free_read_ahead(g_sound);
 }

@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FIELD_LOADER_STORAGE_H
 
 #include "types.h"
+#include "main/entry_table.h"
 #include "overlays/lib/battle_setup.h"
 #include "overlays/lib/vector.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -52,14 +53,20 @@ struct FieldLoaderStorage
         battle_result = BATTLE_OUTCOME_WON;
     }
 
-    /** @brief Clear the commands and positions, and reset the battle setup. */
-    void reset()
+    /** @brief Clear the commands, the positions and the battle's result. */
+    void reset_lists()
     {
         memset(commands, 0, sizeof(commands));
         memset(positions, 0, sizeof(positions));
         position_count = 0;
         command_count = 0;
         battle_result = BATTLE_OUTCOME_WON;
+    }
+
+    /** @brief Clear the commands and positions, and reset the battle setup. */
+    void reset()
+    {
+        reset_lists();
         battle_setup.reset();
     }
 
@@ -88,5 +95,15 @@ struct FieldLoaderStorage
     u8 battle_result;
     u8 unk17e5[0xB];
 };
+
+/**
+ * @brief Find the loader storage in the resident entry table.
+ * @param table Resident entry table.
+ * @return The storage.
+ */
+static inline FieldLoaderStorage* find_loader_storage(void* table)
+{
+    return reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(table, RESIDENT_ENTRY_LOADER_STORAGE));
+}
 
 #endif

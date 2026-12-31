@@ -1838,7 +1838,7 @@ void LibLinkNodeArray::reset_links_from_transforms()
 
 /**
  * @brief Detach and destroy every object in the retained link colliders that was added with a tag, then trim the set.
- * @param tag Tag to release.
+ * @param tag RetainedLinkTag to release.
  */
 void release_link_colliders(u8 tag)
 {
@@ -1868,9 +1868,9 @@ void release_link_colliders(u8 tag)
 /**
  * @brief Add an object to the retained link colliders, reusing a free slot first.
  * @param object Object to retain.
- * @param kind Kind byte stored with it.
+ * @param tag RetainedLinkTag stored with it.
  */
-void retain_link_collider(LibListObject* object, u8 kind)
+void retain_link_collider(LibListObject* object, u8 tag)
 {
     s32 i;
 
@@ -1879,14 +1879,14 @@ void retain_link_collider(LibListObject* object, u8 kind)
         if (g_retained_link_colliders[i] == 0)
         {
             g_retained_link_colliders[i] = object;
-            D_00507E10[i] = kind;
+            D_00507E10[i] = tag;
             return;
         }
     }
 
     if (D_001B6514 < 64)
     {
-        D_00507E10[D_001B6514] = kind;
+        D_00507E10[D_001B6514] = tag;
         g_retained_link_colliders[D_001B6514] = object;
         D_001B6514++;
     }
@@ -1934,7 +1934,7 @@ s32 count_link_shapes(void)
 
 /**
  * @brief Detach and destroy every object in the retained link shapes that was added with a tag, then trim the set.
- * @param tag Tag to release.
+ * @param tag RetainedLinkTag to release.
  */
 void release_link_shapes(u8 tag)
 {
@@ -1964,9 +1964,9 @@ void release_link_shapes(u8 tag)
 /**
  * @brief Add an object to the retained link shapes, reusing a free slot first.
  * @param object Object to retain.
- * @param kind Kind byte stored with it.
+ * @param tag RetainedLinkTag stored with it.
  */
-void retain_link_shape(LibListObject* object, u8 kind)
+void retain_link_shape(LibListObject* object, u8 tag)
 {
     s32 i;
 
@@ -1975,14 +1975,14 @@ void retain_link_shape(LibListObject* object, u8 kind)
         if (g_retained_link_shapes[i] == 0)
         {
             g_retained_link_shapes[i] = object;
-            D_00507DD0[i] = kind;
+            D_00507DD0[i] = tag;
             return;
         }
     }
 
     if (D_001B650C < 64)
     {
-        D_00507DD0[D_001B650C] = kind;
+        D_00507DD0[D_001B650C] = tag;
         g_retained_link_shapes[D_001B650C] = object;
         D_001B650C++;
     }

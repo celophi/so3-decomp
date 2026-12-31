@@ -278,7 +278,7 @@ FieldSavedState::FieldSavedState()
     battle_heap_block = 0;
     FieldUpdateList* doors;
     FieldLoader* loader = g_field_context_ref->context->loader;
-    resource_index = loader->map_index;
+    map_index = loader->map_index;
     step_ground_kind = loader->step_ground_kind;
     step_sound_bank = loader->step_sound_bank;
     FieldMapObject* player = static_cast<FieldMapObject*>(loader->current_object);

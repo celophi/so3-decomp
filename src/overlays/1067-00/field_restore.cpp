@@ -28,16 +28,6 @@ void FieldInventionInfoReturn::release()
     resident_enqueue_object(g_resident_release_queues, this);
 }
 
-/**
- * @brief Find the retained loader state.
- * @param entries Resident entry table.
- * @return The loader state, entry 6 of the table.
- */
-static inline FieldLoaderStorage* loader_state(void* entries)
-{
-    return reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(entries, RESIDENT_ENTRY_LOADER_STORAGE));
-}
-
 // TODO: The game calls the vector assignments inside the inlined motion copy, which only an inline depth of two
 // gives; find the original setting.
 #pragma push
@@ -66,8 +56,8 @@ void FieldInventionInfoReturn::update()
         flags &= ~0x80;
         section->flags[0xB7] = flags;
         g_field_context_ref->context->controllers->release_nodes();
-        release_resource_buffers(g_field_context_ref->context->loader, 0, 0);
-        loader_state(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
+        release_map_objects(g_field_context_ref->context->loader, 0, 0);
+        find_loader_storage(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
         FieldSavedState* saved = g_saved_field_state;
         resident_store_entry(entries, saved, RESIDENT_ENTRY_SAVED_FIELD);
         g_saved_field_state = 0;
@@ -108,7 +98,7 @@ void FieldInventionInfoReturn::update()
             break;
         }
 
-        loader_state(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
+        find_loader_storage(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
         (g_field_context_ref->context->loader)->start_scene(loader, 0, 0, 0.0f);
         g_field_context_ref->context->state_flags.restore_active = 1;
         state++;
@@ -189,7 +179,7 @@ void FieldInventionInfoReturn::update()
             loader->completion_callback = this;
             state = 1;
             load_done = false;
-            loader_state(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
+            find_loader_storage(entries)->state = FIELD_START_AFTER_INVENTION_INFO;
         }
 
         break;

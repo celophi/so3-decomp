@@ -405,8 +405,8 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
     switch (stage)
     {
     case 0:
-        release_link_shapes(1);
-        release_link_colliders(1);
+        release_link_shapes(RETAINED_LINK_SCRIPT);
+        release_link_colliders(RETAINED_LINK_SCRIPT);
         g_physics_substeps = 0;
         g_screen_step_enabled = 0;
         resident_sound_free_read_ahead(g_sound);
@@ -451,7 +451,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             storage = reinterpret_cast<void*>(resident_find_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES));
             resident_remove_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES);
             FieldCharacterActor::operator delete(storage);
-            FieldSavedState* resource = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
+            FieldSavedState* resource = find_saved_field(directory);
 
             if (resource != 0)
             {
@@ -687,7 +687,7 @@ void field_initialize_context(ResidentContext* context)
     context->disc_notice = 0;
     context->status_panel = 0;
     context->language = 1;
-    context->scripted_battle.resource_index = -1;
+    context->scripted_battle.map_index = -1;
     context->scripted_battle.music = AFTER_BATTLE_MUSIC_RESUME;
     context->battle_music = -1;
     context->battle_area = 0;
@@ -1130,27 +1130,27 @@ void field_initialize_context(ResidentContext* context)
             const u32 present_kinds = kinds;
             s32 added = 0;
 
-            if (!(present_kinds & 2) && (s32)resident_get_resource_size(g_resource_archive, g_field_resources[saved->resource_index].file_key) > DISC_SECTOR_SIZE)
+            if (!(present_kinds & 2) && (s32)resident_get_resource_size(g_resource_archive, g_field_resources[saved->map_index].file_key) > DISC_SECTOR_SIZE)
             {
-                loader->append_file_request(g_field_resources[saved->resource_index].file_key, FIELD_RECORD_BASE_FILE);
+                loader->append_file_request(g_field_resources[saved->map_index].file_key, FIELD_RECORD_BASE_FILE);
                 added++;
             }
 
             if (!(present_kinds & 1))
             {
-                FieldSceneResourceRequest* record = loader->append_file_request(g_field_resources[saved->resource_index].file_key + 1, FIELD_RECORD_MAP_FILE);
+                FieldSceneResourceRequest* record = loader->append_file_request(g_field_resources[saved->map_index].file_key + 1, FIELD_RECORD_MAP_FILE);
                 added++;
-                record->byte_capacity = round_up_to_sector(g_field_resources[saved->resource_index].byte_count);
+                record->byte_capacity = round_up_to_sector(g_field_resources[saved->map_index].byte_count);
             }
 
             if (!(present_kinds & 4))
             {
-                loader->append_file_request(field_player_file_key(saved->resource_index, 0), FIELD_RECORD_PLAYER_FILE);
+                loader->append_file_request(field_player_file_key(saved->map_index, 0), FIELD_RECORD_PLAYER_FILE);
                 added++;
             }
 
             loader->completion_callback = static_cast<FieldCallback*>(context->loader);
-            loader->resource_index = saved->resource_index;
+            loader->resource_index = saved->map_index;
             loader->load_player_file = 1;
 
             if (added != 0)

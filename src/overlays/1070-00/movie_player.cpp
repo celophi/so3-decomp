@@ -1788,7 +1788,7 @@ void FieldChangeMovie::update()
         FieldSoundList* music = get_sound_list(g_field_context_ref);
         music->stop_sounds();
         music->release_nodes();
-        release_resource_buffers(field_context_loader(g_field_context_ref), 0, 1);
+        release_map_objects(field_context_loader(g_field_context_ref), 0, 1);
         get_player_actor(g_field_context_ref)->set_visible(0, 1);
         get_event_shape_list(g_field_context_ref)->release_nodes();
         release_script_label(get_display_script(g_field_context_ref));

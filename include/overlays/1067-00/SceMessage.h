@@ -1644,7 +1644,7 @@ public:
      * @param count Argument count (unused).
      * @return Always 1.
      */
-    virtual s32 read_camera_setup(u32 count);
+    virtual s32 set_after_battle_place(u32 count);
 
     /**
      * @brief Skip this command; the display script runs it.
