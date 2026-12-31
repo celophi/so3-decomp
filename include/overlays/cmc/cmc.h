@@ -1878,12 +1878,10 @@ public:
     FieldTextUnderline* marker;
 };
 
-typedef struct CmcDrawParameters CmcDrawParameters;
-
 /**
- * @brief Initialize the drawing parameters to their defaults.
- * @param parameters Drawing parameters to initialize.
+ * @brief Fill draw settings with the defaults for lit triangle strips.
+ * @param settings Settings to fill.
  */
-void cmc_initialize_drawing_parameters(CmcDrawParameters* parameters);
+void init_draw_settings(struct LibDrawSettings* settings);
 
 #endif

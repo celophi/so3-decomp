@@ -1374,10 +1374,10 @@ void BattleTutorialMarker::build_tutorial_marker()
     lib_draw_buffer_begin(buffer, 4, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
-    settings.prim |= 0x40;
-    settings.blend_mode = 2;
-    settings.unk06 = 0;
-    settings.unk05 = 1;
+    settings.prim |= GS_PRIM_ABE;
+    settings.blend_mode = LIB_BLEND_ALPHA;
+    settings.lighting = LIB_LIGHTING_NONE;
+    settings.double_sided = 1;
     lib_draw_buffer_apply_settings(buffer, &settings);
 
     for (s32 i = 0; i < 6; i++)

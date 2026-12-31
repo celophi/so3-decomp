@@ -186,19 +186,19 @@ s32 build_jagged_ring_strip(Battle3952C0Object6* self)
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
-    settings.prim |= 0x40;
+    settings.prim |= GS_PRIM_ABE;
     settings.blend_mode = self->unk938;
-    settings.unk06 = self->unk948;
-    settings.unk05 = 1;
-    u8* bytes = &settings.unk19;
+    settings.lighting = self->unk948;
+    settings.double_sided = 1;
+    u8* bytes = settings.vertex_steps;
     bytes[0] = self->unk944;
     bytes[1] = self->unk945;
 
     if (texture != 0)
     {
-        settings.prim |= 0x10;
+        settings.prim |= GS_PRIM_TME;
         settings.texture_index = slot;
-        settings.unk04 = self->unk946;
+        settings.palette = self->unk946;
     }
 
     lib_draw_buffer_apply_settings(buffer, &settings);

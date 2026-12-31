@@ -332,7 +332,7 @@ void LibModel::use_blended_strips()
     {
         LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
-        if (record->unk14 & 1)
+        if (record->flags & LIB_DRAW_BATCH_HAS_STATE)
         {
             LibModelPart* part = lib_model_record_part(this, record);
             part->first_tag_high = (primitive << 15) | (u32)((GIF_TAG_NREG(3) | GIF_TAG_PRE) >> 32);
@@ -356,7 +356,7 @@ void LibModel::use_plain_strips()
     {
         LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
-        if (record->unk14 & 1)
+        if (record->flags & LIB_DRAW_BATCH_HAS_STATE)
         {
             LibModelPart* part = lib_model_record_part(this, record);
             part->first_tag_high = (u32)((GIF_TAG_NREG(4) | GIF_TAG_PRIM(0x14) | GIF_TAG_PRE) >> 32);
@@ -656,14 +656,14 @@ void lib_shadow_finish_packet(LibShadowModel* model, const void* matrix)
             s32 qwc = record->unk04 / 16;
             tail[0] = DMA_TAG(qwc, DMA_TAG_ID_REF, record);
             tail += 2;
-            u16 flags = record->unk14;
+            u16 flags = record->flags;
             tail[0] = DMA_TAG(1, DMA_TAG_ID_CNT, 0);
             tail += 2;
             *(unsigned __int128*)tail = 0;
             reinterpret_cast<u32*>(tail)[3] = 0x11000000;
             tail += 2;
 
-            if (!(flags & 1))
+            if (!(flags & LIB_DRAW_BATCH_HAS_STATE))
             {
                 if (pending)
                 {

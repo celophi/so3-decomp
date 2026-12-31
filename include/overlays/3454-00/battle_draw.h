@@ -6,27 +6,27 @@
 #include "overlays/lib/vector.h"
 
 /**
- * @brief Set up the draw settings for textured triangle strips.
- * @param settings Settings to fill in.
+ * @brief Fill draw settings with the defaults for lit triangle strips.
+ * @param settings Settings to fill.
  */
 static inline void init_quad_settings(LibDrawSettings* settings)
 {
-    settings->prim = 0xC;
+    settings->prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
     settings->texture_index = 0;
-    settings->blend_mode = 0;
-    settings->unk04 = 0;
-    settings->unk05 = 0;
-    settings->unk06 = 1;
-    settings->unk07 = 1;
-    settings->unk08 = 1.0f;
-    settings->unk0C = 1.0f;
-    settings->unk10 = 0.5f;
-    settings->unk18 = 0;
-    settings->unk19 = 0;
-    settings->unk1A = 0;
-    settings->unk1B = 0;
-    settings->unk1C = 0;
-    settings->unk14 = 0.0f;
+    settings->blend_mode = LIB_BLEND_NONE;
+    settings->palette = 0;
+    settings->double_sided = 0;
+    settings->lighting = LIB_LIGHTING_DIFFUSE;
+    settings->light_power_log2 = 1;
+    settings->ambient_scale = 1.0f;
+    settings->diffuse_scale = 1.0f;
+    settings->half_vector_scale = 0.5f;
+    settings->emitter_source = 0;
+    settings->vertex_steps[0] = 0;
+    settings->vertex_steps[1] = 0;
+    settings->vertex_steps[2] = 0;
+    settings->vertex_steps[3] = 0;
+    settings->bump_depth = 0.0f;
 }
 
 /**

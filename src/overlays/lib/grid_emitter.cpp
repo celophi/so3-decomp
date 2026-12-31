@@ -1549,7 +1549,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                             {
                                 part = static_cast<LibEmitterMeshPart*>(mesh->func_004D5AC0());
 
-                                if (part->flags & 4)
+                                if (part->flags & LIB_DRAW_BATCH_EMITTER_SOURCE)
                                 {
                                     unk430++;
                                 }
@@ -1578,7 +1578,7 @@ void LibParticleEmitter::emit_entries(s32 count, const LibVector4* position_offs
                                 do
                                 {
                                     part = static_cast<LibEmitterMeshPart*>(mesh->func_004D5AC0());
-                                } while (part != 0 && !(part->flags & 4));
+                                } while (part != 0 && !(part->flags & LIB_DRAW_BATCH_EMITTER_SOURCE));
                             }
                         }
                     }

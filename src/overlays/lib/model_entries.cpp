@@ -1664,7 +1664,7 @@ void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* sett
         lib_draw_buffer_start_batch(buffer);
     }
 
-    buffer->unkcf = 0;
+    buffer->resends_state = 0;
     LibDrawState* state = &buffer->state_block->state;
     memset(state, 0, sizeof(LibDrawState));
 
@@ -1677,52 +1677,52 @@ void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* sett
     state->unk40 = tex0;
     state->unk48 = GS_REGISTER_TEX0_1;
 
-    if (settings->unk19 != 0 && buffer->setup_packet->unk56 < 1)
+    if (settings->vertex_steps[0] != 0 && buffer->setup_packet->vertex_step_count < 1)
     {
-        buffer->setup_packet->unk56 = 1;
+        buffer->setup_packet->vertex_step_count = 1;
     }
 
-    if (settings->unk1A != 0 && buffer->setup_packet->unk56 < 2)
+    if (settings->vertex_steps[1] != 0 && buffer->setup_packet->vertex_step_count < 2)
     {
-        buffer->setup_packet->unk56 = 2;
+        buffer->setup_packet->vertex_step_count = 2;
     }
 
-    if (settings->unk1B != 0 && buffer->setup_packet->unk56 < 3)
+    if (settings->vertex_steps[2] != 0 && buffer->setup_packet->vertex_step_count < 3)
     {
-        buffer->setup_packet->unk56 = 3;
+        buffer->setup_packet->vertex_step_count = 3;
     }
 
-    if (settings->unk1C != 0 && buffer->setup_packet->unk56 < 4)
+    if (settings->vertex_steps[3] != 0 && buffer->setup_packet->vertex_step_count < 4)
     {
-        buffer->setup_packet->unk56 = 4;
+        buffer->setup_packet->vertex_step_count = 4;
     }
 
-    state->unk80 = settings->unk05;
-    state->unk24 = settings->unk06;
+    state->double_sided = settings->double_sided;
+    state->lighting = settings->lighting;
 
-    if (settings->unk06 >= 2)
+    if (settings->lighting >= LIB_LIGHTING_DIFFUSE_POWER)
     {
-        state->tex0_address_words[1] = settings->unk07;
+        state->tex0_address_words[1] = settings->light_power_log2;
     }
 
-    if (settings->unk06 != 0)
+    if (settings->lighting != LIB_LIGHTING_NONE)
     {
-        buffer->unkcc = 1;
+        buffer->lit = 1;
     }
 
-    if (settings->unk06 == 3)
+    if (settings->lighting == LIB_LIGHTING_SPECULAR)
     {
-        state->unk50 = settings->unk08;
-        state->unk54 = settings->unk0C;
-        state->unk58 = settings->unk10;
+        state->ambient_scale = settings->ambient_scale;
+        state->diffuse_scale = settings->diffuse_scale;
+        state->half_vector_scale = settings->half_vector_scale;
     }
 
     state->alpha = g_blend_mode_alphas[settings->blend_mode];
-    state->unk94 = settings->unk14;
+    state->bump_depth = settings->bump_depth;
     state->alpha_address = GS_REGISTER_ALPHA_1;
     state->blend = 0;
 
-    if (settings->blend_mode != 0)
+    if (settings->blend_mode != LIB_BLEND_NONE)
     {
         state->blend = 1;
     }
@@ -1734,21 +1734,21 @@ void lib_draw_buffer_apply_settings(LibDrawBuffer* buffer, LibDrawSettings* sett
     state->fan_tag.tag = GIF_TAG_PRIM((settings->prim & ~GS_PRIM_TYPE_MASK) | GS_PRIM_TRIANGLE_FAN) | LIB_DRAW_PRIMITIVE_TAG;
     state->fan_tag.registers = LIB_DRAW_VERTEX_REGISTERS;
     state->texture_index = settings->texture_index;
-    state->unk8c = settings->unk04;
-    buffer->unkce = settings->unk18 != 0;
+    state->palette = settings->palette;
+    buffer->emitter_source = settings->emitter_source != 0;
 
-    if (settings->unk14 > 0.0f)
+    if (settings->bump_depth > 0.0f)
     {
         state->alpha = LIB_DRAW_ALPHA_SUBTRACT;
         state->blend = 1;
-        state->unkac = 1;
-        buffer->unkcf = 1;
+        state->bump_pending = 1;
+        buffer->resends_state = 1;
     }
 
-    buffer->unkc7[0] = settings->unk19;
-    buffer->unkc7[1] = settings->unk1A;
-    buffer->unkc7[2] = settings->unk1B;
-    buffer->unkc7[3] = settings->unk1C;
+    buffer->vertex_steps[0] = settings->vertex_steps[0];
+    buffer->vertex_steps[1] = settings->vertex_steps[1];
+    buffer->vertex_steps[2] = settings->vertex_steps[2];
+    buffer->vertex_steps[3] = settings->vertex_steps[3];
     buffer->state_pending = 1;
 }
 
@@ -1806,12 +1806,12 @@ void lib_draw_buffer_flush_batch(LibDrawBuffer* buffer)
         qwords[15] = 0;
     }
 
-    if (buffer->unkcf)
+    if (buffer->resends_state)
     {
-        info->flags |= LIB_DRAW_BATCH_FLAG_08;
+        info->flags |= LIB_DRAW_BATCH_RESEND_STATE;
     }
 
-    info->flags |= (u16)(buffer->unkce ? LIB_DRAW_BATCH_FLAG_04 : 0);
+    info->flags |= (u16)(buffer->emitter_source ? LIB_DRAW_BATCH_EMITTER_SOURCE : 0);
     address += LIB_DRAW_INFO_VU_QWORDS + LIB_DRAW_STATE_VU_QWORDS;
 
     buffer->primitive_block->header.vif_qword = 0;
@@ -1822,10 +1822,10 @@ void lib_draw_buffer_flush_batch(LibDrawBuffer* buffer)
     info->unk22 = buffer->primitive_count;
     info->primitive_offset = size + LIB_DRAW_QWORD_SIZE;
     info->primitive_address = address;
-    info->unk2c[0] = buffer->unkc7[0];
-    info->unk2c[1] = buffer->unkc7[1];
-    info->unk2c[2] = buffer->unkc7[2];
-    info->unk2c[3] = buffer->unkc7[3];
+    info->vertex_steps[0] = buffer->vertex_steps[0];
+    info->vertex_steps[1] = buffer->vertex_steps[1];
+    info->vertex_steps[2] = buffer->vertex_steps[2];
+    info->vertex_steps[3] = buffer->vertex_steps[3];
     s32 primitive_count = buffer->primitive_count;
     s32 block_size = ((primitive_count + LIB_DRAW_QWORD_SIZE - 1) & ~(LIB_DRAW_QWORD_SIZE - 1)) + LIB_DRAW_QWORD_SIZE;
     buffer->command_cursor = reinterpret_cast<u32*>(reinterpret_cast<u8*>(buffer->command_cursor) + block_size);
@@ -2000,7 +2000,7 @@ void lib_draw_buffer_end(LibDrawBuffer* buffer, s32 mode, float distance, s32 fl
         buffer->setup_packet->unk18 = distance;
         buffer->setup_packet->unk50 = 0;
         buffer->setup_packet->batch_count = buffer->batch_count;
-        buffer->setup_packet->unk3e = buffer->unkcc;
+        buffer->setup_packet->lit = buffer->lit;
         buffer->setup_packet->unk3f = flag;
         buffer->setup_packet->command_size = reinterpret_cast<u8*>(buffer->command_cursor) - reinterpret_cast<u8*>(buffer->command_begin);
         buffer->setup_packet->unk44 = 0;
@@ -2054,12 +2054,12 @@ void lib_draw_buffer_begin(LibDrawBuffer* buffer, u8 unk3C, u8 unk3D)
     buffer->setup_packet->unk3C = unk3C;
     buffer->setup_packet->unk3D = unk3D;
     buffer->setup_packet->unk54 = 0;
-    buffer->setup_packet->unk56 = 0;
+    buffer->setup_packet->vertex_step_count = 0;
     buffer->scratchpad_index = 0;
     buffer->vertex_count = 0;
     buffer->batch_count = 0;
     buffer->block_count = 0;
-    buffer->unkcc = 0;
+    buffer->lit = 0;
     lib_draw_buffer_start_batch(buffer);
 
     D_001B6604->wait_idle();
@@ -2137,7 +2137,7 @@ LibDrawBuffer::LibDrawBuffer()
     block_sizes = 0;
     texture_count = 0;
     unkcd = 1;
-    unkce = 0;
+    emitter_source = 0;
     block_packets = 0;
     command_begin = 0;
 }

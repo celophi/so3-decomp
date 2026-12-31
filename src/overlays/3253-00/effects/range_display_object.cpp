@@ -194,14 +194,14 @@ void draw_range_circle(Battle39E3B0Object10* self)
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
-    settings.prim |= 0x40;
+    settings.prim |= GS_PRIM_ABE;
     settings.blend_mode = self->unk938;
-    settings.unk06 = self->unk948;
-    settings.unk05 = 1;
+    settings.lighting = self->unk948;
+    settings.double_sided = 1;
 
     for (s32 i = 0; i < 2; i++)
     {
-        (&settings.unk19)[i] = self->unk944[i];
+        settings.vertex_steps[i] = self->unk944[i];
     }
 
     lib_draw_buffer_apply_settings(buffer, &settings);

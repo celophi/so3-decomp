@@ -188,20 +188,20 @@ u8 build_sphere_strips(BattleSphereModel* self)
 
     if (self->blend_mode != 0)
     {
-        settings.prim |= 0x40;
+        settings.prim |= GS_PRIM_ABE;
     }
 
     settings.blend_mode = self->blend_mode;
-    settings.unk06 = self->unk948;
-    settings.unk05 = 1;
-    u8* setting_bytes = &settings.unk19;
+    settings.lighting = self->unk948;
+    settings.double_sided = 1;
+    u8* setting_bytes = settings.vertex_steps;
     setting_bytes[0] = self->unk944;
     setting_bytes[1] = self->unk945;
 
     if (texture != 0)
     {
-        settings.prim |= 0x10;
-        settings.unk04 = self->unk946;
+        settings.prim |= GS_PRIM_TME;
+        settings.palette = self->unk946;
     }
 
     lib_draw_buffer_apply_settings(buffer, &settings);

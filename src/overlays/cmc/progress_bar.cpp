@@ -3,27 +3,6 @@
 #include "overlays/cmc/cmc.h"
 #include "overlays/lib/model.h"
 
-/** Drawing parameter prefix consumed by the library packet builder. */
-struct CmcDrawParameters
-{
-    u16 primitive_flags;
-    u8 unk02;
-    u8 unk03;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
-    float unk08;
-    float unk0c;
-    float unk10;
-    float unk14;
-    u8 unk18;
-    u8 unk19;
-    u8 unk1a;
-    u8 unk1b;
-    u8 unk1c;
-};
-
 extern LibDisplayManager* g_scene_display_manager;
 
 /**
@@ -87,14 +66,14 @@ static inline void add_vertex(LibDrawBuffer* buffer, const FieldVec4A& position,
  */
 void CardProgressBar::func_00348520(s32 done, s32 total)
 {
-    CmcDrawParameters settings;
+    LibDrawSettings settings;
 
     lib_draw_buffer_begin(draw_buffer, 6, 1);
-    cmc_initialize_drawing_parameters(&settings);
-    settings.primitive_flags = 0xC;
-    settings.unk02 = 0;
-    settings.unk05 = 1;
-    settings.unk06 = 0;
+    init_draw_settings(&settings);
+    settings.prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
+    settings.blend_mode = LIB_BLEND_NONE;
+    settings.double_sided = 1;
+    settings.lighting = LIB_LIGHTING_NONE;
     FieldVec4A normal(0.0f, 0.0f, -1.0f, 1.0f);
 
     if (total < done)
@@ -102,7 +81,7 @@ void CardProgressBar::func_00348520(s32 done, s32 total)
         done = total;
     }
 
-    lib_draw_buffer_apply_settings(draw_buffer, reinterpret_cast<LibDrawSettings*>(&settings));
+    lib_draw_buffer_apply_settings(draw_buffer, &settings);
     s32 bar_width = width;
     s32 bar_height = height;
     u32 bar_color = color;
@@ -146,27 +125,27 @@ void CardProgressBar::func_00348520(s32 done, s32 total)
 }
 
 /**
- * @brief Initialize the drawing parameters to their defaults.
- * @param parameters Drawing parameters to initialize.
+ * @brief Fill draw settings with the defaults for lit triangle strips.
+ * @param settings Settings to fill.
  */
-void cmc_initialize_drawing_parameters(CmcDrawParameters* parameters)
+void init_draw_settings(LibDrawSettings* settings)
 {
-    parameters->primitive_flags = 0xC;
-    parameters->unk03 = 0;
-    parameters->unk02 = 0;
-    parameters->unk04 = 0;
-    parameters->unk05 = 0;
-    parameters->unk06 = 1;
-    parameters->unk07 = 1;
-    parameters->unk08 = 1.0f;
-    parameters->unk0c = 1.0f;
-    parameters->unk10 = 0.5f;
-    parameters->unk18 = 0;
-    parameters->unk19 = 0;
-    parameters->unk1a = 0;
-    parameters->unk1b = 0;
-    parameters->unk1c = 0;
-    parameters->unk14 = 0.0f;
+    settings->prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
+    settings->texture_index = 0;
+    settings->blend_mode = LIB_BLEND_NONE;
+    settings->palette = 0;
+    settings->double_sided = 0;
+    settings->lighting = LIB_LIGHTING_DIFFUSE;
+    settings->light_power_log2 = 1;
+    settings->ambient_scale = 1.0f;
+    settings->diffuse_scale = 1.0f;
+    settings->half_vector_scale = 0.5f;
+    settings->emitter_source = 0;
+    settings->vertex_steps[0] = 0;
+    settings->vertex_steps[1] = 0;
+    settings->vertex_steps[2] = 0;
+    settings->vertex_steps[3] = 0;
+    settings->bump_depth = 0.0f;
 }
 
 /**

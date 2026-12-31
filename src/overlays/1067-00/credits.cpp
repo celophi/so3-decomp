@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "align.h"
 #include "overlays/1067-00/credits.h"
+#include "overlays/1067-00/DrawSetting.h"
 #include "overlays/1067-00/BattleSwitcher.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/menu_camera.h"
@@ -421,10 +422,10 @@ void FieldImageQuad::set_rectangle(s32 x, s32 y, s32 width, s32 height, u32 colo
 
     lib_draw_buffer_begin(draw_buffer, 0, 1);
     reset_draw_settings(&settings);
-    settings.unk06 = 0;
-    settings.blend_mode = 1;
-    settings.prim = 0x5C;
-    settings.unk05 = 1;
+    settings.lighting = LIB_LIGHTING_NONE;
+    settings.blend_mode = LIB_BLEND_ADD;
+    settings.prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP | GS_PRIM_TME | GS_PRIM_ABE;
+    settings.double_sided = 1;
     lib_draw_buffer_apply_settings(draw_buffer, &settings);
     lib_draw_buffer_begin_primitive(draw_buffer, 4);
     FieldVec4A normal(0.0f, 0.0f, -1.0f, 1.0f);

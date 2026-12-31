@@ -801,27 +801,6 @@ struct Battle259E20Object3
     s8 unk4f0[1];
 };
 
-struct Battle259E20Object13
-{
-    u16 unk00;
-    s8 unk02;
-    s8 unk03;
-    s8 unk04;
-    s8 unk05;
-    s8 unk06;
-    s8 unk07;
-    float unk08;
-    float unk0c;
-    float unk10;
-    s32 unk14;
-    s8 unk18;
-    s8 unk19;
-    s8 unk1a;
-    s8 unk1b;
-    s8 unk1c;
-    u8 unk1d[0x3];
-};
-
 struct Battle259E20Object11
 {
     s32 unk00;
@@ -866,7 +845,7 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
 {
     Battle259E20Object11 image_table;
     BattleIndexedData common_entries;
-    Battle259E20Object13 draw_settings;
+    LibDrawSettings draw_settings;
     FieldVec4A origin;
     FieldVec4A color;
     Battle259E20Object3* marked_shape;
@@ -912,34 +891,34 @@ u8 set_up_ghost_trail(Battle259E20Object10* self, float radius)
     void* texture = (void*)g_battle->app->effect_textures->get_texture();
     lib_draw_buffer_add_texture((LibDrawBuffer*)mesh, (const LibImageResource*)texture);
     lib_draw_buffer_begin((LibDrawBuffer*)mesh, 5, 1);
-    draw_settings.unk00 = 0xC;
-    draw_settings.unk03 = 0;
-    draw_settings.unk02 = 0;
-    draw_settings.unk04 = 0;
-    draw_settings.unk05 = 0;
-    draw_settings.unk06 = 1;
-    draw_settings.unk07 = 1;
-    draw_settings.unk08 = 1.0f;
-    draw_settings.unk0c = 1.0f;
-    draw_settings.unk10 = 0.5f;
-    draw_settings.unk18 = 0;
-    draw_settings.unk19 = 0;
-    draw_settings.unk1a = 0;
-    draw_settings.unk1b = 0;
-    draw_settings.unk1c = 0;
-    draw_settings.unk14 = 0;
-    draw_settings.unk00 |= 0x40;
-    draw_settings.unk02 = 1;
-    draw_settings.unk06 = 0;
-    draw_settings.unk05 = 1;
+    draw_settings.prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
+    draw_settings.texture_index = 0;
+    draw_settings.blend_mode = LIB_BLEND_NONE;
+    draw_settings.palette = 0;
+    draw_settings.double_sided = 0;
+    draw_settings.lighting = LIB_LIGHTING_DIFFUSE;
+    draw_settings.light_power_log2 = 1;
+    draw_settings.ambient_scale = 1.0f;
+    draw_settings.diffuse_scale = 1.0f;
+    draw_settings.half_vector_scale = 0.5f;
+    draw_settings.emitter_source = 0;
+    draw_settings.vertex_steps[0] = 0;
+    draw_settings.vertex_steps[1] = 0;
+    draw_settings.vertex_steps[2] = 0;
+    draw_settings.vertex_steps[3] = 0;
+    draw_settings.bump_depth = 0.0f;
+    draw_settings.prim |= GS_PRIM_ABE;
+    draw_settings.blend_mode = LIB_BLEND_ADD;
+    draw_settings.lighting = LIB_LIGHTING_NONE;
+    draw_settings.double_sided = 1;
 
     if (texture != 0)
     {
-        draw_settings.unk00 |= 0x10;
-        draw_settings.unk04 = 7;
+        draw_settings.prim |= GS_PRIM_TME;
+        draw_settings.palette = 7;
     }
 
-    lib_draw_buffer_apply_settings((LibDrawBuffer*)mesh, (LibDrawSettings*)&draw_settings);
+    lib_draw_buffer_apply_settings((LibDrawBuffer*)mesh, &draw_settings);
     clear_vector((LibVector4*)&origin);
     origin.w = 1.0f;
     s32 mark_index = 0;
