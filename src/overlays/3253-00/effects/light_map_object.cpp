@@ -220,17 +220,17 @@ void draw_light_map(Battle3A3890Object8* self)
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
-    settings.prim |= 0x50;
+    settings.prim |= GS_PRIM_TME | GS_PRIM_ABE;
     settings.blend_mode = self->unk974;
-    settings.unk06 = self->unk948;
-    settings.unk05 = 1;
+    settings.lighting = self->unk948;
+    settings.double_sided = 1;
 
     for (s32 i = 0; i < 2; i++)
     {
-        (&settings.unk19)[i] = self->unk944[i];
+        settings.vertex_steps[i] = self->unk944[i];
     }
 
-    settings.unk04 = self->unk946;
+    settings.palette = self->unk946;
     lib_draw_buffer_apply_settings(buffer, &settings);
     u32 uv_start = self->unk93c;
     u32 uv_end = self->unk940;

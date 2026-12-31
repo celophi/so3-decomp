@@ -184,7 +184,7 @@ move_selection__20FieldSelectionWidgetFUs = 0x0023B3B0; // type:func absolute:Tr
 func_0034A1F0 = 0x0034A1F0; // type:func absolute:True
 func_0034A210 = 0x0034A210; // type:func absolute:True
 
-cmc_initialize_drawing_parameters__FP17CmcDrawParameters = 0x00349280; // type:func
+init_draw_settings__FP15LibDrawSettings = 0x00349280; // type:func
 func_00349280 = 0x00349280; // type:func absolute:True
 
 __ct__18CardMenuControllerFv = 0x00358EF0; // type:func

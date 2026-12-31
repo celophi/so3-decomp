@@ -37,12 +37,6 @@ struct FieldCreditsLineFade
 };
 
 /**
- * @brief Initialize the settings record to its default values.
- * @param settings Settings record to initialize.
- */
-void reset_draw_settings(struct LibDrawSettings* settings);
-
-/**
  * Field object with vtable D_15BA10 in main data: it checks both memory cards for saves, then runs the script's
  * prompt packets and opens the menu the answer asks for.
  */

@@ -381,7 +381,7 @@ struct FieldItemPanelCell
     u32 uv_end;
     u16 width;
     u16 height;
-    u8 unk0c;
+    u8 palette;
     u8 unk0d[3];
 };
 
@@ -399,27 +399,27 @@ extern FieldItemPanelPiece g_item_panel_pieces[];
 extern FieldVec4A g_lib_negative_z_normal;
 
 /**
- * @brief Fill draw settings with the defaults for a triangle strip.
+ * @brief Fill draw settings with the defaults for lit triangle strips.
  * @param settings Settings to fill.
  */
 static inline void init_panel_settings(LibDrawSettings* settings)
 {
-    settings->prim = 0xC;
+    settings->prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
     settings->texture_index = 0;
-    settings->blend_mode = 0;
-    settings->unk04 = 0;
-    settings->unk05 = 0;
-    settings->unk06 = 1;
-    settings->unk07 = 1;
-    settings->unk08 = 1.0f;
-    settings->unk0C = 1.0f;
-    settings->unk10 = 0.5f;
-    settings->unk18 = 0;
-    settings->unk19 = 0;
-    settings->unk1A = 0;
-    settings->unk1B = 0;
-    settings->unk1C = 0;
-    settings->unk14 = 0.0f;
+    settings->blend_mode = LIB_BLEND_NONE;
+    settings->palette = 0;
+    settings->double_sided = 0;
+    settings->lighting = LIB_LIGHTING_DIFFUSE;
+    settings->light_power_log2 = 1;
+    settings->ambient_scale = 1.0f;
+    settings->diffuse_scale = 1.0f;
+    settings->half_vector_scale = 0.5f;
+    settings->emitter_source = 0;
+    settings->vertex_steps[0] = 0;
+    settings->vertex_steps[1] = 0;
+    settings->vertex_steps[2] = 0;
+    settings->vertex_steps[3] = 0;
+    settings->bump_depth = 0.0f;
 }
 
 /**
@@ -810,10 +810,10 @@ void FieldItemPanel::update()
     lib_draw_buffer_begin(buffer, 6, 1);
     LibDrawSettings settings;
     init_panel_settings(&settings);
-    settings.prim |= 0x50;
-    settings.blend_mode = 2;
-    settings.unk06 = 0;
-    settings.unk05 = 1;
+    settings.prim |= GS_PRIM_TME | GS_PRIM_ABE;
+    settings.blend_mode = LIB_BLEND_ALPHA;
+    settings.lighting = LIB_LIGHTING_NONE;
+    settings.double_sided = 1;
     FieldVec4A position(0.0f, 0.0f, 0.0f, 1.0f);
 
     u32 color;
@@ -825,7 +825,7 @@ void FieldItemPanel::update()
         const FieldItemPanelCell* cell;
 
         cell = &cells[piece->cell];
-        settings.unk04 = cell->unk0c;
+        settings.palette = cell->palette;
         lib_draw_buffer_apply_settings(buffer, &settings);
         u32 uv_start = cell->uv_start;
         u32 uv_end = cell->uv_end;
@@ -845,7 +845,7 @@ void FieldItemPanel::update()
         add_panel_vertex(buffer, &position, &FieldVec4A(0.0f, -1.0f, 0.0f, 1.0f), uv_end, color);
     }
 
-    settings.prim &= ~0x10;
+    settings.prim &= ~GS_PRIM_TME;
     lib_draw_buffer_apply_settings(buffer, &settings);
     float length = 85.0f * *timer / CHAIN_TICKS;
     s32 frame = (s32)*timer % 30;

@@ -103,7 +103,7 @@ void LibModelBase::set_kind_flag()
 }
 
 /**
- * @brief Clear the first of a part record's four marker slots that holds 0x2E, through the uncached segment.
+ * @brief Clear the first of a part record's four vertex step slots that holds 0x2E, through the uncached segment.
  * @param record Part record.
  */
 static inline void lib_clear_part_marker(void* record)
@@ -112,9 +112,9 @@ static inline void lib_clear_part_marker(void* record)
 
     for (s32 i = 0; i < 4; i++)
     {
-        if (uncached->unk2c[i] == 0x2E)
+        if (uncached->vertex_steps[i] == 0x2E)
         {
-            uncached->unk2c[i] = 0;
+            uncached->vertex_steps[i] = 0;
             break;
         }
     }
@@ -140,7 +140,7 @@ void lib_model_clear_part_markers(void* object)
 
     LibMeshHeader* mesh = reinterpret_cast<LibMeshHeader*>(lib_resource_active_payload(model->resource));
 
-    if (mesh->unk56 < 4)
+    if (mesh->vertex_step_count < 4)
     {
         s32 count = mesh->part_count;
 
@@ -230,7 +230,7 @@ s32 LibModel::has_destination_alpha_blend()
         LibMeshPartRecord* record =
             reinterpret_cast<LibMeshPartRecord*>(reinterpret_cast<u32>(resource->func_004D5AC0()) | UNCACHED_SEGMENT);
 
-        if (record->unk14 & 1)
+        if (record->flags & LIB_DRAW_BATCH_HAS_STATE)
         {
             LibModelPart* part = reinterpret_cast<LibModelPart*>(reinterpret_cast<u32>(&record->part) | UNCACHED_SEGMENT);
 
@@ -250,7 +250,7 @@ s32 LibModel::has_destination_alpha_blend()
 }
 
 /**
- * @brief Write 0x2E into the first empty one of a part record's four marker slots, through the uncached segment.
+ * @brief Write 0x2E into the first empty one of a part record's four vertex step slots, through the uncached segment.
  * @param record Part record.
  */
 static inline void lib_set_part_marker(void* record)
@@ -259,9 +259,9 @@ static inline void lib_set_part_marker(void* record)
 
     for (s32 i = 0; i < 4; i++)
     {
-        if (uncached->unk2c[i] == 0)
+        if (uncached->vertex_steps[i] == 0)
         {
-            uncached->unk2c[i] = 0x2E;
+            uncached->vertex_steps[i] = 0x2E;
             break;
         }
     }
@@ -288,7 +288,7 @@ s32 lib_model_set_part_markers(void* object)
         return 0;
     }
 
-    if (mesh->unk56 >= 4)
+    if (mesh->vertex_step_count >= 4)
     {
         return 0;
     }
@@ -1270,7 +1270,7 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
             vu0_start_microprogram_188_vf5(D_004ED2F0);
             entries[i].record = record;
 
-            if (*reinterpret_cast<u16*>(record + 0x14) & 1)
+            if (*reinterpret_cast<u16*>(record + 0x14) & LIB_DRAW_BATCH_HAS_STATE)
             {
                 part = reinterpret_cast<LibModelPart*>(record + 0x40);
                 u32 slot = reinterpret_cast<LibModelPart*>(reinterpret_cast<u32>(part) | UNCACHED_SEGMENT)->slot;
@@ -1349,7 +1349,7 @@ s32 LibModel::func_004A4710(const void* matrix, s32 first)
                 u8* record = static_cast<u8*>(resource->func_004D5AC0());
                 entries[i].record = record;
 
-                if (*reinterpret_cast<u16*>(record + 0x14) & 1)
+                if (*reinterpret_cast<u16*>(record + 0x14) & LIB_DRAW_BATCH_HAS_STATE)
                 {
                     part = reinterpret_cast<LibModelPart*>(record + 0x40);
                     u32 slot = reinterpret_cast<LibModelPart*>(reinterpret_cast<u32>(part) | UNCACHED_SEGMENT)->slot;
@@ -1475,7 +1475,7 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
     // TODO: The game recomputes the three microprogram addresses in every branch; maybe they came from a macro.
     if (needs_clipping)
     {
-        if (mesh->unk3d[2])
+        if (mesh->unk3f)
         {
             program = 1;
             first_call = reinterpret_cast<u32>(D_6E0) >> 3;
@@ -1756,9 +1756,9 @@ void LibModel::func_slotF0(s32 count, const void* matrix)
                 tail += 2;
                 u16 flags = *reinterpret_cast<u16*>(part + 0x14);
 
-                if (!(flags & 1))
+                if (!(flags & LIB_DRAW_BATCH_HAS_STATE))
                 {
-                    if ((flags & 8) || count != 0)
+                    if ((flags & LIB_DRAW_BATCH_RESEND_STATE) || count != 0)
                     {
                         tail[0] = DMA_TAG(0xF, DMA_TAG_ID_REF, previous);
                         tail[2] = DMA_TAG(1, DMA_TAG_ID_CNT, 0);
@@ -1864,7 +1864,7 @@ void LibModel::func_004A59D0(void* context)
     {
         vu0_multiply_xyzw_right_first(&color, &combined_color_factor, &lights->light_scale);
 
-        if (mesh->unk3d[1] || lights->has_local_lights)
+        if (mesh->lit || lights->has_local_lights)
         {
             FieldVec4B position;
             position.x = transform.m[0][3];
@@ -1874,7 +1874,7 @@ void LibModel::func_004A59D0(void* context)
             lights->unk374 = 0;
             lights->unk381 = 0;
 
-            if (mesh->unk3d[1])
+            if (mesh->lit)
             {
                 LibVector4 ambient;
 
@@ -1953,7 +1953,7 @@ void LibModel::func_004A59D0(void* context)
                     packet->unkf8 = 0;
                 }
 
-                if (any && !mesh->unk3d[1])
+                if (any && !mesh->lit)
                 {
                     packet->light_mode = 2;
                 }
@@ -2096,7 +2096,7 @@ void LibModel::build_packet(const void* matrix, void* context)
     header->unk10c = fogged;
     u8 blended = blend_mode ? true : false;
     header->unk2a8 = blended;
-    u8 depth_blended = (mesh->unk3d[0] || (draw_flags & 0x800)) ? 0 : (u8)(blend_mode ? true : false);
+    u8 depth_blended = (mesh->unk3d || (draw_flags & 0x800)) ? 0 : (u8)(blend_mode ? true : false);
     header->unk104 = depth_blended;
 
     if (parts_dirty)

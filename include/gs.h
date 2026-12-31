@@ -131,8 +131,11 @@ struct GsRegisterValue
 #define GS_TEX0_CLD(control) ((u64)(control) << 61)
 
 #define GS_PRIM_TYPE_MASK 0x7
+#define GS_PRIM_TRIANGLE_STRIP 4
 #define GS_PRIM_TRIANGLE_FAN 5
 #define GS_PRIM_SPRITE 6
+#define GS_PRIM_IIP 0x8
+#define GS_PRIM_TME 0x10
 #define GS_PRIM_FGE 0x20
 #define GS_PRIM_ABE 0x40
 

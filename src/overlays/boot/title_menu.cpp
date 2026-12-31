@@ -649,10 +649,10 @@ void progress_bar_draw(BootProgressBar* bar, s32 done, s32 total)
 
     lib_draw_buffer_begin(bar->draw_buffer, 0, 1);
     init_draw_settings(&settings);
-    settings.prim = 0xC;
-    settings.blend_mode = 0;
-    settings.unk05 = 1;
-    settings.unk06 = 0;
+    settings.prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
+    settings.blend_mode = LIB_BLEND_NONE;
+    settings.double_sided = 1;
+    settings.lighting = LIB_LIGHTING_NONE;
     FieldVec4A normal(0.0f, 0.0f, -1.0f, 1.0f);
 
     if (total < done)
@@ -709,27 +709,27 @@ void progress_bar_draw(BootProgressBar* bar, s32 done, s32 total)
 }
 
 /**
- * @brief Initialize the settings record to its default values.
- * @param settings Settings record to initialize.
+ * @brief Fill draw settings with the defaults for lit triangle strips.
+ * @param settings Settings to fill.
  */
 void init_draw_settings(LibDrawSettings* settings)
 {
-    settings->prim = 0xC;
+    settings->prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP;
     settings->texture_index = 0;
-    settings->blend_mode = 0;
-    settings->unk04 = 0;
-    settings->unk05 = 0;
-    settings->unk06 = 1;
-    settings->unk07 = 1;
-    settings->unk08 = 1.0f;
-    settings->unk0C = 1.0f;
-    settings->unk10 = 0.5f;
-    settings->unk18 = 0;
-    settings->unk19 = 0;
-    settings->unk1A = 0;
-    settings->unk1B = 0;
-    settings->unk1C = 0;
-    settings->unk14 = 0.0f;
+    settings->blend_mode = LIB_BLEND_NONE;
+    settings->palette = 0;
+    settings->double_sided = 0;
+    settings->lighting = LIB_LIGHTING_DIFFUSE;
+    settings->light_power_log2 = 1;
+    settings->ambient_scale = 1.0f;
+    settings->diffuse_scale = 1.0f;
+    settings->half_vector_scale = 0.5f;
+    settings->emitter_source = 0;
+    settings->vertex_steps[0] = 0;
+    settings->vertex_steps[1] = 0;
+    settings->vertex_steps[2] = 0;
+    settings->vertex_steps[3] = 0;
+    settings->bump_depth = 0.0f;
 }
 
 /**
@@ -1001,10 +1001,10 @@ void image_set_rectangle_with_palette(BootImage* image, s32 x, s32 y, s32 width,
 
     lib_draw_buffer_begin(image->draw_buffer, 1, 1);
     init_draw_settings(&settings);
-    settings.unk06 = 0;
-    settings.blend_mode = 2;
-    settings.prim = 0x5C;
-    settings.unk05 = 1;
+    settings.lighting = LIB_LIGHTING_NONE;
+    settings.blend_mode = LIB_BLEND_ALPHA;
+    settings.prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP | GS_PRIM_TME | GS_PRIM_ABE;
+    settings.double_sided = 1;
     FieldVec4A normal(0.0f, 0.0f, -1.0f, 1.0f);
     lib_draw_buffer_apply_settings(image->draw_buffer, &settings);
     lib_draw_buffer_begin_primitive(image->draw_buffer, 4);
@@ -1039,7 +1039,7 @@ void image_set_rectangle_with_palette(BootImage* image, s32 x, s32 y, s32 width,
 
     if (image->has_palette)
     {
-        settings.unk05 = 0;
+        settings.double_sided = 0;
         settings.texture_index = 1;
         lib_draw_buffer_apply_settings(image->draw_buffer, &settings);
         lib_draw_buffer_begin_primitive(image->draw_buffer, 4);
@@ -1094,10 +1094,10 @@ void BootImage::set_rectangle(s32 x, s32 y, s32 width, s32 height, u32 color, s3
 
     lib_draw_buffer_begin(draw_buffer, 0, 1);
     init_draw_settings(&settings);
-    settings.unk06 = 0;
-    settings.blend_mode = 2;
-    settings.prim = 0x5C;
-    settings.unk05 = 1;
+    settings.lighting = LIB_LIGHTING_NONE;
+    settings.blend_mode = LIB_BLEND_ALPHA;
+    settings.prim = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP | GS_PRIM_TME | GS_PRIM_ABE;
+    settings.double_sided = 1;
     lib_draw_buffer_apply_settings(draw_buffer, &settings);
     lib_draw_buffer_begin_primitive(draw_buffer, 4);
     FieldVec4A normal(0.0f, 0.0f, -1.0f, 1.0f);

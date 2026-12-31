@@ -88,21 +88,21 @@ s32 build_ring_quads(Battle3AE2A0Object6* self)
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
-    settings.prim |= 0x40;
+    settings.prim |= GS_PRIM_ABE;
     settings.blend_mode = self->unk938;
-    settings.unk06 = self->unk948;
-    settings.unk05 = 1;
-    u8* texture_setting = &settings.unk04;
+    settings.lighting = self->unk948;
+    settings.double_sided = 1;
+    u8* palette = &settings.palette;
 
     for (s32 k = 0; k < 2; k++)
     {
-        (&settings.unk19)[k] = self->unk944[k];
+        settings.vertex_steps[k] = self->unk944[k];
     }
 
     if (texture != 0)
     {
-        settings.prim |= 0x10;
-        *texture_setting = self->unk946;
+        settings.prim |= GS_PRIM_TME;
+        *palette = self->unk946;
     }
 
     lib_draw_buffer_apply_settings(buffer, &settings);
@@ -279,21 +279,21 @@ s32 build_ring_strip(Battle3AE940Object7* self)
     lib_draw_buffer_begin(buffer, self->unk947, 1);
     LibDrawSettings settings;
     init_quad_settings(&settings);
-    settings.prim |= 0x40;
+    settings.prim |= GS_PRIM_ABE;
     settings.blend_mode = self->unk938;
-    settings.unk06 = self->unk948;
-    settings.unk05 = 1;
-    u8* texture_setting = &settings.unk04;
+    settings.lighting = self->unk948;
+    settings.double_sided = 1;
+    u8* palette = &settings.palette;
 
     for (s32 k = 0; k < 2; k++)
     {
-        (&settings.unk19)[k] = self->unk944[k];
+        settings.vertex_steps[k] = self->unk944[k];
     }
 
     if (texture != 0)
     {
-        settings.prim |= 0x10;
-        *texture_setting = self->unk946;
+        settings.prim |= GS_PRIM_TME;
+        *palette = self->unk946;
     }
 
     lib_draw_buffer_apply_settings(buffer, &settings);

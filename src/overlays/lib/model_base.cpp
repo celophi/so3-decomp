@@ -460,7 +460,7 @@ void LibModelBase::set_fog_enabled(u8 enabled)
             {
                 LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
-                if (record->unk14 & 1)
+                if (record->flags & LIB_DRAW_BATCH_HAS_STATE)
                 {
                     LibModelPart* part = reinterpret_cast<LibModelPart*>(reinterpret_cast<u32>(&record->part) | EE_UNCACHED_ACCELERATED);
                     part->first_tag_high |= GIF_TAG_HIGH_PRIM_FGE;
@@ -480,7 +480,7 @@ void LibModelBase::set_fog_enabled(u8 enabled)
             {
                 LibMeshPartRecord* record = static_cast<LibMeshPartRecord*>(resource->func_004D5AC0());
 
-                if (record->unk14 & 1)
+                if (record->flags & LIB_DRAW_BATCH_HAS_STATE)
                 {
                     LibModelPart* part = reinterpret_cast<LibModelPart*>(reinterpret_cast<u32>(&record->part) | EE_UNCACHED_ACCELERATED);
                     part->first_tag_high &= ~GIF_TAG_HIGH_PRIM_FGE;

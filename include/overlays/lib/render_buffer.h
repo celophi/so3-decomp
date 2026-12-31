@@ -28,9 +28,10 @@ struct LibResourceChunkHeader;
 #define LIB_DRAW_QWORD_SIZE 16
 #define LIB_DRAW_INFO_VU_QWORDS 7
 #define LIB_DRAW_STATE_VU_QWORDS 14
+#define LIB_VERTEX_STEP_COUNT 4
 #define LIB_DRAW_BATCH_HAS_STATE 0x1
-#define LIB_DRAW_BATCH_FLAG_04 0x4
-#define LIB_DRAW_BATCH_FLAG_08 0x8
+#define LIB_DRAW_BATCH_EMITTER_SOURCE 0x4
+#define LIB_DRAW_BATCH_RESEND_STATE 0x8
 #define LIB_DRAW_ALPHA_SUBTRACT 0x42
 #define LIB_DRAW_REGISTER_WRITES 4
 #define LIB_DRAW_AD_REGISTERS 0xEEEEEEEE
@@ -380,7 +381,7 @@ struct LibDrawSetupPacket
     u32 command_size;
     u8 unk3C;
     u8 unk3D;
-    u8 unk3e;
+    u8 lit;
     u8 unk3f;
     u32 texture_count;
     u32 unk44;
@@ -388,7 +389,7 @@ struct LibDrawSetupPacket
     u32 unk4c;
     u32 unk50;
     s16 unk54;
-    u8 unk56;
+    u8 vertex_step_count;
     u8 unk57[9];
 };
 
@@ -439,7 +440,7 @@ struct LibDrawBatchInfo
     s16 unk22;
     u32 unk24;
     u32 unk28;
-    s16 unk2c[4];
+    s16 vertex_steps[4];
     u32 unk34;
     u64 unk38;
 };
@@ -461,7 +462,7 @@ struct LibDrawState
     u32 vif_codes[4];
     GsGifTag register_tag;
     u32 alpha;
-    u32 unk24;
+    u32 lighting;
     u32 alpha_address;
     u32 blend;
     u64 tex0;
@@ -475,20 +476,20 @@ struct LibDrawState
     u64 unk40;
     u64 unk48;
 
-    float unk50;
-    float unk54;
-    float unk58;
+    float ambient_scale;
+    float diffuse_scale;
+    float half_vector_scale;
     u8 unk5c[4];
     GsGifTag primitive_tag;
     GsGifTag fan_tag;
-    u32 unk80;
+    u32 double_sided;
     u8 unk84[4];
     u32 texture_index;
-    u32 unk8c;
+    u32 palette;
     u8 unk90[4];
-    float unk94;
+    float bump_depth;
     u8 unk98[0x14];
-    u32 unkac;
+    u32 bump_pending;
     u8 unkb0[0x40];
 };
 
@@ -526,25 +527,46 @@ struct LibDrawWordBlock
     };
 };
 
-/** Settings applied to a draw buffer before its next primitives. */
+/** Values of LibDrawSettings::blend_mode: how the drawn colour joins the one on screen. */
+enum LibBlendModes
+{
+    LIB_BLEND_NONE = 0,
+    LIB_BLEND_ADD = 1,
+    LIB_BLEND_ALPHA = 2,
+    LIB_BLEND_SUBTRACT = 3
+};
+
+/** Kinds of lighting the VU1 model programs do, also stored in each mesh part's material. */
+enum LibLightingKinds
+{
+    LIB_LIGHTING_NONE = 0,
+    LIB_LIGHTING_DIFFUSE = 1,
+    LIB_LIGHTING_DIFFUSE_POWER = 2,
+    LIB_LIGHTING_SPECULAR = 3
+};
+
+/** Extra steps of the VU1 model programs; the bump step draws a part again with its texture shifted along the light. */
+enum LibVertexSteps
+{
+    LIB_VERTEX_STEP_BUMP = 0x20
+};
+
+/** Material of the primitives a draw buffer takes next; the VU1 model programs and the particle emitters read it. */
 struct LibDrawSettings
 {
     u16 prim;
     u8 blend_mode;
     u8 texture_index;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 unk07;
-    float unk08;
-    float unk0C;
-    float unk10;
-    float unk14;
-    u8 unk18;
-    u8 unk19;
-    u8 unk1A;
-    u8 unk1B;
-    u8 unk1C;
+    u8 palette;
+    u8 double_sided;
+    u8 lighting;
+    u8 light_power_log2;
+    float ambient_scale;
+    float diffuse_scale;
+    float half_vector_scale;
+    float bump_depth;
+    u8 emitter_source;
+    u8 vertex_steps[LIB_VERTEX_STEP_COUNT];
 };
 
 class LibDrawBuffer : public LibResourceBuffer
@@ -606,12 +628,12 @@ public:
     u8 command_buffer_index;
     u8 command_buffer_count;
     u8 scratchpad_index;
-    u8 unkc7[4];
+    u8 vertex_steps[LIB_VERTEX_STEP_COUNT];
     u8 state_pending;
-    u8 unkcc;
+    u8 lit;
     u8 unkcd;
-    u8 unkce;
-    u8 unkcf;
+    u8 emitter_source;
+    u8 resends_state;
 };
 
 /** Resource header prefix containing section offsets, counts, and total size. */

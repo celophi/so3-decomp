@@ -203,8 +203,8 @@ struct BootFadeStripPacket
 };
 
 /**
- * @brief Initialize the settings record to its default values.
- * @param settings Settings record to initialize.
+ * @brief Fill draw settings with the defaults for lit triangle strips.
+ * @param settings Settings to fill.
  */
 void init_draw_settings(LibDrawSettings* settings);
 

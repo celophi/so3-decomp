@@ -202,14 +202,16 @@ struct LibMeshHeader
     s32 part_count;
     u32 unk38;
     u8 unk3c;
-    u8 unk3d[3];
+    u8 unk3d;
+    u8 lit;
+    u8 unk3f;
     s32 unk40;
     u32 texture_scrolls_offset;
     u32 image_sequences_offset;
     u32 palette_blends_offset;
     u32 resident_mask;
     u16 unk54;
-    u8 unk56;
+    u8 vertex_step_count;
 };
 
 /** Partial transform with color factors and GS state, with vtable D_174310 in main data. */
@@ -978,9 +980,9 @@ struct LibMeshPartRecord
     u8 unk00[4];
     s16 unk04;
     u8 unk06[0xE];
-    u16 unk14;
+    u16 flags;
     u8 unk16[0x16];
-    u16 unk2c[4];
+    u16 vertex_steps[4];
     u8 unk34[0xC];
     LibModelPart part;
 };

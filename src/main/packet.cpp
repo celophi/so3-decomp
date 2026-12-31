@@ -11,7 +11,7 @@
 
 #define VIF_CODE_MSKPATH3 0x06000000
 #define GS_PRIM_LINE 0x281
-#define GS_PRIM_TRIANGLE_STRIP 0x204
+#define PACKET_RECTANGLE_PRIM 0x204
 #define GS_PRIM_ALPHA_BLEND 0x40
 
 extern "C" {
@@ -194,7 +194,7 @@ void resident_packet_add_rectangle(ResidentPacket* packet, s32 x0, s32 y0, s32 x
         rectangle->tag.fields.register3 = GIF_REGISTER_XYZ2;
         rectangle->tag.fields.register4 = GIF_REGISTER_XYZ2;
         rectangle->tag.fields.register5 = GIF_REGISTER_XYZ2;
-        rectangle->prim = (packet->unk15 ? GS_PRIM_ALPHA_BLEND : 0) | GS_PRIM_TRIANGLE_STRIP;
+        rectangle->prim = (packet->unk15 ? GS_PRIM_ALPHA_BLEND : 0) | PACKET_RECTANGLE_PRIM;
         rectangle->rgba = color;
         offset_x = GS_COORDINATE_CENTRE - g_display->viewport_width / 2;
         offset_y = GS_COORDINATE_CENTRE - g_display->viewport_height / 2;
