@@ -169,9 +169,9 @@ s32 FieldDisplayScript::set_after_battle_place(u32 count)
 {
     ResidentScriptedBattle* setup = &g_field_context_ref->context->scripted_battle;
     setup->map_index = *current++;
-    setup->player_x = (s32)*current++;
-    setup->player_y = (s32)*current++;
-    setup->player_z = (s32)*current++;
+    setup->player_position.x = (s32)*current++;
+    setup->player_position.y = (s32)*current++;
+    setup->player_position.z = (s32)*current++;
     setup->camera_degrees = *current++;
 
     if (count > 5)
@@ -426,7 +426,7 @@ s32 FieldDisplayScript::start_encounter(u32 count)
     }
 
     g_update_list->append_node(battle, -1);
-    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(table, RESIDENT_ENTRY_SAVED_FIELD));
+    FieldSavedState* saved = find_saved_field(table);
     FieldObject* found = reinterpret_cast<FieldScriptContext*>(this)->find_owner();
 
     if (found && (found->type_flags & FIELD_TYPE_ENEMY) && reinterpret_cast<FieldEnemyActor*>(found)->battle_flag != -1)

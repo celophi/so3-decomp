@@ -306,6 +306,15 @@ struct LibSystemSettings
      */
     void func_004588E0();
 
+    /**
+     * @brief Get the number of bytes that the checksum covers, from checksum_start up to the checksum.
+     * @return Size in bytes.
+     */
+    s32 checksum_size() const
+    {
+        return (const u8*)&checksum - &checksum_start;
+    }
+
     LibSystemSettings()
     {
     }

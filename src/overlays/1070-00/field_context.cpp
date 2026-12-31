@@ -998,7 +998,7 @@ void field_run_shutdown_stage(ResidentContext* context, s32 stage)
             storage = reinterpret_cast<void*>(resident_find_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES));
             resident_remove_entry(directory, RESIDENT_ENTRY_RUNTIME_VALUES);
             FieldCharacterActor::operator delete(storage);
-            FieldSavedState* resource = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
+            FieldSavedState* resource = find_saved_field(directory);
 
             if (resource != 0)
             {

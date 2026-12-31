@@ -524,7 +524,7 @@ void BattleApp::end()
 
     if (saved_field->battle_heap_block != 0)
     {
-        operator delete((void*)saved_field->battle_heap_block);
+        operator delete(saved_field->battle_heap_block);
         saved_field->battle_heap_block = 0;
     }
 

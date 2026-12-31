@@ -21,6 +21,7 @@
 #include "overlays/lib/save_data.h"
 #include "overlays/lib/transitions.h"
 #include "overlays/1067-00/field_loader_storage.h"
+#include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/BlockEffect.h"
@@ -194,7 +195,7 @@ static inline u32 encounter_count(LibSystemSettings* settings)
 {
     u16 checksum = settings->checksum;
 
-    if (checksum != lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    if (checksum != lib_compute_checksum(settings->key, &settings->checksum_start, settings->checksum_size()))
     {
         return 0;
     }
@@ -211,12 +212,12 @@ static inline void set_encounter_count(LibSystemSettings* settings, s32 value)
 {
     u16 checksum = settings->checksum;
 
-    if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start))
+    if (checksum == lib_compute_checksum(settings->key, &settings->checksum_start, settings->checksum_size()))
     {
         value = clamp_biased(value, 99999);
         settings->encoded_encounters = value ^ LIB_RECORD_XOR_WORD;
         settings->key = resident_next_random_word();
-        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, (u8*)&settings->checksum - &settings->checksum_start);
+        settings->checksum = lib_compute_checksum(settings->key, &settings->checksum_start, settings->checksum_size());
     }
 }
 
@@ -259,7 +260,7 @@ inline void FieldBattleStart::create_transition(FieldSavedState* saved)
 
     if (block)
     {
-        saved->battle_heap_block = reinterpret_cast<u32>(block);
+        saved->battle_heap_block = block;
         ResidentHeap* heap = g_field_context_ref->context->battle_heap;
         resident_heap_set_range(heap, align_heap_block(block), FIELD_BATTLE_HEAP_SIZE);
         resident_exchange_allocation_heap(heap);
@@ -275,7 +276,7 @@ inline void FieldBattleStart::create_transition(FieldSavedState* saved)
             set_transition_style(transition, SCREEN_WARP_RINGS);
         }
 
-        static_cast<LibRenderer*>(g_renderer)->append_node(transition, -1);
+        g_renderer->append_node(transition, -1);
         transition_created = true;
     }
 }
@@ -342,9 +343,9 @@ static inline void put_objects_away(FieldSavedState* saved, FieldLoaderManager* 
 /** @brief Turn off the renderer's blur, glow and extra passes. */
 static inline void disable_screen_effects()
 {
-    static_cast<LibRenderer*>(g_renderer)->blur_pass->enabled = 0;
-    static_cast<LibRenderer*>(g_renderer)->glow_pass->enabled = 0;
-    LibRendererExtra* extra = static_cast<LibRenderer*>(g_renderer)->extra;
+    g_renderer->blur_pass->enabled = 0;
+    g_renderer->glow_pass->enabled = 0;
+    LibRendererExtra* extra = g_renderer->extra;
     extra->enabled = 0;
     extra->display = 0;
     g_renderer_extra_enabled = 0;
@@ -385,7 +386,7 @@ static inline void pass_preloaded_files(LibBattleSetup* setup, FieldBattleResour
 static inline void place_after_battle(FieldCamera* camera, ResidentScriptedBattle* info)
 {
     FieldActor* player = g_field_context_ref->context->player;
-    player->set_position(reinterpret_cast<const FieldVec4A*>(&info->player_x));
+    player->set_position(&info->player_position);
     player->set_heading(TWO_PI * info->player_degrees / 360.0f, 0.0f);
     FieldCameraMotion* motion = &camera->motion;
     motion->set_yaw(TWO_PI * info->camera_degrees / 360.0f, 0.0f);
@@ -500,7 +501,7 @@ inline void FieldBattleStart::prepare_setup(LibBattleSetup* setup, const FieldBa
 void FieldBattleStart::update()
 {
     void* directory = resident_get_entry_table(resident_get_system());
-    FieldSavedState* saved = reinterpret_cast<FieldSavedState*>(resident_find_entry(directory, RESIDENT_ENTRY_SAVED_FIELD));
+    FieldSavedState* saved = find_saved_field(directory);
 
     if (!transition_created)
     {
@@ -594,7 +595,7 @@ void FieldBattleStart::update()
 
         resident_clear_resource_requests(g_resource_queue);
         FieldCamera* camera = g_field_context_ref->context->camera;
-        FieldLoaderStorage* storage = reinterpret_cast<FieldLoaderStorage*>(resident_find_entry(directory, RESIDENT_ENTRY_LOADER_STORAGE));
+        FieldLoaderStorage* storage = find_loader_storage(directory);
         reset_storage(storage, (flags & BATTLE_FLAG_VERSUS) ? false : true);
         storage->transition = transition;
         FieldBattleResourcePreloader* preloader = g_field_context_ref->context->battle_preloader;
@@ -641,7 +642,7 @@ void FieldBattleStart::update()
 
         if (counted)
         {
-            LibSystemSettings* settings = reinterpret_cast<LibSystemSettings*>(resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_SYSTEM_SETTINGS));
+            LibSystemSettings* settings = field_system_settings();
             set_encounter_count(settings, encounter_count(settings) + 1);
         }
 
