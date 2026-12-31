@@ -166,7 +166,7 @@ public:
     virtual void on_page_wait();
 
     /**
-     * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random
+     * @brief Move the speaker's mouth: follow the voice's lip data while one plays, otherwise flap at random
      *        while text is printing.
      */
     void move_mouth();
@@ -311,9 +311,9 @@ public:
     virtual void stop_voices(s8 index, u32 release) = 0;
 
     /**
-     * @brief Get the interpolated progress value for a request slot.
-     * @param index Request slot.
-     * @return Progress value, or -1 for a negative slot.
+     * @brief Get what the mouth should do for a voice slot.
+     * @param index Voice slot, or a negative value for none.
+     * @return Code from the playing voice's lip data, zero while the voice waits, or -1 for a free or negative slot.
      */
     virtual s32 get_voice_state(s8 index) = 0;
 

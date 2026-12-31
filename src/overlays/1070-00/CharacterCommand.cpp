@@ -11,7 +11,7 @@
 #include "overlays/lib/model.h"
 #include "overlays/lib/scene.h"
 #include "overlays/1067-00/CharacterCommand.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_random.h"

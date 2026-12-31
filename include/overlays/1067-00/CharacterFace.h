@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_ACTOR_FACE_H
-#define SO3_OVERLAYS_1067_00_ACTOR_FACE_H
+#ifndef SO3_OVERLAYS_1067_00_CHARACTER_FACE_H
+#define SO3_OVERLAYS_1067_00_CHARACTER_FACE_H
 
 #include "types.h"
 #include "main/resident_data.h"

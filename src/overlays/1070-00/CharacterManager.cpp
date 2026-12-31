@@ -86,7 +86,7 @@
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/1067-00/animated_actor.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/SceSystem.h"
 #include "overlays/1067-00/BattleSwitcher.h"
 #include "overlays/1067-00/named_actor.h"

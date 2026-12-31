@@ -1,4 +1,5 @@
 #include "include_asm.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/lib/indicators.h"
@@ -170,7 +171,7 @@ inline LibAggregateFrame::LibAggregateFrame()
 }
 
 /**
- * @brief Move the speaker's mouth: follow the voice line's progress while one plays, otherwise flap at random while
+ * @brief Move the speaker's mouth: follow the voice's lip data while one plays, otherwise flap at random while
  *        text is printing.
  */
 void FieldScriptMessageWindow::move_mouth()
@@ -180,11 +181,11 @@ void FieldScriptMessageWindow::move_mouth()
         return;
     }
 
-    s8 progress = script->get_voice_state(voice_slot);
+    s8 voice_state = script->get_voice_state(voice_slot);
     float amount = mouth_amount;
     LibSystemSettings* settings = field_system_settings();
 
-    if (((progress <= 0 || progress == 6) && !(flags & MESSAGE_WINDOW_VOICED)) || field_voice_mode(settings) == 2)
+    if (((voice_state <= 0 || voice_state == 6) && !(flags & MESSAGE_WINDOW_VOICED)) || field_voice_mode(settings) == 2)
     {
         if (FieldScriptWindow::text_printing > 0)
         {
@@ -192,13 +193,13 @@ void FieldScriptMessageWindow::move_mouth()
 
             if (mouth_timer <= 0.0f)
             {
-                mouth_shape = resident_random_range(1, 5);
+                mouth_shape = resident_random_range(MOUTH_SHAPE_AH, MOUTH_SHAPE_OH + 1);
                 mouth_timer = resident_random_range(3, 10);
             }
         }
         else
         {
-            mouth_shape = 0;
+            mouth_shape = MOUTH_SHAPE_CLOSED;
         }
     }
     else
@@ -208,30 +209,30 @@ void FieldScriptMessageWindow::move_mouth()
             return;
         }
 
-        if (progress < 0)
+        if (voice_state < 0)
         {
             return;
         }
 
-        switch (progress)
+        switch (voice_state)
         {
         case 1 ... 3:
-            mouth_shape = progress;
+            mouth_shape = voice_state;
             break;
         case 4:
-            mouth_shape = 2;
+            mouth_shape = MOUTH_SHAPE_EE;
             break;
         case 5:
-            mouth_shape = 4;
+            mouth_shape = MOUTH_SHAPE_OH;
             break;
         case 6:
-            mouth_shape = 0;
+            mouth_shape = MOUTH_SHAPE_CLOSED;
             break;
         case 7:
             amount = 0.5f * mouth_amount;
             break;
         default:
-            mouth_shape = 0;
+            mouth_shape = MOUTH_SHAPE_CLOSED;
             break;
         }
     }
@@ -504,7 +505,7 @@ FieldScriptMessageWindow::~FieldScriptMessageWindow()
 
     if (FieldScriptWindow::key >= 0 && !(flags & MESSAGE_WINDOW_NO_MOUTH))
     {
-        script->set_object_mouth_shape(0, FieldScriptWindow::key, 1.0f);
+        script->set_object_mouth_shape(MOUTH_SHAPE_CLOSED, FieldScriptWindow::key, 1.0f);
     }
 
     text.base_char_delay = text.char_delay = ((FieldRuntimeValues*)resident_find_entry(resident_get_entry_table(resident_get_system()), RESIDENT_ENTRY_RUNTIME_VALUES))->text_delay;
@@ -520,7 +521,7 @@ FieldScriptMessageWindow::FieldScriptMessageWindow()
     events.finished = false;
     events.code_pending = false;
     mouth_timer = 0.0f;
-    mouth_shape = 1;
+    mouth_shape = MOUTH_SHAPE_AH;
     mouth_amount = 1.0f;
     voice_slot = -1;
     text_delay = 0.05f;

@@ -46,7 +46,7 @@
 #include "angle.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/animation_channels.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/field_transition.h"

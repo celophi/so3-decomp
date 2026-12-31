@@ -1,6 +1,5 @@
-#include "include_asm.h"
-#include "overlays/1067-00/actor_face.h"
-#include "overlays/1067-00/enemy_actor.h"
+#include "overlays/1067-00/CharacterCommand.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/field_random.h"
 
 #define MOUTH_FLAP_UPDATES 16

@@ -50,7 +50,7 @@
 #include "overlays/lib/model.h"
 #include "overlays/1067-00/animated_actor.h"
 #include "overlays/1067-00/NPCCharacter.h"
-#include "overlays/1067-00/actor_face.h"
+#include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/ReadBattleData.h"
 #include "overlays/1067-00/ReadFileData.h"
