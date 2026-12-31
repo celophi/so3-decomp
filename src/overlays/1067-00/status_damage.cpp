@@ -18,6 +18,7 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/status_damage.h"
+#include "overlays/1067-00/field_context.h"
 
 extern u8 D_30EC50[];
 

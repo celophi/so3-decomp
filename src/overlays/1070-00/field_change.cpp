@@ -86,6 +86,7 @@
 #include "overlays/lib/system_settings.h"
 #include "overlays/1067-00/Scenario.h"
 #include "overlays/1067-00/ChessManager.h"
+#include "overlays/1067-00/field_context.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
 #include "main/release_queue.h"

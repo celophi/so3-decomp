@@ -10,6 +10,7 @@
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/1067-00/ReadPackingData.h"
+#include "overlays/1067-00/field_context.h"
 
 #define BLOCK_DECODE_FREE_MEMORY 0x100000
 

@@ -18,6 +18,7 @@
 #include "overlays/lib/render_buffer.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/1067-00/FldScenario.h"
+#include "overlays/1067-00/field_context.h"
 
 /** Dropped item that hops, spins and fades out, with vtable D_15B090 in main data. */
 class FieldItemDrop : public FieldObject

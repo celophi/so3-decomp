@@ -71,6 +71,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/ParticleManager.h"
+#include "overlays/1067-00/field_context.h"
 
 extern const char g_character_data_manager_cpp_name[];
 

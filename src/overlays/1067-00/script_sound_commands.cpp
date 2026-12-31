@@ -14,6 +14,7 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/BattleSwitcher.h"
+#include "overlays/1067-00/field_context.h"
 
 /**
  * @brief Request the music track in the next word, reading ahead the voice in the word after it.

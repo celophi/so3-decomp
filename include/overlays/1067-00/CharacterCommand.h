@@ -489,17 +489,17 @@ public:
     u8 unk6c[4];
 };
 
-/** Sound a script starts where a track actor stands. */
-class FieldTrackActorSound : public FieldPlacedSound
+/** Sound a script starts where a dummy actor stands. */
+class FieldDummyActorSound : public FieldPlacedSound
 {
 public:
     /** @brief Mark the sound as owned by an object. */
-    FieldTrackActorSound()
+    FieldDummyActorSound()
     {
         kind_flags |= SOUND_KIND_OWNED;
     }
 
-    virtual ~FieldTrackActorSound();
+    virtual ~FieldDummyActorSound();
 
     u32 object_id;
 };

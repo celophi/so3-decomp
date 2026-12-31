@@ -6,6 +6,7 @@
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_sounds.h"
 #include "overlays/1067-00/ReadFileData.h"
+#include "overlays/1067-00/field_context.h"
 
 /**
  * @brief Ask every listed context loader to remove itself.

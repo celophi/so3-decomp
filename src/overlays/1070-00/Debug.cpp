@@ -105,6 +105,7 @@
 #include "overlays/lib/transitions.h"
 #include "types.h"
 #include "overlays/1067-00/CharacterManager.h"
+#include "overlays/1067-00/field_context.h"
 
 extern const char g_host0_so3_image_text[];
 extern const char g_numbers_format_7[];

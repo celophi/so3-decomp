@@ -76,13 +76,6 @@ FieldRangeLoader* find_loader_by_key(FieldLoaderManager* manager, u32 key, u32 l
 extern FieldResourceDescriptor g_field_resources[];
 
 /**
- * @brief Return how many bytes a resource stream may decode this frame.
- * @param object Unused.
- * @return 1 KiB for each of the 242 visible lines the frame drawer has not reached yet, at least 1 KiB.
- */
-s32 stream_decode_budget(const ResidentContextRef* object);
-
-/**
  * List of the field's loaders that have finished reading. It notifies its callback once every loader in it is complete.
  */
 class FieldLoaderManager : public FieldListObject, public FieldUpdateList

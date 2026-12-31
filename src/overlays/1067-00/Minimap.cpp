@@ -37,7 +37,7 @@
 #include "align.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/1067-00/Minimap.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 
 extern const FieldMapCompletion g_map_completions[];
 

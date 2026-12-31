@@ -16,7 +16,7 @@
 #include "overlays/1067-00/field_settings.h"
 #include "overlays/1067-00/ParticleManager.h"
 #include "overlays/1067-00/MapManager.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 #include "overlays/1067-00/animated_actor.h"
 
 /** @brief Leave the components unset. */

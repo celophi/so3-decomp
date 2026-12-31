@@ -449,7 +449,7 @@ bool FieldActorMotionTrack::advance(FieldVec4B* output, s32 keep_height)
 
         scale *= factor;
         float seconds = g_frame_seconds;
-        scale *= 2.5f * (138.8889f * seconds);
+        scale *= 2.5f * (TRACK_WALK_SPEED * seconds);
 
         if (!(distance <= scale))
         {

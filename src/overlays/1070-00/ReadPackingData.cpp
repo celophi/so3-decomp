@@ -11,6 +11,7 @@
 #include "overlays/1067-00/field_archive.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 #include "overlays/1067-00/ReadPackingData.h"
+#include "overlays/1067-00/field_context.h"
 #include "overlays/1070-00/debug_build.h"
 
 extern const char g_read_packing_data_cpp_name[];

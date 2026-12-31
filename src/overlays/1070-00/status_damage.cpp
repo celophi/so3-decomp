@@ -19,6 +19,7 @@
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/renderer.h"
 #include "overlays/1067-00/status_damage.h"
+#include "overlays/1067-00/field_context.h"
 #include "overlays/1070-00/debug_build.h"
 
 extern const char g_alert_manager_cpp_name[];

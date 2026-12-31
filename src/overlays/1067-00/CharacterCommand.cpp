@@ -311,7 +311,7 @@ s32 FieldStopSoundCommand::execute()
 }
 
 /**
- * @brief Start the sound on the actor: where it stands for a track actor, from the object for a proxy actor, and for
+ * @brief Start the sound on the actor: where it stands for a dummy actor, from the object for a proxy actor, and for
  * the others from the named scene entry, kept when the field's sounds stop.
  * @return Always one.
  */
@@ -319,9 +319,9 @@ s32 FieldPlaySoundCommand::execute()
 {
     FieldActor* actor = static_cast<FieldActorCommandList*>(owner)->actor;
 
-    if (actor->type_flags & FIELD_TYPE_TRACK)
+    if (actor->type_flags & FIELD_TYPE_DUMMY)
     {
-        FieldTrackActorSound* placed = new (0) FieldTrackActorSound;
+        FieldDummyActorSound* placed = new (0) FieldDummyActorSound;
 
         if (!placed)
         {
@@ -1423,7 +1423,7 @@ static inline void get_movement_states(FieldCharacterActor* mover, u32 flags, u3
 }
 
 /**
- * @brief Wait while a character is in the chosen states, or a track actor is moving.
+ * @brief Wait while a character is in the chosen states, or a dummy actor is moving.
  *
  * Nothing ever sets started, so started_in_event always matches the current frame and an event never holds the wait
  * back.
@@ -1472,7 +1472,7 @@ s32 FieldWaitMovementCommand::execute()
             return retry_next_frame(list);
         }
     }
-    else if (actor->type_flags & FIELD_TYPE_TRACK)
+    else if (actor->type_flags & FIELD_TYPE_DUMMY)
     {
         if (actor->is_moving())
         {
@@ -1483,7 +1483,11 @@ s32 FieldWaitMovementCommand::execute()
     return 1;
 }
 
-bool FieldTrackActor::is_moving() const
+/**
+ * @brief Report whether the actor is moving along its track.
+ * @return True while it is.
+ */
+bool FieldDummyActor::is_moving() const
 {
     return moving_on_track;
 }
@@ -1613,7 +1617,7 @@ FieldActorCommandSound::~FieldActorCommandSound()
 {
 }
 
-FieldTrackActorSound::~FieldTrackActorSound()
+FieldDummyActorSound::~FieldDummyActorSound()
 {
 }
 

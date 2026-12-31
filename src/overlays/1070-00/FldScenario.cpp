@@ -100,7 +100,7 @@
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/PhysicSimulationCharacter.h"
 #include "overlays/1067-00/transform_list.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 #include "main/decode.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/text_widget.h"

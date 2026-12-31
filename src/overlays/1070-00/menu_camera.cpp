@@ -40,7 +40,7 @@
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/BlockEffect.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 #include "types.h"
 #include "overlays/lib/counted_list.h"
 

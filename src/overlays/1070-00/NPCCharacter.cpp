@@ -50,7 +50,7 @@
 #include "overlays/1067-00/ReadFileData.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/release_rings.h"
-#include "overlays/1067-00/DummyCharacter.h"
+#include "overlays/1067-00/field_context.h"
 #include "sdk/main/libkernl_00121940.h"
 #include "sdk/main/libc_guess_00137290.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
@@ -118,8 +118,6 @@ static const float FOLLOW_STOP_DISTANCE = 80.0f;
 static const float DODGE_ANGLE_STEP = 7.5f * DEGREES_TO_RADIANS;
 static const float MAX_DODGE_ANGLE = 50.0f * DEGREES_TO_RADIANS;
 static const u8 STEER_HOLD_UPDATES = 3;
-/** 5 km/h in cm/s. */
-static const float TRACK_WALK_SPEED = 138.8889f;
 
 static const s32 MIN_STEP_VOLUME = 0x68;
 static const s32 MAX_STEP_VOLUME = 0x80;

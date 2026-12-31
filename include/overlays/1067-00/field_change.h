@@ -8,21 +8,6 @@
 
 class FieldChangeRequest;
 
-
-/**
- * @brief Return whether either of two nested state words is nonzero.
- * @param object Holder of the field context.
- * @return One if either word is nonzero, or zero if the nested state is absent or both words are zero.
- */
-s32 field_movie_active(const ResidentContextRef* object);
-
-/**
- * @brief Test whether the current map's image only shows the cells the player has explored.
- * @param object Holder of the field context.
- * @return One when there is a map window and its image is flagged FIELD_MAP_IMAGE_EXPLORED_CELLS.
- */
-s32 field_map_keeps_explored_cells(const ResidentContextRef* object);
-
 /** FieldChangeRequest flags, one per bit. */
 enum FieldChangeFlags
 {
