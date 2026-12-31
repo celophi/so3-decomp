@@ -32,7 +32,7 @@
 #include "overlays/lib/grid_frame_vu0.h"
 #include "overlays/3454-00/battle_vu0_steps.h"
 #include "overlays/lib/segment_vu0.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_trophies.h"
 #include "sdk/main/libc_guess_0013A4C0.h"

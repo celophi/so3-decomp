@@ -6,7 +6,7 @@
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/field_transition.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 inline FieldHeapSceneResourceLoader::FieldHeapSceneResourceLoader()
 {

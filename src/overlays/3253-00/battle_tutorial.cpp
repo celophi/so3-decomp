@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_object.h"
 #include "main/sound.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 #include "overlays/lib/model.h"
 #include "overlays/lib/render_channels.h"
 #include "main/resident_data.h"

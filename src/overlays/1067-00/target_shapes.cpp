@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/PhysicSimulationCharacter.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/idle_command_list.h"
@@ -20,7 +20,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 extern void* g_game_state;
 

@@ -6,7 +6,7 @@
 #include "overlays/1067-00/menu_runtime.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/field_save.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/field_duration.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/string_label.h"

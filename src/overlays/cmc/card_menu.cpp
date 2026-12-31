@@ -12,7 +12,7 @@
 #include "overlays/lib/string_label.h"
 #include "overlays/lib/widget_aggregate.h"
 #include "overlays/lib/model.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/status_camera.h"
 
 /** Partial aligned resource storage consumed by the runtime slot binder. */

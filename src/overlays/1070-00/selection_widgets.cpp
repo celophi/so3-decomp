@@ -13,7 +13,7 @@
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/PhysicSimulationCharacter.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/idle_command_list.h"
@@ -29,7 +29,7 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/1067-00/item_panel.h"
 #include "overlays/1067-00/field_runtime.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "angle.h"
@@ -52,8 +52,8 @@
 #include "overlays/1067-00/script_field_commands.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/MapManager.h"
+#include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/menu_camera.h"
 
 inline FieldGsRegisterTransform::~FieldGsRegisterTransform()

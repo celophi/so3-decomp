@@ -234,7 +234,7 @@ rom:0xFDAAC reloc:MIPS_HI16 symbol:__vt__23FieldInventionInfoEnter addend:0x1C
 rom:0xFDACC reloc:MIPS_LO16 symbol:__vt__23FieldInventionInfoEnter addend:0x1C
 rom:0xFCD70 reloc:MIPS_HI16 symbol:__vt__23FieldInventionInfoEnter addend:0x1C
 rom:0xFCD78 reloc:MIPS_LO16 symbol:__vt__23FieldInventionInfoEnter addend:0x1C
-// FieldScriptChoiceWindow, LibTextLinesContainer and LibContainer secondary tables in script_windows.
+// FieldScriptChoiceWindow, LibTextLinesContainer and LibContainer secondary tables in SceMessage.
 rom:0x32690 reloc:MIPS_HI16 symbol:__vt__23FieldScriptChoiceWindow addend:0x1C
 rom:0x32698 reloc:MIPS_LO16 symbol:__vt__23FieldScriptChoiceWindow addend:0x1C
 rom:0x326A0 reloc:MIPS_HI16 symbol:__vt__23FieldScriptChoiceWindow addend:0x90
@@ -255,7 +255,7 @@ rom:0x33010 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x33018 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x1C
 rom:0x33020 reloc:MIPS_HI16 symbol:__vt__12LibContainer addend:0x90
 rom:0x33028 reloc:MIPS_LO16 symbol:__vt__12LibContainer addend:0x90
-// FieldScriptMessageWindow and LibMessageWindow secondary tables in script_windows.
+// FieldScriptMessageWindow and LibMessageWindow secondary tables in SceMessage.
 rom:0x33A60 reloc:MIPS_HI16 symbol:__vt__24FieldScriptMessageWindow addend:0x1C
 rom:0x33A68 reloc:MIPS_LO16 symbol:__vt__24FieldScriptMessageWindow addend:0x1C
 rom:0x33A70 reloc:MIPS_HI16 symbol:__vt__24FieldScriptMessageWindow addend:0x90
@@ -490,7 +490,7 @@ rom:0xD2F78 reloc:MIPS_HI16 symbol:__vt__19FieldFootprintModel addend:0xB4
 rom:0xD2F80 reloc:MIPS_LO16 symbol:__vt__19FieldFootprintModel addend:0xB4
 rom:0xD36B0 reloc:MIPS_HI16 symbol:__vt__19FieldFootprintModel addend:0xB4
 rom:0xD36B8 reloc:MIPS_LO16 symbol:__vt__19FieldFootprintModel addend:0xB4
-// ~FieldSoundBankLoader and ~FieldScriptResourceLoader (character_resources): FieldCallback secondary vtables (+0x2C).
+// ~FieldSoundBankLoader and ~FieldScriptResourceLoader (ReadPackingData): FieldCallback secondary vtables (+0x2C).
 rom:0x41420 reloc:MIPS_HI16 symbol:__vt__20FieldSoundBankLoader addend:0x2C
 rom:0x41428 reloc:MIPS_LO16 symbol:__vt__20FieldSoundBankLoader addend:0x2C
 // func_00286770 (script_sound_commands) builds a FieldSoundBankLoader inline.

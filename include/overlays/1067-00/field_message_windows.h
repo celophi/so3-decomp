@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/message_window.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 /** Message window that tells a receiver when it closes, with vtables D_1537F0, D_15380C and D_153880 in main data. */
 class FieldNotifyingMessageWindow : public LibMessageWindow

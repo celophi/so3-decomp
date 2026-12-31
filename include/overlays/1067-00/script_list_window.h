@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/widget_aggregate.h"
-#include "overlays/1067-00/object_lists.h"
+#include "overlays/1067-00/CharacterManager.h"
 
 class FieldEventSkipPrompt;
 class FieldEventSkipWindow;

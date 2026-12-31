@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "align.h"
 #include "overlays/1067-00/script_list_window.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1070-00/debug_build.h"
@@ -28,7 +28,7 @@ void FieldEventSkipPrompt::release()
 #include "overlays/lib/marker_widget_inlines.h"
 #include "overlays/lib/selection_box_inlines.h"
 #include "overlays/lib/movement_widget_inlines.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 
 /** @brief Initialize the panel. */
 inline LibAggregateFrame::LibAggregateFrame()

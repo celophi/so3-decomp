@@ -1,4 +1,4 @@
-// Part of resource_loader_methods.h, which picks its place in the file.
+// Part of ReadFileDataMethods.h, which picks its place in the file.
 
 /** @brief Move on to the next request that isn't loaded once the current read finishes. */
 void FIELD_LOADER::advance_requests()

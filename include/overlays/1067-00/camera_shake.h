@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_CAMERA_SHAKE_H
 
 #include "types.h"
-#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/SceChar.h"
 #include "overlays/lib/vector.h"
 
 #define CAMERA_SHAKE_KEY 5

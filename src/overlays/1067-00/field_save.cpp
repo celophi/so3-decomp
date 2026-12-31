@@ -12,10 +12,10 @@
 #include "overlays/1067-00/invention_info_manager.h"
 #include "overlays/1067-00/field_camera.h"
 #include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/player_actor.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/HeroCharacter.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/menu_camera.h"
 #include "overlays/1067-00/occluder_manager.h"
 

@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "main/resident_data.h"
 #include "overlays/lib/animation_channels.h"
 #include "vu0.h"

@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_MAP_SHAPES_H
 
 #include "types.h"
-#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/PhysicSimulationCharacter.h"
 
 class FieldTransformAttachment;
 class FieldShapeNode;

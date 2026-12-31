@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/1067-00/field_change.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "vu0.h"
 #include "main/resident_data.h"
 #include "overlays/lib/image_model.h"
@@ -11,7 +11,7 @@
 #include "main/archive.h"
 #include "overlays/lib/color_fade.h"
 #include "overlays/lib/field_runtime.h"
-#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/BattleSwitcher.h"
 #include "overlays/1070-00/debug_build.h"
 #include "overlays/1067-00/script_field_commands_inlines.h"
 

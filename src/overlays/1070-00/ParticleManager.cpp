@@ -1,0 +1,262 @@
+#include "include_asm.h"
+#include "overlays/1067-00/NPCCharacter.h"
+#include "overlays/lib/grid_emitter.h"
+#include "main/resident_data.h"
+#include "overlays/lib/renderer.h"
+#include "overlays/1067-00/ParticleManager.h"
+#include "overlays/1067-00/MapManager.h"
+#include "overlays/lib/vector_inlines.h"
+#include "overlays/1070-00/debug_build.h"
+
+extern const char g_particle_manager_cpp_name[];
+
+/**
+ * @brief Report this object's default list kind.
+ * @return Always 4.
+ */
+s32 FieldEffectList::get_default_list_kind()
+{
+    return 4;
+}
+
+/** @brief Release the listed objects, detach this node and queue it for release. */
+void FieldEffectList::release()
+{
+    release_nodes();
+    lib_object_detach_owner(this);
+    resident_enqueue_object(g_resident_release_queues, this);
+}
+
+/** @brief Destroy the field node and its secondary list. */
+FieldEffectList::~FieldEffectList()
+{
+}
+
+/** @brief Make every listed effect create its model again on its next update. */
+void FieldEffectList::reset_objects()
+{
+    FieldListLinks* node = list_head();
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        static_cast<FieldEffect*>(node)->restart();
+    }
+}
+
+/** @brief Retire every listed effect's grid cells. */
+void FieldEffectList::clear_objects()
+{
+    FieldListLinks* node = list_head();
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        static_cast<FieldEffect*>(node)->clear_cells();
+    }
+}
+
+/**
+ * @brief Release every listed effect: those kept on release only drop their model and grid, the rest are released.
+ */
+void FieldEffectList::release_objects()
+{
+    FieldListLinks* node = list_head()->next;
+
+    for (;;)
+    {
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        FieldEffect* object = static_cast<FieldEffect*>(node);
+        node = node->next;
+
+        if (object->keep_on_release)
+        {
+            object->release_model_and_grid();
+        }
+        else
+        {
+            object->release();
+        }
+    }
+}
+
+/**
+ * @brief Hide or show every listed effect's image model.
+ * @param hidden Nonzero to hide the models.
+ */
+void FieldEffectList::set_objects_hidden(s32 hidden)
+{
+    FieldListLinks* node = list_head();
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        static_cast<FieldEffect*>(node)->set_hidden(hidden);
+    }
+}
+
+/**
+ * @brief Find the next listed object with a key.
+ * @param key Key to look for.
+ * @param after Object to continue after, or null to search from the start.
+ * @return The object found, or null.
+ */
+FieldEffect* FieldEffectList::find_object(u32 key, FieldEffect* after)
+{
+    FieldListLinks* node;
+
+    if (after == 0)
+    {
+        node = list_head();
+    }
+    else
+    {
+        node = after;
+    }
+
+    for (;;)
+    {
+        node = node->next;
+
+        if (list_head() == node)
+        {
+            break;
+        }
+
+        if (key == static_cast<FieldEffect*>(node)->key)
+        {
+            return static_cast<FieldEffect*>(node);
+        }
+    }
+
+    return 0;
+}
+
+/** @brief Update the listed objects while a field object is current and the context isn't paused. */
+void FieldEffectList::update()
+{
+    ResidentContext* context = g_field_context_ref->context;
+
+    if (context->loader->current_object == 0 || context->state_flags.menu_open || context->state_flags.battle_starting)
+    {
+        return;
+    }
+
+    update_nodes();
+}
+
+/**
+ * @brief Report whether any grid cell is live.
+ * @return One when a cell is live, otherwise zero.
+ */
+s32 FieldEffect::has_set_bits()
+{
+    if (particle_grid != 0)
+    {
+        LibGridBitset* live_cells = particle_grid->get_live_cells();
+        s32 words = live_cells->words;
+        u64* word = live_cells->bits;
+
+        for (s32 i = 0; i < words; i++, word++)
+        {
+            if (!*word)
+            {
+                continue;
+            }
+
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/** @brief Create the model once a field object is current, then run the prewarm steps if they are pending. */
+void FieldEffect::update()
+{
+    if (!model_created)
+    {
+        if (!g_field_context_ref->context->loader->current_object)
+        {
+            return;
+        }
+
+        create_model();
+        model_created = 1;
+    }
+
+    if (prewarm_pending)
+    {
+        for (s32 i = 0; i < prewarm_step_count(); i++)
+        {
+            emit_step();
+
+            if (image_model != 0)
+            {
+                image_model->update();
+            }
+        }
+
+        prewarm_pending = 0;
+    }
+}
+
+/**
+ * @brief Create the grid and an image model drawing it, add the model to the renderer and set it up.
+ * @return The image model, or null when there is no room for it.
+ */
+LibImageModel* FieldEffect::create_model()
+{
+    create_grid();
+    image_model = new (34, g_particle_manager_cpp_name) LibImageModel;
+
+    if (image_model == 0)
+    {
+        debug_report_error(37, g_particle_manager_cpp_name, 0xA0A0, 0, 0, 0, 0);
+        return 0;
+    }
+
+    lib_image_model_hold(image_model, reinterpret_cast<LibGrid*>(particle_grid));
+    static_cast<LibRenderer*>(g_renderer)->append_node(image_model, -1);
+    setup_model(image_model);
+    return image_model;
+}
+
+FieldEffect::~FieldEffect()
+{
+    release_model_and_grid();
+}
+
+/** @brief Start with no model or grid and every state bit clear. */
+FieldEffect::FieldEffect()
+{
+    image_model = 0;
+    particle_grid = 0;
+    prewarm_pending = 0;
+    prewarm = 0;
+    model_created = 0;
+    released = 0;
+    keep_on_release = 0;
+}

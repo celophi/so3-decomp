@@ -4,7 +4,7 @@
 #include "overlays/lib/label_widgets.h"
 #include "overlays/1067-00/event_actor.h"
 #include "overlays/1067-00/resource_channel.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/lib/message_window.h"
 #include "overlays/1067-00/field_message_windows.h"
 #include "overlays/lib/renderer.h"
@@ -16,8 +16,8 @@
 #include "overlays/lib/save_data.h"
 #include "main/utility.h"
 #include "overlays/lib/field_runtime.h"
-#include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/ParticleManager.h"
+#include "overlays/1067-00/HeroCharacter.h"
 
 /** "COVER", the name of the chest's lid in its scene. */
 extern const char g_chest_lid_name[];

@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/input_state.h"
-#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/HeroCharacter.h"
 
 class FieldWireframeSet;
 class FieldActionPrompt;

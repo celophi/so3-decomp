@@ -1,4 +1,4 @@
-// The buffer allocator of the loader class picked for resource_loader_methods.h; it can sit further down the file.
+// The buffer allocator of the loader class picked for ReadFileDataMethods.h; it can sit further down the file.
 
 /**
  * @brief Allocate a 128-byte-aligned buffer, retrying after other loaders release storage.

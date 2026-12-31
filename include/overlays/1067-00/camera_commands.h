@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_CAMERA_COMMANDS_H
 
 #include "types.h"
-#include "overlays/1067-00/actor_commands.h"
+#include "overlays/1067-00/CharacterCommand.h"
 #include "overlays/1067-00/transform_motion.h"
 
 /** Codes of queued camera commands: 0x30000 plus the opcode of the script command that queues them. */

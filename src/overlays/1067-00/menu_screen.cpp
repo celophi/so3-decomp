@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "main/resident_data.h"
 #include "main/main.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/field_packet.h"
 #include "overlays/lib/render_channels.h"
 #include "sdk/main/libgraph_0012EAC8.h"

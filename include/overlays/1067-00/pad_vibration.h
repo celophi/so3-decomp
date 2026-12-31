@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_PAD_VIBRATION_H
 
 #include "types.h"
-#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/SceChar.h"
 
 /** Timed pad vibration with an optional ramp of the large motor level; vtable D_1526A0. */
 class FieldPadVibration : public FieldScriptAttachment

@@ -1,7 +1,7 @@
 #include "include_asm.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/window_base.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/1067-00/screen_transitions.h"
 #include "overlays/lib/camera.h"

@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_GLOW_EFFECTS_H
 
 #include "types.h"
-#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/BlockEffect.h"
 
 class FieldGlowBurst;
 struct FieldVec4A;

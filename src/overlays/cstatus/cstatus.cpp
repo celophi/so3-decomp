@@ -7,7 +7,7 @@
 #include "overlays/1067-00/record_selection.h"
 #include "overlays/1067-00/resource_widgets.h"
 #include "overlays/1067-00/screen_transitions.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/lib/character.h"
 #include "overlays/lib/code_widgets.h"
 #include "overlays/lib/color_fade.h"

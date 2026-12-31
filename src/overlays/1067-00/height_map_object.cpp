@@ -3,7 +3,7 @@
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/map_shapes.h"
 #include "overlays/1067-00/door_state.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/1067-00/animation_entries.h"
 #include "overlays/1067-00/scene_particles.h"
@@ -18,8 +18,8 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/map_object_inlines.h"
 #include "main/decode.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/retained_field.h"
+#include "overlays/1067-00/FldScenario.h"
+#include "overlays/1067-00/FldSavedState.h"
 
 /** Width and depth of a cell in a map object's height cell grid. */
 static const float HEIGHT_CELL_SIZE = 1000.0f;

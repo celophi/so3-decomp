@@ -18,8 +18,8 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/named_actor.h"
 #include "overlays/1067-00/script_field_commands.h"
-#include "overlays/1067-00/particle_effects.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/BlockEffect.h"
+#include "overlays/1067-00/FldScenario.h"
 
 /** How far a broken actor is moved up, out of sight. */
 static const float BROKEN_ACTOR_LIFT = 100000.0f;

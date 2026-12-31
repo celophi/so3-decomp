@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_MENU_CAMERA_H
 
 #include "types.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/menu_runtime.h"
 
 

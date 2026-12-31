@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_TRANSFORM_MOTION_H
 
 #include "types.h"
-#include "overlays/1067-00/rigid_body.h"
+#include "overlays/1067-00/PhysicSimulationCharacter.h"
 
 class FieldTransformMotion;
 class LibPositionTransform;

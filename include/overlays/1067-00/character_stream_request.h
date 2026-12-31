@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_CHARACTER_STREAM_REQUEST_H
 
 #include "types.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 
 /** Stages of a FieldCharacterStreamRequest. */
 enum FieldStreamStage

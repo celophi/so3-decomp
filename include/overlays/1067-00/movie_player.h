@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/lib/movie_player.h"
-#include "overlays/1067-00/script_windows.h"
+#include "overlays/1067-00/SceMessage.h"
 
 class FieldMoviePlayer;
 class FieldMovieSlot;

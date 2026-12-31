@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_SCRIPT_SOUND_COMMANDS_H
 
 #include "types.h"
-#include "overlays/1067-00/particle_effects.h"
+#include "overlays/1067-00/BlockEffect.h"
 
 class LibContainer;
 struct LibPanel;

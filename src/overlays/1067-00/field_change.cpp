@@ -2,10 +2,10 @@
 #include "main/resident_data.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/script_object.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/FldScenario.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_sounds.h"
-#include "overlays/1067-00/resource_loader_list.h"
+#include "overlays/1067-00/ReadFileData.h"
 
 /**
  * @brief Ask every listed context loader to remove itself.

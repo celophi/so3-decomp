@@ -1,10 +1,10 @@
 #include "include_asm.h"
-#include "overlays/1067-00/character_actor.h"
+#include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/grid_emitter.h"
 #include "main/resident_data.h"
 #include "overlays/lib/renderer.h"
-#include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/field_loader.h"
+#include "overlays/1067-00/ParticleManager.h"
+#include "overlays/1067-00/MapManager.h"
 #include "overlays/lib/vector_inlines.h"
 
 /**

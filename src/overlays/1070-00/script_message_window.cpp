@@ -1,6 +1,6 @@
 #include "include_asm.h"
 #include "overlays/1067-00/script_message_window.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/script_party_commands.h"
 #include "main/resident_data.h"
 #include "overlays/lib/field_runtime.h"

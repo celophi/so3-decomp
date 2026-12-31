@@ -5,7 +5,7 @@
 #include "overlays/lib/vector_inlines.h"
 #include "vu0.h"
 #include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "overlays/lib/quaternion.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/heap_probe.h"

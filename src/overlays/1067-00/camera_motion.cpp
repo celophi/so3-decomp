@@ -3,7 +3,7 @@
 #include "vu0.h"
 #include "main/resident_data.h"
 #include "overlays/1067-00/field_camera.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "overlays/lib/quaternion.h"
@@ -14,9 +14,9 @@
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/camera_motion.h"
 #include "overlays/1067-00/field_settings.h"
-#include "overlays/1067-00/grid_effect.h"
-#include "overlays/1067-00/field_loader.h"
-#include "overlays/1067-00/track_actor.h"
+#include "overlays/1067-00/ParticleManager.h"
+#include "overlays/1067-00/MapManager.h"
+#include "overlays/1067-00/DummyCharacter.h"
 #include "overlays/1067-00/animated_actor.h"
 
 /** @brief Leave the components unset. */

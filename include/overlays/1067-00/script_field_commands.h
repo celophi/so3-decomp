@@ -6,7 +6,7 @@
 #include "overlays/lib/scene.h"
 #include "overlays/1067-00/object_slots.h"
 #include "overlays/1067-00/screen_transitions.h"
-#include "overlays/1067-00/script_actor_commands.h"
+#include "overlays/1067-00/SceChar.h"
 #include "overlays/1067-00/text_transform.h"
 
 class FieldMapChange;

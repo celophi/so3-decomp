@@ -59,7 +59,7 @@ segments:
       - [0xD3DC0, cpp, battle_skills]
       - [0x11B6C0, cpp, battle_enemies]
       - [0x185450, cpp, battle_magic]
-      - [0x1ABF60, cpp, battle_effects]
+      - [0x1ABF60, cpp, BattleEffects]
       - [0x1F1320, cpp, battle_tutorial]
       - [0x1F5090, pad, text_end]
       # The data starts here. Only the jump tables of the code above get a .rodata entry; the rest stays as raw pieces.
@@ -730,7 +730,7 @@ segments:
       - [0x2064E0, rodatabin, rodata_3E8FE0]
       - start: 0x207570
         type: .rodata
-        name: battle_effects
+        name: BattleEffects
         linker_section: .rodata.003EA070
         rodata_anchors:
           - {function: update__20BattleGutsGuardModelFv, offset: 0x0, size: 0x18}
@@ -738,7 +738,7 @@ segments:
       - [0x207588, rodatabin, rodata_3EA088]
       - start: 0x207CA0
         type: .rodata
-        name: battle_effects
+        name: BattleEffects
         linker_section: .rodata.003EA7A0
         rodata_anchors:
           - {function: set_shot_direction__21BattleAddedAttackShotFUiPC10FieldVec4A, offset: 0x0, size: 0x1C}

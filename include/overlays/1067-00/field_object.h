@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_FIELD_OBJECT_H
 
 #include "types.h"
-#include "overlays/1067-00/character_resources.h"
+#include "overlays/1067-00/ReadPackingData.h"
 
 class FieldObject;
 struct FieldVec4A;

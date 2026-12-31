@@ -35,7 +35,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/retained_field.cpp",
+      "source": "src/overlays/1070-00/FldSavedState.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -95,7 +95,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/character_resources.cpp",
+      "source": "src/overlays/1070-00/ReadPackingData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -143,7 +143,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/resource_loader_list.cpp",
+      "source": "src/overlays/1070-00/ReadFileData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -151,7 +151,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/battle_resource_preloader.cpp",
+      "source": "src/overlays/1070-00/ReadBattleData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -167,11 +167,11 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/object_lists.cpp",
+      "source": "src/overlays/1070-00/CharacterManager.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/resource_requests.cpp",
+      "source": "src/overlays/1070-00/cbasefile.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
@@ -179,7 +179,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/player_actor.cpp",
+      "source": "src/overlays/1070-00/HeroCharacter.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -187,7 +187,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/script_object.cpp",
+      "source": "src/overlays/1070-00/FldScenario.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -195,7 +195,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1070-00/script_flow_commands_battle.cpp",
+      "source": "src/overlays/1070-00/SceBattle.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -203,7 +203,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/grid_effect.cpp",
+      "source": "src/overlays/1070-00/ParticleManager.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -215,7 +215,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/script_windows.cpp",
+      "source": "src/overlays/1070-00/SceMessage.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -247,7 +247,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/field_script.cpp",
+      "source": "src/overlays/1070-00/Scenario.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
@@ -255,15 +255,15 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/script_command_tables.cpp",
+      "source": "src/overlays/1070-00/SceSpecialEvent.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/field_loader.cpp",
+      "source": "src/overlays/1070-00/MapManager.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1070-00/battle_start.cpp",
+      "source": "src/overlays/1070-00/BattleSwitcher.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -275,7 +275,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/field_map.cpp",
+      "source": "src/overlays/1070-00/Minimap.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -291,7 +291,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/particle_effects.cpp",
+      "source": "src/overlays/1070-00/BlockEffect.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
     },
     {
@@ -299,7 +299,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/script_sound_commands_disc_notice.cpp",
+      "source": "src/overlays/1070-00/CheckDisc.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
@@ -311,7 +311,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=7", "-inline", "bottomup"]
     },
     {
-      "source": "src/overlays/1070-00/actor_base.cpp",
+      "source": "src/overlays/1070-00/FldCharacter.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -319,7 +319,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/script_field_commands_event_camera.cpp",
+      "source": "src/overlays/1070-00/SceEventCamera.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
@@ -327,11 +327,11 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/character_actor.cpp",
+      "source": "src/overlays/1070-00/NPCCharacter.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1070-00/script_actor_commands.cpp",
+      "source": "src/overlays/1070-00/SceChar.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=6"]
     },
     {
@@ -363,11 +363,11 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/track_actor.cpp",
+      "source": "src/overlays/1070-00/DummyCharacter.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/script_flow_commands.cpp",
+      "source": "src/overlays/1070-00/SceSystem.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -375,11 +375,11 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/actor_commands.cpp",
+      "source": "src/overlays/1070-00/CharacterCommand.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=7", "-inline", "bottomup"]
     },
     {
-      "source": "src/overlays/1070-00/retained_resource_loader.cpp",
+      "source": "src/overlays/1070-00/ReadInventInfoData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -411,7 +411,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/context_resource_loader.cpp",
+      "source": "src/overlays/1070-00/ReadMapData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -423,11 +423,11 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/default_settings.cpp",
+      "source": "src/overlays/1070-00/DrawSetting.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/dust_effect.cpp",
+      "source": "src/overlays/1070-00/WhiteBreath.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -435,15 +435,15 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/warp_effect.cpp",
+      "source": "src/overlays/1070-00/WarpEffect.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/debug.cpp",
+      "source": "src/overlays/1070-00/Debug.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/rigid_body.cpp",
+      "source": "src/overlays/1070-00/PhysicSimulationCharacter.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p", "-inline", "level=5"]
     },
     {
@@ -459,7 +459,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/paired_actors.cpp",
+      "source": "src/overlays/1070-00/ChessManager.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=5"]
     },
     {
@@ -479,7 +479,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/music_loader.cpp",
+      "source": "src/overlays/1070-00/ReadBGMData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -547,7 +547,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/read_item_graphic_data.cpp",
+      "source": "src/overlays/1070-00/ReadItemGraphicData.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
@@ -615,7 +615,7 @@
       "flags": ["-inline", "level=7", "-inline", "bottomup"]
     },
     {
-      "source": "src/overlays/1067-00/resource_requests.cpp",
+      "source": "src/overlays/1067-00/cbasefile.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
@@ -635,7 +635,7 @@
       "flags": ["-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1067-00/script_actor_commands.cpp",
+      "source": "src/overlays/1067-00/SceChar.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
@@ -667,7 +667,7 @@
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/field_script.cpp",
+      "source": "src/overlays/1067-00/Scenario.cpp",
       "flags": ["-O4,p"]
     },
     {
@@ -679,7 +679,7 @@
       "flags": ["-O4,p"]
     },
     {
-      "source": "src/overlays/1067-00/actor_commands.cpp",
+      "source": "src/overlays/1067-00/CharacterCommand.cpp",
       "flags": ["-inline", "level=7", "-inline", "bottomup"]
     },
     {
@@ -687,7 +687,7 @@
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/character_actor.cpp",
+      "source": "src/overlays/1067-00/NPCCharacter.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
@@ -695,7 +695,7 @@
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/rigid_body.cpp",
+      "source": "src/overlays/1067-00/PhysicSimulationCharacter.cpp",
       "flags": ["-O4,p", "-inline", "level=5"]
     },
     {
@@ -707,7 +707,7 @@
       "flags": ["-O4,p", "-inline", "level=6"]
     },
     {
-      "source": "src/overlays/1067-00/field_loader.cpp",
+      "source": "src/overlays/1067-00/MapManager.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
@@ -715,7 +715,7 @@
       "flags": ["-O4,p"]
     },
     {
-      "source": "src/overlays/1067-00/script_command_tables.cpp",
+      "source": "src/overlays/1067-00/SceSpecialEvent.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
@@ -723,11 +723,11 @@
       "flags": ["-inline", "level=7"]
     },
     {
-      "source": "src/overlays/1067-00/grid_effect.cpp",
+      "source": "src/overlays/1067-00/ParticleManager.cpp",
       "flags": ["-inline", "level=7"]
     },
     {
-      "source": "src/overlays/1067-00/particle_effects.cpp",
+      "source": "src/overlays/1067-00/BlockEffect.cpp",
       "flags": ["-inline", "level=6"]
     },
     {
@@ -751,7 +751,7 @@
       "flags": ["-O4,p"]
     },
     {
-      "source": "src/overlays/1067-00/paired_actors.cpp",
+      "source": "src/overlays/1067-00/ChessManager.cpp",
       "flags": ["-inline", "level=5"]
     },
     {
@@ -1207,7 +1207,7 @@
       "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/3253-00/battle_effects.cpp",
+      "source": "src/overlays/3253-00/BattleEffects.cpp",
       "flags": ["-DSO3_FIELD_1070", "-DSO3_BATTLE_3253", "-flag", "divbyzerocheck"]
     },
     {

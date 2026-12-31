@@ -2,8 +2,8 @@
 #define SO3_OVERLAYS_1067_00_FIELD_SOUNDS_H
 
 #include "types.h"
-#include "overlays/1067-00/character_resources.h"
-#include "overlays/1067-00/resource_requests.h"
+#include "overlays/1067-00/ReadPackingData.h"
+#include "overlays/1067-00/cbasefile.h"
 #include "overlays/1067-00/field_runtime.h"
 
 class FieldPlacedSound;

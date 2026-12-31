@@ -6,7 +6,7 @@
 #include "main/entry_table.h"
 #include "overlays/lib/character_record.h"
 #include "overlays/lib/system_settings.h"
-#include "overlays/1067-00/player_actor.h"
+#include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/field_runtime.h"
 #include "overlays/lib/sound_effects.h"
 #include "overlays/lib/item_allocation.h"

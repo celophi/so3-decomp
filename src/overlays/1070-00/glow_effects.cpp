@@ -5,7 +5,7 @@ extern const char g_particleobject_h_name_3[];
 #include "include_asm.h"
 #include "overlays/1067-00/field_transition.h"
 #include "overlays/1067-00/target_shapes.h"
-#include "overlays/1067-00/script_object.h"
+#include "overlays/1067-00/FldScenario.h"
 #include "vu0.h"
 #include "overlays/lib/vector_inlines.h"
 #include "main/resident_data.h"

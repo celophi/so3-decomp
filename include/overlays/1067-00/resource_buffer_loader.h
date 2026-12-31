@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_RESOURCE_BUFFER_LOADER_H
 
 #include "types.h"
-#include "overlays/1067-00/battle_start.h"
+#include "overlays/1067-00/BattleSwitcher.h"
 
 /**
  * @brief Leaves the field for another program, with vtable D_15B1D0 in main data: it reads resource 2 into its own
