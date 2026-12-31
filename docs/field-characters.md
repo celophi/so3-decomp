@@ -65,14 +65,12 @@ they find a way through.
 
 ## Enemies
 
-Each enemy can be set to chase you, run away from you, or do neither.
+Each enemy can be set with a flag to chase you, run away from you, or do neither.
 
-The ones that chase you have a home. What matters is how close you are to their
-home, not how close you are to them. Once you're far enough from it, they give
-up and go back to what they were doing.
+The ones that chase you have a reset position. They use a form of proximity to determine whether they come up to you, and after straying away from the reset position far enough they give up and return to the starting position and whatever they were doing previously.
 
 They also don't watch you all the time. They check where you are every so often,
-and run to that spot until the next check. How often depends on the enemy.
+and run to that spot until the next check. The type of enemy determines the frequency.
 
 The ones that run away have a list of places to run to. They pick one of the
 closest two that isn't in your direction. If there isn't one, they run straight
@@ -92,10 +90,11 @@ town. When you get far enough away, they fade out and the game frees the memory.
 
 ### Wagons
 
-Animals that pull a wagon are really pulling it. The wagon isn't part of the
-animation! The code drags it along behind the animal, keeps it the same distance
-away, and drops it until the wheels are on the ground. One character can pull up
-to four. This is surprising for me, I wouldn't have expected it to work this way.
+Animals that pull a wagon are actually pulling it, but this isn't like full on physics.
+The wagon isn't part of the animation. The code drags it along behind the animal, 
+keeps it the same distance away, and drops it until the wheels are on the ground. 
+One character can pull up to four. This is surprising for me, I wouldn't have expected it to work this way.
+There is also some simple gravity.
 
 ### Swapped Eyes
 
