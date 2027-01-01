@@ -282,8 +282,15 @@ public:
      * @brief Move the banner on: wait, grow "Ready" in, hold it until the battle is ready, then shrink "Go!" in and hold it.
      * @param phase One of BattlePhase.
      * @param ticks Ticks since the last update.
+     * @return Always true.
      */
-    void step_words(u8 phase, float ticks);
+    bool step_words(u8 phase, float ticks);
+
+    /**
+     * @brief Mark the banner as finished.
+     * @return Always true.
+     */
+    bool finish();
 
     u8 step;
     u8 unke1;

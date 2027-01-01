@@ -35,6 +35,16 @@ enum VersusStartImage
 };
 
 /**
+ * @brief Check whether the game or a disc error has stopped the battle.
+ * @param status Battle status.
+ * @return True during such a pause.
+ */
+static inline bool is_paused(const BattleStatus* status)
+{
+    return (status->pause_flags & (BATTLE_PAUSE_GAME | BATTLE_PAUSE_DISC_ERROR)) != 0;
+}
+
+/**
  * @brief Choose the battle's image sheet and one of its palettes as the texture.
  * @param buffer Packet to write to.
  * @param palette Palette of 16 colors.
@@ -114,7 +124,7 @@ void BattleVersusStart::draw_word()
     add_sprite_tag(cursor, sprite_tag);
     add_color(cursor, opacity, VERSUS_SHADOW_COLOR);
 
-    if (image_index == IMAGE_GO && !(g_battle->status->pause_flags & (BATTLE_PAUSE_GAME | BATTLE_PAUSE_DISC_ERROR)))
+    if (image_index == IMAGE_GO && !is_paused(g_battle->status))
     {
         x += battle_random_below(GO_SHAKE_X);
         y += battle_random_below(GO_SHAKE_Y);
@@ -161,8 +171,9 @@ inline void BattleVersusStart::fade_in(float ticks)
  * @brief Move the banner on: wait, grow "Ready" in, hold it until the battle is ready, then shrink "Go!" in and hold it.
  * @param phase One of BattlePhase.
  * @param ticks Ticks since the last update.
+ * @return Always true.
  */
-inline void BattleVersusStart::step_words(u8 phase, float ticks)
+inline bool BattleVersusStart::step_words(u8 phase, float ticks)
 {
     switch (step)
     {
@@ -242,6 +253,18 @@ inline void BattleVersusStart::step_words(u8 phase, float ticks)
 
         break;
     }
+
+    return true;
+}
+
+/**
+ * @brief Mark the banner as finished.
+ * @return Always true.
+ */
+inline bool BattleVersusStart::finish()
+{
+    is_closing = 1;
+    return true;
 }
 
 /** @brief Show "Ready" until the battle is ready and then "Go!", each with the announcer's voice, and delete the banner. */
@@ -251,19 +274,8 @@ void BattleVersusStart::update()
     float ticks = g_battle->frame_ticks;
     u8 phase = status->phase;
 
-    // TODO: I haven't found a shape without this goto; a helper that returns early adds a true/false value.
-    if (phase >= BATTLE_PHASE_DECIDED)
+    if ((phase >= BATTLE_PHASE_DECIDED && finish()) || (!is_paused(status) && step_words(phase, ticks)))
     {
-        is_closing = 1;
-        goto check_closing;
-    }
-
-    if (!(status->pause_flags & (BATTLE_PAUSE_GAME | BATTLE_PAUSE_DISC_ERROR)))
-    {
-        step_words(phase, ticks);
-
-    check_closing:
-
         if (is_closing != 0)
         {
             is_packet_ready = 0;
