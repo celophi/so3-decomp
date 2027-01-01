@@ -1263,7 +1263,7 @@ static inline s32 decoded_flags(const LibCharacterRecord* record)
     if ((s32)record->flags_experience_checksum !=
         ((s32)record->checksum_salt ^ ((s32)record->encoded_experience ^ ((s32)record->encoded_flags + (s32)record->checksum_salt))))
     {
-        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION;
     }
 
     return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;

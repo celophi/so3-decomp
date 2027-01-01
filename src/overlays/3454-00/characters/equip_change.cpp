@@ -18,7 +18,6 @@ class FieldMotionBlend;
 
 class Battle2639A0Object2;
 class Battle2639A0Object3;
-struct Battle2705C0Object6;
 
 struct Battle2AE820Object4;
 
@@ -104,10 +103,6 @@ struct Battle263530Object5
 
 u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
                        s32 value2, u8 value3);
-
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
-
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
 /**
  * @brief Once the old model is gone, build the actor's model again from the file with the new weapon.
@@ -228,7 +223,7 @@ void BattleWeaponChanger::update()
         FieldVec4A color = actor->unk30;
         ((BattleEffectBody*)actor)->set_visible(1);
         color.w = 0.001f;
-        set_model_color_factor((Battle2705C0Object6*)actor, (const FieldVec4A*)&color, 1);
+        set_model_color_factor((BattleModelObject*)actor, &color, 1);
         ((BattleModelObject*)actor)->set_model_render_mode(2);
         unk28 = 0;
     }
@@ -422,8 +417,6 @@ public:
 
 class BattleWeaponChanger;
 
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
-
 /**
  * @brief Run an equipment change: fade the actor out, read the new model file, swap the model and fade the actor in.
  *
@@ -459,7 +452,7 @@ void BattleEquipmentChange::update()
             }
         }
 
-        set_model_color_factor((Battle2705C0Object6*)fading_actor, (const FieldVec4A*)&fade_color, 1);
+        set_model_color_factor((BattleModelObject*)fading_actor, &fade_color, 1);
 
         if (fade_color.w <= 0.0f)
         {
@@ -564,7 +557,7 @@ void BattleEquipmentChange::update()
             }
         }
 
-        set_model_color_factor((Battle2705C0Object6*)appearing_actor, (const FieldVec4A*)&appear_color, 1);
+        set_model_color_factor((BattleModelObject*)appearing_actor, &appear_color, 1);
 
         if (!(appear_color.w < 1.0f))
         {

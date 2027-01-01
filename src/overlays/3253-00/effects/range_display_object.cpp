@@ -4,17 +4,17 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_stage.h"
+#include "overlays/3454-00/effects/range_display_effect.h"
+#include "overlays/3454-00/battle_widgets.h"
 #include "overlays/lib/render_buffer.h"
 
 class Battle39F140Object2;
-class Battle39F140Object5;
 struct Battle39E060Object4;
 struct Battle39E3B0Object10;
 struct Battle39EAE0Object2;
 struct Battle39EAE0Object;
 struct Battle39EF50Object;
 struct Battle39EF80Object;
-struct Battle39EFE0Object2;
 struct Battle39EFE0Object;
 
 /** @brief Update the range circle: redraw it, move its pulse outward and hide it when its radius is zero. */
@@ -560,14 +560,6 @@ BattleRangeCircleModel::BattleRangeCircleModel()
     pulse_position = 15.0f;
 }
 
-struct Battle39EF50Object2
-{
-    u8 unk00[0x40];
-    Battle39EF50Object* unk40;
-    u8 unk44[0x10];
-    s32 unk54;
-};
-
 struct Battle39EF50Object
 {
     u8 unk00[0x968];
@@ -579,12 +571,12 @@ struct Battle39EF50Object
  * @param self Range display to change.
  * @param color Packed color.
  */
-void set_range_display_color(Battle39EF50Object2* self, s32 color)
+void set_range_display_color(BattleRangeDisplay* self, s32 color)
 {
-    if (self->unk54 != color)
+    if (self->color != color)
     {
-        self->unk54 = color;
-        Battle39EF50Object* circle = self->unk40;
+        self->color = color;
+        Battle39EF50Object* circle = ((Battle39EF50Object*)self->unk40);
 
         if (circle != 0)
         {
@@ -592,16 +584,6 @@ void set_range_display_color(Battle39EF50Object2* self, s32 color)
         }
     }
 }
-
-struct Battle39EF80Object2
-{
-    u8 unk00[0x40];
-    Battle39EF80Object* unk40;
-    u8 unk44[0xC];
-    float unk50;
-    u8 unk54[0x8];
-    float unk5c;
-};
 
 struct Battle39EF80Object
 {
@@ -612,9 +594,9 @@ struct Battle39EF80Object
 /**
  * @brief Change how fast the range display pulses.
  * @param self Range display to change.
- * @param speed New speed. Zero becomes a very slow pulse.
+ * @param speed New speed, not zero.
  */
-void set_range_display_speed(Battle39EF80Object2* self, float speed)
+void set_range_display_speed(BattleRangeDisplay* self, float speed)
 {
     float new_speed = speed;
 
@@ -622,7 +604,7 @@ void set_range_display_speed(Battle39EF80Object2* self, float speed)
     {
         self->unk50 = new_speed;
         self->unk5c = 12.0f / new_speed;
-        Battle39EF80Object* circle = self->unk40;
+        Battle39EF80Object* circle = ((Battle39EF80Object*)self->unk40);
 
         if (circle != 0)
         {
@@ -631,32 +613,11 @@ void set_range_display_speed(Battle39EF80Object2* self, float speed)
     }
 }
 
-struct Battle39EFE0Object3
-{
-    u8 unk00[0x40];
-    Battle39EFE0Object* unk40;
-    Battle39EFE0Object2* unk44;
-    u8 unk48[0x4];
-    float unk4c;
-    u8 unk50[0x12];
-    u8 unk62;
-};
-
-struct Battle39EFE0ObjectBits6a
-{
-    u16 bit0 : 1;
-    u16 bit1 : 15;
-};
-
 struct Battle39EFE0Object
 {
     u8 unk00[0x6C];
-    union
-    {
-        u16 unk6a;
-        Battle39EFE0ObjectBits6a unk6a_bits;
-    };
-    u8 unk6c[0x8EE];
+    u16 draw_flags;
+    u8 unk6e[0x8EE];
     float unk95c;
     float unk960;
     u8 unk964[0x8];
@@ -666,37 +627,13 @@ struct Battle39EFE0Object
     s8 unk972;
 };
 
-struct Battle39EFE0Object2Bits6a
-{
-    u16 bit0 : 1;
-    u16 bit1 : 15;
-};
-
-struct Battle39EFE0Object2
-{
-    u8 unk00[0x14];
-    s8 unk14;
-    u8 unk15[0x57];
-    union
-    {
-        u16 unk6a;
-        Battle39EFE0Object2Bits6a unk6a_bits;
-    };
-    u8 unk6c[0x9CE];
-    Battle39EFE0Object2* unka40;
-    u8 unka44[0xC];
-    s32 unka50;
-    u8 unka54[0x4];
-    s8 unka58;
-};
-
 /**
  * @brief Set the byte at 0xA58 of an effect.
  * @param object The effect.
  */
-static inline void finish(Battle39EFE0Object2* object)
+static inline void finish(BattleMultiWaveModel* object)
 {
-    object->unka58 = 1;
+    object->hides_next = 1;
 }
 
 /**
@@ -705,16 +642,16 @@ static inline void finish(Battle39EFE0Object2* object)
  */
 static inline void show(Battle39EFE0Object* object)
 {
-    object->unk6a = object->unk6a & ~1;
+    object->draw_flags = object->draw_flags & ~1;
 }
 
 /**
  * @brief Clear the lowest draw flag of an object.
  * @param object The object.
  */
-static inline void show(Battle39EFE0Object2* object)
+static inline void show(BattleMultiWaveModel* object)
 {
-    object->unk6a = object->unk6a & ~1;
+    object->draw_flags = object->draw_flags & ~1;
 }
 
 /**
@@ -722,26 +659,26 @@ static inline void show(Battle39EFE0Object2* object)
  * @param self Range display to change.
  * @param radius New radius.
  */
-void set_range_display_radius(Battle39EFE0Object3* self, float radius)
+void set_range_display_radius(BattleRangeDisplay* self, float radius)
 {
-    Battle39EFE0Object2* shown_waves;
+    BattleMultiWaveModel* shown_waves;
 
-    if (self->unk4c != radius)
+    if (self->radius != radius)
     {
-        self->unk4c = radius;
+        self->radius = radius;
 
         if (!(radius <= 0.0f))
         {
-            if (self->unk62 == 0)
+            if ((u8)self->unk62 == 0)
             {
-                Battle39EFE0Object* shown_circle = self->unk40;
+                Battle39EFE0Object* shown_circle = ((Battle39EFE0Object*)self->unk40);
 
                 if (shown_circle != 0)
                 {
                     show(shown_circle);
                 }
 
-                shown_waves = self->unk44;
+                shown_waves = ((BattleMultiWaveModel*)self->unk44);
 
                 if (shown_waves != 0)
                 {
@@ -749,59 +686,50 @@ void set_range_display_radius(Battle39EFE0Object3* self, float radius)
                 }
             }
 
-            Battle39EFE0Object* circle = self->unk40;
+            Battle39EFE0Object* circle = ((Battle39EFE0Object*)self->unk40);
 
             if (circle != 0)
             {
                 circle->unk960 = radius;
                 circle->unk972 = 1;
-                self->unk40->unk95c = ee_min(0.15f * radius, 25.0f);
+                ((Battle39EFE0Object*)self->unk40)->unk95c = ee_min(0.15f * radius, 25.0f);
             }
 
             self->unk62 = 1;
             return;
         }
 
-        Battle39EFE0Object* hidden_circle = self->unk40;
+        Battle39EFE0Object* hidden_circle = ((Battle39EFE0Object*)self->unk40);
 
         if (hidden_circle != 0)
         {
             hidden_circle->unk960 = 0.0f;
             hidden_circle->unk972 = 1;
-            Battle39EFE0Object* reset_circle = self->unk40;
+            Battle39EFE0Object* reset_circle = ((Battle39EFE0Object*)self->unk40);
             reset_circle->unk96c = reset_circle->unk971 - 1;
         }
 
-        Battle39EFE0Object2* waves = self->unk44;
+        BattleMultiWaveModel* waves = ((BattleMultiWaveModel*)self->unk44);
 
         if (waves != 0)
         {
-            Battle39EFE0Object2* wave = waves->unka40;
-            s32 wave_count = waves->unka50;
+            BattleMultiWaveModel* wave = ((BattleMultiWaveModel*)waves->waves);
+            s32 wave_count = waves->wave_count;
 
             for (s32 i = 0; i < wave_count; i++)
             {
-                wave->unk14 = 0;
-                wave = (Battle39EFE0Object2*)((u8*)wave + 0x20);
+                wave->unk14[0] = 0;
+                wave = (BattleMultiWaveModel*)((u8*)wave + 0x20);
             }
 
-            finish(self->unk44);
+            finish(((BattleMultiWaveModel*)self->unk44));
         }
 
         self->unk62 = 0;
     }
 }
 
-struct Battle39F140Object3
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    Battle39F140Object2* unk40;
-    Battle39F140Object5* unk44;
-    u8 unk48[0x1B];
-    s8 unk63;
-    u8 unk64;
-};
+class FieldVec4A;
 
 class Battle39F140Object2
 {
@@ -829,62 +757,39 @@ public:
     s8 unk972;
 };
 
-class Battle39F140Object5
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20(s32 value0);
-
-    u8 unk04[0xA38];
-    Battle39F140Object2* unka40;
-    u8 unka44[0xC];
-    s32 unka50;
-};
-
 /**
  * @brief Move the range display. After a jump the waves start again, and the pulse waits while the display moved fast.
  * @param self Range display to move.
  * @param position New position.
  */
-void move_range_display(Battle39F140Object3* self, FieldVec4A* position)
+void move_range_display(BattleRangeDisplay* self, FieldVec4A* position)
 {
     FieldVec4A ground_position;
     FieldVec4A old_position;
     FieldVec4A distance_result;
-    ground_position = (*position);
+    ground_position = *position;
     ground_position.y = 0.0f;
     old_position = self->unk30;
     old_position.y = 0.0f;
     vu0_distance_xyz(&old_position, &distance_result, &ground_position);
     float distance = distance_result.x;
-    self->unk30 = (*position);
+    self->unk30 = *position;
 
     if (!(distance < 12.0f))
     {
-        if (self->unk40 != 0)
+        if (((Battle39F140Object2*)self->unk40) != 0)
         {
-            self->unk40->func_slot20((s32)&ground_position, (s32)&ground_position);
-            Battle39F140Object2* circle_model = self->unk40;
+            ((Battle39F140Object2*)self->unk40)->func_slot20((s32)&ground_position, (s32)&ground_position);
+            Battle39F140Object2* circle_model = ((Battle39F140Object2*)self->unk40);
             circle_model->unk972 = 1;
         }
 
-        if (self->unk44 != 0)
+        if (((BattleMultiWaveModel*)self->unk44) != 0)
         {
-            self->unk44->func_slot20((s32)&ground_position);
-            Battle39F140Object5* waves = self->unk44;
-            Battle39F140Object2* wave = waves->unka40;
-            s32 wave_count = waves->unka50;
+            ((BattleMultiWaveModel*)self->unk44)->set_translation_vector((const LibVector4*)((s32)&ground_position));
+            BattleMultiWaveModel* waves = ((BattleMultiWaveModel*)self->unk44);
+            Battle39F140Object2* wave = ((Battle39F140Object2*)waves->waves);
+            s32 wave_count = waves->wave_count;
 
             for (s32 i = 0; i < wave_count; i++)
             {
@@ -899,22 +804,22 @@ void move_range_display(Battle39F140Object3* self, FieldVec4A* position)
         return;
     }
 
-    if (self->unk40 != 0)
+    if (((Battle39F140Object2*)self->unk40) != 0)
     {
-        self->unk40->func_slot20((s32)&ground_position, (s32)&ground_position);
-        Battle39F140Object2* circle_model = self->unk40;
+        ((Battle39F140Object2*)self->unk40)->func_slot20((s32)&ground_position, (s32)&ground_position);
+        Battle39F140Object2* circle_model = ((Battle39F140Object2*)self->unk40);
         circle_model->unk972 = 1;
 
-        if (self->unk64 != 0)
+        if ((u8)self->unk64 != 0)
         {
-            Battle39F140Object2* circle = self->unk40;
+            Battle39F140Object2* circle = ((Battle39F140Object2*)self->unk40);
             circle->unk96c = circle->unk971 - 1;
         }
     }
 
-    if (self->unk44 != 0)
+    if (((BattleMultiWaveModel*)self->unk44) != 0)
     {
-        self->unk44->func_slot20((s32)&ground_position);
+        ((BattleMultiWaveModel*)self->unk44)->set_translation_vector((const LibVector4*)((s32)&ground_position));
     }
 
     self->unk64 = 0;

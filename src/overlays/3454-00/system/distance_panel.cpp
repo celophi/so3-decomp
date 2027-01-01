@@ -14,7 +14,7 @@ struct Battle2080C0Object5;
 struct Battle2080C0Object6;
 struct Battle208200Object5;
 class Battle208200Object6;
-extern u8 D_1B6030[4];
+extern u8 g_player_controllers_3[4];
 extern u8 D_1B6034[4];
 extern u8 D_1B6038[8];
 extern u32 D_1B6040[2];
@@ -253,7 +253,7 @@ void update_distance_state(Battle2080C0Object3* self)
         {
             BattleActor* candidate = self->unke4->unk78[i];
 
-            if (candidate != 0 && D_1B6030[player] == candidate->controller)
+            if (candidate != 0 && g_player_controllers_3[player] == candidate->controller)
             {
                 actor = candidate;
                 break;

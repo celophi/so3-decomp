@@ -17,6 +17,14 @@ class FieldVec4A;
  */
 void battle_effect_body_set_color(BattleModelObject* self, const FieldVec4A* color);
 
+/**
+ * @brief Set one of the two color factors of a model and apply the resulting color.
+ * @param self Object to change.
+ * @param color New factor.
+ * @param index Factor to set, 0 for view_color_factor or 1 for color_factor.
+ */
+void set_model_color_factor(BattleModelObject* self, const FieldVec4A* color, s32 index);
+
 void load_model_data(BattleStage* self, void* data, s32 uses_in_place);
 
 #endif

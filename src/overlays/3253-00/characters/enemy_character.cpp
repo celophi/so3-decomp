@@ -12,7 +12,6 @@
 
 class BattleEnemyActor;
 
-struct Battle2705C0Object6;
 class Battle27CAD0Object2;
 
 /**
@@ -376,8 +375,6 @@ void update_boss_defeat(Battle27CAD0Object5* self)
 }
 #pragma pop
 
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
-
 /**
  * @brief Update the defeat of an enemy: play its motion, then fade and flatten the model until it is gone.
  */
@@ -408,7 +405,7 @@ void BattleEnemyActor::update_plain_defeat()
         start_color.x = 0.7f;
         start_color.y = 0.1f;
         start_color.z = 0.25f;
-        set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&start_color, 1);
+        set_model_color_factor(this, &start_color, 1);
         play_defeat_voice(0);
         resident_sound_play_at(g_sound, 0x187, sound_emitter, 0, 0, 0x60, 0);
         action_step++;
@@ -425,7 +422,7 @@ void BattleEnemyActor::update_plain_defeat()
 
         if (!(color.w <= 0.0f))
         {
-            set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&color, 1);
+            set_model_color_factor(this, &color, 1);
             model_scale = scale_vector;
             return;
         }
@@ -434,7 +431,7 @@ void BattleEnemyActor::update_plain_defeat()
         end_color.y = 1.0f;
         end_color.z = 1.0f;
         end_color.w = 1.0f;
-        set_model_color_factor((Battle2705C0Object6*)this, (const FieldVec4A*)&end_color, 1);
+        set_model_color_factor(this, &end_color, 1);
         model_scale = end_color;
         set_visible(0);
         has_vanished = 1;

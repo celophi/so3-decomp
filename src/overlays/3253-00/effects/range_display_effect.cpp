@@ -1,4 +1,4 @@
-#include "overlays/3253-00/effects/range_display_effect.h"
+#include "overlays/3454-00/effects/range_display_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/system/Init.h"
@@ -17,8 +17,6 @@ struct Battle39F2E0Object7;
 struct Battle39F5E0Object11;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
-
-extern u8 D_168650[];
 
 struct Battle39F2E0Object4
 {
@@ -664,142 +662,27 @@ s32 create_range_display_models(void* display)
     return 1;
 }
 
-struct Battle39F8A0Object
+/** @brief Destroy the range display and stop its sounds. */
+BattleRangeDisplay::~BattleRangeDisplay()
 {
-    s32 unk00;
-    u8 unk04[0x18];
-    s32* unk1c;
-    s32 unk20;
-};
-
-/**
- * @brief Destroy the range display and stop its sounds.
- * @param self Range display to destroy.
- * @param flags Positive to also free the memory.
- * @return The range display.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_00399390(Battle39F8A0Object* self, s16 flags)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_168650;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 index = 0; index < self->unk20; index++)
-                {
-                    s32 sound = self->unk1c[index];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c[index] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_157610;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_157600;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_1575F0;
-                    }
-                }
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
-struct Battle39F9F0Object
+/** @brief Construct a range display with a radius of 500, 24 sides and 10 rings. */
+BattleRangeDisplay::BattleRangeDisplay()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0x1];
-    s8 unk25;
-    u8 unk26[0xA];
-    FieldVec4A unk30;
-    s32 unk40;
-    s32 unk44;
-    float unk48;
-    float unk4c;
-    s32 unk50;
-    s32 unk54;
-    s32 unk58;
-    float unk5c;
-    s8 unk60;
-    s8 unk61;
-    s8 unk62;
-    s8 unk63;
-    s8 unk64;
-};
-
-/**
- * @brief Construct a range display with a radius of 500, 24 sides and 10 rings.
- * @param self Range display to construct.
- * @return The range display.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003994E0(Battle39F9F0Object* self)
-{
-    self->unk00 = (s32)D_1575F0;
-    self->unk00 = (s32)D_157600;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_157610;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ED70;
-    self->unk14 = -1;
-    self->unk18 = -1;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk00 = (s32)D_168650;
-    clear_vector((LibVector4*)&self->unk30);
-    self->unk30.w = 1.0f;
-    self->unk40 = 0;
-    self->unk44 = 0;
-    self->unk48 = 12.0f;
-    self->unk4c = 500.0f;
-    self->unk50 = 0x3ECCCCCD;
-    self->unk54 = 0x804060FF;
-    self->unk58 = 0;
-    self->unk5c = 30.0f;
-    self->unk60 = 0x18;
-    self->unk61 = 10;
-    self->unk62 = 0;
-    self->unk63 = 1;
-    self->unk64 = 0;
-    return self;
+    clear_vector((LibVector4*)&unk30);
+    unk30.w = 1.0f;
+    unk40 = 0;
+    unk44 = 0;
+    unk48 = 12.0f;
+    radius = 500.0f;
+    unk50 = 0.4f;
+    color = 0x804060FF;
+    unk58 = 0.0f;
+    unk5c = 30.0f;
+    side_count = 0x18;
+    ring_count = 10;
+    unk62 = 0;
+    unk63 = 1;
+    unk64 = 0;
 }

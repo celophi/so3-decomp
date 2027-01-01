@@ -256,7 +256,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x296:
             case 0x297:
             case 0x12F:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                     checked_hp(&records[index]) != checked_max_hp(&records[index]))
                 {
                     usable = true;
@@ -269,7 +269,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
                 {
                     if (records[i].stat_limit_type == 0 && records[i].character_id != 0 &&
-                        !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                        !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                         checked_hp(&records[i]) != checked_max_hp(&records[i]))
                     {
                         usable = true;
@@ -298,7 +298,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x222:
             case 0x223:
             case 0x224:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                     checked_mp(&records[index]) != checked_max_mp(&records[index]))
                 {
                     usable = true;
@@ -326,13 +326,13 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x22A:
             case 0x22B:
             case 0x22C:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                     checked_hp(&records[index]) != checked_max_hp(&records[index]))
                 {
                     usable = true;
                 }
 
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                     checked_mp(&records[index]) != checked_max_mp(&records[index]))
                 {
                     usable = true;
@@ -361,7 +361,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x12:
             case 0x32:
-                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_02))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_PARALYSIS))
                 {
                     usable = true;
                 }
@@ -372,7 +372,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
                 {
                     if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
-                        (character_flags(&records[i]) & CHARACTER_STATUS_02))
+                        (character_flags(&records[i]) & CHARACTER_STATUS_PARALYSIS))
                     {
                         usable = true;
                     }
@@ -381,7 +381,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x14:
             case 0x34:
-                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_04))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_PETRIFICATION))
                 {
                     usable = true;
                 }
@@ -392,7 +392,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
                 {
                     if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
-                        (character_flags(&records[i]) & CHARACTER_STATUS_04))
+                        (character_flags(&records[i]) & CHARACTER_STATUS_PETRIFICATION))
                     {
                         usable = true;
                     }
@@ -401,7 +401,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x16:
             case 0x36:
-                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_20))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_FREEZE))
                 {
                     usable = true;
                 }
@@ -412,7 +412,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
                 {
                     if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
-                        (character_flags(&records[i]) & CHARACTER_STATUS_20))
+                        (character_flags(&records[i]) & CHARACTER_STATUS_FREEZE))
                     {
                         usable = true;
                     }
@@ -421,7 +421,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 break;
             case 0x18:
             case 0x38:
-                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_40))
+                if (!(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) && (character_flags(&records[index]) & CHARACTER_STATUS_SILENCE))
                 {
                     usable = true;
                 }
@@ -432,7 +432,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
                 for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++)
                 {
                     if (records[i].stat_limit_type == 0 && records[i].character_id != 0 && !(character_flags(&records[index]) & CHARACTER_STATUS_DOWN) &&
-                        (character_flags(&records[i]) & CHARACTER_STATUS_40))
+                        (character_flags(&records[i]) & CHARACTER_STATUS_SILENCE))
                     {
                         usable = true;
                     }
@@ -471,7 +471,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x116:
             case 0x117:
             case 0x118:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                     checked_hp(&records[index]) != checked_max_hp(&records[index]))
                 {
                     usable = true;
@@ -491,7 +491,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x119:
             case 0x11A:
             case 0x11B:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) &&
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) &&
                     checked_mp(&records[index]) != checked_max_mp(&records[index]))
                 {
                     usable = true;
@@ -583,7 +583,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CC:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -618,7 +618,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CD:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -653,7 +653,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CE:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -688,7 +688,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1CF:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -723,7 +723,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D0:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -758,7 +758,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D1:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -793,7 +793,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D2:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -828,7 +828,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D3:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -863,7 +863,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D4:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -898,7 +898,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D5:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -933,7 +933,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1D9:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -968,7 +968,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DA:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1003,7 +1003,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DB:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1038,7 +1038,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DC:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1073,7 +1073,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DD:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1108,7 +1108,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DE:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1143,7 +1143,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1DF:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1178,7 +1178,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E0:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1213,7 +1213,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E1:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1248,7 +1248,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E2:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1283,7 +1283,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E3:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1318,7 +1318,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E4:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1353,7 +1353,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E5:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1388,7 +1388,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x1E6:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1423,7 +1423,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x2A1:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1458,7 +1458,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x2A2:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1493,7 +1493,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x2A3:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1528,7 +1528,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             }
             case 0x17E:
             {
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     u8 mask = g_item_catalog[checked_catalog_index(allocation)].equipment_mask;
 
@@ -1569,14 +1569,14 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
 
                 break;
             case 0x161:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_02)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PARALYSIS)))
                 {
                     usable = true;
                 }
 
                 break;
             case 0x162:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     usable = true;
                 }
@@ -1618,7 +1618,7 @@ bool can_use_item(ItemCreationAllocationRecord* allocation, s32 index)
             case 0x107:
             case 0x108:
             case 0x109:
-                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+                if (!(character_flags(&records[index]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
                 {
                     usable = true;
                 }
@@ -2181,10 +2181,10 @@ s32 use_item_on_member(ItemCreationAllocationRecord* record, s32 character)
                 add_character_flags(&records[character], CHARACTER_STATUS_POISON);
                 break;
             case 0x161:
-                add_character_flags(&records[character], CHARACTER_STATUS_02);
+                add_character_flags(&records[character], CHARACTER_STATUS_PARALYSIS);
                 break;
             case 0x162:
-                add_character_flags(&records[character], CHARACTER_STATUS_04);
+                add_character_flags(&records[character], CHARACTER_STATUS_PETRIFICATION);
                 break;
             case 0x164:
                 add_character_flags(&records[character], CHARACTER_STATUS_DOWN);
@@ -2641,7 +2641,8 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
     case 689:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+            if (records->stat_limit_type == 0 && records->character_id != 0 &&
+                !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
             {
                 restore_hp(records, 30);
             }
@@ -2651,7 +2652,8 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
     case 690:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+            if (records->stat_limit_type == 0 && records->character_id != 0 &&
+                !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
             {
                 restore_hp(records, 60);
             }
@@ -2661,7 +2663,8 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
     case 691:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)))
+            if (records->stat_limit_type == 0 && records->character_id != 0 &&
+                !(character_flags(records) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)))
             {
                 restore_hp(records, 90);
             }
@@ -2751,60 +2754,60 @@ void use_recovery_item(LibCharacterRecord* records, s32 index, s32 item)
         break;
     case 18:
     case 50:
-        remove_character_flags(&records[index], CHARACTER_STATUS_02);
+        remove_character_flags(&records[index], CHARACTER_STATUS_PARALYSIS);
         break;
     case 19:
     case 51:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_02))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_PARALYSIS))
             {
-                remove_character_flags(records, CHARACTER_STATUS_02);
+                remove_character_flags(records, CHARACTER_STATUS_PARALYSIS);
             }
         }
 
         break;
     case 20:
     case 52:
-        remove_character_flags(&records[index], CHARACTER_STATUS_04);
+        remove_character_flags(&records[index], CHARACTER_STATUS_PETRIFICATION);
         break;
     case 21:
     case 53:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_04))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_PETRIFICATION))
             {
-                remove_character_flags(records, CHARACTER_STATUS_04);
+                remove_character_flags(records, CHARACTER_STATUS_PETRIFICATION);
             }
         }
 
         break;
     case 22:
     case 54:
-        remove_character_flags(&records[index], CHARACTER_STATUS_20);
+        remove_character_flags(&records[index], CHARACTER_STATUS_FREEZE);
         break;
     case 23:
     case 55:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_20))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_FREEZE))
             {
-                remove_character_flags(records, CHARACTER_STATUS_20);
+                remove_character_flags(records, CHARACTER_STATUS_FREEZE);
             }
         }
 
         break;
     case 24:
     case 56:
-        remove_character_flags(&records[index], CHARACTER_STATUS_40);
+        remove_character_flags(&records[index], CHARACTER_STATUS_SILENCE);
         break;
     case 25:
     case 57:
         for (s32 i = 0; i < LIB_CHARACTER_RECORD_COUNT; i++, records++)
         {
-            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_40))
+            if (records->stat_limit_type == 0 && records->character_id != 0 && (character_flags(records) & CHARACTER_STATUS_SILENCE))
             {
-                remove_character_flags(records, CHARACTER_STATUS_40);
+                remove_character_flags(records, CHARACTER_STATUS_SILENCE);
             }
         }
 

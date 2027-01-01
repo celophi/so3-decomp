@@ -78,5 +78,5 @@
 #include "system/distance_panel.cpp"
 #include "system/game_over.cpp"
 #include "system/bonus_gauge.cpp"
-#include "system/select_target.cpp"
+#include "system/SelectTarget.cpp"
 #include "system/inline_methods.cpp"

@@ -18,6 +18,8 @@ class BattleConfusionEffect;
 
 class BattleParalysisEffect;
 
+#define BATTLE_ACTOR_DISABLE_MASK 0x1F
+
 struct Battle2A1CA0Object2;
 struct Battle2A1CA0Object4;
 class FieldVec4A;

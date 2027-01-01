@@ -165,7 +165,7 @@ struct LibTextWidget : public LibDrawWidget
      * @brief Count the glyphs the widget's text lays out, expanding numbers, names and item names.
      * @return Number of glyphs.
      */
-    s32 func_004C6A40();
+    s32 count_glyphs();
 
     /**
      * @brief Step the animation of every glyph that is animated and started before the widget's time.
