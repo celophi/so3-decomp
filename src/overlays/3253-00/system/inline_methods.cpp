@@ -34,6 +34,234 @@ float lib_float_segment_interpolate(void* object, float key);
 
 void lib_vector_segment_interpolate(void* object);
 
+struct N66Vector4Source
+{
+    float x;
+    float y;
+    float z;
+    float w;
+};
+
+struct WrapperPointerSlots
+{
+    u8 pad00[0x10];
+    void* field10;
+    u8 pad14[8];
+    void* field1C;
+};
+
+struct N59Receiver0_0020D730
+{
+    u32 unk00;
+    u8 pad04[0xC];
+    void* vtable;
+};
+
+struct ConstantByteSetterOwnertext_0020D730
+{
+    u8 unk00[0x60];
+    u8 unk60;
+};
+
+struct HalfwordGetterOwnertext_0020D730
+{
+    u8 unk00[0x18];
+    s16 unk18;
+    s16 unk1a;
+    u8 unk1c[0x4];
+    s16 unk20;
+    s16 unk22;
+    u8 unk24[0x4];
+    s16 unk28;
+    s16 unk2a;
+    u8 unk2c[0xC];
+    s16 unk38;
+    s16 unk3a;
+    u8 unk3c[0xC];
+    s16 unk48;
+    s16 unk4a;
+};
+
+struct WordGetterOwnertext_0020D730
+{
+    u8 unk00[0x4];
+    u32 unk04;
+    u8 unk08[0x8];
+    u32 unk10;
+    u8 unk14[0x4];
+    u32 unk18;
+    u8 unk1c[0x4];
+    u32 unk20;
+    u8 unk24[0xC];
+    u32 unk30;
+    u8 unk34[0xC];
+    u32 unk40;
+};
+
+struct ClearForwardWordOwnertext_0020D730
+{
+    u8 unk00[0x48];
+    u32 unk48;
+    u32 unk4c;
+};
+
+/** Four consecutive words cleared by the small reset helpers. */
+struct FourWordClearOwnertext_0020D730
+{
+    u32 words[4];
+};
+
+struct FlagQuadwordOwnertext_0020D730
+{
+    u8 unk00[0x20];
+    unsigned __int128 slots[3];
+    u8 ready;
+};
+
+struct FlagFloatQuadOwnertext_0020D730
+{
+    u8 unk00[0x30];
+    float values[4];
+    u8 unk40[0x10];
+    u8 flag50;
+};
+
+struct FlagFloatTripleOwnertext_0020D730
+{
+    u8 pad00[0x40];
+    float values[3];
+    u8 pad4C[4];
+    u8 flag50;
+};
+
+struct PackedModePair
+{
+    u8 lowMode : 4;
+    u8 highMode : 4;
+    u8 hasModeFour : 1;
+    u8 unk01_1_7 : 7;
+};
+
+struct PackedModesOwner
+{
+    u8 unk00[0x22];
+    PackedModePair at22;
+    u8 unk24[0x6];
+    PackedModePair at2a;
+    u8 unk2c[0x6];
+    PackedModePair at32;
+    u8 unk34[0xE];
+    PackedModePair at42;
+    u8 unk44[0xE];
+    PackedModePair at52;
+};
+
+struct FloatKeyScanEntry_text_0020D730_08
+{
+    float key00;
+    u8 unk04[0x4];
+};
+
+struct FloatDiffEntry_text_0020D730_08
+{
+    u32 unk00;
+    float value;
+};
+
+struct FloatDiffEntry_text_0020D730_10
+{
+    u32 unk00;
+    float value;
+    u8 unk08[8];
+};
+
+struct FloatKeyScanOwner_text_0020D730_08
+{
+    u8 unk00[0x4];
+    FloatKeyScanEntry_text_0020D730_08* entries;
+    u8 unk08[0x10];
+    s16 count18;
+    u8 unk1a[0x6];
+    s16 count20;
+    u8 unk22[0x6];
+    s16 count28;
+    u8 unk2a[0xE];
+    s16 count38;
+    u8 unk3a[0xE];
+    s16 count48;
+};
+
+struct FloatKeyScanEntry_text_0020D730_10
+{
+    float key00;
+    u8 unk04[0x8];
+    float key0c;
+};
+
+struct FloatKeyScanOwner_text_0020D730_10
+{
+    u8 unk00[0x4];
+    FloatKeyScanEntry_text_0020D730_10* entries;
+    u8 unk08[0x10];
+    s16 count18;
+    u8 unk1a[0x6];
+    s16 count20;
+    u8 unk22[0x6];
+    s16 count28;
+    u8 unk2a[0xE];
+    s16 count38;
+    u8 unk3a[0xE];
+    s16 count48;
+};
+
+struct FloatKeyScanEntry_text_0020D730_20
+{
+    float key00;
+    u8 unk04[0x8];
+    float key0c;
+    u8 unk10[0x10];
+};
+
+struct FloatKeyScanOwner_text_0020D730_20
+{
+    u8 unk00[0x4];
+    FloatKeyScanEntry_text_0020D730_20* entries;
+    u8 unk08[0x10];
+    s16 count18;
+    u8 unk1a[0x6];
+    s16 count20;
+    u8 unk22[0x6];
+    s16 count28;
+    u8 unk2a[0xE];
+    s16 count38;
+    u8 unk3a[0xE];
+    s16 count48;
+};
+
+struct FloatKeyScanEntry_text_0020D730_30
+{
+    float key00;
+    u8 unk04[0x8];
+    float key0c;
+    u8 unk10[0x20];
+};
+
+struct FloatKeyScanOwner_text_0020D730_30
+{
+    u8 unk00[0x4];
+    FloatKeyScanEntry_text_0020D730_30* entries;
+    u8 unk08[0x10];
+    s16 count18;
+    u8 unk1a[0x6];
+    s16 count20;
+    u8 unk22[0x6];
+    s16 count28;
+    u8 unk2a[0xE];
+    s16 count38;
+    u8 unk3a[0xE];
+    s16 count48;
+};
+
 /**
  * @brief Report the default list kind.
  * @param object Object.

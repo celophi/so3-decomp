@@ -2736,7 +2736,7 @@ void FieldCardChoiceWindow::update_choices(s32 selected)
         else if (index == selected)
         {
             text->set_tint(MENU_TINT_HIGHLIGHT);
-            selected_width = text->func_004C6A40() * 24;
+            selected_width = text->count_glyphs() * 24;
         }
         else
         {
@@ -3020,7 +3020,7 @@ void FieldMainMenuHelpWindow::show_help(s32 text_key)
         scrolling = 0;
         timer = 0;
         lib_text_set_resource(text, get_resource_slot(), text_key, 0);
-        width = text->func_004C6A40();
+        width = text->count_glyphs();
     }
 }
 
@@ -3746,7 +3746,7 @@ static inline s32 character_flags(const LibCharacterRecord* record)
 {
     if (record->flags_experience_checksum != flags_experience_checksum(record))
     {
-        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION;
     }
 
     return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
@@ -3828,7 +3828,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
             FieldImageResourceWidget* portrait = new (1139, g_ctopview_cpp_name) FieldImageResourceWidget;
             void* allocation;
 
-            if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
+            if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION))
             {
                 allocation = g_menu_runtime->resources->get_image((u8)(id + MENU_SLOT_DOWN_PORTRAITS));
             }
@@ -3850,7 +3850,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
             lib_container_attach_widget(FieldMenuWindow::window_container, name);
             string_labels.append_string_label(name);
 
-            if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
+            if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION))
             {
                 name->set_tint(MENU_TINT_RED);
             }
@@ -4020,7 +4020,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
                 switch (i)
                 {
                 case 0:
-                    if (character_flags(&records[row]) & CHARACTER_STATUS_02)
+                    if (character_flags(&records[row]) & CHARACTER_STATUS_PARALYSIS)
                     {
                         record = g_menu_runtime->resources->find_frames(MENU_IMAGE_STATUS_02);
                         set_display_scale(icon, 0.9f);
@@ -4040,7 +4040,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
                     break;
                 case 2:
-                    if (character_flags(&records[row]) & CHARACTER_STATUS_04)
+                    if (character_flags(&records[row]) & CHARACTER_STATUS_PETRIFICATION)
                     {
                         record = g_menu_runtime->resources->find_frames(MENU_IMAGE_STATUS_04);
                         set_display_scale(icon, 0.9f);
@@ -4050,7 +4050,7 @@ s32 FieldMainMenuPartyWindow::create_widgets(u32 slot)
 
                     break;
                 case 3:
-                    if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04))
+                    if (character_flags(&records[row]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION))
                     {
                         record = g_menu_runtime->resources->find_frames(MENU_IMAGE_DOWN);
                         icon->init_image_display(94.0f, 16.0f + step * row, record);

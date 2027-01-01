@@ -278,7 +278,7 @@ void set_notice_line(BattleNoticePanel* self)
         text->draw_color = draw_color;
         text_scale = 1.0f;
         text->needs_redraw = 1;
-        s32 glyph_count = func_004C6A40(text);
+        s32 glyph_count = text->count_glyphs();
 
         if (line_kind == 0 || (u32)(line_kind - 4) <= 1 || line_kind == 6)
         {

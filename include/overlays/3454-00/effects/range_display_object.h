@@ -6,13 +6,6 @@
 class BattleRangeCircleModel;
 struct Battle39E3B0Object10;
 class BattleRangeDisplay;
-
-class BattleRangeDisplay;
-
-class BattleRangeDisplay;
-
-class BattleRangeDisplay;
-
 class FieldVec4A;
 
 /**

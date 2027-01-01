@@ -22,7 +22,7 @@
 #include "overlays/3454-00/interface/screen_mask.h"
 #include "overlays/3454-00/system/packet_helpers.h"
 #include "overlays/3454-00/system/screen_pass.h"
-#include "overlays/3454-00/system/select_target.h"
+#include "overlays/3454-00/system/SelectTarget.h"
 #include "overlays/3454-00/system/versus_result.h"
 #include "overlays/3454-00/system/versus_timer.h"
 #include "overlays/3454-00/battle_items.h"
@@ -1070,8 +1070,6 @@ bool battle_check_outcome(BattleKernel* self)
 
 #pragma inline_depth(4)
 
-void start_target_selection(void* object0, s32 value1, s32 value2, s32 value3, u8 value4, float value5);
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
@@ -1080,52 +1078,50 @@ void start_target_selection(void* object0, s32 value1, s32 value2, s32 value3, u
  * @param self Battle kernel.
  * @param player Player, 0 or 1.
  * @param member Actor the player controls.
- * @return -1 while the selection runs, 0 when it was canceled, 3 when the menu was opened instead, otherwise the
- *         button that chose the target.
- * TODO: My guess is that the third argument of the selector's start marks the sides that are lit up.
+ * @return -1 while the selection runs, then how it ended as a BattleTargetResult.
  */
 s32 update_target_selection(BattleKernel* self, s32 player, void* member)
 {
     switch (self->selection_steps[player])
     {
     case 0:
-        s32 sides;
-        s32 marked_sides;
-        u8 has_one_target;
+        s32 allowed;
+        s32 first_mode;
+        u8 is_mode_fixed;
         float range = self->target_range;
         s32 kind = self->selection_kind;
 
         switch (kind)
         {
-        case 3:
-            sides = 7;
-            has_one_target = 1;
-            marked_sides = 7;
+        case TARGET_SELECTION_VIEW:
+            allowed = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE;
+            is_mode_fixed = 1;
+            first_mode = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE;
             break;
-        case 0:
-            sides = 6;
-            has_one_target = 1;
-            marked_sides = 6;
+        case TARGET_SELECTION_ATTACK:
+            allowed = TARGETS_ENEMIES | TARGETS_ONE;
+            is_mode_fixed = 1;
+            first_mode = TARGETS_ENEMIES | TARGETS_ONE;
             break;
-        case 1:
-            sides = self->selectable_targets;
-            has_one_target = 1;
-            marked_sides = sides;
+        case TARGET_SELECTION_SKILL:
+            allowed = self->selectable_targets;
+            is_mode_fixed = 1;
+            first_mode = allowed;
             break;
-        case 2:
-            sides = self->selectable_targets;
-            marked_sides = 0;
-            has_one_target = 0;
+        case TARGET_SELECTION_ITEM:
+            allowed = self->selectable_targets;
+            first_mode = 0;
+            is_mode_fixed = 0;
             break;
         }
 
-        start_target_selection(self->selectors[player], kind, sides, marked_sides, has_one_target, range);
+        self->selectors[player]->start_target_selection(kind, allowed, first_mode, is_mode_fixed, range);
         BattleTargetSelector* selector = self->selectors[player];
         selector->is_active = 1;
         selector->is_packet_ready = 1;
         ((BattleCamera*)self->camera)->set_camera_mode(2, 1);
 
-        if (self->selection_kind == 0)
+        if (self->selection_kind == TARGET_SELECTION_ATTACK)
         {
             self->target_side = 0;
         }
@@ -1133,19 +1129,19 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
         {
             s32 selectable = self->selectable_targets;
 
-            if (selectable & 0x10)
+            if (selectable & TARGETS_AROUND_USER)
             {
                 self->target_side = 0;
             }
-            else if ((selectable & 3) == 3)
+            else if ((selectable & (TARGETS_PARTY | TARGETS_ENEMIES)) == (TARGETS_PARTY | TARGETS_ENEMIES))
             {
                 self->target_side = 0;
             }
-            else if (selectable & 1)
+            else if (selectable & TARGETS_PARTY)
             {
                 self->target_side = 1;
             }
-            else if (selectable & 8)
+            else if (selectable & TARGETS_WHOLE_SIDE)
             {
                 self->target_side = 0;
             }
@@ -1163,12 +1159,12 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
         {
             self->camera->framed_side = 0;
         }
-        else if (self->selection_kind != 3)
+        else if (self->selection_kind != TARGET_SELECTION_VIEW)
         {
             self->camera->framed_side = self->target_side;
         }
 
-        if (self->selection_kind == 0)
+        if (self->selection_kind == TARGET_SELECTION_ATTACK)
         {
             BattleTargetSelector* attack_selector = self->selectors[player];
             set_player_target(self, player, (BattleActor*)member, attack_selector->selectable_targets[attack_selector->selected_index], 0);
@@ -1177,25 +1173,25 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
         if (g_battle->unk2c_bits.is_versus == 0 && self->can_open_menu != 0 && (try_open_menu(self) & 0xFF) == 1)
         {
             BattleTargetSelector* closed_selector = self->selectors[player];
-            closed_selector->result = 3;
-            ((BattleTargetSelector*)closed_selector)->finish_target_selection();
+            closed_selector->result = TARGET_RESULT_MENU_OPENED;
+            closed_selector->finish_target_selection();
         }
 
         BattleTargetSelector* open_selector = self->selectors[player];
 
-        if (is_equal((u8)open_selector->is_active, 0))
+        if (is_equal(open_selector->is_active, 0))
         {
-            s32 result = (u8)open_selector->result;
+            s32 result = open_selector->result;
 
-            if (result != 3)
+            if (result != TARGET_RESULT_MENU_OPENED)
             {
                 s32 finished_kind = self->selection_kind;
 
-                if (finished_kind != 3)
+                if (finished_kind != TARGET_SELECTION_VIEW)
                 {
-                    if (finished_kind == 2 && result == 1)
+                    if (finished_kind == TARGET_SELECTION_ITEM && result == TARGET_RESULT_CHOSEN)
                     {
-                        set_item_targets((BattlePlayerActor*)member, open_selector->chosen_count, (BattleActor* const*)open_selector->chosen_targets);
+                        set_item_targets((BattlePlayerActor*)member, open_selector->chosen_count, open_selector->chosen_targets);
                     }
                     else
                     {
@@ -1241,7 +1237,7 @@ void set_player_target(BattleKernel* self, s32 player, BattleActor* member, Batt
             {
                 self->targets[player] = new_target;
 
-                if (self->selection_kind != 0)
+                if (self->selection_kind != TARGET_SELECTION_ATTACK)
                 {
                     resident_sound_play(g_sound, 10, 0, 0, 0x7F, 0x40, 0);
                 }
@@ -1507,11 +1503,11 @@ void start_item_target_selection(BattleKernel* self, s16 item_number)
 
     if (selectable == 0)
     {
-        selectable = 6;
+        selectable = TARGETS_ENEMIES | TARGETS_ONE;
     }
 
     self->is_selecting_item_target = 1;
-    self->selection_kind = 2;
+    self->selection_kind = TARGET_SELECTION_ITEM;
     self->selectable_targets = selectable;
     self->target_range = range;
 }
@@ -1590,7 +1586,7 @@ void update_attack_target_selection(BattleKernel* self, s32 player, BattlePlayer
     {
         BattleTutorial* tutorial = g_battle->app->tutorial;
 
-        if (result == 0 || (tutorial != 0 && tutorial->awaited_action == 5))
+        if (result == TARGET_RESULT_CANCELED || (tutorial != 0 && tutorial->awaited_action == 5))
         {
             if (tutorial != 0 && tutorial->awaited_action == 5)
             {
@@ -1601,7 +1597,7 @@ void update_attack_target_selection(BattleKernel* self, s32 player, BattlePlayer
         }
         else
         {
-            if (result == 3)
+            if (result == TARGET_RESULT_MENU_OPENED)
             {
                 self->is_selecting_target[player] = 0;
                 return;
@@ -1621,7 +1617,7 @@ void update_attack_target_selection(BattleKernel* self, s32 player, BattlePlayer
                 tutorial->awaited_action = 0;
             }
 
-            if (result == 1)
+            if (result == TARGET_RESULT_CHOSEN)
             {
                 member->selected_target = (BattleActor*)self->targets[player];
                 press_player_buttons(member, 1);
@@ -1793,7 +1789,7 @@ void update_battle_control(BattleKernel* self)
                                 (self->pressed_buttons[i] & self->target_buttons))
                             {
                                 battle_actor_set_state((Battle2A0720Object4*)member, 0);
-                                self->selection_kind = 0;
+                                self->selection_kind = TARGET_SELECTION_ATTACK;
                                 self->target_range = 0;
                                 self->is_selecting_target[i] = 1;
                                 resident_sound_play(g_sound, 1, 0, 0, 0x7F, 0x40, 0);
@@ -1895,7 +1891,7 @@ void update_battle_control(BattleKernel* self)
 
             if (result >= 0)
             {
-                if (result == 0)
+                if (result == TARGET_RESULT_CANCELED)
                 {
                     self->is_item_target_chosen = 0;
                     ((BattleCamera*)self->camera)->set_camera_mode(7, 1);

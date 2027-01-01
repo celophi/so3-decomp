@@ -1,10 +1,7 @@
 #include "overlays/3454-00/battle_occlusion_fader.h"
+#include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
-
-struct Battle2705C0Object6;
-
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index);
 
 /** @brief Fade out actors that come too close to the camera and fade them in again when they are gone. */
 void BattleOcclusionFader::update()
@@ -75,7 +72,7 @@ void BattleOcclusionFader::update()
                     color.w = 0.0f;
                 }
 
-                set_model_color_factor((Battle2705C0Object6*)actor, &color, 0);
+                set_model_color_factor(actor, &color, 0);
             }
             else
             {
@@ -87,7 +84,7 @@ void BattleOcclusionFader::update()
                     restored_color.w = 1.0f;
                 }
 
-                set_model_color_factor((Battle2705C0Object6*)actor, &restored_color, 0);
+                set_model_color_factor(actor, &restored_color, 0);
             }
         }
 

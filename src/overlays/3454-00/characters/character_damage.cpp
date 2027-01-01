@@ -1021,7 +1021,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         {
             blocked = true;
         }
-        else if ((flags & CHARACTER_STATUS_04) && skill != 0x14)
+        else if ((flags & CHARACTER_STATUS_PETRIFICATION) && skill != 0x14)
         {
             blocked = true;
         }
@@ -1204,9 +1204,9 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             {
                 LibCharacterRecord* record = target->record;
 
-                if (character_status_flags(record) & CHARACTER_STATUS_04)
+                if (character_status_flags(record) & CHARACTER_STATUS_PETRIFICATION)
                 {
-                    remove_character_flags(record, CHARACTER_STATUS_04);
+                    remove_character_flags(record, CHARACTER_STATUS_PETRIFICATION);
                     play_sound(0x1B5, target->sound_emitter, 0);
 
                     if (target->has_petrify_tint)
@@ -2027,7 +2027,8 @@ static inline void wake_up(BattleActor* target)
 {
     if ((target->disable_flags & 1) && g_battle->status->phase < 7)
     {
-        if ((character_status_flags(target->record) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04)) || is_out_of_battle((const BattleObjectB84*)target))
+        if ((character_status_flags(target->record) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION)) ||
+            is_out_of_battle((const BattleObjectB84*)target))
         {
             return;
         }
@@ -2287,7 +2288,8 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             }
         }
 
-        if ((character_status_flags(target->record) & (CHARACTER_STATUS_02 | CHARACTER_STATUS_04 | CHARACTER_STATUS_20)) || (target->disable_flags & 0x1F))
+        if ((character_status_flags(target->record) & (CHARACTER_STATUS_PARALYSIS | CHARACTER_STATUS_PETRIFICATION | CHARACTER_STATUS_FREEZE)) ||
+            (target->disable_flags & 0x1F))
         {
             heavy = true;
         }
@@ -2795,7 +2797,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             s32 reaction;
             wake_up(target);
 
-            if (character_status_flags(target->record) & CHARACTER_STATUS_20)
+            if (character_status_flags(target->record) & CHARACTER_STATUS_FREEZE)
             {
                 bool freezes = false;
 

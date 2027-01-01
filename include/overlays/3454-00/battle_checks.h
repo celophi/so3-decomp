@@ -57,7 +57,7 @@ static inline s32 character_flags(const LibCharacterRecord* record)
 {
     if (record->flags_experience_checksum != flags_experience_checksum(record))
     {
-        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION;
     }
 
     return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
@@ -72,7 +72,7 @@ static inline s32 character_status_flags(const LibCharacterRecord* record)
 {
     if (record->flags_experience_checksum != (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
-        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION;
     }
 
     return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;
@@ -106,7 +106,7 @@ static inline s32 read_character_flags(const LibCharacterRecord* record)
 
     if (stored != flags_experience_checksum(record))
     {
-        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_04;
+        return CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PETRIFICATION;
     }
 
     return record->encoded_flags ^ LIB_CHARACTER_XOR_WORD;

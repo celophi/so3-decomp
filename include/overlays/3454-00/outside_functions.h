@@ -99,8 +99,6 @@ void func_004A8E30(s32 value0, s32 value1);
 
 void func_004ABA60(void* object0);
 
-s32 func_004C6A40(void* object0);
-
 float func_004CDA40(void* object0, void* object1);
 
 float func_004CEFD0(void* object0, void* object1);

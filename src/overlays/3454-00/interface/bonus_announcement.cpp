@@ -527,7 +527,7 @@ void draw_bonus_rows(Battle240D80Window* self, s32 buffer)
         }
 
         label->enabled = 1;
-        s32 length = func_004C6A40(label);
+        s32 length = ((LibTextWidget*)label)->count_glyphs();
         float spacing = 0.9f;
         float scale = 0.9f;
 

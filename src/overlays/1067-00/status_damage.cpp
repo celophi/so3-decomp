@@ -404,7 +404,7 @@ void FieldStatusPanel::update()
                 for (s32 i = 0; i < 8; i++)
                 {
                     if (!records[i].stat_limit_type && records[i].character_id && (character_flags(&records[i]) & CHARACTER_STATUS_POISON) &&
-                        !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_02 | CHARACTER_STATUS_04)))
+                        !(character_flags(&records[i]) & (CHARACTER_STATUS_DOWN | CHARACTER_STATUS_PARALYSIS | CHARACTER_STATUS_PETRIFICATION)))
                     {
                         hurt = true;
                         LibCharacterRecord* record = &records[i];

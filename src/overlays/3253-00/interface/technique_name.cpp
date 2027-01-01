@@ -251,7 +251,7 @@ s32 set_up_technique_name(BattleTechniqueName* self)
     lib_text_set_resource((LibTextWidget*)label, texts, name_id, 0);
     label->unk9c = 0x101010;
     label->unk40 = 1;
-    s32 length = ((LibTextWidget*)label)->func_004C6A40();
+    s32 length = ((LibTextWidget*)label)->count_glyphs();
 
     if (length >= 8)
     {

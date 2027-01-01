@@ -1,4 +1,5 @@
 #include "overlays/3454-00/tutorial/battle_tutorial_script.h"
+#include "overlays/3454-00/characters/base_polygon.h"
 #include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
@@ -573,8 +574,6 @@ void BattleTutorial::update_tutorial_fades()
         marker->update_combined_color_factor();
     }
 }
-
-float set_model_color_factor(void* object0, void* object1, s32 value2);
 
 /**
  * @brief Play a menu sound.

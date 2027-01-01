@@ -138,6 +138,7 @@ struct GsRegisterValue
 #define GS_PRIM_TME 0x10
 #define GS_PRIM_FGE 0x20
 #define GS_PRIM_ABE 0x40
+#define GS_PRIM_CTXT 0x200
 
 /** FGE as it sits in the upper word of a GIF tag's first doubleword. */
 #define GIF_TAG_HIGH_PRIM_FGE ((u32)(GIF_TAG_PRIM(GS_PRIM_FGE) >> 32))

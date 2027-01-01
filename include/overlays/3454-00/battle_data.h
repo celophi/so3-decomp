@@ -62,7 +62,6 @@ class BattleActor;
 class BattleItemEffectPlayer;
 class BattleTailLineEmitter;
 
-/** Object at 0x18, then 0xE4, then 0x0 of the shared battle state. */
 /** Which targets can be chosen, and how many at once. */
 enum BattleTargetFlags
 {
@@ -753,7 +752,9 @@ enum BattlePhase
 /** Bits of BattleStatus::pause_flags. */
 enum BattlePauseFlag
 {
-    BATTLE_PAUSE_DISC_ERROR = 8
+    BATTLE_PAUSE_GAME = 1,
+    BATTLE_PAUSE_DISC_ERROR = 8,
+    BATTLE_PAUSE_BONUS = 0x20
 };
 
 /** Bits of BattleStatus::party_effects that lower the fury the enemies start with. */

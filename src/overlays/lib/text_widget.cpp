@@ -160,7 +160,7 @@ extern LibGameState* g_game_state;
  * @brief Count the glyphs the widget's text lays out, expanding numbers, names and item names.
  * @return Number of glyphs.
  */
-s32 LibTextWidget::func_004C6A40()
+s32 LibTextWidget::count_glyphs()
 {
     u16 codes[0x80];
     s32 count = 0;

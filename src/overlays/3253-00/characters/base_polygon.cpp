@@ -304,16 +304,6 @@ void BattleModelObject::set_model_render_mode(u8 mode)
     }
 }
 
-struct Battle2705C0Object6
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20[2];
-    FieldVec4A unk40;
-    BattleScene* unk50;
-    u8 unk54[0x2];
-    u8 unk56;
-};
-
 class Battle2705C0Object4
 {
 public:
@@ -485,33 +475,34 @@ static inline Battle2705C0Object4* get_entry_part(const BattleScene* model, s32 
 
 /**
  * @brief Set one of the two color factors of a model and apply the resulting color.
- * @param self Model object to change.
+ * @param self Object to change.
  * @param color New factor.
- * @param index Factor to set, 0 or 1.
+ * @param index Factor to set, 0 for view_color_factor or 1 for color_factor.
  */
-void set_model_color_factor(Battle2705C0Object6* self, const FieldVec4A* color, s32 index)
+void set_model_color_factor(BattleModelObject* self, const FieldVec4A* color, s32 index)
 {
-    if ((self->unk20[index].x != color->x || self->unk20[index].y != color->y || self->unk20[index].z != color->z || self->unk20[index].w != color->w) &&
-        self->unk50 != 0)
+    if (((&self->view_color_factor)[index].x != color->x || (&self->view_color_factor)[index].y != color->y ||
+         (&self->view_color_factor)[index].z != color->z || (&self->view_color_factor)[index].w != color->w) &&
+        self->model != 0)
     {
-        self->unk20[index] = *color;
-        FieldVec4A product = self->unk40;
-        product.x *= self->unk20[0].x * self->unk20[1].x;
-        product.y *= self->unk20[0].y * self->unk20[1].y;
-        product.z *= self->unk20[0].z * self->unk20[1].z;
-        product.w *= self->unk20[0].w * self->unk20[1].w;
+        (&self->view_color_factor)[index] = *color;
+        FieldVec4A product = self->color;
+        product.x *= self->view_color_factor.x * self->color_factor.x;
+        product.y *= self->view_color_factor.y * self->color_factor.y;
+        product.z *= self->view_color_factor.z * self->color_factor.z;
+        product.w *= self->view_color_factor.w * self->color_factor.w;
         u8 mode;
 
         if (color->w >= 1.0f)
         {
-            mode = self->unk56;
+            mode = self->render_mode;
         }
         else
         {
             mode = 2;
         }
 
-        BattleScene* model = self->unk50;
+        BattleScene* model = self->model;
         s32 count = model->header->count;
 
         for (s32 i = 0; i < count; i++)

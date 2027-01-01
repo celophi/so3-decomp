@@ -4141,7 +4141,7 @@ void plan_ally_action(Battle2884C0Actor* self)
             continue;
         }
 
-        if (enemy->unk2f18 != 0 && enemy->unk556 <= 0x80 && !(character_status_flags(enemy->record) & CHARACTER_STATUS_40))
+        if (enemy->unk2f18 != 0 && enemy->unk556 <= 0x80 && !(character_status_flags(enemy->record) & CHARACTER_STATUS_SILENCE))
         {
             self->unk2ea0 = enemy;
         }
