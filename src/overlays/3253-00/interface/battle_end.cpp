@@ -1,4 +1,5 @@
 #include "overlays/3253-00/interface/battle_end.h"
+#include "overlays/3454-00/interface/BattleResult.h"
 #include "align.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
@@ -37,8 +38,6 @@ class Battle2537D0Object2;
 struct Battle2537D0Object9;
 struct Battle2539C0Object11;
 class Battle2539C0Object4;
-struct Battle2539C0Object6;
-struct Battle253C80Object2;
 struct Battle253C80Object5;
 struct Battle254050Object12;
 struct Battle256CC0Object3;
@@ -802,14 +801,8 @@ struct Battle2537D0Object8
     s32 unk94;
     s32 unk98;
     s32 unk9c;
-    Battle2537D0Object9* unka0;
+    BattleResultWindow* unka0;
     Battle2537D0Object2* unka4;
-};
-
-struct Battle2537D0Object10
-{
-    s32 unk00;
-    s32 unk04[32];
 };
 
 struct Battle2537D0Object9
@@ -819,10 +812,6 @@ struct Battle2537D0Object9
     BattleTrophyNotice* unk20;
     s32 unk24;
     s32 unk28[24];
-    Battle2537D0Object10 unk88;
-    u8 unk10c[0x48];
-    s32 unk154;
-    s32 unk158;
 };
 
 class Battle2537D0Object2
@@ -833,20 +822,6 @@ public:
     u8 unk04[0x78];
     s32 unk7c;
 };
-
-/**
- * @brief Give a window its data and its motion and start it.
- * @param target Window to start.
- * @param data Data to copy.
- * @param motion Motion to use.
- */
-static inline void start(Battle2537D0Object9* target, const Battle2537D0Object10& data, Battle2537D0Object2* motion)
-{
-    target->unk88 = data;
-    target->unk1c = motion;
-    target->unk154 = 3;
-    target->unk158 = 0;
-}
 
 /**
  * @brief Start saving the trophies won in this battle to the memory card and show them in the result window.
@@ -895,25 +870,25 @@ s32 start_trophy_save(Battle2537D0Object8* self)
         func_00414C30(self->unka4, entries, *ids);
     }
 
-    Battle2537D0Object10 trophy_list;
-    memset(&trophy_list, 0, sizeof(trophy_list));
+    BattleTrophyReport report;
+    memset(&report, 0, sizeof(report));
 
     s32* numbers = source->unk28;
 
     for (s32 i = 0; i < self->unk94; i++)
     {
-        trophy_list.unk04[i] = numbers[i] + 1;
+        report.trophies[i] = numbers[i] + 1;
     }
 
-    trophy_list.unk00 = self->unk94;
-    start(self->unka0, trophy_list, self->unka4);
+    report.count = self->unk94;
+    self->unka0->show_trophy_page(report, (LibSystemSaveTask*)self->unka4);
     return 1;
 }
 
 struct Battle2539C0Object3
 {
     u8 unk00[0x9C];
-    Battle2539C0Object6* unka0;
+    BattleResultWindow* unka0;
     u8 unka4[0x50];
     Battle2539C0Object4* unkf4;
     s32 unkf8;
@@ -1010,52 +985,9 @@ public:
     LibCharacterRecord* unkb84;
 };
 
-struct Battle2539C0Kinds
-{
-    s32 unk00[8];
-};
-
-struct Battle2539C0Report
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    Battle2539C0Kinds unk10;
-};
-
-struct Battle2539C0Object6
-{
-    u8 unk00[0x58];
-    s32 unk58;
-    s32 unk5c;
-    s32 unk60;
-    s32 unk64;
-    Battle2539C0Kinds unk68;
-    u8 unk88[0xCC];
-    s32 unk154;
-    s32 unk158;
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-/**
- * @brief Copy a report into a window and show it.
- * @param window Window to change.
- * @param report Report to copy.
- */
-static inline void show_report(Battle2539C0Object6* window, const Battle2539C0Report& report)
-{
-    window->unk58 = report.unk00;
-    window->unk5c = report.unk04;
-    window->unk60 = report.unk08;
-    window->unk64 = report.unk0c;
-    window->unk68 = report.unk10;
-    window->unk154 = 2;
-    window->unk158 = 0;
-}
-
 /**
  * @brief Level up the next party member that has enough experience and show what it gained.
  * @param self Battle end object.
@@ -1067,7 +999,7 @@ s32 show_next_level_up(Battle2539C0Object3* self)
     s32 cp_gain;
     s32 sp_gain;
     s32 learned_count;
-    Battle2539C0Report report;
+    BattleLevelUpReport report;
     s32 learned_abilities[100];
     s32 rewards = self->unkf8;
 
@@ -1098,9 +1030,9 @@ s32 show_next_level_up(Battle2539C0Object3* self)
                     level_gain > 0)
                 {
                     self->unkf4 = member;
-                    report.unk00 = level_gain;
-                    report.unk04 = sp_gain;
-                    report.unk08 = cp_gain;
+                    report.level_gain = level_gain;
+                    report.sp_gain = sp_gain;
+                    report.cp_gain = cp_gain;
                     s32 count = 0;
 
                     s32 j = 0;
@@ -1116,7 +1048,7 @@ s32 show_next_level_up(Battle2539C0Object3* self)
 
                         for (s32 k = 0; k < count; k++)
                         {
-                            if (report.unk10.unk00[k] == learned_abilities[j])
+                            if (report.skills[k] == learned_abilities[j])
                             {
                                 found = true;
                                 break;
@@ -1125,7 +1057,7 @@ s32 show_next_level_up(Battle2539C0Object3* self)
 
                         if (!found)
                         {
-                            report.unk10.unk00[count++] = learned_abilities[j];
+                            report.skills[count++] = learned_abilities[j];
                         }
 
                         if (count >= 8)
@@ -1136,7 +1068,7 @@ s32 show_next_level_up(Battle2539C0Object3* self)
                         j++;
                     }
 
-                    report.unk0c = count;
+                    report.skill_count = count;
                     BattleTrophies* trophies = g_battle->status->trophies;
 
                     if (trophies != 0)
@@ -1144,7 +1076,7 @@ s32 show_next_level_up(Battle2539C0Object3* self)
                         check_level_trophies(trophies, old_level + level_gain, level_gain, (BattleActor*)member);
                     }
 
-                    show_report(self->unka0, report);
+                    self->unka0->show_level_up_page(report);
                     return 1;
                 }
             }
@@ -1161,7 +1093,7 @@ struct Battle253C80Object4
     s32 unk80;
     s32 unk84;
     u8 unk88[0x18];
-    Battle253C80Object2* unka0;
+    BattleResultWindow* unka0;
     u8 unka4[0x54];
     Battle253C80Object5* unkf8;
     u8 unkfc[0x5];
@@ -1180,71 +1112,6 @@ struct Battle253C80Object5
     u8 unk0c;
 };
 
-struct Battle253C80Object7
-{
-    float unk00[8];
-};
-
-struct Battle253C80Report
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    s32 unk10;
-    u8 unk14;
-    u8 unk15[0x3];
-    Battle253C80Object7 unk18;
-};
-
-struct Battle253C80Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x4];
-    Battle253C80Report unk20;
-    u8 unk58[0xFC];
-    s32 unk154;
-    s32 unk158;
-    u8 unk15c[0x24];
-    s32 unk180;
-    u8 unk184[0xB];
-    s8 unk18f;
-    s8 unk190;
-};
-
-struct Battle253C80Object2Init : Battle253C80Object2
-{
-    Battle253C80Object2Init()
-    {
-    }
-
-    ~Battle253C80Object2Init();
-};
-
-struct Battle253C80Object2Made : Battle253C80Object2Init
-{
-    Battle253C80Object2Made()
-    {
-    unk00 = (s32)D_1575F0;
-    unk00 = (s32)D_157600;
-    unk04 = 0;
-    unk08 = 0;
-    unk00 = (s32)D_157610;
-    unk0e = 0;
-    unk0f = 0;
-    unk10 = 0;
-    unk00 = (s32)D_1597B0;
-    }
-};
-
 /**
  * @brief Give the party its money, items and recovered HP and MP, then open the window that shows the result.
  * @param self Battle end object.
@@ -1253,7 +1120,7 @@ void give_battle_rewards(Battle253C80Object4* self)
 {
     s32 hp_gain;
     s32 mp_gain;
-    Battle253C80Report report;
+    BattleWinReport report;
     memset(&report, 0, sizeof(report));
     bool rewarded = false;
 
@@ -1263,19 +1130,19 @@ void give_battle_rewards(Battle253C80Object4* self)
 
         if (rewards != 0)
         {
-            memset(&report.unk18, 0, sizeof(report.unk18));
-            report.unk08 = give_battle_money((Battle2532D0Object4*)rewards);
-            report.unk0c = rewards->unk00;
-            report.unk00 = self->unk80;
-            report.unk04 = self->unk84;
-            report.unk10 = choose_dropped_items((Battle252870Object*)rewards, (s32*)&report.unk18);
-            report.unk14 = rewards->unk0c;
+            memset(report.items, 0, sizeof(report.items));
+            report.money = give_battle_money((Battle2532D0Object4*)rewards);
+            report.money_percent = rewards->unk00;
+            report.experience = self->unk80;
+            report.experience_percent = self->unk84;
+            report.item_count = choose_dropped_items((Battle252870Object*)rewards, report.items);
+            report.has_item_bonus = rewards->unk0c;
 
-            if (report.unk10 > 0)
+            if (report.item_count > 0)
             {
                 BattleTrophies* trophies = (BattleTrophies*)(s32)g_battle->status->trophies;
 
-                count_received_items(trophies, report.unk10);
+                count_received_items(trophies, report.item_count);
                 rewarded = true;
             }
 
@@ -1326,17 +1193,17 @@ void give_battle_rewards(Battle253C80Object4* self)
         }
     }
 
-    self->unka0 = new (1475, g_battle_end_cpp_name) Battle253C80Object2Made;
-    Battle253C80Object2* window = self->unka0;
+    self->unka0 = new (1475, g_battle_end_cpp_name) BattleResultWindow;
+    BattleResultWindow* window = self->unka0;
 
     if (window != 0)
     {
-        window->unk14 = g_battle->status->item_names;
-        window->unk18 = 0xFFF861;
-        window->unk154 = 0;
-        window->unk180 = -1;
-        window->unk18f = 0;
-        window->unk190 = 0;
+        window->text_slot = g_battle->status->item_names;
+        window->layer = 0xFFF861;
+        window->page = BATTLE_RESULT_PAGE_NONE;
+        window->sound = BATTLE_RESULT_SOUND_NONE;
+        window->is_save_prompt_open = false;
+        window->was_saved = false;
         g_update_list->append_node(self->unka0, -1);
     }
 
@@ -1344,15 +1211,7 @@ void give_battle_rewards(Battle253C80Object4* self)
 
     if (window != 0 && outcome == BATTLE_OUTCOME_WON && self->unk101_bits.bit1 == 0)
     {
-        window->unk20.unk00 = report.unk00;
-        window->unk20.unk04 = report.unk04;
-        window->unk20.unk08 = report.unk08;
-        window->unk20.unk0c = report.unk0c;
-        window->unk20.unk10 = report.unk10;
-        window->unk20.unk14 = report.unk14;
-        window->unk20.unk18 = report.unk18;
-        window->unk154 = 1;
-        window->unk158 = 0;
+        window->show_win_page(report);
     }
 }
 
@@ -2208,11 +2067,6 @@ public:
 
     virtual void func_slot10();
 
-    u8 unk04[0x150];
-    s32 unk154;
-    u8 unk158[0x37];
-    u8 unk18f;
-    u8 unk190;
 };
 
 class BattleActorBody;
@@ -2259,7 +2113,7 @@ public:
     s32 unk90;
     void* unk94;
     u8 unk98[0x4];
-    Battle255530Window* unk9c;
+    BattleResultWindow* unk9c;
     Battle255530Window* unka0;
     BattleGameOver* unka4;
     BattleDataReadManager* unka8;
@@ -2324,7 +2178,7 @@ static inline void close_windows(Battle255530Object* self)
     if (self->unk9c != 0)
     {
         resident_thread_wakeup(self->unk9c);
-        self->unk9c->func_slot10();
+        self->unk9c->destroy();
         self->unk9c = 0;
     }
 
@@ -2609,7 +2463,7 @@ void BattleEnd::update()
             case 0:
                 if (kind == BATTLE_OUTCOME_WON && !self->unkfd_1)
                 {
-                    if (is_equal(self->unk9c->unk154, 0))
+                    if (is_equal(self->unk9c->page, BATTLE_RESULT_PAGE_NONE))
                     {
                         self->unk18++;
                     }
@@ -2673,7 +2527,7 @@ void BattleEnd::update()
                     self->unk1c++;
                 }
 
-                if (!(self->unk68 < 1.0f) && self->unk1c >= 10 && is_equal(self->unk9c->unk154, 0))
+                if (!(self->unk68 < 1.0f) && self->unk1c >= 10 && is_equal(self->unk9c->page, BATTLE_RESULT_PAGE_NONE))
                 {
                     self->unk1c = 0;
                     self->unk18 = 1;
@@ -2709,7 +2563,7 @@ void BattleEnd::update()
                 break;
 
             case 5:
-                if (self->unk9c->unk18f)
+                if (self->unk9c->is_save_prompt_open)
                 {
                     BattleCamera* leader = (BattleCamera*)((BattleApp*)g_battle->app)->camera;
 
@@ -2743,9 +2597,9 @@ void BattleEnd::update()
                 break;
 
             case 6:
-                if (is_equal(self->unk9c->unk154, 0))
+                if (is_equal(self->unk9c->page, BATTLE_RESULT_PAGE_NONE))
                 {
-                    self->unkfd_3 = self->unk9c->unk190;
+                    self->unkfd_3 = self->unk9c->was_saved;
                     self->unk18++;
                 }
 

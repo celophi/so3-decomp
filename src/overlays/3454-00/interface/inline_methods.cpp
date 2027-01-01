@@ -301,10 +301,9 @@ BattleResultWindow::~BattleResultWindow()
 
 /**
  * @brief Report the list kind of the result window.
- * @param self Unused.
  * @return Four.
  */
-s32 get_result_window_list_kind(void* self)
+s32 BattleResultWindow::get_default_list_kind()
 {
     return 4;
 }

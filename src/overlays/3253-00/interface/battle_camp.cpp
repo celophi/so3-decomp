@@ -37,7 +37,7 @@ s32 func_00408750(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, s3
  */
 void update_menu_windows(BattleMenuWindows* self)
 {
-    if (self->step != MENU_CLOSED && g_field_runtime->unk5fe != 0 && g_field_runtime->unk5ff != 0)
+    if (self->step != MENU_CLOSED && g_field_runtime->visible != 0 && g_field_runtime->updates_enabled != 0)
     {
         FieldRuntime* runtime = g_field_runtime;
         self->held_buttons = runtime->inputs[0].held;

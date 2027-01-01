@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-struct Battle22F9C0Object;
+class BattleResultBonus;
 class BattleResultFrame;
 struct Battle230080Object2;
 struct Battle230080Object3;
@@ -17,7 +17,7 @@ struct Battle230080Object3;
  * @param number Percentage to show, or 0 for a label without a number.
  * @return True when all parts were created.
  */
-bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32 number);
+bool init_bonus_label(BattleResultBonus* self, float x, float y, s32 depth, s32 number);
 
 /**
  * @brief Set up a colored quad that grows when it appears.

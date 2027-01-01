@@ -228,7 +228,7 @@ void FieldItemDebugger::update_shop()
             {
                 sound = 2;
                 close_list(shop_list);
-                message->func_00461B60();
+                message->release_hold();
                 step++;
             }
         }

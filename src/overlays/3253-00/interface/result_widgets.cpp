@@ -11,6 +11,8 @@ struct Battle22F1F0Object
     u16 unk02;
 };
 
+extern void* D_3DD030[];
+
 /** @brief Pick and place the glyph images of the label's message. */
 void BattleImageLabel::update_widget()
 {
@@ -345,17 +347,6 @@ void update_bonus_label(Battle22F720Object3* self)
     }
 }
 
-struct Battle22F9C0Object
-{
-    u8 unk00[0x8E];
-    s16 unk8e;
-    u8 unk90[0x60];
-    BattleImageLabel unkf0;
-    BattleDigitLabel unk164;
-    u8 unk1dc[0xC];
-    s32 unk1e8;
-};
-
 /**
  * @brief Set up a bonus label of the win page.
  * @param self Bonus label.
@@ -365,35 +356,35 @@ struct Battle22F9C0Object
  * @param number Percentage to show, or 0 for a label without a number.
  * @return True when all parts were created.
  */
-bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32 number)
+bool init_bonus_label(BattleResultBonus* self, float x, float y, s32 depth, s32 number)
 {
-    lib_container_init((LibContainer*)self, x, y, 0, 9, 0.0f, depth);
-    self->unk8e = 0x7FFB;
+    lib_container_init(self, x, y, 0, 9, 0.0f, depth);
+    self->set_type_id(0x7FFB);
 
-    if (!create_label(&self->unkf0, number == 0 ? 12 : 13, 0.0f, 0.0f))
+    if (!create_label(&self->label, number == 0 ? 12 : 13, 0.0f, 0.0f))
     {
         return false;
     }
 
-    self->unkf0.blend_index = 12;
-    self->unkf0.needs_redraw = 1;
-    lib_container_attach_widget((LibContainer*)self, &self->unkf0);
+    self->label.blend_index = 12;
+    self->label.needs_redraw = 1;
+    lib_container_attach_widget(self, &self->label);
 
     if (number > 0)
     {
-        if (!create_number(&self->unk164, 3, number, 113.0f, -0.5f))
+        if (!create_number(&self->number, number, 3, 113.0f, -0.5f))
         {
             return false;
         }
 
-        self->unk164.scale = 0.8333333f;
-        self->unk164.needs_redraw = 1;
-        self->unk164.blend_index = 12;
-        self->unk164.needs_redraw = 1;
-        lib_container_attach_widget((LibContainer*)self, &self->unk164);
+        self->number.scale = 0.8333333f;
+        self->number.needs_redraw = 1;
+        self->number.blend_index = 12;
+        self->number.needs_redraw = 1;
+        lib_container_attach_widget(self, &self->number);
     }
 
-    self->unk1e8 = 0;
+    self->step = 0;
     return true;
 }
 
@@ -567,11 +558,6 @@ void BattleResultFrame::draw()
 }
 #pragma pop
 
-/** @brief Quad behind a result widget. */
-struct Battle230080Object : public BattleResultFrame
-{
-};
-
 struct Battle230080Object2
 {
     s16 unk00;
@@ -602,7 +588,7 @@ struct Battle230080Object3
  * @param y Vertical position.
  * @return Nonzero on success, 0 without memory.
  */
-s32 init_growing_quad(Battle230080Object* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
+s32 init_growing_quad(BattleResultFrame* self, Battle230080Object2* corners, Battle230080Object3* colors, s32 starts_hidden, float x, float y)
 {
     self->rect.x = x;
     self->rect.y = y;

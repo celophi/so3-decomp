@@ -198,101 +198,63 @@ extern u8 D_3DF930[];
 extern u8 D_3DF940[];
 extern u8 D_3DF950[];
 
-struct Battle22B6A0Object
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x62];
-    s32 unkf0;
-    u8 unkf4[61];
-    s8 unk131;
-    u8 unk132[0x3E];
-    u8 unk170[140];
-    s8 unk1fc;
-    u8 unk1fd[0x3];
-    u8 unk200[61];
-    s8 unk23d;
-    u8 unk23e[0x1A];
-    u8 unk258[61];
-    s8 unk295;
-    u8 unk296[0x113];
-    s8 unk3a9;
-    u8 unk3aa[0xD6];
-    s32 unk480;
-    s32 unk484;
-    s32 unk488;
-    s8 unk48c;
-    s8 unk48d;
-};
-
 /**
  * @brief Set the memory card slot window up and start it.
  * @param self Memory card slot window.
- * @param memory_card Memory card access, which tells the slots that can be used.
+ * @param save_task Save task, which tells the slots that hold a card.
  * @param text_slot Resource slot of the texts.
  * @return One on success, else zero.
  */
-s32 init_card_slot_window(Battle22B6A0Object* self, s32 memory_card, s32 text_slot)
+s32 init_card_slot_window(BattleCardSlotWindow* self, LibSystemSaveTask* save_task, u32 text_slot)
 {
-    bool is_frame_ready;
-    self->unkf0 = memory_card;
-    lib_container_init((LibContainer*)self, 176.0f, 256.0f, 3, 0, 0.0f, 0);
-    self->unk8c = 0x6FF3;
+    self->save_task = save_task;
+    lib_container_init(self, 176.0f, 256.0f, 3, 0, 0.0f, 0);
+    self->set_type_id(0x6FF3);
 
-    if (lib_panel_init_rectangle((LibPanel*)self->unk170, 0, 0.0f, 0.0f, 288.0f, 88.0f, 88.0f) == 0)
-    {
-        is_frame_ready = 0;
-    }
-    else
-    {
-        self->unk1fc = 0;
-        is_frame_ready = 1;
-    }
-
-    if (!is_frame_ready)
+    if (!self->panel.init_frame(288.0f, 88.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk170);
+    lib_container_attach_widget(self, &self->panel);
 
-    if (lib_marker_init_rectangle((LibMarker*)self->unk200, 40.0f, 40.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&self->marker, 40.0f, 40.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk200);
-    void* text = self->unk258;
+    lib_container_attach_widget(self, &self->marker);
+    LibTextWidget* text = self->texts;
     s32 index = 0;
 
     do
     {
-        if (lib_text_init_resource_rectangle((LibTextWidget*)text, 40.0f, 16.0f + 28.0f * index, 0.0f, 0.0f, text_slot, index + 0xA5E, 0) == 0)
+        if (lib_text_init_resource_rectangle(text, 40.0f, 16.0f + 28.0f * index, 0.0f, 0.0f, text_slot, index + 0xA5E, 0) == 0)
         {
             return 0;
         }
 
-        lib_text_measure_bounds((LibTextWidget*)text);
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)text);
+        lib_text_measure_bounds(text);
+        lib_container_attach_widget(self, text);
         index++;
-        text = (u8*)text + 0x114;
+        text++;
     } while (index < 2);
 
-    if (lib_moving_widget_init_position((LibMovingWidget*)self->unkf4, 36.0f, 30.0f) == 0)
+    if (lib_moving_widget_init_position(&self->cursor, 36.0f, 30.0f) == 0)
     {
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
-    self->unk295 = 0;
-    self->unk3a9 = 0;
-    self->unk23d = 0;
-    self->unk131 = 0;
-    self->unk48c = 0;
-    self->unk48d = 0;
-    self->unk480 = -1;
-    self->unk484 = 0;
-    self->unk488 = 1;
+    lib_container_attach_widget(self, &self->cursor);
+    self->texts[0].enabled = 0;
+    self->texts[1].enabled = 0;
+    self->marker.enabled = 0;
+    self->cursor.enabled = 0;
+    self->is_first_usable = 0;
+    self->is_second_usable = 0;
+    self->selected_slot = -1;
+    self->result = 0;
+    self->step = BATTLE_CARD_SLOT_OPEN;
     return 1;
 }
 
@@ -391,51 +353,6 @@ void BattleResultHeading::update_state()
 }
 #pragma pop
 
-struct BattleLabel22BA60
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x14];
-    s32 unk34;
-    u8 unk38;
-    u8 unk39;
-    u8 unk3a[0x2];
-    s8 unk3c;
-    s8 unk3d;
-    u8 unk3e[0x2];
-    u8 unk40[0x10];
-    s32 unk50;
-    s32 unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-    u8 unk69;
-    u8 unk6a[0x2];
-    s32 unk6c;
-};
-struct BattleNumber22BA60
-{
-    BattleLabel22BA60 base;
-    s32 unk70;
-};
-
-struct Battle22BA60Object6
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x3F];
-    s8 unkcd;
-    u8 unkce[0x22];
-    u8 unkf0[0x88];
-    BattleLabel22BA60 unk178;
-    BattleNumber22BA60 unk1e8;
-    u8 unk25c[0x4];
-    s32 unk260;
-};
-
 struct Battle22BA60Object2
 {
     u16 unk00;
@@ -459,29 +376,29 @@ extern Battle22BA60Object4 D_3DF790[];
  * @param count Glyph count.
  * @return False when out of memory.
  */
-static inline bool allocate_label(BattleLabel22BA60* label, s32 count)
+static inline bool allocate_label(BattleAnimatedWidget* label, s32 count)
 {
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)label->unk40, count * 14 + 2) == 0)
+    if (lib_allocate_drawing_storage(&label->unk40, count * 14 + 2) == 0)
     {
         return false;
     }
 
-    label->unk50 = func_00142F10((s32)operator new[](count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
+    label->animations = new (0) LibImageAnimation[count];
 
-    if (label->unk50 == 0)
+    if (label->animations == 0)
     {
         return false;
     }
 
-    label->unk54 = count;
-    label->unk60 = 128.0f;
-    label->unk5c = 128.0f;
-    label->unk58 = 128.0f;
-    label->unk64 = 1.0f;
-    label->unk68 = -1;
-    label->unk69 = 0;
-    label->unk34 = 6;
-    label->unk39 = 1;
+    label->animation_count = count;
+    label->blue = 128.0f;
+    label->green = 128.0f;
+    label->red = 128.0f;
+    label->scale = 1.0f;
+    label->blend_index = -1;
+    label->needs_rebuild = 0;
+    label->depth_offset = 6;
+    label->active = 1;
     return true;
 }
 
@@ -493,40 +410,41 @@ static inline bool allocate_label(BattleLabel22BA60* label, s32 count)
  * @param y Vertical position.
  * @return False when out of memory.
  */
-static inline bool create_label(BattleLabel22BA60* label, s32 message, float x, float y)
+static inline bool create_label(BattleImageLabel* label, s32 message, float x, float y)
 {
     if (!allocate_label(label, D_3DF7A8[message]))
     {
         return false;
     }
 
-    label->unk18 = x;
-    label->unk1c = y;
-    label->unk6c = message;
-    label->unk69 = 1;
+    label->rect.x = x;
+    label->rect.y = y;
+    label->content = message;
+    label->needs_rebuild = 1;
     return true;
 }
 
 /**
- * @brief Set up a label for a number of up to three digits.
+ * @brief Set up a label for a number.
  * @param label Label.
  * @param value Number.
+ * @param digits Digit count.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @return False when out of memory.
  */
-static inline bool create_number(BattleNumber22BA60* label, s32 value, float x, float y)
+static inline bool create_number(BattleImageNumber* label, s32 value, s32 digits, float x, float y)
 {
-    if (!allocate_label(&label->base, 3))
+    if (!allocate_label(label, digits))
     {
         return false;
     }
 
-    label->base.unk18 = x;
-    label->base.unk1c = y;
-    label->base.unk6c = value;
-    label->unk70 = 3;
-    label->base.unk69 = 1;
+    label->rect.x = x;
+    label->rect.y = y;
+    label->content = value;
+    label->digit_count = digits;
+    label->needs_rebuild = 1;
     return true;
 }
 
@@ -535,10 +453,10 @@ static inline bool create_number(BattleNumber22BA60* label, s32 value, float x, 
  * @param label Number label.
  * @return Width of the digits.
  */
-static inline float number_width(const BattleNumber22BA60* label)
+static inline float number_width(const BattleImageNumber* label)
 {
     char text[11];
-    sprintf(text, g_number_format_3, label->base.unk6c);
+    sprintf(text, g_number_format_3, label->content);
 
     float width = 0.0f;
     const char* digit = &text[9];
@@ -554,7 +472,7 @@ static inline float number_width(const BattleNumber22BA60* label)
 
         digit--;
         const Battle22BA60Object4* glyph = &D_3DF790[letter - '0'];
-        width += label->base.unk64 * (glyph->unk00 + glyph->unk01);
+        width += label->scale * (glyph->unk00 + glyph->unk01);
     }
 
     return width;
@@ -568,7 +486,7 @@ static inline float number_width(const BattleNumber22BA60* label)
  * @param right Right edge.
  * @return False when out of memory.
  */
-static inline bool create_title(BattleLabel22BA60* label, s32 message, u32 width, float right)
+static inline bool create_title(BattleImageLabel* label, s32 message, u32 width, float right)
 {
     float x = right - (float)width;
     return create_label(label, message, x, -36.0f);
@@ -579,22 +497,21 @@ static inline bool create_title(BattleLabel22BA60* label, s32 message, u32 width
  * @param self Result heading.
  * @param layer Depth.
  * @param page Result page, 0 to 2.
- * @param level Number shown on page 1.
+ * @param number Number of levels gained, shown on page 1.
  * @param y Vertical position.
  * @return False when out of memory.
- * TODO: My guess is that the number is the level a character reached.
  */
-bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 level, float y)
+bool init_result_heading(BattleResultHeading* self, s32 layer, s32 page, s32 number, float y)
 {
-    lib_container_init((LibContainer*)self, (g_field_runtime->unk524), y, 0, 9, 0.0f, layer);
-    self->unk8c = 0x7FFA;
+    lib_container_init(self, (g_field_runtime->unk524), y, 0, 9, 0.0f, layer);
+    self->set_type_id(0x7FFA);
 
-    if (!init_growing_quad((BattleResultFrame*)self->unkf0, (Battle230080Object2*)D_3DF920, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
+    if (!init_growing_quad(&self->frame, (Battle230080Object2*)D_3DF920, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf0);
+    lib_container_attach_widget(self, &self->frame);
 
     if (page != 1)
     {
@@ -602,61 +519,50 @@ bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 lev
         s32 message = entry->unk00;
         float x = -40.0f - (float)(u32)entry->unk02;
 
-        if (!create_label(&self->unk178, message, x, -36.0f))
+        if (!create_label(&self->label, message, x, -36.0f))
         {
             return false;
         }
 
-        self->unk178.unk64 = 1.3333334f;
-        self->unk178.unk3c = 1;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk178);
-        self->unk178.unk3d = 0;
+        self->label.scale = 1.3333334f;
+        self->label.needs_redraw = 1;
+        lib_container_attach_widget(self, &self->label);
+        self->label.enabled = 0;
     }
     else
     {
-        if (!create_number(&self->unk1e8, level, -40.0f, -36.0f))
+        if (!create_number(&self->number, number, 3, -40.0f, -36.0f))
         {
             return false;
         }
 
-        self->unk1e8.base.unk64 = 1.3333334f;
-        self->unk1e8.base.unk3c = 1;
-        self->unk1e8.base.unk68 = 2;
-        self->unk1e8.base.unk3c = 1;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk1e8);
-        self->unk1e8.base.unk3d = 0;
-        float width = number_width(&self->unk1e8);
+        self->number.scale = 1.3333334f;
+        self->number.needs_redraw = 1;
+        self->number.blend_index = 2;
+        self->number.needs_redraw = 1;
+        lib_container_attach_widget(self, &self->number);
+        self->number.enabled = 0;
+        float width = number_width(&self->number);
         const Battle22BA60Object2* entry = &D_3DF720[1];
         s32 message = entry->unk00;
         u32 title = entry->unk02;
         float right = -40.0f - width;
         right -= 4.0f;
 
-        if (!create_title(&self->unk178, message, title, right))
+        if (!create_title(&self->label, message, title, right))
         {
             return false;
         }
 
-        self->unk178.unk64 = 1.3333334f;
-        self->unk178.unk3c = 1;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk178);
-        self->unk178.unk3d = 0;
+        self->label.scale = 1.3333334f;
+        self->label.needs_redraw = 1;
+        lib_container_attach_widget(self, &self->label);
+        self->label.enabled = 0;
     }
 
-    self->unk260 = 0;
-    self->unkcd = 0;
+    self->state = 0;
+    self->draws_enabled = 0;
     return true;
-}
-
-/**
- * @brief Construct one glyph of a label.
- * @param self Glyph image.
- * @return The glyph image.
- */
-void* init_glyph_image(void* self)
-{
-    ((LibImageAnimation*)self)->lib_draw_state_init();
-    return self;
 }
 
 struct Battle22C000Object4
@@ -838,101 +744,6 @@ void update_result_line(Battle22C000Object4* self)
 }
 #pragma pop
 
-struct BattleLabel22C360
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x14];
-    s32 unk34;
-    u8 unk38;
-    u8 unk39;
-    u8 unk3a[0x6];
-    u8 unk40[0x10];
-    s32 unk50;
-    s32 unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-    u8 unk69;
-    u8 unk6a[0x2];
-    s32 unk6c;
-};
-struct Battle22C360Object
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x3F];
-    s8 unkcd;
-    u8 unkce[0x22];
-    void* unkf0;
-    u8 unkf4[0x88];
-    BattleLabel22C360 unk17c;
-    u8 unk1ec[0x80];
-    float unk26c;
-    float unk270;
-    u8 unk274[0x90];
-    float unk304;
-    u8 unk308[0x11];
-    s8 unk319;
-};
-
-/**
- * @brief Allocate the packet and the glyphs of a label.
- * @param label Label.
- * @param count Glyph count.
- * @return False when out of memory.
- */
-static inline bool allocate_label(BattleLabel22C360* label, s32 count)
-{
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)label->unk40, count * 14 + 2) == 0)
-    {
-        return false;
-    }
-
-    label->unk50 = func_00142F10((s32)operator new[](count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
-
-    if (label->unk50 == 0)
-    {
-        return false;
-    }
-
-    label->unk54 = count;
-    label->unk60 = 128.0f;
-    label->unk5c = 128.0f;
-    label->unk58 = 128.0f;
-    label->unk64 = 1.0f;
-    label->unk68 = -1;
-    label->unk69 = 0;
-    label->unk34 = 6;
-    label->unk39 = 1;
-    return true;
-}
-
-/**
- * @brief Set up a label for a message.
- * @param label Label.
- * @param message Message number.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @return False when out of memory.
- */
-static inline bool create_label(BattleLabel22C360* label, s32 message, float x, float y)
-{
-    if (!allocate_label(label, D_3DF7A8[message]))
-    {
-        return false;
-    }
-
-    label->unk18 = x;
-    label->unk1c = y;
-    label->unk6c = message;
-    label->unk69 = 1;
-    return true;
-}
-
 /**
  * @brief Set a line of a result page up.
  * @param self Result line.
@@ -944,40 +755,40 @@ static inline bool create_label(BattleLabel22C360* label, s32 message, float x, 
  * @param y Vertical position.
  * @return False when out of memory.
  */
-bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text_slot, s32 text, void* counter, float y)
+bool init_result_line(BattleResultLine* self, s32 layer, s32 heading, u32 text_slot, s32 text, s32* counter, float y)
 {
-    lib_container_init((LibContainer*)self, 0.0f, y, 0, 9, 0.0f, layer);
-    self->unk8c = 0x7FF9;
+    lib_container_init(self, 0.0f, y, 0, 9, 0.0f, layer);
+    self->set_type_id(0x7FF9);
 
-    if (!init_growing_quad((BattleResultFrame*)self->unkf4, (Battle230080Object2*)D_3DF930, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
+    if (!init_growing_quad(&self->frame, (Battle230080Object2*)D_3DF930, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
+    lib_container_attach_widget(self, &self->frame);
 
     if (heading != 0)
     {
-        if (!create_label(&self->unk17c, D_3DF716[heading], 28.0f, -8.0f))
+        if (!create_label(&self->heading, D_3DF716[heading], 28.0f, -8.0f))
         {
             return false;
         }
 
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk17c);
+        lib_container_attach_widget(self, &self->heading);
     }
 
-    if (!lib_text_init_resource_rectangle((LibTextWidget*)self->unk1ec, 28.0f, -29.599998f, 0.0f, 0.0f, text_slot, text, 1))
+    if (!lib_text_init_resource_rectangle(&self->text, 28.0f, -29.599998f, 0.0f, 0.0f, text_slot, text, 1))
     {
         return false;
     }
 
-    self->unk26c = 0.8f;
-    self->unk270 = 0.9f;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk1ec);
-    self->unkf0 = counter;
-    self->unk304 = y;
-    self->unk319 = 0;
-    self->unkcd = 0;
+    self->text.draw_scale = 0.8f;
+    self->text.draw_scale_y = 0.9f;
+    lib_container_attach_widget(self, &self->text);
+    self->finished_count = counter;
+    self->y = y;
+    self->step = 0;
+    self->draws_enabled = 0;
     return true;
 }
 
@@ -1087,48 +898,6 @@ void update_result_number(Battle22C5E0Object4* self)
     }
 }
 
-struct BattleLabel22C790
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x14];
-    s32 unk34;
-    u8 unk38;
-    u8 unk39;
-    u8 unk3a[0x6];
-    u8 unk40[0x10];
-    s32 unk50;
-    s32 unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-    u8 unk69;
-    u8 unk6a[0x2];
-    s32 unk6c;
-};
-struct BattleNumber22C790
-{
-    BattleLabel22C790 base;
-    s32 unk70;
-};
-struct Battle22C790Object2
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x3F];
-    s8 unkcd;
-    u8 unkce[0x22];
-    void* unkf0;
-    u8 unkf4[0x88];
-    BattleLabel22C790 unk17c;
-    BattleNumber22C790 unk1ec;
-    u8 unk260[0xC];
-    s32 unk26c;
-};
-
 struct Battle22C790Object
 {
     u16 unk00;
@@ -1136,83 +905,6 @@ struct Battle22C790Object
 };
 
 extern Battle22C790Object D_3DF700[];
-
-/**
- * @brief Allocate the packet and the glyphs of a label.
- * @param label Label.
- * @param count Glyph count.
- * @return False when out of memory.
- */
-static inline bool allocate_label(BattleLabel22C790* label, s32 count)
-{
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)label->unk40, count * 14 + 2) == 0)
-    {
-        return false;
-    }
-
-    label->unk50 = func_00142F10((s32)operator new[](count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
-
-    if (label->unk50 == 0)
-    {
-        return false;
-    }
-
-    label->unk54 = count;
-    label->unk60 = 128.0f;
-    label->unk5c = 128.0f;
-    label->unk58 = 128.0f;
-    label->unk64 = 1.0f;
-    label->unk68 = -1;
-    label->unk69 = 0;
-    label->unk34 = 6;
-    label->unk39 = 1;
-    return true;
-}
-
-/**
- * @brief Set up a label for a message.
- * @param label Label.
- * @param message Message number.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @return False when out of memory.
- */
-static inline bool create_label(BattleLabel22C790* label, s32 message, float x, float y)
-{
-    if (!allocate_label(label, D_3DF7A8[message]))
-    {
-        return false;
-    }
-
-    label->unk18 = x;
-    label->unk1c = y;
-    label->unk6c = message;
-    label->unk69 = 1;
-    return true;
-}
-
-/**
- * @brief Set up a label for a number of up to eight digits.
- * @param label Label.
- * @param value Number.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @return False when out of memory.
- */
-static inline bool create_number(BattleNumber22C790* label, s32 value, float x, float y)
-{
-    if (!allocate_label(&label->base, 8))
-    {
-        return false;
-    }
-
-    label->base.unk18 = x;
-    label->base.unk1c = y;
-    label->base.unk6c = value;
-    label->unk70 = 8;
-    label->base.unk69 = 1;
-    return true;
-}
 
 /**
  * @brief Set a number with its label up for a result page.
@@ -1224,37 +916,37 @@ static inline bool create_number(BattleNumber22C790* label, s32 value, float x, 
  * @param counter Counts the animations that ended.
  * @return False when out of memory.
  */
-bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label, s32 number, void* counter)
+bool init_result_number(BattleResultNumber* self, float y, s32 layer, s32 label, s32 number, s32* counter)
 {
-    lib_container_init((LibContainer*)self, 0.0f, y, 0, 9, 0.0f, layer);
-    self->unk8c = 0x7FF8;
+    lib_container_init(self, 0.0f, y, 0, 9, 0.0f, layer);
+    self->set_type_id(0x7FF8);
 
-    if (!init_growing_quad((BattleResultFrame*)self->unkf4, (Battle230080Object2*)D_3DF940, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
+    if (!init_growing_quad(&self->frame, (Battle230080Object2*)D_3DF940, (Battle230080Object3*)D_3DF950, 0, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
+    lib_container_attach_widget(self, &self->frame);
 
     const Battle22C790Object* entry = &D_3DF700[label];
     s32 message = entry->unk00;
     float x = -28.0f - (float)(u32)entry->unk02;
 
-    if (!create_label(&self->unk17c, message, x, -8.0f))
+    if (!create_label(&self->label, message, x, -8.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk17c);
+    lib_container_attach_widget(self, &self->label);
 
-    if (!create_number(&self->unk1ec, number, -28.0f, -32.0f))
+    if (!create_number(&self->number, number, 8, -28.0f, -32.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk1ec);
-    self->unkf0 = counter;
-    self->unk26c = 0;
-    self->unkcd = 0;
+    lib_container_attach_widget(self, &self->number);
+    self->finished_count = counter;
+    self->step = 0;
+    self->draws_enabled = 0;
     return true;
 }

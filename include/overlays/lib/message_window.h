@@ -7,6 +7,16 @@
 
 class LibMessageWindow;
 
+#define LIB_MESSAGE_WINDOW_STATE_WAIT 4
+#define LIB_MESSAGE_WINDOW_STATE_WAIT_END 6
+
+/** LibMessageWindow::setup mode bits. */
+enum LibMessageWindowMode
+{
+    LIB_MESSAGE_WINDOW_NO_WAIT_ICON = 0x40000,
+    LIB_MESSAGE_WINDOW_HOLD = 0x80000
+};
+
 /** Multiline text of a message window, passing its control codes on to the window. MAIN vtable at 0x174EB0. */
 class LibMessageWindowText : public LibMultilineText
 {
@@ -107,10 +117,10 @@ public:
     virtual void on_page_wait();
 
     /**
-     * @brief Advance from state 4 or 6 to the next state.
+     * @brief Let a window that holds after its text go on and close.
      * @return One when the state advanced, otherwise zero.
      */
-    s32 func_00461B60();
+    s32 release_hold();
 
     /**
      * @brief In state 4 or 6, load new text into the window and go back to state 2.
@@ -164,7 +174,7 @@ public:
      */
     bool holds_for_text() const
     {
-        if (mode & 0x80000)
+        if (mode & LIB_MESSAGE_WINDOW_HOLD)
         {
             return true;
         }

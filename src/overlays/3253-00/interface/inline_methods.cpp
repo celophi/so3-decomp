@@ -281,50 +281,16 @@ BattleResultNumber::~BattleResultNumber()
 {
 }
 
-/**
- * @brief Destroy the result window.
- * @param self Result window, may be null.
- * @param delete_flag Above zero to free the memory as well.
- * @return The result window.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* destroy_result_window(s32* self, s16 delete_flag)
+/** @brief Destroy the result window. */
+BattleResultWindow::~BattleResultWindow()
 {
-    if (self != 0)
-    {
-        *self = (s32)D_1597B0;
-
-        if (self != 0)
-        {
-            *self = (s32)D_157610;
-            lib_object_detach_owner(self);
-
-            if (self != 0)
-            {
-                *self = (s32)D_157600;
-
-                if (self != 0)
-                {
-                    *self = (s32)D_1575F0;
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
 /**
  * @brief Report the list kind of the result window.
- * @param self Unused.
  * @return Four.
  */
-s32 get_result_window_list_kind(void* self)
+s32 BattleResultWindow::get_default_list_kind()
 {
     return 4;
 }

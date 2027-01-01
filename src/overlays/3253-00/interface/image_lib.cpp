@@ -192,100 +192,62 @@ extern u8 D_3E0AA0[];
 extern u8 D_3E0AB0[];
 extern u8 D_3E0AC0[];
 
-struct Battle22B6A0Object
-{
-    u8 unk00[0x8E];
-    s16 unk8e;
-    u8 unk90[0x60];
-    s32 unkf0;
-    u8 unkf4[0x41];
-    s8 unk135;
-    u8 unk136[0x3E];
-    u8 unk174[0x90];
-    s8 unk204;
-    u8 unk205[0x3];
-    u8 unk208[0x41];
-    s8 unk249;
-    u8 unk24a[0x1A];
-    u8 unk264[0x41];
-    s8 unk2a5;
-    u8 unk2a6[0x117];
-    s8 unk3bd;
-    u8 unk3be[0xD6];
-    s32 unk494;
-    s32 unk498;
-    s32 unk49c;
-    s8 unk4a0;
-    s8 unk4a1;
-};
-
 /**
  * @brief Set the memory card slot window up and start it.
  * @param self Memory card slot window.
- * @param memory_card Memory card access, which tells the slots that can be used.
+ * @param save_task Save task, which tells the slots that hold a card.
  * @param text_slot Resource slot of the texts.
  * @return One on success, else zero.
  */
-s32 init_card_slot_window(Battle22B6A0Object* self, s32 memory_card, s32 text_slot)
+s32 init_card_slot_window(BattleCardSlotWindow* self, LibSystemSaveTask* save_task, u32 text_slot)
 {
-    bool is_frame_ready;
-    self->unkf0 = memory_card;
-    lib_container_init((LibContainer*)self, 158.0f, 256.0f, 3, 0, 0.0f, 0);
-    self->unk8e = 0x6FF3;
+    self->save_task = save_task;
+    lib_container_init(self, 158.0f, 256.0f, 3, 0, 0.0f, 0);
+    self->set_type_id(0x6FF3);
 
-    if (lib_panel_init_rectangle((LibPanel*)self->unk174, 0, 0.0f, 0.0f, 324.0f, 88.0f, 88.0f) == 0)
-    {
-        is_frame_ready = 0;
-    }
-    else
-    {
-        self->unk204 = 0;
-        is_frame_ready = 1;
-    }
-
-    if (!is_frame_ready)
+    if (!self->panel.init_frame(324.0f, 88.0f))
     {
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk174);
+    lib_container_attach_widget(self, &self->panel);
 
-    if (lib_marker_init_rectangle((LibMarker*)self->unk208, 40.0f, 40.0f, 0.0f, 2.25f) == 0)
+    if (lib_marker_init_rectangle(&self->marker, 40.0f, 40.0f, 0.0f, 2.25f) == 0)
     {
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk208);
-    void* text = self->unk264;
+    lib_container_attach_widget(self, &self->marker);
+    LibTextWidget* text = self->texts;
     s32 index = 0;
 
     do
     {
-        if (lib_text_init_resource_rectangle((LibTextWidget*)text, 40.0f, 16.0f + 28.0f * index, 0.0f, 0.0f, text_slot, index + 0xA58, 0) == 0)
+        if (lib_text_init_resource_rectangle(text, 40.0f, 16.0f + 28.0f * index, 0.0f, 0.0f, text_slot, index + 0xA58, 0) == 0)
         {
             return 0;
         }
 
-        lib_text_measure_bounds((LibTextWidget*)text);
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)text);
+        lib_text_measure_bounds(text);
+        lib_container_attach_widget(self, text);
         index++;
-        text = (u8*)text + 0x118;
+        text++;
     } while (index < 2);
 
-    if (lib_moving_widget_init_position((LibMovingWidget*)self->unkf4, 36.0f, 30.0f) == 0)
+    if (lib_moving_widget_init_position(&self->cursor, 36.0f, 30.0f) == 0)
     {
         return 0;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
-    self->unk2a5 = 0;
-    self->unk3bd = 0;
-    self->unk249 = 0;
-    self->unk135 = 0;
-    self->unk4a0 = 0;
-    self->unk4a1 = 0;
-    self->unk494 = self->unk498 = -1;
-    self->unk49c = 1;
+    lib_container_attach_widget(self, &self->cursor);
+    self->texts[0].enabled = 0;
+    self->texts[1].enabled = 0;
+    self->marker.enabled = 0;
+    self->cursor.enabled = 0;
+    self->is_first_usable = 0;
+    self->is_second_usable = 0;
+    self->selected_slot = self->result = -1;
+    self->step = BATTLE_CARD_SLOT_OPEN;
     return 1;
 }
 
@@ -384,26 +346,6 @@ void BattleResultHeading::update_state()
 }
 #pragma pop
 
-/** Number label with a fixed count of digits. */
-struct BattleDigitLabel : public BattleImageNumber
-{
-    s32 digit_count;
-};
-
-struct Battle22BA60Object6
-{
-    u8 unk00[0x8E];
-    s16 unk8e;
-    u8 unk90[0x3D];
-    s8 unkcd;
-    u8 unkce[0x22];
-    u8 unkf0[0x8C];
-    BattleImageLabel unk17c;
-    BattleDigitLabel unk1f0;
-    u8 unk268[0x4];
-    s32 unk26c;
-};
-
 struct Battle22BA60Object2
 {
     u16 unk00;
@@ -434,9 +376,7 @@ static inline bool allocate_label(BattleAnimatedWidget* label, s32 count)
         return false;
     }
 
-    LibImageAnimation* glyphs = (LibImageAnimation*)func_00147180((s32)operator new[](count * sizeof(LibImageAnimation) + 0x10, 30, g_image_lib_cpp_name),
-                                                                  (void*)init_glyph_image, 0, sizeof(LibImageAnimation), count);
-    label->animations = glyphs;
+    label->animations = new (30, g_image_lib_cpp_name) LibImageAnimation[count];
 
     if (label->animations == 0)
     {
@@ -480,13 +420,13 @@ static inline bool create_label(BattleImageLabel* label, s32 message, float x, f
 /**
  * @brief Set up a label for a number.
  * @param label Label.
- * @param digits Number of digits.
  * @param value Number.
+ * @param digits Digit count.
  * @param x Horizontal position.
  * @param y Vertical position.
  * @return False when out of memory.
  */
-static inline bool create_number(BattleDigitLabel* label, s32 digits, s32 value, float x, float y)
+static inline bool create_number(BattleImageNumber* label, s32 value, s32 digits, float x, float y)
 {
     if (!allocate_label(label, digits))
     {
@@ -506,68 +446,56 @@ static inline bool create_number(BattleDigitLabel* label, s32 digits, s32 value,
  * @param self Result heading.
  * @param layer Depth.
  * @param page Result page, 0 to 2.
- * @param level Number shown on page 1.
+ * @param number Number of levels gained, shown on page 1.
  * @param y Vertical position.
  * @return False when out of memory.
- * TODO: My guess is that the number is the level a character reached.
  */
-bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 level, float y)
+bool init_result_heading(BattleResultHeading* self, s32 layer, s32 page, s32 number, float y)
 {
-    lib_container_init((LibContainer*)self, (g_field_runtime->unk524), y, 0, 9, 0.0f, layer);
-    self->unk8e = 0x7FFA;
+    lib_container_init(self, (g_field_runtime->unk524), y, 0, 9, 0.0f, layer);
+    self->set_type_id(0x7FFA);
 
-    if (!init_growing_quad((Battle230080Object*)self->unkf0, (Battle230080Object2*)D_3E0A90, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
+    if (!init_growing_quad(&self->frame, (Battle230080Object2*)D_3E0A90, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf0);
+    lib_container_attach_widget(self, &self->frame);
 
     const Battle22BA60Object2* entry = &D_3E0940[page];
     s32 message = entry->unk00;
     float x = -40.0f - (float)(u32)entry->unk02;
 
-    if (!create_label(&self->unk17c, message, x, -36.0f))
+    if (!create_label(&self->label, message, x, -36.0f))
     {
         return false;
     }
 
-    self->unk17c.scale = 1.3333334f;
-    self->unk17c.needs_redraw = 1;
-    self->unk17c.blend_index = 11;
-    self->unk17c.needs_redraw = 1;
-    lib_container_attach_widget((LibContainer*)self, &self->unk17c);
-    self->unk17c.enabled = 0;
+    self->label.scale = 1.3333334f;
+    self->label.needs_redraw = 1;
+    self->label.blend_index = 11;
+    self->label.needs_redraw = 1;
+    lib_container_attach_widget(self, &self->label);
+    self->label.enabled = 0;
 
     if (page == 1)
     {
-        if (!create_number(&self->unk1f0, 3, level, -201.33334f, -36.0f))
+        if (!create_number(&self->number, number, 3, -201.33334f, -36.0f))
         {
             return false;
         }
 
-        self->unk1f0.scale = 1.3333334f;
-        self->unk1f0.needs_redraw = 1;
-        self->unk1f0.blend_index = 11;
-        self->unk1f0.needs_redraw = 1;
-        lib_container_attach_widget((LibContainer*)self, &self->unk1f0);
-        self->unk1f0.enabled = 0;
+        self->number.scale = 1.3333334f;
+        self->number.needs_redraw = 1;
+        self->number.blend_index = 11;
+        self->number.needs_redraw = 1;
+        lib_container_attach_widget(self, &self->number);
+        self->number.enabled = 0;
     }
 
-    self->unk26c = 0;
-    self->unkcd = 0;
+    self->state = 0;
+    self->draws_enabled = 0;
     return true;
-}
-
-/**
- * @brief Construct one glyph of a label.
- * @param self Glyph image.
- * @return The glyph image.
- */
-void* init_glyph_image(void* self)
-{
-    ((LibImageAnimation*)self)->lib_draw_state_init();
-    return self;
 }
 
 struct Battle22C000Object4
@@ -759,25 +687,6 @@ void update_result_line(Battle22C000Object4* self)
 }
 #pragma pop
 
-struct Battle22C360Object
-{
-    u8 unk00[0x8E];
-    s16 unk8e;
-    u8 unk90[0x3D];
-    s8 unkcd;
-    u8 unkce[0x22];
-    void* unkf0;
-    u8 unkf4[0x8C];
-    BattleImageLabel unk180;
-    u8 unk1f4[0x84];
-    float unk278;
-    float unk27c;
-    u8 unk280[0x90];
-    float unk310;
-    u8 unk314[0x11];
-    s8 unk325;
-};
-
 /**
  * @brief Set a line of a result page up.
  * @param self Result line.
@@ -789,40 +698,40 @@ struct Battle22C360Object
  * @param y Vertical position.
  * @return False when out of memory.
  */
-bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text_slot, s32 text, void* counter, float y)
+bool init_result_line(BattleResultLine* self, s32 layer, s32 heading, u32 text_slot, s32 text, s32* counter, float y)
 {
-    lib_container_init((LibContainer*)self, 0.0f, y, 0, 9, 0.0f, layer);
-    self->unk8e = 0x7FF9;
+    lib_container_init(self, 0.0f, y, 0, 9, 0.0f, layer);
+    self->set_type_id(0x7FF9);
 
-    if (!init_growing_quad((Battle230080Object*)self->unkf4, (Battle230080Object2*)D_3E0AA0, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
+    if (!init_growing_quad(&self->frame, (Battle230080Object2*)D_3E0AA0, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
+    lib_container_attach_widget(self, &self->frame);
 
     if (heading != 0)
     {
-        if (!create_label(&self->unk180, D_3E0936[heading], 28.0f, -8.0f))
+        if (!create_label(&self->heading, D_3E0936[heading], 28.0f, -8.0f))
         {
             return false;
         }
 
-        lib_container_attach_widget((LibContainer*)self, &self->unk180);
+        lib_container_attach_widget(self, &self->heading);
     }
 
-    if (!lib_text_init_resource_rectangle((LibTextWidget*)self->unk1f4, 28.0f, -29.599998f, 0.0f, 0.0f, text_slot, text, 1))
+    if (!lib_text_init_resource_rectangle(&self->text, 28.0f, -29.599998f, 0.0f, 0.0f, text_slot, text, 1))
     {
         return false;
     }
 
-    self->unk278 = 0.8f;
-    self->unk27c = 0.9f;
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unk1f4);
-    self->unkf0 = counter;
-    self->unk310 = y;
-    self->unk325 = 0;
-    self->unkcd = 0;
+    self->text.draw_scale = 0.8f;
+    self->text.draw_scale_y = 0.9f;
+    lib_container_attach_widget(self, &self->text);
+    self->finished_count = counter;
+    self->y = y;
+    self->step = 0;
+    self->draws_enabled = 0;
     return true;
 }
 
@@ -942,21 +851,6 @@ void update_result_number(Battle22C5E0Object4* self)
     }
 }
 
-struct Battle22C790Object2
-{
-    u8 unk00[0x8E];
-    s16 unk8e;
-    u8 unk90[0x3D];
-    s8 unkcd;
-    u8 unkce[0x22];
-    void* unkf0;
-    u8 unkf4[0x8C];
-    BattleImageLabel unk180;
-    BattleDigitLabel unk1f4;
-    u8 unk26c[0xC];
-    s32 unk278;
-};
-
 struct Battle22C790Object
 {
     u16 unk00;
@@ -975,37 +869,37 @@ extern Battle22C790Object D_3E0920[];
  * @param counter Counts the animations that ended.
  * @return False when out of memory.
  */
-bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label, s32 number, void* counter)
+bool init_result_number(BattleResultNumber* self, float y, s32 layer, s32 label, s32 number, s32* counter)
 {
-    lib_container_init((LibContainer*)self, 0.0f, y, 0, 9, 0.0f, layer);
-    self->unk8e = 0x7FF8;
+    lib_container_init(self, 0.0f, y, 0, 9, 0.0f, layer);
+    self->set_type_id(0x7FF8);
 
-    if (!init_growing_quad((Battle230080Object*)self->unkf4, (Battle230080Object2*)D_3E0AB0, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
+    if (!init_growing_quad(&self->frame, (Battle230080Object2*)D_3E0AB0, (Battle230080Object3*)D_3E0AC0, 0, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)self->unkf4);
+    lib_container_attach_widget(self, &self->frame);
 
     const Battle22C790Object* entry = &D_3E0920[label];
     s32 message = entry->unk00;
     float x = -28.0f - (float)(u32)entry->unk02;
 
-    if (!create_label(&self->unk180, message, x, -8.0f))
+    if (!create_label(&self->label, message, x, -8.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, &self->unk180);
+    lib_container_attach_widget(self, &self->label);
 
-    if (!create_number(&self->unk1f4, 8, number, -28.0f, -32.0f))
+    if (!create_number(&self->number, number, 8, -28.0f, -32.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, &self->unk1f4);
-    self->unkf0 = counter;
-    self->unk278 = 0;
-    self->unkcd = 0;
+    lib_container_attach_widget(self, &self->number);
+    self->finished_count = counter;
+    self->step = 0;
+    self->draws_enabled = 0;
     return true;
 }

@@ -10,6 +10,8 @@ struct Battle22F1F0Object
     u16 unk04;
 };
 
+extern void* D_3DC980[];
+
 /** @brief Pick and place the glyph images of the label's message. */
 void BattleImageLabel::update_widget()
 {
@@ -387,124 +389,6 @@ void update_bonus_label(Battle22F720Object3* self)
     }
 }
 
-struct BattleLabel22F9C0
-{
-    u8 unk00[0x18];
-    float unk18;
-    float unk1c;
-    u8 unk20[0x14];
-    s32 unk34;
-    u8 unk38;
-    u8 unk39;
-    u8 unk3a[0x2];
-    s8 unk3c;
-    u8 unk3d[0x3];
-    u8 unk40[0x10];
-    s32 unk50;
-    s32 unk54;
-    float unk58;
-    float unk5c;
-    float unk60;
-    float unk64;
-    s8 unk68;
-    u8 unk69;
-    u8 unk6a[0x2];
-    s32 unk6c;
-};
-/** Label that shows a number. */
-struct BattleNumber22F9C0
-{
-    BattleLabel22F9C0 label;
-    s32 unk70;
-    u8 unk74[0xC];
-};
-
-struct Battle22F9C0Object
-{
-    u8 unk00[0x8C];
-    s16 unk8c;
-    u8 unk8e[0x62];
-    BattleLabel22F9C0 unkf0;
-    BattleNumber22F9C0 unk160;
-    s32 unk1e0;
-};
-
-/**
- * @brief Allocate the packet and the glyphs of a label.
- * @param label Label.
- * @param count Glyph count.
- * @return False when out of memory.
- */
-static inline bool allocate_label(BattleLabel22F9C0* label, s32 count)
-{
-    if (lib_allocate_drawing_storage((LibStorageBlock0C*)label->unk40, count * 14 + 2) == 0)
-    {
-        return false;
-    }
-
-    label->unk50 = func_00142F10((s32)operator new[](count * 100 + 0x10, 0), (void*)init_glyph_image, 0, 100, count);
-
-    if (label->unk50 == 0)
-    {
-        return false;
-    }
-
-    label->unk54 = count;
-    label->unk60 = 128.0f;
-    label->unk5c = 128.0f;
-    label->unk58 = 128.0f;
-    label->unk64 = 1.0f;
-    label->unk68 = -1;
-    label->unk69 = 0;
-    label->unk34 = 6;
-    label->unk39 = 1;
-    return true;
-}
-
-/**
- * @brief Set up a label for a message.
- * @param label Label.
- * @param message Message number.
- * @return False when out of memory.
- */
-static inline bool create_label(BattleLabel22F9C0* label, s32 message)
-{
-    if (!allocate_label(label, D_3DF7A8[message]))
-    {
-        return false;
-    }
-
-    label->unk18 = 0.0f;
-    label->unk1c = 0.0f;
-    label->unk6c = message;
-    label->unk69 = 1;
-    return true;
-}
-
-/**
- * @brief Set up a label that shows a number.
- * @param counter Label.
- * @param number Number.
- * @param digits Digit count.
- * @param x Horizontal position.
- * @param y Vertical position.
- * @return False when out of memory.
- */
-static inline bool create_number(BattleNumber22F9C0* counter, s32 number, s32 digits, float x, float y)
-{
-    if (!allocate_label(&counter->label, digits))
-    {
-        return false;
-    }
-
-    counter->label.unk18 = x;
-    counter->label.unk1c = y;
-    counter->label.unk6c = number;
-    counter->unk70 = digits;
-    counter->label.unk69 = 1;
-    return true;
-}
-
 /**
  * @brief Set up a bonus label of the win page.
  * @param self Bonus label.
@@ -514,33 +398,33 @@ static inline bool create_number(BattleNumber22F9C0* counter, s32 number, s32 di
  * @param number Percentage to show, or 0 for a label without a number.
  * @return True when all parts were created.
  */
-bool init_bonus_label(Battle22F9C0Object* self, float x, float y, s32 depth, s32 number)
+bool init_bonus_label(BattleResultBonus* self, float x, float y, s32 depth, s32 number)
 {
-    lib_container_init((LibContainer*)self, x, y, 0, 9, 0.0f, depth);
-    self->unk8c = 0x7FFB;
+    lib_container_init(self, x, y, 0, 9, 0.0f, depth);
+    self->set_type_id(0x7FFB);
 
-    if (!create_label(&self->unkf0, number == 0 ? 12 : 13))
+    if (!create_label(&self->label, number == 0 ? 12 : 13, 0.0f, 0.0f))
     {
         return false;
     }
 
-    lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unkf0);
+    lib_container_attach_widget(self, &self->label);
 
     if (number > 0)
     {
-        if (!create_number(&self->unk160, number, 3, 122.0f, -0.5f))
+        if (!create_number(&self->number, number, 3, 122.0f, -0.5f))
         {
             return false;
         }
 
-        self->unk160.label.unk64 = 0.8333333f;
-        self->unk160.label.unk3c = 1;
-        self->unk160.label.unk68 = 3;
-        self->unk160.label.unk3c = 1;
-        lib_container_attach_widget((LibContainer*)self, (LibWidget*)&self->unk160.label);
+        self->number.scale = 0.8333333f;
+        self->number.needs_redraw = 1;
+        self->number.blend_index = 3;
+        self->number.needs_redraw = 1;
+        lib_container_attach_widget(self, &self->number);
     }
 
-    self->unk1e0 = 0;
+    self->step = 0;
     return true;
 }
 
