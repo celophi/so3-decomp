@@ -67,7 +67,7 @@ static inline u32 scale_alpha_23E7B0(u32 color, float factor)
  */
 static inline BattleImageRegion* get_image_23E7B0(BattleState* manager, s32 index)
 {
-    return &((BattleImageRegion*)manager->status->image_table->unk04)[index];
+    return &manager->status->image_table->regions[index];
 }
 
 /**

@@ -256,11 +256,11 @@ void BattleVersusResult::draw_versus_result_image(s32 packet_address, float offs
 
         if (shows_winner != 0)
         {
-            image = &((BattleImageRegion*)g_battle->status->versus_image_table->unk04)[image_index];
+            image = &g_battle->status->versus_image_table->regions[image_index];
         }
         else
         {
-            image = &((BattleImageRegion*)g_battle->status->image_table->unk04)[image_index];
+            image = &g_battle->status->image_table->regions[image_index];
         }
 
         float width = this->scale_x * ((float)(u32)image->width * scale_x);
@@ -294,11 +294,11 @@ void BattleVersusResult::draw_versus_result_image(s32 packet_address, float offs
 
         if (shows_winner != 0)
         {
-            image = &((BattleImageRegion*)g_battle->status->versus_image_table->unk04)[image_index];
+            image = &g_battle->status->versus_image_table->regions[image_index];
         }
         else
         {
-            image = &((BattleImageRegion*)g_battle->status->image_table->unk04)[image_index];
+            image = &g_battle->status->image_table->regions[image_index];
         }
 
         float width = this->scale_x * ((float)(u32)image->width * scale_x);

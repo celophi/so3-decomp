@@ -52,7 +52,7 @@ static inline u32 scale_alpha_23E7B0(u32 color, float factor)
  */
 static inline BattleImageRegion* get_image_23E7B0(BattleState* manager, s32 index)
 {
-    return &((BattleImageRegion*)manager->status->image_table->unk04)[index];
+    return &manager->status->image_table->regions[index];
 }
 
 /**
@@ -149,7 +149,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
             BattleImageRegion* glyph;
             float glyph_width;
             float glyph_height;
-            glyph_width = 1.25f * ((float)(u32)((BattleImageRegion*)g_battle->status->image_table->unk04)[30].width * self->unka8) - 3.0f;
+            glyph_width = 1.25f * ((float)(u32)g_battle->status->image_table->regions[30].width * self->unka8) - 3.0f;
 
             for (s32 j = 0; j < count; j++)
             {

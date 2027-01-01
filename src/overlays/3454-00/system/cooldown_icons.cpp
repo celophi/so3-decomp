@@ -34,15 +34,6 @@ struct Battle1FE120Object2
     s32 unk118;
 };
 
-struct Battle1FE120Object4
-{
-    u32 unk00;
-    u32 unk04;
-    u16 unk08;
-    u16 unk0a;
-    u8 unk0c;
-};
-
 struct Battle1FE120Object
 {
     s64 unk00;
@@ -125,20 +116,20 @@ void draw_cooldown_icons(Battle1FE120Object2* self)
 
                 LibChunkData data;
                 data.func_00456D60((LibResourceChunkHeader*)func_004650B0(bank, id));
-                Battle1FE120Object4* image = (Battle1FE120Object4*)data.data;
+                BattleImageRegion* image = (BattleImageRegion*)data.data;
                 resident_packet_set_tex0_2((ResidentPacket*)buffer, (((u64)block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-                resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)page | 0x622C10000ULL | (u64)block << 37 | (u64)image->unk0c << 56);
+                resident_packet_set_tex0_2((ResidentPacket*)buffer, (u64)page | 0x622C10000ULL | (u64)block << 37 | (u64)image->palette_row << 56);
                 Battle1FE120Object* packet = (Battle1FE120Object*)resident_packet_reserve((ResidentPacket*)buffer, 3);
                 packet->unk00 = self->unke8;
                 packet->unk08 = self->unkf0;
                 packet->unk10 = 0x256;
                 set_alpha((u32*)((s64*)packet + 3), 128.0f * level);
                 float* uv = (float*)((s64*)packet + 4);
-                set_uv(uv, image->unk00);
+                set_uv(uv, image->uv_start);
                 packet->unk28 = pack_position(x, y, 0xFFF37F);
                 float* uv2 = (float*)((s64*)packet + 6);
-                set_uv(uv2, image->unk04);
-                packet->unk38 = pack_position(x + (float)(u32)image->unk08 * scale_x, y + 0.5f * (float)(u32)image->unk0a * scale_y, 0xFFF37F);
+                set_uv(uv2, image->uv_end);
+                packet->unk38 = pack_position(x + (float)(u32)image->width * scale_x, y + 0.5f * (float)(u32)image->height * scale_y, 0xFFF37F);
                 resident_packet_align_cursor((ResidentPacket*)buffer, (u8*)(s32)packet->unk40);
             }
         }

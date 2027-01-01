@@ -395,7 +395,7 @@ struct BattleDataFile
 struct BattleImageTable
 {
     u8 unk00[0x4];
-    BattleImageRegion* unk04;
+    BattleImageRegion* regions;
 };
 
 /** Motor level of a pad that moves from start_level to end_level over a duration. */
@@ -748,13 +748,18 @@ public:
 #endif
 };
 
-/** How far a battle has got; only the values up to the fight are known. */
+/** How far a battle has got; what the value 7 stands for is not known. */
 enum BattlePhase
 {
     BATTLE_PHASE_TRANSITION = 1,
     BATTLE_PHASE_ACTORS_SET_UP = 2,
     BATTLE_PHASE_READY = 3,
-    BATTLE_PHASE_FIGHT = 4
+    BATTLE_PHASE_FIGHT = 4,
+    BATTLE_PHASE_DECIDED = 5,
+    BATTLE_PHASE_END_SCREEN = 6,
+    BATTLE_PHASE_FADE_OUT = 8,
+    BATTLE_PHASE_FADED_OUT = 9,
+    BATTLE_PHASE_OVER = 10
 };
 
 /** Bits of BattleStatus::pause_flags. */
@@ -762,7 +767,8 @@ enum BattlePauseFlag
 {
     BATTLE_PAUSE_GAME = 1,
     BATTLE_PAUSE_DISC_ERROR = 8,
-    BATTLE_PAUSE_BONUS = 0x20
+    BATTLE_PAUSE_BONUS = 0x20,
+    BATTLE_PAUSE_MEMBER_PANELS = BATTLE_PAUSE_GAME | BATTLE_PAUSE_DISC_ERROR | BATTLE_PAUSE_BONUS
 };
 
 /** Bits of BattleStatus::party_effects that lower the fury the enemies start with. */
@@ -1019,15 +1025,6 @@ struct BattleState
     BattleApp* get_unk18() const
     {
         return app;
-    }
-
-    /**
-     * @brief Read the object at 0x68 of the battle state.
-     * @return The object.
-     */
-    BattleStatus* get_unk68() const
-    {
-        return status;
     }
 
     /**

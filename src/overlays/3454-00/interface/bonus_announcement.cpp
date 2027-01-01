@@ -181,7 +181,7 @@ static inline float slide_offset(float slide)
  */
 static inline BattleImageRegion* get_sheet_image(s32 index)
 {
-    return &((BattleImageRegion*)g_battle->status->image_table->unk04)[index];
+    return &g_battle->status->image_table->regions[index];
 }
 
 /**
@@ -433,7 +433,7 @@ struct Battle240D80Window
  */
 static inline BattleImageRegion* get_panel_image(s32 index)
 {
-    return &((BattleImageRegion*)g_battle->status->image_table->unk04)[index];
+    return &g_battle->status->image_table->regions[index];
 }
 
 /**

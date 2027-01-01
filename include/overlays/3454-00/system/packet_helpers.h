@@ -2,6 +2,8 @@
 #define SO3_OVERLAYS_3454_00_SYSTEM_PACKET_HELPERS_H
 
 #include "types.h"
+#include "main/packet.h"
+#include "overlays/3454-00/battle_sprites.h"
 
 struct GsGifTag;
 
@@ -57,5 +59,15 @@ void init_point_tag(GsGifTag* tag);
  * @param palette_buffer_width Buffer width of the palette in pixels, or zero for the one in the file.
  */
 void upload_battle_texture(s32 texture, s32 allocation, s32 image_format, s32 image_address, s32 palette_address, s32 image_x, s32 image_y, s32 palette_x, s16 palette_y, s32 image_buffer_width, s32 palette_buffer_width);
+
+/**
+ * @brief Write the TEX0 value that loads the palette of the battle images.
+ * @param packet Packet to append to.
+ * @param block Palette address in blocks.
+ */
+static inline void load_battle_palette(ResidentPacket* packet, u16 block)
+{
+    resident_packet_set_tex0_2(packet, (((u64)block << 6) & ~0x3FULL) << 31 | BATTLE_PALETTE_TEX0);
+}
 
 #endif

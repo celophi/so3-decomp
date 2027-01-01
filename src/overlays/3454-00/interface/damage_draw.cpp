@@ -154,8 +154,8 @@ void BattleDamageNumbers::draw_number(ResidentPacket* buffer, const BattleDamage
     for (s32 i = 0; i < number->digit_count; i++)
     {
         BattleImageRegion* image = get_image(*digit + 2);
-        packet->tag[0] = tags[0];
-        packet->tag[1] = tags[1];
+        packet->tag.tag = tags[0];
+        packet->tag.registers = tags[1];
         packet->primitive = 0x256;
         set_color(&packet->color, scale_alpha(color, alpha));
         float* uv = packet->uv_start;
@@ -176,8 +176,8 @@ void BattleDamageNumbers::draw_number(ResidentPacket* buffer, const BattleDamage
         float height = 0.9f * (float)(u32)image->height;
         x = position->x - 0.5f * width * scale_x;
         y += 0.95f * (height * scale_y);
-        packet->tag[0] = tags[0];
-        packet->tag[1] = tags[1];
+        packet->tag.tag = tags[0];
+        packet->tag.registers = tags[1];
         packet->primitive = 0x256;
         u32* tint = &packet->color;
         set_color(tint, (u32)(128.0f * alpha) << 24 | 0x706080);

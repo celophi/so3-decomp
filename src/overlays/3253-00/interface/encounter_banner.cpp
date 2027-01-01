@@ -346,12 +346,12 @@ s32 init_encounter_banner(Battle2439A0Object2* self)
     self->unk100 = -500.0f;
     self->unk104 = 38.0f;
     BattleImageTable* texture_set = g_battle->status->image_table;
-    BattleImageRegion* images = (BattleImageRegion*)texture_set->unk04;
+    BattleImageRegion* images = texture_set->regions;
     BattleImageRegion* title_image = &images[self->unk11a];
     float title_width = (float)(u32)title_image->width;
     title_width += (float)(u32)images[131].width;
     self->unk108 = 2.0f + 1.3f * (title_width * self->get_unka8());
-    BattleImageRegion* line_images = (BattleImageRegion*)texture_set->unk04;
+    BattleImageRegion* line_images = texture_set->regions;
     float line_width = (float)(u32)line_images[137].width;
     line_width += (float)(u32)line_images[138].width;
     line_width += (float)(u32)line_images[139].width;

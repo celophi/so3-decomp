@@ -645,7 +645,7 @@ void BattleCamera::follow_actor_with_camera(BattleActor* object)
     {
         state = 1;
     }
-    else if (g_battle->get_unk68()->unk07_bits.is_escaping != 0 && !object->is_down() && !is_out_of_battle((const BattleObjectB84*)object))
+    else if (g_battle->get_status()->unk07_bits.is_escaping != 0 && !object->is_down() && !is_out_of_battle((const BattleObjectB84*)object))
     {
         state = 1;
     }

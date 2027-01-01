@@ -2170,8 +2170,8 @@ void create_battle_interface(void* kernel)
     self->arrows = direction_markers;
     BattleMemberPanels* member_panels = new (0) BattleMemberPanels;
 
-    g_battle->app->member_panels = (BattleMemberPanels*)member_panels;
-    ((BattleMemberPanels*)member_panels)->object_kind |= 4;
+    g_battle->app->member_panels = member_panels;
+    member_panels->object_kind |= 4;
     damage_numbers = new (0) BattleDamageNumbers;
 
     g_battle->app->damage_numbers = damage_numbers;

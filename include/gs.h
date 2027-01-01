@@ -36,6 +36,12 @@ enum
     GS_PSMZ16S = 0x3A
 };
 
+/** TEST alpha test methods. */
+enum
+{
+    GS_ALPHA_TEST_GREATER = 6
+};
+
 /** TEST depth test methods. */
 enum
 {
@@ -138,7 +144,13 @@ struct GsRegisterValue
 #define GS_PRIM_TME 0x10
 #define GS_PRIM_FGE 0x20
 #define GS_PRIM_ABE 0x40
+#define GS_PRIM_FST 0x100
 #define GS_PRIM_CTXT 0x200
+
+#define GS_TEST_ATE 0x1
+#define GS_TEST_ATST(method) ((method) << 1)
+#define GS_TEST_ZTE 0x10000
+#define GS_TEST_ZTST(method) ((method) << 17)
 
 /** FGE as it sits in the upper word of a GIF tag's first doubleword. */
 #define GIF_TAG_HIGH_PRIM_FGE ((u32)(GIF_TAG_PRIM(GS_PRIM_FGE) >> 32))

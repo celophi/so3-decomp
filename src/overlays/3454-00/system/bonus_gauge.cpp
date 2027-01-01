@@ -29,7 +29,7 @@ struct Battle209590Sprite
  */
 static inline void get_size(s32 index, float& width, float& height)
 {
-    BattleImageRegion* images = (BattleImageRegion*)g_battle->status->image_table->unk04;
+    BattleImageRegion* images = g_battle->status->image_table->regions;
     width = (float)(u32)((BattleImageRegion*)((u8*)images + index * sizeof(BattleImageRegion)))->width;
     height = (float)(u32)((BattleImageRegion*)((u8*)images + index * sizeof(BattleImageRegion)))->height;
 }

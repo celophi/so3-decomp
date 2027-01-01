@@ -200,7 +200,7 @@ void draw_direction_arrow(Battle25A830* self, s32 index)
     *cursor++ = 0x256;
     set_color_25A830((u32*)cursor++, color, alpha);
     BattleState* game = g_battle;
-    BattleImageRegion* image = &((BattleImageRegion*)game->status->image_table->unk04)[D_1B6068[index]];
+    BattleImageRegion* image = &game->status->image_table->regions[D_1B6068[index]];
     float angle = ee_abs(marker->unk08);
     float height = highest - lowest;
     s32 shift;

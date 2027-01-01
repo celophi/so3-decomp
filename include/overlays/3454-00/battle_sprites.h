@@ -2,7 +2,16 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_SPRITES_H
 
 #include "types.h"
+#include "gs.h"
 #include "overlays/3454-00/battle_data.h"
+
+#define BATTLE_QUAD_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP | GS_PRIM_ABE | GS_PRIM_CTXT)
+#define BATTLE_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TME | GS_PRIM_ABE | GS_PRIM_CTXT)
+#define BATTLE_SPRITE_STRIP_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TME | GS_PRIM_ABE | GS_PRIM_CTXT)
+#define BATTLE_PIXEL_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TME | GS_PRIM_ABE | GS_PRIM_FST | GS_PRIM_CTXT)
+#define BATTLE_IMAGE_TEX0 (GS_TEX0_TBW(8) | GS_TEX0_PSM(GS_PSMT4HH) | GS_TEX0_TW(9) | GS_TEX0_TH(8) | GS_TEX0_TCC)
+#define BATTLE_FACE_TEX0 (GS_TEX0_TBW(4) | GS_TEX0_PSM(GS_PSMT8H) | GS_TEX0_TW(8) | GS_TEX0_TH(7) | GS_TEX0_TCC)
+#define BATTLE_PALETTE_TEX0 (GS_TEX0_PSM(GS_PSMT8) | GS_TEX0_TW(8) | GS_TEX0_TH(8) | GS_TEX0_TCC | GS_TEX0_CLD(4))
 
 /** Texture region and size of one image in the battle's image tables. */
 struct BattleImageRegion
@@ -11,14 +20,14 @@ struct BattleImageRegion
     u32 uv_end;
     u16 width;
     u16 height;
-    u8 unk0c;
+    u8 palette_row;
     u8 unk0d[0x3];
 };
 
 /** GIF tag and registers of one textured sprite. */
 struct BattleSpritePacket
 {
-    s64 tag[2];
+    GsGifTag tag;
     s64 primitive;
     u32 color;
     float texture_divisor;
@@ -28,6 +37,72 @@ struct BattleSpritePacket
     s64 end;
 };
 
+/** Color, texture coordinates and position of a corner. */
+struct BattleTexturedCorner
+{
+    u32 color;
+    float texture_divisor;
+    float uv[2];
+    s64 position;
+};
+
+/** GIF tag and registers of a textured strip of four corners, each with its own color. */
+struct BattleShadedSpritePacket
+{
+    GsGifTag tag;
+    s64 primitive;
+    BattleTexturedCorner corners[4];
+    s64 end;
+};
+
+/** Color and position of a corner. */
+struct BattleShadedCorner
+{
+    u32 color;
+    u8 unk04[0x4];
+    s64 position;
+};
+
+/** GIF tag and registers of a strip of four corners, each with its own color. */
+struct BattleShadedQuadPacket
+{
+    GsGifTag tag;
+    s64 primitive;
+    BattleShadedCorner corners[4];
+    s64 end;
+};
+
+/** GIF tag and registers of a strip of four corners in one color. */
+struct BattleFlatQuadPacket
+{
+    GsGifTag tag;
+    s64 primitive;
+    u32 color;
+    u8 unk1c[0x4];
+    s64 corners[4];
+};
+
+/** GIF tag and registers of one textured sprite with its texture coordinates in texels. */
+struct BattlePixelSpritePacket
+{
+    GsGifTag tag;
+    s64 primitive;
+    u32 color;
+    float texture_divisor;
+    s64 uv_start;
+    s64 start;
+    s64 uv_end;
+    s64 end;
+};
+
+/** GIF tag and one GS register with its address. */
+struct BattleRegisterPacket
+{
+    GsGifTag tag;
+    s64 value;
+    s64 address;
+};
+
 /**
  * @brief Find an image of the battle's first image table.
  * @param index Image index.
@@ -35,7 +110,7 @@ struct BattleSpritePacket
  */
 static inline BattleImageRegion* get_image(s32 index)
 {
-    return &((BattleImageRegion*)g_battle->status->image_table->unk04)[index];
+    return &g_battle->status->image_table->regions[index];
 }
 
 /**
