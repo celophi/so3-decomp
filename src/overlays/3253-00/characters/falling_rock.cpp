@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/matrix.h"
 
 /**

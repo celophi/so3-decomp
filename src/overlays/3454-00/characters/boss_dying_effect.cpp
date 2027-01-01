@@ -13,7 +13,7 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 struct Battle26E1D0Object4;
 struct Battle26E1D0Object5;

@@ -15,7 +15,7 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/interface/camera_motion.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;

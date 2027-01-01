@@ -12,7 +12,7 @@
 #include "overlays/3253-00/characters/character_status.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3454-00/battle_items.h"
 
 class Battle263530Object3;
@@ -887,12 +887,12 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
 
     s16 type = actor->unkb84->character_id;
 
-    if (type == 1 && g_battle->status->unk09_bits.has_alternate_fayt_steps)
+    if (type == 1 && g_battle->status->unk09_bits.locks_fayt_weapon)
     {
         return 0;
     }
 
-    if (type == 2 && g_battle->status->unk09_bits.has_alternate_fayt_weapon)
+    if (type == 2 && g_battle->status->unk09_bits.locks_sophia_weapon)
     {
         return 0;
     }
@@ -914,7 +914,7 @@ s32 start_equipment_change(Battle263ED0Object14* self, Battle263ED0Object15* act
 
     self->unk2c = kind + D_3DDC90[actor->unkb84->character_id - 1];
 
-    if (type == 1 && g_battle->status->unk09_bits.has_shown_final_hit)
+    if (type == 1 && g_battle->status->unk09_bits.has_alternate_fayt_weapon)
     {
         if (kind < 10)
         {

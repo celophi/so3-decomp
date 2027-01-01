@@ -31,7 +31,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/skills/shisentou.h"
 #include "overlays/3253-00/skills/uraouka_sakkou.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/vector.h"

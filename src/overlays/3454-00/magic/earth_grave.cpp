@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Start the attack of Earth Grave in front of the caster. It hits in three windows.

@@ -11,7 +11,7 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/effects/general_laser_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/skills/cannon_shield_object.h"
 #include "overlays/3454-00/battle_root_particle.h"
 

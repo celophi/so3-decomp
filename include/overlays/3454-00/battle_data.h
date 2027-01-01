@@ -343,6 +343,17 @@ public:
     virtual ~BattleHitMarks();
 };
 
+/** A texture's or a palette's place inside an image file. */
+struct BattleImageHeader
+{
+    s16 width;
+    s16 height;
+    u8 unk04[0x4];
+    s32 pixels;
+    u8 unk0c[0x14];
+    s64 buffer;
+};
+
 /** Object at 0x68, then 0x84 of the shared battle state. */
 struct BattleDataFile
 {
@@ -730,6 +741,48 @@ public:
 #endif
 };
 
+/** How far a battle has got; only the values up to the fight are known. */
+enum BattlePhase
+{
+    BATTLE_PHASE_TRANSITION = 1,
+    BATTLE_PHASE_ACTORS_SET_UP = 2,
+    BATTLE_PHASE_READY = 3,
+    BATTLE_PHASE_FIGHT = 4
+};
+
+/** Bits of BattleStatus::pause_flags. */
+enum BattlePauseFlag
+{
+    BATTLE_PAUSE_DISC_ERROR = 8
+};
+
+/** Bits of BattleStatus::party_effects that lower the fury the enemies start with. */
+enum BattlePartyEffect
+{
+    PARTY_EFFECT_ENEMY_FURY_5 = 0x200,
+    PARTY_EFFECT_ENEMY_FURY_10 = 0x400
+};
+
+/** Numbers that hide the rewards of a battle from memory editors. */
+enum BattleRewardCode
+{
+    MAX_REWARD = 9999999,
+    MAX_BONUS_RATE = 300,
+#ifdef SO3_BATTLE_3253
+    BONUS_RATE_OFFSET = 0x48,
+    EXPERIENCE_OFFSET = 0x2657,
+    MONEY_OFFSET = 0x15F,
+    MONEY_KEY = 0x101241,
+    MONEY_CHECK_KEY = 0xE2B1C93
+#else
+    BONUS_RATE_OFFSET = 0x27,
+    EXPERIENCE_OFFSET = 0xEB2,
+    MONEY_OFFSET = 0x22D1,
+    MONEY_KEY = 0xC843D,
+    MONEY_CHECK_KEY = 0xF3CA49
+#endif
+};
+
 /** Object at 0x68 of the shared battle state. */
 struct BattleStatus
 {
@@ -785,12 +838,14 @@ struct BattleStatus
         struct
         {
             u8 has_announced_bonus : 1;
+#ifndef SO3_BATTLE_3253
             u8 has_shown_final_hit : 1;
+#endif
             u8 has_alternate_fayt_weapon : 1;
             u8 locks_sophia_weapon : 1;
             u8 has_alternate_fayt_steps : 1;
             u8 locks_fayt_weapon : 1;
-            u8 bit6 : 2;
+            u8 unused_bits : 2;
         } unk09_bits;
     };
 #ifndef SO3_BATTLE_3253
@@ -802,7 +857,7 @@ struct BattleStatus
     s16 battle_id;
     s16 music_id;
     s16 tutorial_id;
-    s16 unk12;
+    s16 formation;
     u8 unk14[0x40];
     u16 encoded_bonus_rate;
     s16 image_address;
@@ -899,7 +954,7 @@ struct BattleState
             u8 is_scratchpad_in_use : 1;
             u8 is_target_selector_shown : 1;
             u8 has_used_secret_command : 1;
-            u8 bit6 : 1;
+            u8 is_arena_battle : 1;
             u8 is_versus : 1;
         } unk2c_bits;
     };
@@ -919,7 +974,7 @@ struct BattleState
     };
 #endif
     s8 disabled_menu_commands;
-    u8 unk2f;
+    u8 sound_bank_voice_id;
     s8 dying_boss_count;
     s8 pending_boss_file_count;
     s8 dropped_item_count;

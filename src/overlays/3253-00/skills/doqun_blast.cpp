@@ -11,7 +11,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/skills/peppita.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class BattleActor;

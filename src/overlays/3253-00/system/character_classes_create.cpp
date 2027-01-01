@@ -125,7 +125,22 @@ class BattleKillerWaspActor;
 class BattleLesserDemonActor;
 class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
-struct StateF5E60;
+
+struct StateF5E60
+{
+    u8 unk0000[0x2FA0];
+    s32 unk2F90;
+    s32 unk2F94;
+    u8 unk2F98[0xC];
+    s32 unk2FA4;
+    u8 unk2FA8[0xC];
+    s32 unk2FB4;
+    u8 unk2FB8[0xC];
+    s32 unk2FC4;
+    s32 unk2FC8;
+    u8 unk2FCC[8];
+    s32 unk2FD4;
+};
 
 /**
  * @brief Create the actor class that belongs to an enemy id. Ids without a class of their own get the plain enemy

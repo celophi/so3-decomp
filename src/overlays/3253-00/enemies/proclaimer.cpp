@@ -18,7 +18,7 @@
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/enemies/enemy_inlines.h"
 
 class LibTransform;

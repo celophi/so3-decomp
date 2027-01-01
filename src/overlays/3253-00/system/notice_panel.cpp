@@ -540,7 +540,7 @@ void BattleNoticePanel::update()
         if (phase >= 9)
         {
             self->is_packet_ready = 0;
-            resident_thread_wakeup(self);
+            lib_object_detach_owner(self);
             self->destroy();
             return;
         }

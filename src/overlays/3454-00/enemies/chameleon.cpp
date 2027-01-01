@@ -13,7 +13,7 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/breath_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run skill 4: play one motion to its end. */
 void BattleChameleonActor::update_skill_4()

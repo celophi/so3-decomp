@@ -11,7 +11,7 @@
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 struct BattleIndexedData;
 class LibTransform;

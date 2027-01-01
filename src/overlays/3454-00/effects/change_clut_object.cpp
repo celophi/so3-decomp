@@ -2,7 +2,7 @@
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_effect_body.h"

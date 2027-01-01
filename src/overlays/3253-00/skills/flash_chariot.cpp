@@ -17,7 +17,7 @@
 #include "overlays/3253-00/skills/cliff.h"
 #include "overlays/3253-00/skills/flash_chariot_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 /**
  * @brief Stop Flash Chariot early and fade out its attack.

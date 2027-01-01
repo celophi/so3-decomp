@@ -372,23 +372,23 @@ bool resident_archive_query_unit(ResidentArchive* archive, s32 first, s32 second
 
     if (first)
     {
-        if (!archive->unk12185)
+        if (!archive->uses_hard_disk)
         {
             if (archive_unit_error_pending(archive))
             {
                 return 0;
             }
 
-            archive->unk12185 = 1;
+            archive->uses_hard_disk = 1;
             return resident_archive_worker_start_command(&archive->worker, 6, 0);
         }
 
         return 1;
     }
 
-    if (archive->unk12185)
+    if (archive->uses_hard_disk)
     {
-        archive->unk12185 = 0;
+        archive->uses_hard_disk = 0;
         return resident_archive_worker_start_command(&archive->worker, 7, 0);
     }
 
@@ -1767,7 +1767,7 @@ s32 resident_disc_thread_read(ResidentDiscThread* thread)
             thread->unk6c = 1;
             thread->unk80 = saved_size;
             thread->unk84 = saved_cursor;
-            thread->owner->unk12185 = 0;
+            thread->owner->uses_hard_disk = 0;
             resident_archive_worker_start_command(&thread->owner->worker, 7, 0);
             return 0;
         }
@@ -1777,7 +1777,7 @@ s32 resident_disc_thread_read(ResidentDiscThread* thread)
             thread->unk6c = 1;
             thread->unk80 = saved_size;
             thread->unk84 = saved_cursor;
-            thread->owner->unk12185 = 0;
+            thread->owner->uses_hard_disk = 0;
             resident_archive_worker_start_command(&thread->owner->worker, 9, 0);
             return 0;
         }
@@ -3039,8 +3039,8 @@ void resident_archive_start_read_unchecked(ResidentArchive* archive, void* buffe
 }
 
 /**
- * @brief Select the resource the next read loads: keep its position and size, and the install entry when unk12185
- * is set.
+ * @brief Select the resource the next read loads: keep its position and size, and the install entry when the
+ * archive reads from the hard disk.
  * @param archive Resource archive.
  * @param key Resource key.
  * @return One when the resource was selected, or zero while a read is running.
@@ -3063,7 +3063,7 @@ s32 resident_archive_select_resource(ResidentArchive* archive, s32 key)
     archive->disc_thread.unk68 = 0;
     (void)archive->disc_thread.semaphore.signal();
 
-    if (archive->unk12185 && archive->install_flags[key] && key)
+    if (archive->uses_hard_disk && archive->install_flags[key] && key)
     {
         (void)archive->disc_thread.semaphore.wait();
         archive->disc_thread.unk61 = 1;
@@ -3240,7 +3240,7 @@ ResidentArchive::ResidentArchive()
     main_thread_id = GetThreadId();
     unk12198 = 0;
     unk121a8 = 0;
-    unk12185 = 0;
+    uses_hard_disk = 0;
     unk12186 = 0;
     resident_debug_register_value(g_storage_status_name, (u8*)&read_busy, 1);
 }

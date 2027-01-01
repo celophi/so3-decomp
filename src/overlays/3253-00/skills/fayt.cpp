@@ -26,7 +26,7 @@
 #include "overlays/3253-00/skills/skill_inlines.h"
 #include "overlays/3253-00/skills/fate_enchant_weapon.h"
 #include "overlays/3253-00/skills/strayer_void.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/tutorial/battle_tutorial_script.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/vector.h"

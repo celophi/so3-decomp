@@ -1,4 +1,4 @@
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_effect_body.h"
 

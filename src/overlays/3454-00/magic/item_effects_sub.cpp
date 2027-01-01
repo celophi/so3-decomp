@@ -10,7 +10,7 @@
 #include "overlays/3454-00/characters/item_ball.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 

@@ -9,7 +9,7 @@
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/effects/battle_field_modifier.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/lib/ground.h"
 
 /** @brief Take the stage out of the list and delete it. */
@@ -623,14 +623,14 @@ u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightL
  * @param display_manager Display manager.
  * @param renderer Renderer the parts are added to.
  */
-void func_00265BD0(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibRenderer* renderer)
+void build_stage(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibRenderer* renderer)
 {
     BattleIndexedData entries;
     BattleMotion* body_part;
     s32 is_bound;
     self->unk18c = file;
     set_indexed_data(&entries, (BattleIndexedDataBlock*)file);
-    u32 clear_color = get_indexed_entry_header(&entries, 0);
+    u32 clear_color = get_indexed_entry_type(&entries, 0);
     g_battle->app->display->set_clear_color(clear_color & 0xFF, (clear_color >> 8) & 0xFF, (clear_color >> 0x10) & 0xFF, (clear_color >> 0x18) & 0xFF);
     self->unk1ac = clear_color;
     load_model_data((BattleStage*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);

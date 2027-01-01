@@ -6,16 +6,13 @@
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/character_classes_create.h"
 #include "overlays/3253-00/system/character_records.h"
 
 class BattleEnemyActor;
 
-struct Battle1E1320Object3;
-struct Battle1E1870Object11;
 struct Battle1E1870Object17;
-struct Battle1E2240Object;
 struct Battle242570Object5;
 struct Battle242A20Object;
 class Battle273350Object2;
@@ -28,63 +25,30 @@ void func_001EC340(void* object0, s32 value1);
 
 void* func_00249470(Battle242A20Object* self);
 
-struct Battle1E1320Object2
-{
-    u8 unk00[0xB8];
-    Battle1E1320Object3* unkd0;
-    u8 unkd4[0x4];
-    LibBattleSetup* unkd8;
-    u8 unkdc[0x130];
-    u8* unk20c[1];
-};
-
-struct Battle1E1320Object3
-{
-    u8 unk00[0xC];
-    s32 unk0c;
-
-    void release(u32 size)
-    {
-    size -= 0x80;
-    unk0c = unk0c - size;
-    }
-};
-
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push
 #pragma optimization_level 4
-/** Resident allocation header containing its two ownership markers. */
-struct Battle1E1320Header
-{
-    u8 unk00[6];
-    u16 marker;
-    u8 unk08[0x14];
-    u32 tag;
-};
-
 /**
  * @brief Free the first loaded file, in the order of a table, that lies in the packet heap. This makes room when a
  *        track pool cannot be created.
- * @param self Battle setup.
  */
-void release_packet_heap_file(Battle1E1320Object2* self)
+void BattleSetup::release_packet_heap_file()
 {
-    for (u32 order = 0; order < 0x18; order++)
+    for (u32 order = 0; order < LibBattleSetup::FILE_MUSIC - 1; order++)
     {
         s32 file_index = D_3D8400[order];
-        s32 file_buffer = (self->unkd8)->get_file_buffer(file_index);
+        s32 buffer = files->get_file_buffer(file_index);
 
-        if ((self->unkd8)->file_buffer_owned(file_index) && file_buffer != 0)
+        if (files->file_buffer_owned(file_index) && buffer != 0)
         {
-            u8* allocation = self->unk20c[file_index];
-            Battle1E1320Header* block_header = (Battle1E1320Header*)((u8*)allocation - 0x20);
+            ResidentHeapBlock* block = (ResidentHeapBlock*)file_allocations[file_index] - 1;
 
-            if (block_header->marker == 0x4058 && block_header->tag >> 24 == 0x37)
+            if (block->marker == RESIDENT_HEAP_BLOCK_MARKER && block->tag >> 24 == 0x37)
             {
-                self->unkd0->release(resident_get_resource_size(g_resource_archive, (self->unkd8)->get_file_key(file_index)));
-                operator delete(self->unk20c[file_index]);
-                self->unk20c[file_index] = 0;
-                (self->unkd8)->set_file_buffer(file_index, 0, (self->unkd8)->file_buffer_owned(file_index));
+                app->release_packet_memory(resident_get_resource_size(g_resource_archive, files->get_file_key(file_index)));
+                operator delete((void*)file_allocations[file_index]);
+                file_allocations[file_index] = 0;
+                files->set_file_buffer(file_index, 0, files->file_buffer_owned(file_index));
                 return;
             }
         }
@@ -95,9 +59,8 @@ void release_packet_heap_file(Battle1E1320Object2* self)
 /**
  * @brief When the bonus gauge is full, show the bonuses that are in effect. After 5, 10 and 15 battles won with a
  *        full gauge one more bonus is turned on first, chosen at random from the missing ones.
- * @param self Battle setup; unused.
  */
-void announce_battle_bonus(void* self)
+void BattleSetup::announce_battle_bonus()
 {
     s32 missing_bonuses[4];
     LibProtectedValues* bonus_values = g_battle->get_bonus_values();
@@ -277,15 +240,6 @@ struct Battle1E17F0Object
     u8 unk0f[0x71];
 };
 
-struct Battle1E1870Object11
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02[0xA];
-    u16 unk0c[8];
-    u8 unk1c[8][2];
-};
-
 struct Battle1E1870Object17
 {
     u8 unk00[0x14C];
@@ -333,9 +287,8 @@ static inline BattleEnemyActor* create_unit(BattleSetup* self, s32 id, LibCharac
 /**
  * @brief Create the enemies of the chosen formation, mark bosses and the enemy that the camera introduces, and
  *        place them for the kind of encounter.
- * @param self Battle setup.
  */
-void create_enemies(BattleSetup* self)
+void BattleSetup::create_enemies()
 {
     u8 drops_in[8];
     bool only_some_drop = false;
@@ -376,8 +329,8 @@ void create_enemies(BattleSetup* self)
         }
     }
 
-    Battle1E1870Object11* formation = (Battle1E1870Object11*)self->formation;
-    u8 choice_chance = formation->unk01;
+    BattleFormation* formation = this->formation;
+    u8 choice_chance = formation->target_choice_chance;
     probe_block(0x6000);
     s32 enemy_count = 0;
     bool is_timed_guard = false;
@@ -390,11 +343,11 @@ void create_enemies(BattleSetup* self)
         is_timed_guard = true;
     }
 
-    void* characters = self->app->characters;
+    void* characters = app->characters;
     bool has_boss = false;
 
-    const u16* enemy_ids = formation->unk0c;
-    const u8(*positions)[2] = formation->unk1c;
+    const u16* enemy_ids = formation->enemy_ids;
+    const u8(*positions)[2] = formation->positions;
 
     for (s32 slot = 0; slot < 8; slot++, positions++)
     {
@@ -405,7 +358,7 @@ void create_enemies(BattleSetup* self)
             continue;
         }
 
-        LibCharacterRecord* record = self->app->enemy_records[enemy_count];
+        LibCharacterRecord* record = app->enemy_records[enemy_count];
         bool is_boss = false;
         bool is_introduced = false;
 
@@ -424,7 +377,7 @@ void create_enemies(BattleSetup* self)
 
         for (kind_index = 0; kind_index < 4; kind_index++)
         {
-            if (self->enemy_kinds[kind_index] == id)
+            if (enemy_kinds[kind_index] == id)
             {
                 break;
             }
@@ -435,12 +388,12 @@ void create_enemies(BattleSetup* self)
             continue;
         }
 
-        BattleEnemyActor* enemy = create_unit(self, id, record);
+        BattleEnemyActor* enemy = create_unit(this, id, record);
 
-        self->enemy_positions[enemy_count].x = (*positions)[0] * 40;
-        self->enemy_positions[enemy_count].y = 0.0f;
-        self->enemy_positions[enemy_count].z = (*positions)[1] * 40;
-        self->enemy_angles[enemy_count] = 1.5707964f;
+        enemy_positions[enemy_count].x = (*positions)[0] * GRID_UNIT;
+        enemy_positions[enemy_count].y = 0.0f;
+        enemy_positions[enemy_count].z = (*positions)[1] * GRID_UNIT;
+        enemy_angles[enemy_count] = 1.5707964f;
 
         if (is_boss)
         {
@@ -449,8 +402,8 @@ void create_enemies(BattleSetup* self)
 
         if (is_introduced)
         {
-            ((Battle1E1870Object17*)self->app->camera)->set_unit(enemy);
-            self->has_introduced_enemy = 1;
+            ((Battle1E1870Object17*)app->camera)->set_unit(enemy);
+            has_introduced_enemy = 1;
         }
 
         enemy->target_choice_chance = choice_chance;
@@ -509,7 +462,7 @@ void create_enemies(BattleSetup* self)
 
         for (s32 index = 0; index < enemy_count; index++)
         {
-            float enemy_x = self->enemy_positions[index].x;
+            float enemy_x = enemy_positions[index].x;
 
             if (enemy_x < left)
             {
@@ -526,23 +479,23 @@ void create_enemies(BattleSetup* self)
 
         for (s32 index = 0; index < enemy_count; index++)
         {
-            self->enemy_positions[index].x = 3000.0f + (left - (self->enemy_positions[index].x - left - width));
-            self->enemy_angles[index] = 4.712389f;
+            enemy_positions[index].x = 3000.0f + (left - (enemy_positions[index].x - left - width));
+            enemy_angles[index] = 4.712389f;
         }
 
         break;
     }
     case BATTLE_ENCOUNTER_AMBUSH:
-        self->only_some_enemies_drop = only_some_drop;
+        only_some_enemies_drop = only_some_drop;
 
         for (s32 index = 0; index < enemy_count; index++)
         {
-            self->enemy_positions[index].x += 1500.0f;
+            enemy_positions[index].x += 1500.0f;
 
             if (!only_some_drop || drops_in[index] != 0)
             {
                 float height = 1500.0f * resident_random_fraction();
-                self->enemy_positions[index].y -= 1200.0f + height;
+                enemy_positions[index].y -= 1200.0f + height;
             }
         }
 
@@ -550,101 +503,80 @@ void create_enemies(BattleSetup* self)
     case BATTLE_ENCOUNTER_SURROUNDED:
         for (s32 index = 0; index < enemy_count; index++)
         {
-            self->enemy_positions[index].x = D_3D83E0[index].unk00;
-            self->enemy_positions[index].z = D_3D83E0[index].unk02;
+            enemy_positions[index].x = D_3D83E0[index].unk00;
+            enemy_positions[index].z = D_3D83E0[index].unk02;
 
             if (index & 1)
             {
-                self->enemy_angles[index] = 4.712389f;
+                enemy_angles[index] = 4.712389f;
             }
         }
 
         break;
     }
 
-    self->enemy_count = enemy_count;
+    this->enemy_count = enemy_count;
 }
-
-struct Battle1E2240Object
-{
-    u32 unk00;
-    u8 unk04[0x4];
-    u16 unk08;
-    u16 unk0a;
-    u16 unk0c;
-    u16 unk0e;
-};
 
 /**
  * @brief Find the battle's formation in the encounter file and list the different enemy kinds that it needs, at
  *        most four.
- * @param self Battle setup.
- * @param encounter Encounter file.
+ * @param formations Encounter file's list of formations.
  */
-void choose_formation(BattleSetup* self, Battle1E2240Object* encounter)
+void BattleSetup::choose_formation(BattleFormationList* formations)
 {
-    self->formation_kinds[0] = encounter->unk08;
-    self->formation_kinds[1] = encounter->unk0a;
-    self->formation_kinds[2] = encounter->unk0c;
-    self->formation_kinds[3] = encounter->unk0e;
-    u32 formation_count = encounter->unk00;
-    u32 formation_index = 0;
-    encounter = (Battle1E2240Object*)((u8*)encounter + 4);
+    formation_kinds[0] = formations->formations[0].kinds[0];
+    formation_kinds[1] = formations->formations[0].kinds[1];
+    formation_kinds[2] = formations->formations[0].kinds[2];
+    formation_kinds[3] = formations->formations[0].kinds[3];
+    u32 formation_count = formations->count;
+    // TODO: Using the parameter again is a guess, it is needed for its register
+    formations = (BattleFormationList*)formations->formations;
+    BattleFormation* formation = (BattleFormation*)formations;
 
-    while (formation_index < formation_count)
+    for (u32 index = 0; index < formation_count; index++, formation++)
     {
-        if (*(u8*)&encounter->unk00 == self->files->buffer->formation)
+        if (formation->number == files->buffer->formation)
         {
             break;
         }
-
-        formation_index++;
-        encounter = (Battle1E2240Object*)((u8*)encounter + 0x2C);
     }
 
-    self->formation = encounter;
-    u16* enemy_entry = (u16*)&encounter->unk0c;
-    s32 slot = 0;
+    this->formation = formation;
 
-    do
+    u16* enemy = formation->enemy_ids;
+
+    for (s32 slot = 0; slot < ENEMY_COUNT; slot++, enemy++)
     {
-        s32 packed_id = *enemy_entry;
+        s32 packed_id = *enemy;
         s32 enemy_id = packed_id & 0xFFF;
 
         if (packed_id != 0)
         {
-            s32 kind_index = 0;
-            BattleSetup* setup_words = self;
+            s32 kind;
 
-            do
+            for (kind = 0; kind < ENEMY_KIND_COUNT; kind++)
             {
-                if (*(s16*)((u8*)setup_words + 0x80) == enemy_id)
+                if (enemy_kinds[kind] == enemy_id)
                 {
                     break;
                 }
+            }
 
-                kind_index++;
-                setup_words = (BattleSetup*)((u8*)setup_words + 2);
-            } while (kind_index < 4);
-
-            if (kind_index >= 4)
+            if (kind >= ENEMY_KIND_COUNT)
             {
-                self->enemy_kinds[self->enemy_kind_count] = enemy_id;
-                self->enemy_kind_count++;
+                enemy_kinds[enemy_kind_count] = enemy_id;
+                enemy_kind_count++;
             }
         }
-
-        slot++;
-        enemy_entry++;
-    } while (slot < 8);
+    }
 }
 
 /**
  * @brief Allocate the eight character records for the enemies in a random order and set every value in them to
  *        zero.
- * @param self Battle setup.
  */
-void create_enemy_records(BattleSetup* self)
+void BattleSetup::create_enemy_records()
 {
     s32 order[8];
     s32 index;
@@ -728,7 +660,7 @@ void create_enemy_records(BattleSetup* self)
         lib_character_set_base_critical_rate(record, 0);
         record->character_id = 0;
         record->stat_limit_type = 1;
-        ((BattleApp*)self->app)->enemy_records[slot_order[index]] = record;
+        app->enemy_records[slot_order[index]] = record;
     }
 
     FlushCache(0);

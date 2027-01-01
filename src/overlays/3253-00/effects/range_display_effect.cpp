@@ -1,7 +1,7 @@
 #include "overlays/3253-00/effects/range_display_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3253-00/effects/change_clut_object.h"

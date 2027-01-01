@@ -12,7 +12,7 @@
 #include "overlays/3454-00/effects/general_flight_object.h"
 #include "overlays/3454-00/enemies/stag_beetle.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
 #pragma push

@@ -20,7 +20,7 @@
 #include "overlays/3253-00/interface/bonus_announcement.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/game_over.h"
 #include "overlays/3253-00/system/versus_result.h"
 #include "overlays/lib/experience_table.h"
@@ -444,7 +444,7 @@ struct Battle252F50Object3
  */
 static inline s32 get_earned_experience(const BattleState* game)
 {
-    return (game->status->encoded_experience ^ game->status->experience_key) - 0x2657;
+    return (game->status->encoded_experience ^ game->status->experience_key) - EXPERIENCE_OFFSET;
 }
 
 /**
@@ -617,9 +617,9 @@ static inline s32 get_earned_money(const BattleStatus* battle)
 {
     s32 encoded = battle->encoded_money;
 
-    if (encoded == (battle->money_check ^ 0xE2B1C93))
+    if (encoded == (battle->money_check ^ MONEY_CHECK_KEY))
     {
-        return (encoded ^ 0x101241) - 0x15F;
+        return (encoded ^ MONEY_KEY) - MONEY_OFFSET;
     }
 
     return (s32)resident_next_random_word() & 0x3F;
@@ -2177,14 +2177,14 @@ static inline void close_windows(Battle255530Object* self)
 {
     if (self->unk9c != 0)
     {
-        resident_thread_wakeup(self->unk9c);
+        lib_object_detach_owner(self->unk9c);
         self->unk9c->destroy();
         self->unk9c = 0;
     }
 
     if (self->unka0 != 0)
     {
-        resident_thread_wakeup(self->unka0);
+        lib_object_detach_owner(self->unka0);
         self->unka0->func_slot10();
         self->unka0 = 0;
     }
@@ -2248,7 +2248,7 @@ void BattleEnd::update()
 
     if (game->status->phase >= 9)
     {
-        resident_thread_wakeup(self);
+        lib_object_detach_owner(self);
         self->func_slot10();
         return;
     }
@@ -2308,7 +2308,7 @@ void BattleEnd::update()
         {
             g_update_list->append_node(loader, -1);
             ((BattleApp*)g_battle->app)->field_file_reader = (BattleEndFileLoader*)loader;
-            resident_thread_wakeup((const void*)((BattleStatus*)g_battle->status)->trophies);
+            lib_object_detach_owner(((BattleStatus*)g_battle->status)->trophies);
 
             if (g_battle->dying_boss_count > 0 && ((BattleStatus*)g_battle->status)->battle_id != 0xF6 && !self->unkfd_4)
             {
@@ -2739,7 +2739,7 @@ void BattleEnd::update()
                 }
             }
 
-            if (((ResidentArchive*)g_resource_archive)->unk12185 != 0)
+            if (g_resource_archive->uses_hard_disk)
             {
                 time -= 60.0f;
 
@@ -2803,7 +2803,7 @@ void BattleEnd::update()
     default:
         if (self->unkfc_5)
         {
-            resident_thread_wakeup(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }

@@ -107,17 +107,17 @@ void LibBattleSetup::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCha
 }
 
 /**
- * @brief Store the halfword at 0x66C, using 1000 for values outside 0 to 999.
- * @param value Value to store.
+ * @brief Set how long a versus battle may take.
+ * @param seconds Seconds from 0 to 999; anything else becomes 1000.
  */
-void LibBattleSetup::func_003F49E0(s32 value)
+void LibBattleSetup::set_time_limit(s32 seconds)
 {
-    if (!(-1 < value && value < 1000))
+    if (!(-1 < seconds && seconds < 1000))
     {
-        value = 1000;
+        seconds = 1000;
     }
 
-    buffer->unk66C = value;
+    buffer->time_limit = seconds;
 }
 
 /**
@@ -166,15 +166,15 @@ void LibBattleSetup::func_003F4A90(s32 index, u8 value)
 }
 
 /**
- * @brief Read an entry's state byte when the index is in range.
- * @param index Entry index.
- * @return The state byte, or zero when the index is invalid.
+ * @brief Return whether the setup owns a file's buffer and has to free it.
+ * @param index File.
+ * @return Nonzero when it does, or zero for an invalid file.
  */
 s32 LibBattleSetup::file_buffer_owned(s32 index)
 {
     if (index >= 0)
     {
-        if (index < 0x1A)
+        if (index < FILE_COUNT)
         {
             return buffer->entries[index].owns_buffer;
         }
@@ -184,15 +184,15 @@ s32 LibBattleSetup::file_buffer_owned(s32 index)
 }
 
 /**
- * @brief Read an entry's first word when the index is in range.
- * @param index Entry index.
- * @return The word, or zero when the index is invalid.
+ * @brief Get the memory that holds one of the battle's files.
+ * @param index File.
+ * @return Address of the file's data, or zero when it isn't loaded or the file is invalid.
  */
 u32 LibBattleSetup::get_file_buffer(s32 index)
 {
     if (index >= 0)
     {
-        if (index < 0x1A)
+        if (index < FILE_COUNT)
         {
             return buffer->entries[index].buffer;
         }
@@ -202,15 +202,15 @@ u32 LibBattleSetup::get_file_buffer(s32 index)
 }
 
 /**
- * @brief Return an entry's signed 16-bit value when the index is in range.
- * @param index Entry index.
- * @return The entry value, or -1 when the index is invalid.
+ * @brief Get the file key of one of the battle's files.
+ * @param index File.
+ * @return The key, or -1 when the battle has no such file or the file is invalid.
  */
 s32 LibBattleSetup::get_file_key(s32 index)
 {
     if (index >= 0)
     {
-        if (index < 0x1A)
+        if (index < FILE_COUNT)
         {
             return buffer->entries[index].file_key;
         }
@@ -350,14 +350,14 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
 
     if (preset)
     {
-        area = data->unk674;
+        area = data->versus_stage;
     }
 
     u8 clear = 0;
-    data->unk673_2 = clear;
-    data->unk673_3 = clear;
-    data->unk673_4 = clear;
-    data->unk673_0 = clear;
+    data->has_fayt_story_outfit = clear;
+    data->has_sophia_story_outfit = clear;
+    data->has_fayt_holiday_outfit = clear;
+    data->has_fayt_simulator_outfit = clear;
     data->battle_id = id;
     data->formation = formation;
     data->area = area;
@@ -371,7 +371,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
 
         if (preset)
         {
-            s32 members = data->unk671 + data->unk672;
+            s32 members = data->player_count + data->other_player_count;
 
             for (s32 i = 0; i < 3; i++)
             {
@@ -433,7 +433,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
 
     data->entries[PREPARED_STAGE].file_key = area + 0xD85;
 
-    if (data->unk673_1 || (data->setup_flags & BATTLE_SETUP_KEEP_FIELD_MUSIC))
+    if (data->keeps_music || (data->setup_flags & BATTLE_SETUP_KEEP_FIELD_MUSIC))
     {
         data->entries[PREPARED_MUSIC].file_key = -1;
     }
@@ -500,14 +500,14 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
                             entry->file_key = 0xF2A;
                         }
 
-                        data->unk673_4 = 1;
-                        data->unk673_2 = 1;
+                        data->has_fayt_holiday_outfit = 1;
+                        data->has_fayt_story_outfit = 1;
                     }
                     else if (fayt_simulator || data->tutorial_id >= 0)
                     {
                         entry->file_key = 0xF2B;
-                        data->unk673_2 = 1;
-                        data->unk673_0 = 1;
+                        data->has_fayt_story_outfit = 1;
+                        data->has_fayt_simulator_outfit = 1;
                     }
                 }
                 else if (character == 2)
@@ -515,12 +515,12 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
                     if (sophia_simulator || data->tutorial_id >= 0)
                     {
                         entry->file_key = 0xF63;
-                        data->unk673_3 = 1;
+                        data->has_sophia_story_outfit = 1;
                     }
                     else if (sophia_holiday)
                     {
                         entry->file_key = 0xF64;
-                        data->unk673_3 = 1;
+                        data->has_sophia_story_outfit = 1;
                     }
                 }
             }
@@ -571,14 +571,14 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
                         if (variant == 4)
                         {
                             voice = 0xF2A;
-                            data->unk673_4 = 1;
-                            data->unk673_2 = 1;
+                            data->has_fayt_holiday_outfit = 1;
+                            data->has_fayt_story_outfit = 1;
                         }
                         else if (variant >= 5)
                         {
                             voice = 0xF2B;
-                            data->unk673_2 = 1;
-                            data->unk673_0 = 1;
+                            data->has_fayt_story_outfit = 1;
+                            data->has_fayt_simulator_outfit = 1;
                         }
                     }
                     else if (character == 2)
@@ -586,12 +586,12 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
                         if (variant == 4)
                         {
                             voice = 0xF64;
-                            data->unk673_3 = 1;
+                            data->has_sophia_story_outfit = 1;
                         }
                         else if (variant >= 5)
                         {
                             voice = 0xF63;
-                            data->unk673_3 = 1;
+                            data->has_sophia_story_outfit = 1;
                         }
                     }
                 }
@@ -695,7 +695,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
     }
 
     entry->file_key = -1;
-    data->unk66F = 0;
+    data->sound_bank_voice_id = 0;
 
     if (!(data->setup_flags & BATTLE_SETUP_VERSUS))
     {
@@ -705,7 +705,7 @@ void LibBattleSetup::prepare(s32 id, s32 formation, s32 area, u8 outfits)
             {
                 u8* track = &D_004EB983[i * sizeof(LibBattleTrackRow)];
                 entry->file_key = D_004EBFEC[*track];
-                data->unk66F = *track;
+                data->sound_bank_voice_id = *track;
                 break;
             }
         }
@@ -729,7 +729,7 @@ static inline void reset_buffer(LibBattleSetup* object)
 
     object->buffer->music = BATTLE_DEFAULT_MUSIC;
     object->buffer->tutorial_id = -1;
-    object->buffer->unk66C = 0x5A;
+    object->buffer->time_limit = 0x5A;
 }
 
 /** @brief Pick a new aligned buffer and reset it as the constructor does. */

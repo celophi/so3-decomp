@@ -315,7 +315,7 @@ void update_boss_defeat(Battle27CAD0Object5* self)
         {
             if (self->unkf1c != 0)
             {
-                resident_thread_wakeup(self->unkf1c);
+                lib_object_detach_owner(self->unkf1c);
                 self->unkf1c->func_slot10();
                 self->unkf1c = 0;
             }

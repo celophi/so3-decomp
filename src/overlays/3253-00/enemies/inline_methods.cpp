@@ -119,7 +119,7 @@
 #include "overlays/3253-00/enemies/water_reaper.h"
 #include "overlays/3253-00/enemies/yuanti.h"
 #include "overlays/3253-00/skills/souffle_dance_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 struct Battle3C8990Object;
 class FieldVec4A;

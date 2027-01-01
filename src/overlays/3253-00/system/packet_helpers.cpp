@@ -20,7 +20,7 @@ void free_debug_block(s32 block, const char* file, s32 line)
     }
     else
     {
-        printf(D_3DFAB8);
+        printf(g_newline_text);
     }
 
     free((void*)block);

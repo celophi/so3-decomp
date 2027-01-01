@@ -15,7 +15,7 @@
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run skill 2: an attack that follows a node of the model. */
 void BattleGiantViperActor::update_skill_2()

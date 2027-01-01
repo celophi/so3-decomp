@@ -12,7 +12,7 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/skills/maria.h"
 #include "overlays/3253-00/skills/skill_checks.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 class BattleEffect;
 class BattleGeneralAttack;

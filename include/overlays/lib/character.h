@@ -687,13 +687,13 @@ struct LibGameState
 s32 lib_character_get_effective_agility(const LibCharacterRecord* record);
 
 /**
- * @brief Read the selected pair of scaled byte values from the Lib table.
- * @param index Signed table row, defaulting to zero outside zero through nine.
- * @param component Pair within the row, defaulting to zero outside zero through two.
- * @param first Optional destination for the first value.
- * @param second Optional destination for the second value.
+ * @brief Get where a party member stands in one of the ten party formations.
+ * @param formation Formation, or the first one when it's out of range.
+ * @param place Place of the member from 0 to 2, or the first one when it's out of range.
+ * @param x Receives the distance from the left, unless null.
+ * @param z Receives the distance from the front, unless null.
  */
-void func_00408600(s32 index, s32 component, float* first, float* second);
+void lib_get_formation_place(s32 formation, s32 place, float* x, float* z);
 
 /**
  * @brief Resolve a detail entry and return its selected values.

@@ -1342,7 +1342,7 @@ void position_formation_characters(TacticsFormationWindow* object)
 
         if (object->character_displays[0] != 0)
         {
-            func_00408600(index, 0, &first, &second);
+            lib_get_formation_place(index, 0, &first, &second);
             first /= 42.0f;
             second /= 42.0f;
             first -= 10.0f + 0.2f * (250.0f - second);
@@ -1352,7 +1352,7 @@ void position_formation_characters(TacticsFormationWindow* object)
 
         if (object->character_displays[1] != 0)
         {
-            func_00408600(index, 1, &first, &second);
+            lib_get_formation_place(index, 1, &first, &second);
             first /= 42.0f;
             second /= 42.0f;
             first -= 10.0f + 0.2f * (250.0f - second);
@@ -1362,7 +1362,7 @@ void position_formation_characters(TacticsFormationWindow* object)
 
         if (object->character_displays[2] != 0)
         {
-            func_00408600(index, 2, &first, &second);
+            lib_get_formation_place(index, 2, &first, &second);
             first /= 42.0f;
             second /= 42.0f;
             first -= 10.0f + 0.2f * (250.0f - second);

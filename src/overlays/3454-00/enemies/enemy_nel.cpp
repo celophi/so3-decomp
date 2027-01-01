@@ -27,7 +27,7 @@
 #include "overlays/3454-00/skills/kokuyousen.h"
 #include "overlays/3454-00/skills/raikouha.h"
 #include "overlays/3454-00/skills/uraouka_sakkou.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 struct Battle300D80Object2;
 class BattleActor;

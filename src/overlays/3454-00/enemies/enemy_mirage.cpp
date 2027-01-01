@@ -20,7 +20,7 @@
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/mirage_blazing_cannon.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/battle_root_particle.h"
 
 class BattleActor;

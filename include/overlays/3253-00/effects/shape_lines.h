@@ -61,7 +61,7 @@ static inline void battle_destroy_shape_lines(BattleShapeLines*& lines)
 {
     if (lines != 0)
     {
-        resident_thread_wakeup(lines);
+        lib_object_detach_owner(lines);
         lines->release();
         lines = 0;
     }

@@ -74,7 +74,7 @@ void BattleNoblemanActor::update_skill_2()
 
             money_effect.object = (BattleModelEffect*)create_enemy_effect(0x11, 0, 0, 0, (s32)model, (Battle27C2A0Object7*)&money_effect.slot);
             money_effect_time = 120.0f;
-            resident_sound_play_at(g_sound, 0x15F, sound_emitter, 0, 0, 120, 0);
+            resident_sound_play_at(g_sound, MONEY_OFFSET, sound_emitter, 0, 0, 120, 0);
             resident_sound_play_at(g_sound, 392, sound_emitter, 0, 0, 0x7F, 0);
             start_shake(g_battle->app->camera, 18.0f, 0.8f, 5.0f, 20.0f, 5.0f, sound_emitter);
             action_step++;
@@ -105,9 +105,9 @@ void BattleNoblemanActor::update_skill_2()
                 BattleStatus* status = g_battle->status;
                 s32 encoded_money = status->encoded_money;
 
-                if (encoded_money == (status->money_check ^ 0xE2B1C93))
+                if (encoded_money == (status->money_check ^ MONEY_CHECK_KEY))
                 {
-                    roll = (encoded_money ^ 0x101241) - 0x15F;
+                    roll = (encoded_money ^ MONEY_KEY) - MONEY_OFFSET;
                 }
                 else
                 {
@@ -116,19 +116,19 @@ void BattleNoblemanActor::update_skill_2()
 
                 s32 base_amount = D_3E6920[variant];
                 s32 new_money = base_amount + roll;
-                new_money += 0x15F;
+                new_money += MONEY_OFFSET;
                 BattleState* battle = g_battle;
 
-                if (new_money > 0x9897DE)
+                if (new_money > MONEY_OFFSET + MAX_REWARD)
                 {
-                    new_money = 0x9897DE;
+                    new_money = MONEY_OFFSET + MAX_REWARD;
                 }
-                else if (new_money < 0x15F)
+                else if (new_money < MONEY_OFFSET)
                 {
-                    new_money = 0x15F;
+                    new_money = MONEY_OFFSET;
                 }
 
-                battle->status->encoded_money = new_money ^ 0x101241;
+                battle->status->encoded_money = new_money ^ MONEY_KEY;
                 battle->status->money_check = new_money ^ 0xE3B0ED2;
                 money_raise_count++;
             }

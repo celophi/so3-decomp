@@ -430,7 +430,7 @@ void BattleActor::fill_bonus_gauge(s32 amount, s32 bonus)
         amount += gauge_bonus * 0x18;
         amount = amount *
                  ((target->bonus_rate_key & 0xFF00) >> 8 == ((target->encoded_bonus_rate ^ target->bonus_rate_key) & 0xFF)
-                      ? (g_battle->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - 0x27
+                      ? (g_battle->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - BONUS_RATE_OFFSET
                       : 0) /
                  100;
         ((LibProtectedValues*)value10)->set_large_value(amount + ((LibProtectedValues*)value10)->get_large_value());

@@ -10,7 +10,7 @@
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run skill 2: attack with an effect that takes its shape from a node. */
 void BattleIncapacitatorActor::update_skill_2()

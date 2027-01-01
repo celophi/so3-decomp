@@ -10,7 +10,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/skills/albel.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run Albel's Souhazan: two slashes, turning to the target before the second. */
 void BattleAlbelActor::update_albel_souhazan()

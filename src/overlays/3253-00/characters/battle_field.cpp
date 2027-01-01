@@ -17,7 +17,7 @@
 #include "overlays/3253-00/effects/battle_field_modifier.h"
 #include "overlays/3253-00/effects/shape_lines.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/ground.h"
 #include "overlays/lib/animation.h"
 #include "overlays/lib/render_channels.h"
@@ -1026,12 +1026,12 @@ static inline void set_motion_data(Battle265BD0Object8* self, s32 data, void* mo
  * @param display_manager Display manager.
  * @param renderer Renderer the parts are added to.
  */
-void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibUpdateList* renderer)
+void build_stage(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibUpdateList* renderer)
 {
     BattleIndexedData entries;
     self->unk18c = file;
     set_indexed_data(&entries, (BattleIndexedDataBlock*)file);
-    u32 clear_color = get_indexed_entry_header(&entries, 0);
+    u32 clear_color = get_indexed_entry_type(&entries, 0);
     g_battle->app->display->set_clear_color(clear_color & 0xFF, (clear_color >> 8) & 0xFF, (clear_color >> 0x10) & 0xFF, (clear_color >> 0x18) & 0xFF);
     self->unk1ac = clear_color;
     load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);

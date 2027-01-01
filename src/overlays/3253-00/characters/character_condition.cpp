@@ -926,7 +926,7 @@ static inline void finish_silence(Battle2A4660Object3* self)
  */
 static inline s32 get_earned_experience(const BattleState* battle)
 {
-    return (battle->status->encoded_experience ^ battle->status->experience_key) - 0x2657;
+    return (battle->status->encoded_experience ^ battle->status->experience_key) - EXPERIENCE_OFFSET;
 }
 
 /**
@@ -936,15 +936,15 @@ static inline s32 get_earned_experience(const BattleState* battle)
  */
 static inline void set_earned_experience(BattleState* battle, s32 value)
 {
-    value += 0x2657;
+    value += EXPERIENCE_OFFSET;
 
-    if (value > 0x98BCD6)
+    if (value > EXPERIENCE_OFFSET + MAX_REWARD)
     {
-        value = 0x98BCD6;
+        value = EXPERIENCE_OFFSET + MAX_REWARD;
     }
-    else if (value < 0x2657)
+    else if (value < EXPERIENCE_OFFSET)
     {
-        value = 0x2657;
+        value = EXPERIENCE_OFFSET;
     }
 
     s32 key = ((s32)resident_next_random_word() & 0xFFFF) + ((resident_random_below(0x18)) << 16);
@@ -961,9 +961,9 @@ static inline s32 get_earned_money(const BattleStatus* battle)
 {
     s32 encoded = battle->encoded_money;
 
-    if (encoded == (battle->money_check ^ 0xE2B1C93))
+    if (encoded == (battle->money_check ^ MONEY_CHECK_KEY))
     {
-        return (encoded ^ 0x101241) - 0x15F;
+        return (encoded ^ MONEY_KEY) - MONEY_OFFSET;
     }
 
     return (s32)resident_next_random_word() & 0x3F;
@@ -976,20 +976,20 @@ static inline s32 get_earned_money(const BattleStatus* battle)
  */
 static inline void set_earned_money(BattleState* battle, s32 value)
 {
-    value += 0x15F;
+    value += MONEY_OFFSET;
 
-    if (value > 0x9897DE)
+    if (value > MONEY_OFFSET + MAX_REWARD)
     {
-        value = 0x9897DE;
+        value = MONEY_OFFSET + MAX_REWARD;
     }
-    else if (value < 0x15F)
+    else if (value < MONEY_OFFSET)
     {
-        value = 0x15F;
+        value = MONEY_OFFSET;
     }
 
-    value ^= 0x101241;
+    value ^= MONEY_KEY;
     battle->status->encoded_money = value;
-    battle->status->money_check = value ^ 0xE2B1C93;
+    battle->status->money_check = value ^ MONEY_CHECK_KEY;
 }
 
 /**

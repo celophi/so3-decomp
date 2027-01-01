@@ -10,7 +10,7 @@
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/skills/roger.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Stop Piercing Claw: release its sounds and fade the hit effect out.

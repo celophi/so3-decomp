@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 extern s16 g_magic_file_ids[];
 
@@ -263,6 +263,11 @@ s32 BattleMagicManager::queue_file(BattleActor* caster, s32 spell)
     return slot;
 }
 
+/**
+ * @brief Store the table with the parts of one spell file.
+ * @param index Spell, starting at 0.
+ * @param table Table entry of the common file; its last part only marks the end.
+ */
 void BattleMagicManager::set_file_table(s32 index, BattleDataFile* table)
 {
     part_counts[index] = table->unk06 - 1;

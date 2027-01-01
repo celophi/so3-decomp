@@ -796,7 +796,7 @@ s32 FieldScript::restore_party(u32 count)
     }
 
     LibSystemSettings* settings = (LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS);
-    settings->unk21 = unk59c;
+    settings->controlled_character_id = unk59c;
     revive_party();
     party_saved = 0;
     return 1;
@@ -822,7 +822,7 @@ s32 FieldScript::save_party(u32 count)
         variables[32 + i] = records[i].character_id;
     }
 
-    unk59c = ((LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS))->unk21;
+    unk59c = ((LibSystemSettings*)resident_find_entry(table, RESIDENT_ENTRY_SYSTEM_SETTINGS))->controlled_character_id;
     party_saved = 1;
     return 1;
 }

@@ -21,7 +21,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/skills/kuhazan.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 extern const char g_enemy_albel_charge_effect_text[];
 extern const char g_kuhazan_smoke_text_2[];

@@ -4,8 +4,8 @@
 #include "types.h"
 
 /**
- * @brief Unclear; called after some of the error reports, with the display or with null.
- * @param display Display, or null.
+ * @brief Show the reported errors.
+ * @param display Display to show them on, or null.
  */
 void debug_show_errors(class LibDisplay* display);
 

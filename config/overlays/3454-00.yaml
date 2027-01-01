@@ -72,9 +72,9 @@ segments:
         linker_section: .rodata.003DEB00
         rodata_anchors:
           - {function: set_up__9BattleAppFv, offset: 0x0, size: 0x1C}
-          - {function: load_common_file__FP19Battle1EA1A0Object6, offset: 0x20, size: 0x20}
-          - {function: update_battle_setup__FP20Battle1ED3E0Object12, offset: 0x40, size: 0x1C, table: 1}
-          - {function: update_battle_setup__FP20Battle1ED3E0Object12, offset: 0x60, size: 0x20, table: 0}
+          - {function: load_common_file__11BattleSetupFv, offset: 0x20, size: 0x20}
+          - {function: update__11BattleSetupFv, offset: 0x40, size: 0x1C, table: 1}
+          - {function: update__11BattleSetupFv, offset: 0x60, size: 0x20, table: 0}
           - {function: create_enemy_by_id__FPvUi, offset: 0x80, size: 0x9E4}
           - {function: create_party_actor__FPvi, offset: 0xA70, size: 0x2C}
           - {function: load_versus_result_texture__FPv, offset: 0xAA0, size: 0x20}

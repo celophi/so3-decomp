@@ -1809,7 +1809,7 @@ void BattleMemberPanels::update()
     {
         self->unkbe = 0;
         ((BattleState*)g_battle)->app->member_panels = 0;
-        resident_thread_wakeup(self);
+        lib_object_detach_owner(self);
         self->func_slot10();
         return;
     }
@@ -1899,7 +1899,7 @@ void BattleMemberPanels::update()
         default:
             self->unkbe = 0;
             ((BattleState*)g_battle)->app->member_panels = 0;
-            resident_thread_wakeup(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }

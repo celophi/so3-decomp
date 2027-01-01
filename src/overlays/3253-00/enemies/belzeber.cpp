@@ -16,7 +16,7 @@
 #include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/enemies/lesser_eye.h"
 #include "overlays/3253-00/interface/damage_draw.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/scene.h"
 
 class BattleActor;

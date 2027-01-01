@@ -11,17 +11,25 @@ class Battle29FD90Object2;
 class Battle343750Object3;
 class LibTransform;
 
+/** What the upper byte of a BattleIndexedDataEntry::type says about the entry. */
+enum BattlePackEntryKind
+{
+    PACK_ENTRY_COMPRESSED = 0x6800,
+    PACK_ENTRY_KIND_MASK = 0xFF00
+};
+
 /** One entry of a loaded data block. */
 struct BattleIndexedDataEntry
 {
     s32 offset;
-    s32 unk04;
+    s32 type;
 };
 
 /** Loaded data block that starts with the offsets of its entries. */
 struct BattleIndexedDataBlock
 {
-    u8 unk0[0x6];
+    char magic[4];
+    u16 version;
     u16 entry_count;
     BattleIndexedDataEntry entries[1];
 };

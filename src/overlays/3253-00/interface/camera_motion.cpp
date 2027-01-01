@@ -730,6 +730,7 @@ void BattleCamera::set_camera_actor(s32 actor)
 
 /**
  * @brief Let the camera follow an actor if it is the controlled one, or a standing one during an escape.
+ * @param object Actor to follow.
  */
 void BattleCamera::follow_actor_with_camera(BattleActor* object)
 {

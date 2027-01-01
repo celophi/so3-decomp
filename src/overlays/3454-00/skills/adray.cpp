@@ -25,7 +25,7 @@
 #include "overlays/3454-00/skills/adray_shot.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/skills/adray_titan_fist.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleAdrayCharge;
 class BattleAdrayShot;

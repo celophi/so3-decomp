@@ -1423,7 +1423,7 @@ SkillStatusText::~SkillStatusText()
  */
 void wake_power_off_thread(void* argument)
 {
-    resident_thread_wakeup(argument);
+    lib_object_detach_owner(argument);
 }
 
 /** @brief Draw in bucket 9. */

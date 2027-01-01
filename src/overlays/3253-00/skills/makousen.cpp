@@ -11,7 +11,7 @@
 #include "overlays/3253-00/skills/albel.h"
 #include "overlays/3253-00/skills/makousen_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 struct BattleIndexedData;
 

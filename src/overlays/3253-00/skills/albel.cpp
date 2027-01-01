@@ -22,7 +22,7 @@
 #include "overlays/3253-00/skills/kuhazan.h"
 #include "overlays/3253-00/skills/makousen_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/vector.h"
 

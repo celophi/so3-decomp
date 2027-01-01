@@ -12,7 +12,7 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Copy data into a new block. The copy starts at the first address in the block that is a multiple of 128.

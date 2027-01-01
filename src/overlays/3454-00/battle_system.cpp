@@ -60,7 +60,7 @@
 #include "system/character_records.cpp"
 #include "system/data_utility.cpp"
 #include "system/field_classes_create.cpp"
-#include "system/battle_setup.cpp"
+#include "system/Init.cpp"
 #include "system/packet_helpers.cpp"
 #include "system/disc_error.cpp"
 #include "system/character_classes_create.cpp"

@@ -816,8 +816,8 @@ void LibSystemSettings::func_004588E0()
     unk08[1] = 0x800;
     unk08[2] = 0x100;
     unk08[3] = 0x200;
-    unk20 = 0;
-    unk21 = 1;
+    party_formation = 0;
+    controlled_character_id = 1;
     battle_camera_mode = 0;
     battle_camera_distance = 0;
     sound_output = LIB_SOUND_STEREO;

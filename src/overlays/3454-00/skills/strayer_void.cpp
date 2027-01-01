@@ -24,7 +24,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/fate_enchant_weapon.h"
 #include "overlays/3454-00/skills/fayt.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 struct Battle2B64D0Object2;
 struct Battle2B64D0Object9;

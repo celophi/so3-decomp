@@ -30,7 +30,7 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/skills/shisentou.h"
 #include "overlays/3454-00/skills/uraouka_sakkou.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 struct BattleIndexedData;

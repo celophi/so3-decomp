@@ -167,22 +167,22 @@ struct LibBattleSetupData
     s16 tutorial_id;
     // The older Field build (1070-00) doesn't have this value.
 #ifndef SO3_FIELD_1070
-    s16 unk66C;
+    s16 time_limit;
 #endif
     u8 encounter_kind;
-    u8 unk66F;
+    u8 sound_bank_voice_id;
     u8 unk670;
     // The older battle build (3253-00) doesn't have these two values.
 #ifndef SO3_BATTLE_3253
-    u8 unk671;
-    u8 unk672;
+    u8 player_count;
+    u8 other_player_count;
 #endif
-    u8 unk673_0 : 1;
-    u8 unk673_1 : 1;
-    u8 unk673_2 : 1;
-    u8 unk673_3 : 1;
-    u8 unk673_4 : 1;
-    u8 unk674;
+    u8 has_fayt_simulator_outfit : 1;
+    u8 keeps_music : 1;
+    u8 has_fayt_story_outfit : 1;
+    u8 has_sophia_story_outfit : 1;
+    u8 has_fayt_holiday_outfit : 1;
+    u8 versus_stage;
     u8 unk675[3];
     u8 unk678[3];
     u8 unk67B[5];
@@ -196,7 +196,7 @@ struct LibBattleSetupData
 class LibBattleSetup
 {
 public:
-    /** Places in the list of files that a battle needs; each member has a voice file and six skill sound files. */
+    /** Places in the list of files that a battle needs; each member has a model file and six skill files. */
     enum File
     {
         FILE_COMMON,
@@ -253,10 +253,10 @@ public:
     void reset();
 
     /**
-     * @brief Store the halfword at 0x66C, using 1000 for values outside 0 to 999.
-     * @param value Value to store.
+     * @brief Set how long a versus battle may take.
+     * @param seconds Seconds from 0 to 999; anything else becomes 1000.
      */
-    void func_003F49E0(s32 value);
+    void set_time_limit(s32 seconds);
 
     /** @brief Move the files from their PreparedFile places to their File places. */
     void sort_files();
@@ -286,23 +286,23 @@ public:
     void func_003F4A90(s32 index, u8 value);
 
     /**
-     * @brief Read an entry's state byte when the index is in range.
-     * @param index Entry index.
-     * @return The state byte, or zero when the index is invalid.
+     * @brief Return whether the setup owns a file's buffer and has to free it.
+     * @param index File.
+     * @return Nonzero when it does, or zero for an invalid file.
      */
     s32 file_buffer_owned(s32 index);
 
     /**
-     * @brief Read an entry's first word when the index is in range.
-     * @param index Entry index.
-     * @return The word, or zero when the index is invalid.
+     * @brief Get the memory that holds one of the battle's files.
+     * @param index File.
+     * @return Address of the file's data, or zero when it isn't loaded or the file is invalid.
      */
     u32 get_file_buffer(s32 index);
 
     /**
-     * @brief Read the 16-bit value of a buffer entry.
-     * @param index Entry index, valid below 0x1A.
-     * @return The entry's signed halfword, or -1 for an invalid index.
+     * @brief Get the file key of one of the battle's files.
+     * @param index File.
+     * @return The key, or -1 when the battle has no such file or the file is invalid.
      */
     s32 get_file_key(s32 index);
 

@@ -1,7 +1,7 @@
 #include "overlays/3454-00/characters/counter_aura_hit_mark.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_effect_body.h"

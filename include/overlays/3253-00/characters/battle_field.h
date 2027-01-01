@@ -64,6 +64,6 @@ void measure_stage_heights(BattleStage* self);
  * @param display_manager Display manager.
  * @param renderer Renderer the parts are added to.
  */
-void func_0026D350(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibUpdateList* renderer);
+void build_stage(Battle265BD0Object5* self, s32 file, s32 display, s32 update_list, s32 lights, s32 display_manager, LibUpdateList* renderer);
 
 #endif

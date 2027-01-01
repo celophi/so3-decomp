@@ -18,7 +18,7 @@ class LibDisplay;
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/field_forward_read.h"
 #include "overlays/3253-00/magic/item_effect_base.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/debug_main.h"
 #include "overlays/3253-00/system/debug_memory.h"
 #include "overlays/3253-00/system/inline_methods.h"

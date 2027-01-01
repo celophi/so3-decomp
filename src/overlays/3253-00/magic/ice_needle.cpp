@@ -8,7 +8,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
 #include "overlays/3253-00/magic/ice_needle_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3454-00/battle_root_particle.h"
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/quaternion.h"

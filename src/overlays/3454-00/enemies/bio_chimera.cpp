@@ -23,7 +23,7 @@
 #include "overlays/3454-00/enemies/mudman.h"
 #include "overlays/3454-00/enemies/petrifying_gas.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class Battle316560Object4;
 

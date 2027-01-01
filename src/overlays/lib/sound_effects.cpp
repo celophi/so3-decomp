@@ -44,7 +44,7 @@ inline LibVectorEntry::LibVectorEntry()
 }
 
 /** Sound bank set Lib plays its sounds through. */
-extern ResidentSoundBankSet* D_001B6524;
+extern ResidentSoundBankSet* g_sound_banks;
 
 /** Per sound bank slot: the last voice line asked to hold back the next sound of some events. */
 extern u8 D_001B6528[RESIDENT_SOUND_BANK_SLOT_COUNT];
@@ -64,7 +64,7 @@ extern s16* D_004ED0BC[];
 /** Sound number tables for func_0042EF30, three bands of ten numbers; entries 1 to 10 are used. */
 extern s16* D_004ECFBC[];
 
-/** Sound number tables for func_0042F420, four groups of three numbers; entries 1 to 10 are used. */
+/** Sound number tables for lib_pick_start_voice, four groups of three numbers; entries 1 to 10 are used. */
 extern s16 (*D_004ECB3C[])[3];
 
 /** Sound number tables for func_0042F250, three numbers for each of three levels; entries 1 to 10 are used. */
@@ -86,7 +86,7 @@ s32 func_0042EB50(LibTransform* emitter, s32 table)
     }
 
     numbers = D_004ED0EC[table];
-    return resident_sound_bank_set_play_voice(D_001B6524, numbers[resident_random_below(4)], emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play_voice(g_sound_banks, numbers[resident_random_below(4)], emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -98,7 +98,7 @@ s32 func_0042EB50(LibTransform* emitter, s32 table)
  */
 static inline s32 lib_play_level_voice(LibTransform* emitter, const s16* numbers, s32 first)
 {
-    return resident_sound_bank_set_play_voice(D_001B6524, numbers[first + resident_random_below(2)], emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play_voice(g_sound_banks, numbers[first + resident_random_below(2)], emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -220,15 +220,15 @@ s32 func_0042EF30(LibTransform* emitter, s32 table, s32 entry)
 
     if (value < 30)
     {
-        return resident_sound_bank_set_play_voice(D_001B6524, numbers[entry - 1], emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play_voice(g_sound_banks, numbers[entry - 1], emitter, 0, 0x7F, 0);
     }
 
     if (value < 45)
     {
-        return resident_sound_bank_set_play_voice(D_001B6524, numbers[entry + 9], emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play_voice(g_sound_banks, numbers[entry + 9], emitter, 0, 0x7F, 0);
     }
 
-    return resident_sound_bank_set_play_voice(D_001B6524, numbers[entry + 19], emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play_voice(g_sound_banks, numbers[entry + 19], emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -247,7 +247,7 @@ s32 func_0042F0D0(LibTransform* emitter, s32 table)
     }
 
     numbers = D_004ECD0C[table];
-    return resident_sound_bank_set_play_voice(D_001B6524, numbers[resident_random_below(4)], emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play_voice(g_sound_banks, numbers[resident_random_below(4)], emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -269,10 +269,10 @@ s32 func_0042F160(LibTransform* emitter, s32 table)
 
     if (resident_rand() < 24000)
     {
-        return resident_sound_bank_set_play_voice(D_001B6524, numbers[0], emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play_voice(g_sound_banks, numbers[0], emitter, 0, 0x7F, 0);
     }
 
-    return resident_sound_bank_set_play_voice(D_001B6524, numbers[1], emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play_voice(g_sound_banks, numbers[1], emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -284,12 +284,12 @@ s32 func_0042F160(LibTransform* emitter, s32 table)
  */
 s32 func_0042F210(LibTransform* emitter, u8* buffer, s32 owns_buffer)
 {
-    if (D_001B6524 == 0)
+    if (g_sound_banks == 0)
     {
         return 0;
     }
 
-    return resident_sound_bank_set_play_data(D_001B6524, buffer, emitter, 0, 0x7F, 0, owns_buffer);
+    return resident_sound_bank_set_play_data(g_sound_banks, buffer, emitter, 0, 0x7F, 0, owns_buffer);
 }
 
 /**
@@ -298,7 +298,7 @@ s32 func_0042F210(LibTransform* emitter, u8* buffer, s32 owns_buffer)
  */
 static inline u8 lib_one_sound_bank_loaded()
 {
-    ResidentSoundBankSet* set = D_001B6524;
+    ResidentSoundBankSet* set = g_sound_banks;
     s32 loaded = 0;
 
     for (s32 i = 0; i < RESIDENT_SOUND_BANK_SLOT_COUNT; i++)
@@ -395,12 +395,12 @@ s32 func_0042F250(s32 table, s32 amount, s32 value, s32 limit, s32 count)
  */
 s32 func_0042F3E0(LibTransform* emitter, u8* buffer, s32 owns_buffer)
 {
-    if (D_001B6524 == 0)
+    if (g_sound_banks == 0)
     {
         return 0;
     }
 
-    return resident_sound_bank_set_play_data(D_001B6524, buffer, emitter, 0, 0x7F, 0, owns_buffer);
+    return resident_sound_bank_set_play_data(g_sound_banks, buffer, emitter, 0, 0x7F, 0, owns_buffer);
 }
 
 /**
@@ -409,7 +409,7 @@ s32 func_0042F3E0(LibTransform* emitter, u8* buffer, s32 owns_buffer)
  * @param random Nonzero to pick one of the other two at random.
  * @return Sound number.
  */
-static inline s32 lib_pick_sound_number(const s16* group, s32 random)
+static inline s32 lib_pick_voice_file(const s16* group, s32 random)
 {
     if (random == 0)
     {
@@ -422,39 +422,39 @@ static inline s32 lib_pick_sound_number(const s16* group, s32 random)
 }
 
 /**
- * @brief Pick a sound number from a table by comparing two values.
- * @param table Table index, 1 to 10.
- * @param first First value.
- * @param second Second value.
- * @param random Nonzero to pick one of a group's other two numbers at random.
- * @param special Nonzero to use the fourth group regardless of the values.
- * @return Sound number, or 0 for a bad index.
+ * @brief Pick the voice file of the line that a party member says at the start of a battle.
+ * @param character_id Character, 1 to 10.
+ * @param party_level Average level of the party.
+ * @param enemy_level Average level of the enemies; more than ten levels apart from the party has lines of its own.
+ * @param speaker Zero for the first to speak, whose line is fixed; others get one of two at random.
+ * @param has_special_start Nonzero for a battle that starts with an advantage or a disadvantage.
+ * @return Resource number of the file, or 0 for a character without lines.
  */
-s32 func_0042F420(s32 table, s32 first, s32 second, s32 random, s32 special)
+s32 lib_pick_start_voice(s32 character_id, s32 party_level, s32 enemy_level, s32 speaker, s32 has_special_start)
 {
-    if (table <= 0 || table > 10)
+    if (character_id <= 0 || character_id > 10)
     {
         return 0;
     }
 
-    s16 (*groups)[3] = D_004ECB3C[table];
+    s16 (*groups)[3] = D_004ECB3C[character_id];
 
-    if (special)
+    if (has_special_start)
     {
-        return lib_pick_sound_number(groups[3], random);
+        return lib_pick_voice_file(groups[3], speaker);
     }
 
-    if (second + 10 < first)
+    if (enemy_level + 10 < party_level)
     {
-        return lib_pick_sound_number(groups[0], random);
+        return lib_pick_voice_file(groups[0], speaker);
     }
 
-    if (first + 10 < second)
+    if (party_level + 10 < enemy_level)
     {
-        return lib_pick_sound_number(groups[2], random);
+        return lib_pick_voice_file(groups[2], speaker);
     }
 
-    return lib_pick_sound_number(groups[1], random);
+    return lib_pick_voice_file(groups[1], speaker);
 }
 
 /**
@@ -469,12 +469,12 @@ s32 func_0042F420(s32 table, s32 first, s32 second, s32 random, s32 special)
  */
 s32 func_0042F550(LibTransform* emitter, s32 slot, s32 event, s32 voice)
 {
-    if (D_001B6524 == 0)
+    if (g_sound_banks == 0)
     {
         return 0;
     }
 
-    if (D_001B6524->loading != 0)
+    if (g_sound_banks->loading != 0)
     {
         return 0;
     }
@@ -487,7 +487,7 @@ s32 func_0042F550(LibTransform* emitter, s32 slot, s32 event, s32 voice)
         {
             *held = 0;
 
-            switch (D_001B6524->banks[slot])
+            switch (g_sound_banks->banks[slot])
             {
             case 1:
                 switch (event)
@@ -518,10 +518,10 @@ s32 func_0042F550(LibTransform* emitter, s32 slot, s32 event, s32 voice)
         }
 
         *held = 0;
-        return resident_sound_bank_set_play(D_001B6524, slot, event, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, slot, event, emitter, 0, 0x7F, 0);
     }
 
-    switch (D_001B6524->banks[slot])
+    switch (g_sound_banks->banks[slot])
     {
     case 1:
         switch (event)
@@ -886,17 +886,17 @@ s32 func_0042F550(LibTransform* emitter, s32 slot, s32 event, s32 voice)
  */
 s32 func_00430AA0(LibTransform* emitter, s32 slot)
 {
-    if (D_001B6524 == 0)
+    if (g_sound_banks == 0)
     {
         return 0;
     }
 
-    if (D_001B6524->loading != 0)
+    if (g_sound_banks->loading != 0)
     {
         return 0;
     }
 
-    return resident_sound_bank_set_play(D_001B6524, slot, 9, emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play(g_sound_banks, slot, 9, emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -910,12 +910,12 @@ s32 func_00430AA0(LibTransform* emitter, s32 slot)
  */
 s32 func_00430B00(LibTransform* emitter, s32 bank, s32 current, s32 previous, s32 maximum)
 {
-    if (D_001B6524 == 0)
+    if (g_sound_banks == 0)
     {
         return 0;
     }
 
-    if (D_001B6524->loading != 0)
+    if (g_sound_banks->loading != 0)
     {
         return 0;
     }
@@ -929,25 +929,25 @@ s32 func_00430B00(LibTransform* emitter, s32 bank, s32 current, s32 previous, s3
 
     if ((previous >= maximum >> 2 && drop < maximum >> 2) || (previous >= maximum >> 3 && drop < maximum >> 3))
     {
-        return resident_sound_bank_set_play(D_001B6524, bank, 8, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, bank, 8, emitter, 0, 0x7F, 0);
     }
 
     if (current > maximum >> 4)
     {
         if (resident_rand() < 20000)
         {
-            return resident_sound_bank_set_play(D_001B6524, bank, 7, emitter, 0, 0x7F, 0);
+            return resident_sound_bank_set_play(g_sound_banks, bank, 7, emitter, 0, 0x7F, 0);
         }
 
-        return resident_sound_bank_set_play(D_001B6524, bank, 6, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, bank, 6, emitter, 0, 0x7F, 0);
     }
 
     if (resident_rand() < 10000)
     {
-        return resident_sound_bank_set_play(D_001B6524, bank, 6, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, bank, 6, emitter, 0, 0x7F, 0);
     }
 
-    return resident_sound_bank_set_play(D_001B6524, bank, 5, emitter, 0, 0x7F, 0);
+    return resident_sound_bank_set_play(g_sound_banks, bank, 5, emitter, 0, 0x7F, 0);
 }
 
 /**
@@ -959,12 +959,12 @@ s32 func_00430B00(LibTransform* emitter, s32 bank, s32 current, s32 previous, s3
  */
 s32 func_00430CA0(LibTransform* emitter, s32 bank, s32 kind)
 {
-    if (D_001B6524 == 0)
+    if (g_sound_banks == 0)
     {
         return 0;
     }
 
-    if (D_001B6524->loading != 0)
+    if (g_sound_banks->loading != 0)
     {
         return 0;
     }
@@ -974,19 +974,19 @@ s32 func_00430CA0(LibTransform* emitter, s32 bank, s32 kind)
     case 0:
         if (resident_rand() < 0x2000)
         {
-            return resident_sound_bank_set_play(D_001B6524, bank, 1, emitter, 0, 0x7F, 0);
+            return resident_sound_bank_set_play(g_sound_banks, bank, 1, emitter, 0, 0x7F, 0);
         }
 
-        return resident_sound_bank_set_play(D_001B6524, bank, 0, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, bank, 0, emitter, 0, 0x7F, 0);
     case 1:
         if (resident_rand() < 0x2000)
         {
-            return resident_sound_bank_set_play(D_001B6524, bank, 3, emitter, 0, 0x7F, 0);
+            return resident_sound_bank_set_play(g_sound_banks, bank, 3, emitter, 0, 0x7F, 0);
         }
 
-        return resident_sound_bank_set_play(D_001B6524, bank, 2, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, bank, 2, emitter, 0, 0x7F, 0);
     default:
-        return resident_sound_bank_set_play(D_001B6524, bank, 4, emitter, 0, 0x7F, 0);
+        return resident_sound_bank_set_play(g_sound_banks, bank, 4, emitter, 0, 0x7F, 0);
     }
 }
 
