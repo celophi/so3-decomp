@@ -2,7 +2,7 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/effects/counter_aura_object.h"
+#include "overlays/3454-00/effects/counter_aura_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"

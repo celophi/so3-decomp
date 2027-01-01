@@ -599,7 +599,7 @@ BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* sel
                     if (effect_index & 0x40000000)
                     {
                         flight->trail = effect_source;
-                        flight->trail_kind = effect_index & 0xFFFF;
+                        flight->trail_particle_count = effect_index & 0xFFFF;
                         flight->trail_interval = 1.0f;
                         effect_source->user_count++;
                     }
@@ -611,7 +611,7 @@ BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* sel
                         if (created_effect != 0)
                         {
                             flight->trail = created_effect;
-                            flight->trail_kind = (s32)effect_source;
+                            flight->trail_particle_count = (s32)effect_source;
                             flight->trail_interval = 1.0f;
                             created_effect->user_count++;
 

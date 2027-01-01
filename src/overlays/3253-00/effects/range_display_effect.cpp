@@ -10,10 +10,7 @@
 #include "overlays/3454-00/battle_effect_body.h"
 
 class Battle39F5E0Object3;
-struct Battle39F2E0Object3;
-struct Battle39F2E0Object5;
 struct Battle39F2E0Object6;
-struct Battle39F2E0Object7;
 struct Battle39F5E0Object11;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
@@ -22,7 +19,7 @@ struct Battle39F2E0Object4
 {
     u8 unk00[0x40];
     Battle39F2E0Object6* unk40;
-    Battle39F2E0Object5* unk44;
+    BattleMultiWaveModel* unk44;
     float unk48;
     float unk4c;
     float unk50;
@@ -39,94 +36,6 @@ struct Battle39F2E0Object6
     u8 unk00[0x973];
     u8 unk973;
 };
-
-struct Battle39F2E0Object5
-{
-    u8 unk00[0x20];
-    FieldVec4A unk20;
-    u8 unk30[0xA08];
-    Battle39F2E0Object3* unka3c;
-    Battle39F2E0Object7* unka40;
-    u8 unka44[0xC];
-    s32 unka50;
-    u8 pada50[0x10];
-};
-
-struct Battle39F2E0Object7
-{
-    FieldVec4A unk0;
-    s32 unk10;
-    u8 unk14;
-    s8 unk15;
-    u8 unk16[0xA];
-};
-
-struct Battle39F2E0Object3
-{
-    u8 unk00[0x40];
-    float unk40;
-    u32 unk44;
-    u8 unk48[0x8];
-};
-
-/**
- * @brief Find an entry that is not in use.
- * @param object Object that owns the entries.
- * @return Its index, or -1 when all are in use.
- */
-static inline s32 find_free_entry(Battle39F2E0Object5* object)
-{
-    s32 i = 0;
-    Battle39F2E0Object7* entries = object->unka40;
-
-    for (; i < object->unka50; i++, entries++)
-    {
-        if (entries->unk14 == 0)
-        {
-            return i;
-        }
-    }
-
-    printf(g_multi_wave_does_not_have_text);
-    return -1;
-}
-
-/**
- * @brief Set an entry back to its defaults.
- * @param object Object that owns the entries.
- * @param index Index of the entry.
- * @return The entry, or null.
- */
-static inline Battle39F2E0Object7* reset_entry(Battle39F2E0Object5* object, s32 index)
-{
-    Battle39F2E0Object7* entry = &object->unka40[index];
-
-    if (entry != 0)
-    {
-        clear_vector((LibVector4*)&entry->unk0);
-        entry->unk0.w = 1.0f;
-        entry->unk10 = 0;
-        entry->unk14 = 0;
-        entry->unk15 = 1;
-        return entry;
-    }
-
-    return 0;
-}
-
-/**
- * @brief Mark an entry as used and take the alpha of its two parts from their colors.
- * @param object Object that owns the entries.
- * @param value Index of the entry.
- */
-static inline void show_entry(Battle39F2E0Object5* object, s32 value)
-{
-    object->unka40[value].unk14 = 1;
-    s32 index = value * 2;
-    Battle39F2E0Object3* target = &object->unka3c[index];
-    target->unk40 = (float)(target->unk44 >> 24);
-    (target + 1)->unk40 = (float)((target + 1)->unk44 >> 24);
-}
 
 /**
  * @brief Start a new wave each time the pulse of the range display comes round.
@@ -155,18 +64,18 @@ void update_range_display(Battle39F2E0Object4* self)
 
         if (is_wave_due)
         {
-            Battle39F2E0Object5* waves = self->unk44;
+            BattleMultiWaveModel* waves = self->unk44;
 
             if (waves != 0 && self->unk63 != 0)
             {
-                s32 wave_index = find_free_entry(waves);
+                s32 wave_index = find_idle_wave(waves);
 
                 if (wave_index >= 0)
                 {
-                    Battle39F2E0Object7* wave = reset_entry(waves, wave_index);
-                    wave->unk0 = waves->unk20;
-                    wave->unk15 = 0;
-                    BattleWaveRing* ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(wave_index);
+                    BattleWave* wave = clear_wave(waves, wave_index);
+                    wave->center = *(FieldVec4A*)&waves->translation;
+                    wave->is_local = 0;
+                    BattleWaveRing* ring = waves->reset_wave_ring(wave_index);
                     float radius = self->unk4c;
                     float width;
 
@@ -202,7 +111,7 @@ void update_range_display(Battle39F2E0Object4* self)
                     ring->acceleration = acceleration;
                     ring[1].velocity = velocity;
                     ring[1].acceleration = acceleration;
-                    show_entry(waves, wave_index);
+                    run_wave(waves, wave_index);
                 }
             }
         }

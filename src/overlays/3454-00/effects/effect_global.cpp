@@ -14,24 +14,6 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/Init.h"
 
-/**
- * @brief Copy data into a new block. The copy starts at the first address in the block that is a multiple of 128.
- * @param data Data to copy.
- * @param size Size of the data in bytes.
- * @return The new block, or zero when memory ran out.
- */
-static inline s32 copy_aligned(s32 data, s32 size)
-{
-    s32 copy = (s32) operator new[](size + 0x80, 0);
-
-    if (copy != 0)
-    {
-        memcpy((void*)align_128(copy), (void*)data, size);
-    }
-
-    return copy;
-}
-
 /** @brief Create an effect, load it and add it to the effect manager. */
 BattleEffect* create_effect_from_settings(BattleEffectSettings* settings)
 {

@@ -287,7 +287,7 @@ void* BattleCannonShieldEffect::create_cannon_missile(const char* node_name, u8 
                 missile->slot = effect_slot;
                 trail = trail_particles;
                 missile->trail = (BattleRootParticle*)trail;
-                missile->trail_kind = 1;
+                missile->trail_particle_count = 1;
                 missile->trail_interval = 1.0f;
 
                 if (trail != 0)

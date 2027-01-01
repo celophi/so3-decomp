@@ -245,7 +245,7 @@ public:
     /**
      * @brief Set the attack that the breath hits with.
      * @param new_attacker Attacking character.
-     * @param kind Kind of attack, negative for the damage of an item.
+     * @param kind Kind of attack, negative for an anti-attack aura.
      * @param index Attack, or the skill code for kind 0.
      */
     void set_attack(BattleActor* new_attacker, s32 kind, s32 index)
@@ -253,6 +253,17 @@ public:
         attacker = new_attacker;
         attack_kind = kind;
         attack_index = index;
+    }
+
+    /**
+     * @brief Set the damage that the breath of an anti-attack aura answers.
+     * @param new_hp_damage HP damage.
+     * @param new_mp_damage MP damage.
+     */
+    void set_aura_damage(s32 new_hp_damage, s32 new_mp_damage)
+    {
+        hp_damage = new_hp_damage;
+        mp_damage = new_mp_damage;
     }
 
     /**
@@ -291,8 +302,8 @@ public:
     BattleActor* attacker;
     s32 attack_kind;
     s32 attack_index;
-    s32 item_damage;
-    s32 item_mp_damage;
+    s32 hp_damage;
+    s32 mp_damage;
     BattleBreathTarget targets[8];
     u8 target_count;
     u8 hits_targets;

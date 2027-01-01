@@ -5,7 +5,7 @@
 #include "overlays/3454-00/battle_emitters.h"
 
 class BattleRangeDisplay;
-struct Battle39F2E0Object5;
+class BattleMultiWaveModel;
 struct Battle39F2E0Object6;
 
 /** Ring that shows how far an attack reaches, with vtable D_16E890 in main data. */
@@ -25,7 +25,7 @@ public:
     u8 unk28[0x8];
     FieldVec4A unk30;
     Battle39F2E0Object6* unk40;
-    Battle39F2E0Object5* unk44;
+    BattleMultiWaveModel* unk44;
     float unk48;
     float radius;
     float unk50;

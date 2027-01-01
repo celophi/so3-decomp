@@ -2,6 +2,7 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_ROOT_PARTICLE_H
 
 #include "types.h"
+#include "overlays/3454-00/battle_allocation.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 
@@ -110,7 +111,7 @@ public:
     {
         light_capacity = 40;
         requests_light = 1;
-        lights = new (0) LibLight*[40];
+        lights = BATTLE_NEW(284, g_root_particle_object_cpp_name) LibLight*[40];
 
         if (lights != 0)
         {

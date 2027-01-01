@@ -201,7 +201,7 @@ u8 build_sphere_strips(BattleSphereModel* self)
     if (texture != 0)
     {
         settings.prim |= GS_PRIM_TME;
-        settings.palette = self->unk946;
+        settings.palette = self->palette;
     }
 
     lib_draw_buffer_apply_settings(buffer, &settings);
@@ -547,11 +547,11 @@ void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setti
 
     if ((s16)texture_setting >= 0)
     {
-        self->unk946 = texture_setting;
+        self->palette = texture_setting;
         return;
     }
 
-    self->unk946 = entry->texture_setting;
+    self->palette = entry->texture_setting;
 }
 
 /**
@@ -566,7 +566,7 @@ void BattleBufferedModel::set_effect_texture(s32 texture, s32 first_texcoord, s3
     this->texture = (void*)texture;
     uv_start = first_texcoord;
     uv_end = last_texcoord;
-    unk946 = texture_setting;
+    palette = texture_setting;
 }
 
 bool BattleBufferedModel::owner_slot08()

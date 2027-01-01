@@ -18,8 +18,8 @@
 #include "overlays/3454-00/characters/character_status.h"
 #include "overlays/3454-00/characters/counter_aura_hit_mark.h"
 #include "overlays/3454-00/effects/common_battle_skill_effect.h"
-#include "overlays/3454-00/effects/guard_mark_effect.h"
-#include "overlays/3454-00/effects/guts_guard_effect.h"
+#include "overlays/3454-00/effects/GuardMarkEffect.h"
+#include "overlays/3454-00/effects/GutsGuardEffect.h"
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/enemies/lesser_eye.h"
 #include "overlays/3454-00/interface/battle_kernel.h"
@@ -468,15 +468,15 @@ static inline bool mark_down(BattleActor* self, BattleActor* target)
 #pragma push
 #pragma optimization_level 4
 /**
- * @brief Apply the effect of a thrown item to an actor.
+ * @brief Hit an actor with an anti-attack aura.
  * @param target Actor that is hit.
- * @param kind Kind of the item.
+ * @param kind One of BattleAuraKind.
  * @param damage HP damage.
  * @param mp_damage MP damage.
  * @param origin Place to push away from, or null.
- * @param center Center of the effect.
+ * @param center Middle of the hit mark.
  */
-void BattleActor::apply_item_hit(BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center)
+void BattleActor::hit_with_aura(BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center)
 {
     if (target != 0 && !is_out_of_battle((const BattleObjectB84*)this))
     {
@@ -1787,21 +1787,6 @@ public:
     virtual void func_slot64();
 
     virtual s32 func_slot68(const void* value0, s32 value1);
-};
-
-/** Slots of the object shown for a missed hit. */
-class Battle298760Miss
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0x10];
-    s32 unk14;
-    s32 unk18;
 };
 
 /** Settings of the skill a hit comes from. */
@@ -3557,22 +3542,20 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             if (self->miss_effect_timer <= 0.0f)
             {
-                void* memory = new (0) BattleGuardMark(target, (s32)hit);
+                BattleGuardMark* guard_mark = new (0) BattleGuardMark(target, hit);
 
-                Battle298760Miss* miss = (Battle298760Miss*)memory;
-
-                if (miss != 0)
+                if (guard_mark != 0)
                 {
-                    s32 slot = g_battle->app->effects->add(miss, 1, 0);
+                    s32 slot = g_battle->app->effects->add(guard_mark, BattleEffectManager::LIST_UPDATE, 0);
 
                     if (slot >= 0)
                     {
-                        miss->unk14 = 0;
-                        miss->unk18 = slot;
+                        guard_mark->pool = 0;
+                        guard_mark->slot = slot;
                     }
-                    else if (miss != 0)
+                    else if (guard_mark != 0)
                     {
-                        miss->func_slot10();
+                        guard_mark->destroy();
                     }
                 }
 
@@ -4129,9 +4112,9 @@ s32 BattleActor::answer_hit_with_aura(FieldVec4A* hit, BattleActor* attacker, s3
             }
         }
 
-        show_guts_guard(aura_effect, &position, attacker, result_kind, damage, mp_damage);
+        guts_guard->show_hit(&position, attacker, result_kind, damage, mp_damage);
 
-        if ((result_kind & 0xFF) == 1 && is_enemy == 0 && get_tactical_skill_state(5) > 0)
+        if ((result_kind & 0xFF) == BattleGutsGuard::HIT_GUARDED && is_enemy == 0 && get_tactical_skill_state(TACTICAL_SKILL_ANTI_ATTACK_AURA) > 0)
         {
             BattleTrophies* trophies2 = (BattleTrophies*)(s32)((BattleState*)g_battle)->status->trophies;
 

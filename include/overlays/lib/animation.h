@@ -23,7 +23,10 @@ enum
     LIB_OBJECT_KIND_TRANSFORM = 2,
 
     /** Added by LibAnimation's constructor. */
-    LIB_OBJECT_KIND_ANIMATION = 4
+    LIB_OBJECT_KIND_ANIMATION = 4,
+
+    /** The object's update runs with its stack in the scratchpad. */
+    LIB_OBJECT_UPDATES_ON_SCRATCHPAD = 4
 };
 
 /** Entry kinds of a target's pose channels; the axis kinds keep one component per channel. */

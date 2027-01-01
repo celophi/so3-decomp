@@ -11,6 +11,7 @@
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/effects/counter_aura_object.h"
+#include "overlays/3454-00/effects/GutsGuardEffect.h"
 #include "overlays/3454-00/effects/dash_effect.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
@@ -30,7 +31,6 @@ class LibParticleEmitter;
 struct Battle3CA3C0Object;
 struct Battle3CA3C0Object2;
 struct Battle3CA420Object4;
-extern u8 D_16ED80[];
 extern u8 D_16F8B0[];
 
 /**
@@ -481,80 +481,16 @@ void func_003CAC80(void* model)
 {
 }
 
-struct Battle3CAC90Object
+/** @brief Delete the maker. */
+BattleCounterAuraMaker::~BattleCounterAuraMaker()
 {
-    s32 unk00;
-    u8 unk04[0x18];
-    s32* unk1c;
-    s32 unk20;
-};
-
-/**
- * @brief Stop the sounds of the emitter that makes counter auras and destroy it.
- * @param self Counter aura maker.
- * @param delete_flag Positive to free the memory too.
- * @return The emitter.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003CAC90(Battle3CAC90Object* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_16ED80;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 i = 0; i < self->unk20; i++)
-                {
-                    s32 sound = self->unk1c[i];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c[i] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_15BE60;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_15BE50;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_15BE40;
-                    }
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
 /**
- * @brief Return one, as the emitter that makes counter auras always does here.
- * @param maker Counter aura maker.
+ * @brief Do nothing; the maker has no parts.
  * @return Always one.
  */
-s32 func_003CADE0(void* maker)
+s32 BattleCounterAuraMaker::create()
 {
     return 1;
 }

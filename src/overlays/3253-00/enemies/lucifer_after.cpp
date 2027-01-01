@@ -243,7 +243,7 @@ BattleLuciferAfterShot* create_luther_shot(BattleEnemyActor* self, s32 kind, con
 
         s32 start = battle_get_indexed_entry(data, record->unk08);
         size = battle_copy_aligned(start, battle_get_indexed_entry(data, record->unk08 + 1) - start);
-        effect->unk3a3 = 1;
+        effect->has_fog = 1;
         effect->unk458[1] = 1;
         s32 first = battle_get_indexed_entry(data, record->unk00);
 
@@ -1588,7 +1588,7 @@ void BattleLuciferAfterActor::update_appearance()
         if (is_other_object(wings, 0) != 0)
         {
             wings->ends_itself = 0;
-            this->wings.object->unk3a3 = 1;
+            this->wings.object->has_fog = 1;
 
             if (this->wings.object->allocate_motions(8) == 0)
             {

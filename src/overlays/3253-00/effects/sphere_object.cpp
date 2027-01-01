@@ -638,11 +638,11 @@ void set_shared_texture(BattleBufferedModel* self, s16 region, s32 texture_setti
 
     if ((s16)texture_setting >= 0)
     {
-        self->unk946 = texture_setting;
+        self->palette = texture_setting;
         return;
     }
 
-    self->unk946 = entry->unk0c;
+    self->palette = entry->unk0c;
 }
 
 /**
@@ -657,7 +657,7 @@ void BattleBufferedModel::set_effect_texture(s32 texture, s32 first_texcoord, s3
     this->texture = (void*)texture;
     uv_start = first_texcoord;
     uv_end = last_texcoord;
-    unk946 = texture_setting;
+    palette = texture_setting;
 }
 
 /**

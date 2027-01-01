@@ -141,7 +141,7 @@ public:
     FieldVec4A direction;
     FieldVec4A hit_flash_color;
     FieldShapeResource shape;
-    float unk2e0[1];
+    s32 shape_data;
     LibParticleEmitter** emitters;
     Battle36F8B0Object* filters;
     u8 unk2ec[0xC];
@@ -186,8 +186,8 @@ public:
     u8 has_filters;
     u8 waits_for_particles;
     s8 takes_rotation_direction;
-    u8 unk3a3;
-    u8 unk3a4;
+    u8 has_fog;
+    u8 owns_shape_data;
     u8 follows_owner_position;
     u8 follows_owner_rotation;
 #ifndef SO3_BATTLE_3253

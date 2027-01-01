@@ -787,7 +787,7 @@ static inline void vu0_store_moved_back_vf1_vf3(void* out)
  * @brief Subtract a second vector from the one in vf1 in the first three components.
  * @param out Aligned destination.
  * @param second Aligned vector to subtract (vf2, which stays loaded).
- * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AA510 in 3454-00.
+ * @see VSUB in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleGuardMark in 3454-00.
  */
 static inline void vu0_subtract_from_vf1_xyz(void* out, const void* second)
 {
@@ -808,7 +808,7 @@ static inline void vu0_subtract_from_vf1_xyz(void* out, const void* second)
  * @brief Load a direction (vf1) and its scale (vf3) for vu0_store_vf2_moved_along_vf1.
  * @param direction Aligned direction.
  * @param scale Factor for the direction.
- * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AA510 in 3454-00.
+ * @see LQC2 and QMTC2 in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleGuardMark in 3454-00.
  */
 static inline void vu0_load_vf1_direction_and_scale(const void* direction, float scale)
 {
@@ -825,7 +825,7 @@ static inline void vu0_load_vf1_direction_and_scale(const void* direction, float
 /**
  * @brief Move the point in vf2 along vf1 by the factor in vf3 and store it.
  * @param out Aligned destination.
- * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AA510 in 3454-00.
+ * @see VMULAw/VMADDx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleGuardMark in 3454-00.
  */
 static inline void vu0_store_vf2_moved_along_vf1(void* out)
 {
@@ -841,7 +841,7 @@ static inline void vu0_store_vf2_moved_along_vf1(void* out)
 /**
  * @brief Store the vector in vf1 with its first three components negated.
  * @param out Aligned destination.
- * @see VSUBw/VMULx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); func_003AA510 in 3454-00.
+ * @see VSUBw/VMULx in Sony's EE/VU manual (https://docs.alexrp.com/mips/ee_vu.pdf); BattleGuardMark in 3454-00.
  */
 static inline void vu0_store_opposite_vf1(void* out)
 {

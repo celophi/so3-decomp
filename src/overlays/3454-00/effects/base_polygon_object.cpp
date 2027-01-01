@@ -46,7 +46,6 @@ struct ObjAE810;
 
 extern u8 D_16F520[];
 extern u8 D_16F544[];
-extern u8 D_16F640[];
 extern u8 g_bill_ctrl_format[];
 extern u8 g_emitter_format[];
 extern u8 g_filter_format[];

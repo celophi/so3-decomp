@@ -288,7 +288,7 @@ public:
     s32 uv_end;
     u8 unk944;
     u8 unk945;
-    u8 unk946;
+    u8 palette;
     s8 unk947;
     u8 unk948;
     u8 unk949;
@@ -406,6 +406,14 @@ struct BattleWave
     u8 is_running;
     u8 is_local;
     u8 unk16[0xA];
+};
+
+/** When a wave ends: once both circles are transparent, after a time in seconds, or at a size. */
+enum BattleWaveEndMode
+{
+    WAVE_ENDS_WHEN_TRANSPARENT,
+    WAVE_ENDS_AFTER_TIME,
+    WAVE_ENDS_AT_SIZE
 };
 
 /** Attack that a wave carries. */

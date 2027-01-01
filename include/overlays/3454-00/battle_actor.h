@@ -10,7 +10,31 @@
 
 struct BattleTintTexture;
 
-struct Battle3A8F80Object10;
+/** Numbers that get_tactical_skill_state takes. */
+enum BattleTacticalSkill
+{
+    TACTICAL_SKILL_TAUNT = 1,
+    TACTICAL_SKILL_SCAN_ENEMY,
+    TACTICAL_SKILL_BERSERK,
+    TACTICAL_SKILL_COMBAT_TRAINING,
+    TACTICAL_SKILL_ANTI_ATTACK_AURA,
+    TACTICAL_SKILL_DAMAGE_CONVERSION,
+    TACTICAL_SKILL_CURE_CONDITION
+};
+
+/** Anti-attack auras as the state of their tactical skill, one bit each. */
+enum BattleAuraKind
+{
+    AURA_STANDARD = 1,
+    AURA_TWO_WAY = 2,
+    AURA_RING_WAVE = 4,
+    AURA_HOMING = 8,
+    AURA_WIDE_AREA_HOMING = 16,
+    AURA_REGENERATION = 32,
+    AURA_STAR_GUARD = 64
+};
+
+class BattleGutsGuard;
 
 class BattlePoisonEffect;
 
@@ -576,7 +600,7 @@ public:
     Battle2A1CA0Object2* eyelid_shape;
     s32 face_shape;
     Battle2A1CA0Object4* mouth_shape;
-    Battle3A8F80Object10* aura_effect;
+    BattleGutsGuard* guts_guard;
     BattleMagicCharge* cast_effect;
     Battle3BC5C0Object4* stun_effect;
     BattleParalysisEffect* paralysis_effect;
@@ -665,15 +689,15 @@ public:
     void apply_damage(s32 hp_damage, s32 mp_damage, s32 flags, FieldVec4A* velocity, s32 reaction, FieldVec4A* hit, s32 shows_effect, u8 shows_number);
 
     /**
-     * @brief Apply the effect of a thrown item to an actor.
+     * @brief Hit an actor with an anti-attack aura.
      * @param target Actor that is hit.
-     * @param kind Kind of the item.
+     * @param kind One of BattleAuraKind.
      * @param damage HP damage.
      * @param mp_damage MP damage.
      * @param origin Place to push away from, or null.
-     * @param center Center of the effect.
+     * @param center Middle of the hit mark.
      */
-    void apply_item_hit(BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center);
+    void hit_with_aura(BattleActor* target, s32 kind, s32 damage, s32 mp_damage, FieldVec4A* origin, const FieldVec4A* center);
 
     /**
      * @brief Return whether an actor is out of action.

@@ -413,30 +413,6 @@ bool BattleDiscModel::owner_slot08()
     return (self->func_slot10C() & 0xFF) != 0;
 }
 
-/** Model with its own textures, one image per record, with vtable D_1690F8 in main data. */
-class BattleReplacedTextureModel : public LibModel
-{
-public:
-    BattleReplacedTextureModel()
-    {
-        unk798_0 = 1;
-        images[0] = 0;
-        images[1] = 0;
-        images[2] = 0;
-        images[3] = 0;
-    }
-
-    virtual ~BattleReplacedTextureModel();
-
-    virtual void set_default_draw_bucket();
-
-    virtual s32 place_texture(void* image, s16 index, void** palette);
-
-    virtual s32 replace_texture(void* image, s32 index);
-
-    LibImageHeader* images[4];
-};
-
 /**
  * @brief Get the image that stands in for a texture record.
  * @param image Image header the record draws.

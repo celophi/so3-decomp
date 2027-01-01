@@ -22,6 +22,12 @@ public:
         MODEL_EFFECT_POOL = 4
     };
 
+    enum ListKind
+    {
+        LIST_RENDERER = 0,
+        LIST_UPDATE = 1
+    };
+
     /** @brief Start with five empty pools. */
     BattleEffectManager();
 

@@ -537,7 +537,7 @@ extern const char g_laser_object_cpp_name[];
 extern const char g_hit_mark_effect_cpp_name[];
 extern const char g_guts_guard_object_cpp_name[];
 extern const char g_guts_guard_break_particle_text[];
-extern const char D_3EA0A0[];
+extern const char g_guts_guard_texture_user_id_text[];
 extern const char g_guts_guard_effect_cpp_name[];
 extern const char g_counter_aura_root_emitter_text[];
 extern const char g_counter_aura_object_text[];

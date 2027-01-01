@@ -205,13 +205,13 @@ BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(const
                 missile->slot = slot;
                 BattleRootParticle* trail = trail_particles;
                     missile->trail = trail;
-                missile->trail_kind = 1;
-                missile->trail_interval = 1.0f;
+                    missile->trail_particle_count = 1;
+                    missile->trail_interval = 1.0f;
 
-                if (trail != 0)
-                {
-                    trail->user_count++;
-                }
+                    if (trail != 0)
+                    {
+                        trail->user_count++;
+                    }
             }
         }
 

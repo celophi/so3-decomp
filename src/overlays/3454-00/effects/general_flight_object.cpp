@@ -435,7 +435,7 @@ void BattleGeneralFlight::update()
                         }
                     }
 
-                    trail->queue_particle_request(&trail_position, trail_kind);
+                    trail->queue_particle_request(&trail_position, trail_particle_count);
                 }
             }
         }
@@ -1056,7 +1056,7 @@ void BattleGeneralFlightModel::update()
                         }
                     }
 
-                    trail->queue_particle_request(&trail_position, trail_kind);
+                    trail->queue_particle_request(&trail_position, trail_particle_count);
                 }
             }
         }

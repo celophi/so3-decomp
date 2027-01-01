@@ -1182,7 +1182,7 @@ void BattleBreathGrid::begin_pass(LibTransform* model)
                                 else
                                 {
                                     origin = user->position;
-                                    user->apply_item_hit(victim->actor, 0x40, item_damage, item_mp_damage, &origin, &center);
+                                    user->hit_with_aura(victim->actor, AURA_STAR_GUARD, hp_damage, mp_damage, &origin, &center);
                                 }
 
                                 user->overrides_silent_hit = false;
