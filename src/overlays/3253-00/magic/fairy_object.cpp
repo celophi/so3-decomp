@@ -194,7 +194,7 @@ void BattleFairyLightEffect::update()
         FieldVec4A tint = self->color;
         float opacity = tint.x;
         opacity += 0.05f;
-        opacity = ee_min_tied(opacity, 1.0f);
+        opacity = ee_min(opacity, 1.0f);
         tint.x = opacity;
         tint.y = opacity;
         tint.z = opacity;
@@ -373,7 +373,7 @@ void BattleFairyLightEffect::update()
         if (fade_step > 0)
         {
             float opacity = 1.0f - 0.05f * (time - 60.0f);
-            opacity = ee_max_tied(opacity, 0.0f);
+            opacity = ee_max(opacity, 0.0f);
             FieldVec4A tint;
             tint.x = opacity;
             tint.y = opacity;

@@ -253,7 +253,7 @@ void BattleFireBoltEffect::update()
         break;
     case 0:
         float result = 0.083333336f * scale2;
-        result = ee_min_tied(result, 1.0f);
+        result = ee_min(result, 1.0f);
         vector.x = result;
         vector.y = result;
         vector.z = result;
@@ -469,7 +469,7 @@ void BattleFireBoltEffect::update()
         }
 
         float result2 = 1.0f - 0.012f * scale2;
-        result2 = ee_max_tied(result2, 0.0f);
+        result2 = ee_max(result2, 0.0f);
 
         if ((Battle38C870Object2*)glow != 0)
         {

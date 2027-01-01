@@ -2772,21 +2772,21 @@ void scale_enemy_for_difficulty(void* self, BattleActor* enemy)
     case 3:
     {
         float rate = 1.8f + 2.5f * (character_max_hp(record) / 5000000.0f);
-        rate = ee_min_tied(rate, 3.0f);
+        rate = ee_min(rate, 3.0f);
         stat = (s32)(rate * character_max_hp(record));
         set_base_hp(record, stat);
         set_max_hp(record, stat);
         set_hp(record, stat);
 
         rate = 1.8f + 2.5f * (character_max_mp(record) / 500000.0f);
-        rate = ee_min_tied(rate, 3.0f);
+        rate = ee_min(rate, 3.0f);
         stat = (s32)(rate * character_max_mp(record));
         set_base_mp(record, stat);
         set_max_mp(record, stat);
         set_mp(record, stat);
 
         rate = 1.8f + 2.0f * (character_effective_attack(record) / 3200.0f);
-        rate = ee_min_tied(rate, 2.5f);
+        rate = ee_min(rate, 2.5f);
         stat = (s32)(rate * character_effective_attack(record));
         set_base_attack(record, stat);
         set_effective_attack(record, stat);

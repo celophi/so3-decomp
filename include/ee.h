@@ -384,22 +384,9 @@ static inline u32 ee_get_status(void)
 static inline u32 ee_join_halfwords(u32 high, u32 low)
 {
     // TODO: This is asm because the compiler has no way to write PINTEH; check whether the original was asm too.
-    asm __volatile__("pinteh %0, %1, %0" : "+r"(low) : "r"(high));
-    return low;
-}
-
-/**
- * @brief ee_join_halfwords with the result written over the high word's register.
- * @param high Word whose low halfword becomes the upper half.
- * @param low Word whose low halfword becomes the lower half.
- * @return The joined word.
- * @see ee_join_halfwords; LibUvOffsetEntry::func_slot10 in Lib joins its last pair this way.
- */
-static inline u32 ee_join_halfwords_over_high(u32 high, u32 low)
-{
-    // TODO: The same PINTEH as ee_join_halfwords, but Lib's last join keeps the result in high's register.
-    asm __volatile__("pinteh %0, %0, %1" : "+r"(high) : "r"(low));
-    return high;
+    u32 joined;
+    asm __volatile__("pinteh %0, %1, %2" : "=r"(joined) : "r"(high), "r"(low));
+    return joined;
 }
 
 /**
@@ -482,11 +469,8 @@ static inline void ee_transpose_matrix_input_first(void* out, const void* in)
 }
 
 /*
- * My guess is the game wanted branchless selects that weren't at the mercy of
- * bad branch prediction, and the compiler only sometimes turns a ?: into
- * movn/movz on its own. Being volatile also stops the compiler's later cleanup
- * in the same block, which is why the target keeps an `andi 0xFF` after each
- * later compare. TODO: come back to this if a better explanation turns up.
+ * These are asm because the compiler stops turning a ?: into movn/movz anywhere in a function that has a volatile asm,
+ * and without one it removes the `andi 0xFF` after the later compares. The game has both together.
  */
 
 /**

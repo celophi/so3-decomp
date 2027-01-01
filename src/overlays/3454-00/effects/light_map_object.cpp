@@ -182,7 +182,7 @@ void draw_light_map(Battle3A3890Object8* self)
     if (light != 0)
     {
         radius = position.y - light->translation.y;
-        radius = ee_max_tied(radius, 0.0f);
+        radius = ee_max(radius, 0.0f);
         radius *= self->unk970;
         radius = ee_min_tied(radius, 120.0f);
         height = radius;
