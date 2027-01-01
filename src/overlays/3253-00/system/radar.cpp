@@ -44,7 +44,7 @@ struct Battle206230Object4
     s32 unk08;
     s32 unk0c;
     u8 unk10[0x5];
-    s8 unk15;
+    s8 is_blended;
 };
 
 /**
@@ -58,7 +58,7 @@ static inline void reset_buffer(Battle206230Object4* buffer)
 {
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
 }
 
 /**

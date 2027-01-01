@@ -338,7 +338,7 @@ struct Battle26DE60Object3
     u8 unk00[0x4];
     s32 unk04;
     u8 unk08[0xD];
-    s8 unk15;
+    s8 is_blended;
     u8 unk16[0x2];
     s32 unk18;
 };
@@ -394,7 +394,7 @@ s32 set_up_frame_filter(Battle26DE60Object4* self, Battle26DE60Object* display)
     {
         packet->unk18 = (s32)D_1575D0;
         packet->unk04 = 0;
-        packet->unk15 = 0;
+        packet->is_blended = 0;
         resident_packet_allocate((ResidentPacket*)packet, 0x400);
     }
 

@@ -55,7 +55,7 @@ void draw_encounter_banner(Battle242B00Window* self)
     LibPacketBuffer* buffer = self->unk90[self->unkbf];
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)((void*)buffer), (s64)(*(s64*)0x4ED330));
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;

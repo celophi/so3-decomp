@@ -8,7 +8,7 @@
 
 /**
  * Partial GS packet buffer: base, allocated storage, write cursor, capacity in 64-bit words, a
- * borrowed-storage flag at offset 0x14 and a flag byte at offset 0x15.
+ * borrowed-storage flag at offset 0x14 and whether rectangles and lines are alpha blended.
  */
 struct ResidentPacket
 {
@@ -18,7 +18,7 @@ struct ResidentPacket
     u8* unk0c;
     s32 unk10;
     u8 unk14;
-    u8 unk15;
+    u8 is_blended;
 };
 
 #define RESIDENT_PACKET_HEADER_SIZE 0x40

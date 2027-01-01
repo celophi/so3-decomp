@@ -77,7 +77,7 @@ void draw_cooldown_icons(Battle1FE120Object2* self)
     ResidentPacket* buffer = self->unk90[self->unkbf];
     buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
     buffer->unk0c = (u8*)(s32)buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     float alpha = self->unkb8;
     float scale_x = self->unka8;
@@ -340,7 +340,7 @@ struct Battle1FEB00Object2
     s32 unk00;
     s32 unk04;
     u8 unk08[0xD];
-    s8 unk15;
+    s8 is_blended;
     u8 unk16[0x2];
     s32 unk18;
     u8 unk1c[0x49];

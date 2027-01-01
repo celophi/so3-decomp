@@ -194,7 +194,7 @@ void resident_packet_add_rectangle(ResidentPacket* packet, s32 x0, s32 y0, s32 x
         rectangle->tag.fields.register3 = GIF_REGISTER_XYZ2;
         rectangle->tag.fields.register4 = GIF_REGISTER_XYZ2;
         rectangle->tag.fields.register5 = GIF_REGISTER_XYZ2;
-        rectangle->prim = (packet->unk15 ? GS_PRIM_ALPHA_BLEND : 0) | PACKET_RECTANGLE_PRIM;
+        rectangle->prim = (packet->is_blended ? GS_PRIM_ALPHA_BLEND : 0) | PACKET_RECTANGLE_PRIM;
         rectangle->rgba = color;
         offset_x = GS_COORDINATE_CENTRE - g_display->viewport_width / 2;
         offset_y = GS_COORDINATE_CENTRE - g_display->viewport_height / 2;
@@ -231,7 +231,7 @@ void resident_packet_add_line(ResidentPacket* packet, s32 x0, s32 y0, s32 x1, s3
         line->tag.fields.register1 = GIF_REGISTER_RGBAQ;
         line->tag.fields.register2 = GIF_REGISTER_XYZ2;
         line->tag.fields.register3 = GIF_REGISTER_XYZ2;
-        line->prim = (packet->unk15 ? GS_PRIM_ALPHA_BLEND : 0) | GS_PRIM_LINE;
+        line->prim = (packet->is_blended ? GS_PRIM_ALPHA_BLEND : 0) | GS_PRIM_LINE;
         line->rgba = color;
         offset_x = GS_COORDINATE_CENTRE - g_display->viewport_width / 2;
         offset_y = GS_COORDINATE_CENTRE - g_display->viewport_height / 2;

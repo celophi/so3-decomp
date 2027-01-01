@@ -333,7 +333,7 @@ struct Battle25B640Packet
     s32 unk08;
     s32 unk0c;
     u8 unk10[0x5];
-    s8 unk15;
+    s8 is_blended;
 };
 
 struct Battle25B640Marker
@@ -476,7 +476,7 @@ void BattleDirectionArrows::update()
     Battle25B640Packet* packet = self->unk90[self->unkbf];
     packet->unk08 = packet->unk00 + 0x40;
     packet->unk0c = packet->unk08;
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)packet, g_normal_blend_alpha[0]);
     BattleStatus* status = (BattleStatus*)g_battle->status;
     u16 texture = status->image_address;

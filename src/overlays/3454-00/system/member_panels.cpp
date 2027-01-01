@@ -1730,7 +1730,7 @@ void draw_member_panels(BattleStatusPanel* self)
     buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
     buffer->unk0c = (u8*)(((s32)buffer->unk08));
     self->func_slot74((s32)buffer);
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     LibPacketBuffer* current_buffer = (LibPacketBuffer*)self->packets[self->unkbf];
     Battle204CA0Object2* header = (Battle204CA0Object2*)resident_packet_reserve((ResidentPacket*)current_buffer, 2);

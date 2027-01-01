@@ -658,7 +658,7 @@ void FieldWireframeSet::add_gs_registers(ResidentPacket* packet)
         return;
     }
 
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     resident_packet_add_register(packet, 0x48, 0x3000D);
     resident_packet_set_prim(packet, 0x2C1);

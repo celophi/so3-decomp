@@ -219,7 +219,7 @@ void BattleDamageNumbers::update()
 
     LibPacketBuffer* packet = packets[fill_index];
     resident_packet_rewind(packet);
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     BattleStatus* status = g_battle->status;
     u16 image_address = (u16)status->image_address;

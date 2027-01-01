@@ -18,7 +18,7 @@ struct Battle207100Buffer
     s32 unk08;
     s32 unk0c;
     u8 unk10[0x5];
-    s8 unk15;
+    s8 is_blended;
 };
 
 struct Battle207100Owner
@@ -62,7 +62,7 @@ void draw_distance_panel(Battle207100Owner* self)
     Battle207100Buffer* buffer = self->unk90[self->unkbf];
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, (s64)(g_normal_blend_alpha[0]));
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;

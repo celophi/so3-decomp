@@ -1645,7 +1645,7 @@ struct Battle204CA0Object
     s32 unk08;
     s32 unk0c;
     u8 unk10[0x5];
-    s8 unk15;
+    s8 is_blended;
 };
 
 struct Battle204CA0Object2
@@ -1685,7 +1685,7 @@ void draw_member_panels(BattleStatusPanel* self)
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
     self->func_slot78((s32)buffer);
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     Battle204CA0Object* current_buffer = (Battle204CA0Object*)self->packets[self->unkbf];
     Battle204CA0Object2* header = (Battle204CA0Object2*)resident_packet_reserve((ResidentPacket*)current_buffer, 2);

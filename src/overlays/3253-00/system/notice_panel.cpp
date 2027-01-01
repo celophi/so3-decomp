@@ -56,7 +56,7 @@ void draw_notice_panel(BattleNoticePanel* self)
     self->is_buffer_ready[self->fill_index] = 0;
     LibPacketBuffer* buffer = self->packets[self->fill_index];
     resident_packet_rewind(buffer);
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;

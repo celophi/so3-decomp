@@ -1634,7 +1634,7 @@ void FieldMapWindow::build_packet(const void* matrix, void* context)
     resident_packet_rewind(packet);
     chunks[chunk_count].address = reinterpret_cast<u32>(resident_packet_reserve(packet, 0));
     resident_packet_add_register(packet, 0x3F, 0);
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_add_register(packet, 0x4F, 0x31000000);
     resident_packet_add_register(packet, 0x41,
                                  ((u64)(request_y + request_height) & 0xFFFF) << 48 |

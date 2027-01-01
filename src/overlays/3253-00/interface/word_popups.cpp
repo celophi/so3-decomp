@@ -80,7 +80,7 @@ void draw_word_popups(Battle23E7B0Drawer* self)
     ResidentPacket* buffer = self->unk90[self->unkbf];
     buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
     buffer->unk0c = (u8*)(s32)buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     BattleStatus* status = ((BattleState*)g_battle)->status;
     u16 texture_address = status->image_address;

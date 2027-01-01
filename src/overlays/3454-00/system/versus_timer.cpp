@@ -47,7 +47,7 @@ void draw_versus_timer(Battle1FAC70Owner* self)
     ResidentPacket* buffer = self->unk90[self->unkbf];
     buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
     buffer->unk0c = (u8*)(((s32)buffer->unk08));
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, *(s64*)0x4ED330);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;
@@ -309,7 +309,7 @@ struct Battle1FBBC0Object2
     u8 unk00[0x4];
     s32 unk04;
     u8 unk08[0xD];
-    s8 unk15;
+    s8 is_blended;
     u8 unk16[0x2];
     s32 unk18;
 };
@@ -331,7 +331,7 @@ inline bool allocate_timer_packets(BattleVersusTimer* self)
         {
             packet->unk18 = (s32)D_15BC90;
             packet->unk04 = 0;
-            packet->unk15 = 0;
+            packet->is_blended = 0;
             resident_packet_allocate((ResidentPacket*)packet, 0x7C);
         }
 
