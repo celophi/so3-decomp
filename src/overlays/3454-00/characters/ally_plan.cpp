@@ -1732,7 +1732,7 @@ s32 start_fast_attack(Battle284220Actor* self, s32 attack_kind, BattleActor* tar
 
     s32 ability_chance = current * 50 / maximum + 10;
 
-    ability_chance = ee_movz(ability_chance, 60, (u8)(ability_chance < 60));
+    ability_chance = ee_movz(ability_chance, 60, ability_chance < 60);
 
     if (ignores_fury(self))
     {
@@ -2456,7 +2456,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
 
     s32 ability_chance = current * 50 / maximum + 10;
 
-    ability_chance = ee_movz(ability_chance, 60, (u8)(ability_chance < 60));
+    ability_chance = ee_movz(ability_chance, 60, ability_chance < 60);
 
     if (ignores_fury(self))
     {
@@ -3776,8 +3776,8 @@ static inline Battle2884C0Skill* get_skill(Battle2884C0Actor* actor, s32 index)
  */
 static inline s32 limit_chance(s32 chance)
 {
-    chance = ee_movz(chance, 100, (u8)(chance < 100));
-    chance = ee_movn(chance, 0, (u8)(chance < 0));
+    chance = ee_movz(chance, 100, chance < 100);
+    chance = ee_movn(chance, 0, chance < 0);
     return chance;
 }
 

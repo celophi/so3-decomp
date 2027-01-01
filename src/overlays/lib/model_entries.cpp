@@ -2206,7 +2206,8 @@ void LibUvOffsetEntry::func_slot10(LibEntryOutput* output, s32 index)
 
     vu0_wait_store_vf1(D_0050CAE0);
     u32 h = *high;
-    *previous = ee_join_halfwords_over_high(h, *low);
+    h = ee_join_halfwords(h, *low);
+    *previous = h;
 }
 
 /**

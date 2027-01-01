@@ -445,20 +445,16 @@ static inline s32 ee_acos_clear_bits(void)
 }
 
 /**
- * @brief Move a float's bit pattern into a general register, with the nop the arc cosine keeps after it.
+ * @brief Move a float's bit pattern into a general register.
  * @param value Float to read.
  * @return Its bits.
  * @see mfc1 in the EE Core Instruction Set Manual; Lib's VU0 arc cosine (0x4CD010).
  */
 static inline s32 ee_acos_float_bits(float value)
 {
-    // TODO: The compiler's own float-to-bits read doesn't keep the nop; check whether this was asm in the game.
+    // TODO: The compiler's own float-to-bits read goes through the stack; check whether this was asm in the game.
     s32 bits;
-    asm __volatile__(
-        "mfc1       %0, %1\n"
-        "nop\n"
-        : "=r"(bits)
-        : "f"(value));
+    asm __volatile__("mfc1 %0, %1\n" : "=r"(bits) : "f"(value));
     return bits;
 }
 

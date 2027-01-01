@@ -394,7 +394,7 @@ public:
  */
 static inline void point_down(FieldVec4A* direction)
 {
-    float inverse = ee_rsqrt_separate(1.0f, direction->x * direction->x + direction->z * direction->z);
+    float inverse = ee_rsqrt(1.0f, direction->x * direction->x + direction->z * direction->z);
     direction->x *= inverse;
     direction->z *= inverse;
     direction->y = -1.0f;

@@ -527,8 +527,7 @@ static inline void set_experience(LibCharacterRecord* record, s32 value)
     if (record->flags_experience_checksum == (record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt))))
     {
         value += 0x7D71;
-        value = ee_movn(value, 0x7D71, value < 0x7D71);
-        value = ee_movz(value, 0x3B9B4770, value <= 0x3B9B4770);
+        value = clamp(value, 0x7D71, 0x3B9B4770);
         value -= 0x7D71;
         record->encoded_experience = value ^ 0x7DE3F7E3;
         record->flags_experience_checksum = record->checksum_salt ^ (record->encoded_experience ^ (record->encoded_flags + record->checksum_salt));

@@ -156,15 +156,11 @@ static inline void vu0_store_vf1(void* vector)
 static inline void vu0_segment_point_offset(const LibVector4* start, const LibVector4* axis, float fraction,
                                             const void* point)
 {
-    u32 scratch;
-
     asm __volatile__(
-        "lqc2       $vf1, 0x0(%1)\n"
-        "lqc2       $vf2, 0x0(%2)\n"
-        "mfc1       %0, %3\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf3\n"
-        "lqc2       $vf4, 0x0(%4)\n"
+        "lqc2       $vf1, 0x0(%0)\n"
+        "lqc2       $vf2, 0x0(%1)\n"
+        "qmtc2.ni   %2, $vf3\n"
+        "lqc2       $vf4, 0x0(%3)\n"
         "vaddax.xyz $ACC, $vf1, $vf0x\n"
         "vmaddax.xyz $ACC, $vf2, $vf3x\n"
         "vmsubw.xyz $vf10, $vf4, $vf0w\n"
@@ -173,8 +169,8 @@ static inline void vu0_segment_point_offset(const LibVector4* start, const LibVe
         "vadday.x   $ACC, $vf11, $vf11y\n"
         "vmaddz.x   $vf12, $vf31, $vf11z\n"
         "vrsqrt     $Q, $vf0w, $vf12x\n"
-        : "=r"(scratch)
-        : "r"(start), "r"(axis), "f"(fraction), "r"(point)
+        :
+        : "r"(start), "r"(axis), "r"(fraction), "r"(point)
         : "memory");
 }
 
@@ -228,16 +224,10 @@ static inline void vu0_segment_through_vf24(const LibVector4* segment)
  */
 static inline void vu0_scale_by_radii(float other_radius, float own_radius, const LibVector4* scale)
 {
-    u32 scratch;
-
     asm __volatile__(
-        "mfc1       %0, %1\n"
-        "nop\n"
         "qmtc2.ni   %0, $vf3\n"
-        "mfc1       %0, %2\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf4\n"
-        "lqc2       $vf5, 0x0(%3)\n"
+        "qmtc2.ni   %1, $vf4\n"
+        "lqc2       $vf5, 0x0(%2)\n"
         "vadd.x     $vf6, $vf3, $vf4\n"
         "vaddax.xyzw $ACC, $vf0, $vf4x\n"
         "vmaddx.xyz $vf5, $vf5, $vf3x\n"
@@ -254,8 +244,8 @@ static inline void vu0_scale_by_radii(float other_radius, float own_radius, cons
         "vdiv       $Q, $vf6x, $vf5z\n"
         "vwaitq\n"
         "vmulq.z    $vf1, $vf1, $Q\n"
-        : "=&r"(scratch)
-        : "f"(other_radius), "f"(own_radius), "r"(scale)
+        :
+        : "r"(other_radius), "r"(own_radius), "r"(scale)
         : "memory");
 }
 
@@ -288,19 +278,13 @@ static inline void vu0_segment_segment_offset(const LibVector4* first_start, con
                                               float first_fraction, const LibVector4* second_start,
                                               const LibVector4* second_axis, float second_fraction)
 {
-    u32 scratch;
-
     asm __volatile__(
-        "lqc2       $vf4, 0x0(%4)\n"
-        "lqc2       $vf5, 0x0(%5)\n"
-        "mfc1       %0, %6\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf6\n"
-        "lqc2       $vf1, 0x0(%2)\n"
-        "lqc2       $vf2, 0x0(%1)\n"
-        "mfc1       %0, %3\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf3\n"
+        "lqc2       $vf4, 0x0(%3)\n"
+        "lqc2       $vf5, 0x0(%4)\n"
+        "qmtc2.ni   %5, $vf6\n"
+        "lqc2       $vf1, 0x0(%1)\n"
+        "lqc2       $vf2, 0x0(%0)\n"
+        "qmtc2.ni   %2, $vf3\n"
         "vaddax.xyz $ACC, $vf4, $vf0x\n"
         "vmaddax.xyz $ACC, $vf5, $vf6x\n"
         "vmsubaw.xyz $ACC, $vf1, $vf0w\n"
@@ -310,8 +294,8 @@ static inline void vu0_segment_segment_offset(const LibVector4* first_start, con
         "vadday.x   $ACC, $vf13, $vf13y\n"
         "vmaddz.x   $vf14, $vf31, $vf13z\n"
         "vrsqrt     $Q, $vf0w, $vf14x\n"
-        : "=&r"(scratch)
-        : "r"(first_axis), "r"(first_start), "f"(first_fraction), "r"(second_start), "r"(second_axis), "f"(second_fraction)
+        :
+        : "r"(first_axis), "r"(first_start), "r"(first_fraction), "r"(second_start), "r"(second_axis), "r"(second_fraction)
         : "memory");
 }
 
@@ -358,19 +342,15 @@ static inline void vu0_store_unit_offset(void* direction)
  */
 static inline void vu0_link_step_start(const void* position, float step, const void* constants, const void* velocity)
 {
-    u32 scratch;
-
     asm __volatile__(
-        "lqc2       $vf16, 0x0(%1)\n"
-        "mfc1       %0, %2\n"
-        "nop\n"
-        "qmtc2.ni   %0, $vf17\n"
-        "lqc2       $vf18, 0x0(%3)\n"
-        "lqc2       $vf22, 0x0(%4)\n"
+        "lqc2       $vf16, 0x0(%0)\n"
+        "qmtc2.ni   %1, $vf17\n"
+        "lqc2       $vf18, 0x0(%2)\n"
+        "lqc2       $vf22, 0x0(%3)\n"
         "vaddax.xyzw $ACC, $vf16, $vf0x\n"
         "vmul.x     $vf23, $vf17, $vf17\n"
-        : "=r"(scratch)
-        : "r"(position), "f"(step), "r"(constants), "r"(velocity)
+        :
+        : "r"(position), "r"(step), "r"(constants), "r"(velocity)
         : "memory");
 }
 
@@ -405,16 +385,12 @@ static inline void vu0_link_step_force(const void* force)
  */
 static inline void vu0_link_step_damping(float damping)
 {
-    u32 scratch;
-
     asm __volatile__(
-        "mfc1       %0, %1\n"
-        "nop\n"
         "qmtc2.ni   %0, $vf19\n"
         "vmul.x     $vf20, $vf19, $vf17\n"
         "vmsubax.xyz $ACC, $vf22, $vf20x\n"
-        : "=r"(scratch)
-        : "f"(damping));
+        :
+        : "r"(damping));
 }
 
 /**

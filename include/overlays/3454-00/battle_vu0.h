@@ -281,21 +281,17 @@ static inline void vu0_cross_xyz_unit_w(void* out, const void* left, const void*
  */
 static inline void vu0_blend_xyzw(void* out, const void* from, const void* to, float t)
 {
-    u32 scratch;
-
     asm __volatile__(
-        "lqc2        $vf4, 0x0(%1)\n"
-        "lqc2        $vf5, 0x0(%2)\n"
-        "mfc1        %0, %3\n"
-        "nop\n"
-        "qmtc2.ni    %0, $vf6\n"
+        "lqc2        $vf4, 0x0(%0)\n"
+        "lqc2        $vf5, 0x0(%1)\n"
+        "qmtc2.ni    %2, $vf6\n"
         "vaddw.x     $vf7, $vf0, $vf0w\n"
         "vsub.x      $vf7, $vf7, $vf6\n"
         "vmulax.xyzw $ACC, $vf4, $vf6x\n"
         "vmaddx.xyzw $vf6, $vf5, $vf7x\n"
-        "sqc2        $vf6, 0x0(%4)\n"
-        : "=r"(scratch)
-        : "r"(to), "r"(from), "f"(t), "r"(out)
+        "sqc2        $vf6, 0x0(%3)\n"
+        :
+        : "r"(to), "r"(from), "r"(t), "r"(out)
         : "memory");
 }
 
@@ -1078,13 +1074,12 @@ static inline void vu0_end_weighted_sum_xyz(void* out)
 static inline void vu0_store_scaled_vf1(void* scaled, void* moved)
 {
     // TODO: The original works out the second address here and never stores to it; I haven't worked out why.
-    asm __volatile__("" : : "r"(moved));
     asm __volatile__(
         "vmulx.xyz $vf1, $vf1, $vf3x\n"
         "vsub.xyz  $vf2, $vf2, $vf1\n"
         "sqc2      $vf1, 0x0(%0)\n"
         :
-        : "r"(scaled)
+        : "r"(scaled), "r"(moved)
         : "memory");
 }
 
