@@ -168,7 +168,7 @@ void draw_stage_areas(BattleStage* self)
     FieldVec4A corners[5];
     LibPacketBuffer* packet = self->packet_buffer;
     resident_packet_rewind(packet);
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2(packet, D_4FC550);
     init_flat_quad_tag(&tag);
     s16* data = (s16*)self->floor_sounds;

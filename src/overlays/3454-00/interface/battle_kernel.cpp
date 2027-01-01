@@ -1094,14 +1094,14 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
         switch (kind)
         {
         case TARGET_SELECTION_VIEW:
-            allowed = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE;
+            allowed = TARGETS_ANYONE;
             is_mode_fixed = 1;
-            first_mode = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE;
+            first_mode = TARGETS_ANYONE;
             break;
         case TARGET_SELECTION_ATTACK:
-            allowed = TARGETS_ENEMIES | TARGETS_ONE;
+            allowed = TARGETS_ENEMY;
             is_mode_fixed = 1;
-            first_mode = TARGETS_ENEMIES | TARGETS_ONE;
+            first_mode = TARGETS_ENEMY;
             break;
         case TARGET_SELECTION_SKILL:
             allowed = self->selectable_targets;
@@ -1133,7 +1133,7 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
             {
                 self->target_side = 0;
             }
-            else if ((selectable & (TARGETS_PARTY | TARGETS_ENEMIES)) == (TARGETS_PARTY | TARGETS_ENEMIES))
+            else if ((selectable & TARGETS_BOTH_SIDES) == TARGETS_BOTH_SIDES)
             {
                 self->target_side = 0;
             }
@@ -1503,7 +1503,7 @@ void start_item_target_selection(BattleKernel* self, s16 item_number)
 
     if (selectable == 0)
     {
-        selectable = TARGETS_ENEMIES | TARGETS_ONE;
+        selectable = TARGETS_ENEMY;
     }
 
     self->is_selecting_item_target = 1;

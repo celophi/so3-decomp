@@ -406,7 +406,7 @@ void FieldStatusGaugeBuilder::draw_packet(u32 first, u32 depth, float value)
     }
 
     resident_packet_rewind(packet);
-    packet->unk15 = 0;
+    packet->is_blended = 0;
     resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
 
     if (scissor_enabled)

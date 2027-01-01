@@ -913,7 +913,7 @@ void LibScreenWarp::func_003F1330(s32 mode)
     }
 
     LibPacketBuffer* packet = this->packet;
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     u32 color;
 
     if (this->style == SCREEN_WARP_SWIRL)
@@ -1075,7 +1075,7 @@ void LibScreenWarp::build_packet(const void* matrix, void* context)
     cursor++;
     resident_packet_align_cursor(packet, reinterpret_cast<u8*>(cursor));
     LibPacketBuffer* buffer = packet;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     u64 alpha = g_normal_blend_alpha[0];
     resident_packet_set_alpha_2(packet, alpha);
     cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
@@ -1358,7 +1358,7 @@ void LibScreenWarp::update()
         static_cast<LibCamera*>(g_scene_camera)->pixel_aspect = 1.3333334f * (1.0714285f * display->display_area.height) / display->display_area.width;
         static_cast<LibCamera*>(g_scene_camera)->update_projection();
         resident_packet_rewind(packet);
-        packet->unk15 = 1;
+        packet->is_blended = 1;
         resident_packet_set_alpha_2(packet, g_blend_mode_alphas[0]);
         u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 

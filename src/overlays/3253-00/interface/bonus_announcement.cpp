@@ -836,7 +836,7 @@ struct Battle2422C0Object2
     s32 unk08;
     s32 unk0c;
     u8 unk10[0x5];
-    s8 unk15;
+    s8 is_blended;
 };
 
 /** @brief Run and draw the announcement, and destroy it once it is over or the battle ends. */
@@ -889,7 +889,7 @@ void BattleBonusAnnouncement::update()
         Battle2422C0Object2* buffer = self->unk90[self->unkbf];
         buffer->unk08 = buffer->unk00 + 0x40;
         buffer->unk0c = buffer->unk08;
-        buffer->unk15 = 1;
+        buffer->is_blended = 1;
         resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
 
         if (self->unke4 == 0)

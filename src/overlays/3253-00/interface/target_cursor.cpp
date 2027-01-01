@@ -218,7 +218,7 @@ void draw_target_cursor(Battle25C070Object* self)
     ResidentPacket* buffer = self->unk90[self->unkbf];
     buffer->unk08 = (u8*)(buffer->unk00 + 0x40);
     buffer->unk0c = (u8*)(s32)buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)buffer, g_normal_blend_alpha[0]);
     u16 page = g_battle->status->image_address;
     u16 block = g_battle->status->palette_address;

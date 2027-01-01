@@ -7,7 +7,7 @@ typedef struct LibPacketBufferStorage
     u32 unk00;
     u32 unk04;
     u8 unk08[0xD];
-    u8 unk15;
+    u8 is_blended;
     u8 unk16[2];
     void* vtable;
 } LibPacketBufferStorage;
@@ -172,7 +172,7 @@ void func_005078B0(void)
 {
     D_0050CD60.vtable = __vt__15LibPacketBuffer;
     D_0050CD60.unk04 = 0;
-    D_0050CD60.unk15 = 0;
+    D_0050CD60.is_blended = 0;
     resident_packet_allocate(&D_0050CD60, 0x40);
     __register_global_object(&D_0050CD60, __dt__15LibPacketBufferFv, D_0050CD50);
 }

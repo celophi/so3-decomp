@@ -27,7 +27,7 @@ struct Battle39F2E0Object4
     float unk4c;
     float unk50;
     s32 unk54;
-    float unk58;
+    float wave_width;
     float unk5c;
     u8 unk60[0x2];
     u8 unk62;
@@ -170,9 +170,9 @@ void update_range_display(Battle39F2E0Object4* self)
                     float radius = self->unk4c;
                     float width;
 
-                    if (self->unk58 > 0.0f)
+                    if (self->wave_width > 0.0f)
                     {
-                        width = 0.4f * self->unk58;
+                        width = 0.4f * self->wave_width;
                     }
                     else
                     {
@@ -678,7 +678,7 @@ BattleRangeDisplay::BattleRangeDisplay()
     radius = 500.0f;
     unk50 = 0.4f;
     color = 0x804060FF;
-    unk58 = 0.0f;
+    wave_width = 0.0f;
     unk5c = 30.0f;
     side_count = 0x18;
     ring_count = 10;

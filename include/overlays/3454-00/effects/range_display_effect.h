@@ -30,7 +30,7 @@ public:
     float radius;
     float unk50;
     s32 color;
-    float unk58;
+    float wave_width;
     float unk5c;
     u8 side_count;
     u8 ring_count;

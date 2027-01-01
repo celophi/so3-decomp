@@ -1220,7 +1220,7 @@ void BattleBonusGauge::update()
         ResidentPacket* packet = self->unk90[self->unkbf];
         packet->unk08 = (u8*)(packet->unk00 + 0x40);
         packet->unk0c = (u8*)(s32)packet->unk08;
-        packet->unk15 = 1;
+        packet->is_blended = 1;
         resident_packet_set_alpha_2((ResidentPacket*)packet, g_normal_blend_alpha[0]);
         ((BattleBonusGauge*)self)->draw_bonus_rate((s32)packet);
         draw_bonus_bar((Battle20BC20Owner*)self, (s32)packet);

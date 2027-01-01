@@ -13,7 +13,7 @@ void build_screen_fade_packet(BattleScreenFade* self, s32 buffer_index)
     self->is_buffer_ready[buffer_index] = 0;
     LibPacketBuffer* packet = self->packets[buffer_index];
     resident_packet_rewind(packet);
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2(packet, g_blend_mode_alphas[self->settings.blend_mode]);
     s32 left = self->left;
     s32 top = self->top;

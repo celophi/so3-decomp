@@ -803,7 +803,7 @@ void FieldDebugState::build_packet(const void* matrix, void* context)
     s32 used_size;
 
     rewind_packet(packet);
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2(packet, D_4FC550[0]);
     text->begin(16, 16);
     func_004F33D0(g_display, &scale_x, &scale_y);

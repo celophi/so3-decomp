@@ -51,7 +51,7 @@ static inline void reset_buffer(ResidentPacket* buffer)
 {
     buffer->unk08 = (u8*)(((s32)buffer->unk00) + 0x40);
     buffer->unk0c = (u8*)(((s32)buffer->unk08));
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
 }
 
 /**

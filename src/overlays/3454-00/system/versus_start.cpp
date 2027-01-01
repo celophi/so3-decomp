@@ -34,7 +34,7 @@ void build_versus_start_packet(Battle1F7840Owner* self)
     ResidentPacket* packet = self->unk90[self->unkbf];
     packet->unk08 = (u8*)(((s32)packet->unk00) + 0x40);
     packet->unk0c = (u8*)(((s32)packet->unk08));
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
     u16 image_address = g_battle->status->image_address;
     u16 palette_address = g_battle->status->palette_address;

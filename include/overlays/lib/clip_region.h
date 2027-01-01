@@ -71,7 +71,7 @@ public:
     LibPacketBuffer(s32 quadwords)
     {
         unk04 = 0;
-        unk15 = 0;
+        is_blended = 0;
         resident_packet_allocate(this, quadwords);
     }
 
@@ -82,7 +82,7 @@ public:
         unk04 = 0;
         unk00 = 0;
         unk08 = 0;
-        unk15 = 0;
+        is_blended = 0;
     }
 
     /** @brief Free the packet storage unless it is borrowed. */

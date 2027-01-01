@@ -228,7 +228,7 @@ void BattleGameOver::draw_game_over_screen()
     LibPacketBuffer* buffer = packets[fill_index];
     buffer->unk08 = buffer->unk00 + 0x40;
     buffer->unk0c = buffer->unk08;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2(buffer, g_normal_blend_alpha[0]);
     u16 page = ((BattleStatus*)g_battle->status)->banner_image_address;
     u16 block = ((BattleStatus*)g_battle->status)->banner_palette_address;

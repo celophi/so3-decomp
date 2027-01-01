@@ -138,6 +138,18 @@ static inline s64 pack_position(s32 x, s32 y, s32 depth)
 }
 
 /**
+ * @brief Pack a sprite corner given in whole pixels for the XYZ2 register, working out the vertical part first.
+ * @param x Horizontal position in pixels.
+ * @param y Vertical position in pixels.
+ * @param depth Depth value.
+ * @return Packed fixed-point position.
+ */
+static inline s64 pack_position_y_first(s32 x, s32 y, s32 depth)
+{
+    return (s64)(y << 4) << 16 | (s64)(x << 4) | (s64)depth << 32;
+}
+
+/**
  * @brief Pack a sprite corner that is already in fixed point for the XYZ2 register.
  * @param x Horizontal position in sixteenths of a pixel.
  * @param y Vertical position in sixteenths of a pixel.

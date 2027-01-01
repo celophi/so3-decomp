@@ -52,7 +52,7 @@ struct Battle1FECC0Object3
     u8 unk00[0x4];
     s32 unk04;
     u8 unk08[0xD];
-    s8 unk15;
+    s8 is_blended;
     u8 unk16[0x2];
     s32 unk18;
 };
@@ -81,7 +81,7 @@ u8 BattleScreenCallbackPass::create_screen_packets(s32 size)
         {
             packet->unk18 = (s32)D_1575D0;
             packet->unk04 = 0;
-            packet->unk15 = 0;
+            packet->is_blended = 0;
             resident_packet_allocate((ResidentPacket*)packet, size + 0xC);
         }
 

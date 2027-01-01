@@ -306,7 +306,7 @@ void FieldTextureTransition::build_packet(const void* matrix, void* context)
     chain_cursor = reinterpret_cast<u64*>(reinterpret_cast<u32>(reinterpret_cast<u8*>(this) + 0x140) | UNCACHED_SEGMENT);
     resident_packet_rewind(packet);
     chunks[chunk_count].address = reinterpret_cast<u32>(resident_packet_reserve(packet, 0));
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
     u64* cursor = reinterpret_cast<u64*>(resident_packet_reserve(packet, 5));
 
@@ -726,7 +726,7 @@ void FieldColorTransition::build_packet(const void* matrix, void* context)
 
     resident_packet_rewind(packet);
     LibPacketBuffer* buffer = packet;
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     add_drawing_state();
     LibDisplay* display = g_display;
     bounds.left = 0x800 - display->display_area.width / 2;

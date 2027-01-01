@@ -14,6 +14,8 @@
 
 #define TARGET_QUAD_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP | GS_PRIM_ABE | GS_PRIM_CTXT)
 #define TARGET_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TME | GS_PRIM_ABE | GS_PRIM_CTXT)
+#define TARGET_IMAGE_TEX0 (GS_TEX0_TBW(8) | GS_TEX0_PSM(GS_PSMT4HH) | GS_TEX0_TW(9) | GS_TEX0_TH(8) | GS_TEX0_TCC)
+#define TARGET_PALETTE_TEX0 (GS_TEX0_PSM(GS_PSMT8) | GS_TEX0_TW(8) | GS_TEX0_TH(8) | GS_TEX0_TCC | GS_TEX0_CLD(4))
 #define TARGET_NAME_DEPTH 0xFFF31B
 #define TARGET_CURSOR_DEPTH 0xFFF43D
 #define TARGET_ENEMY_ICON 51
@@ -35,6 +37,45 @@
 #define TARGET_MIN_MARKER_RADIUS 75.0f
 #define TARGET_MARKER_SCALE 1.8f
 #define TARGET_CURSOR_HEIGHT 10.0f
+#define TARGET_PARTY_LEFT_COLOR 0xE0A028
+#define TARGET_PARTY_RIGHT_COLOR 0x70AC300C
+#define TARGET_PARTY_ICON_COLOR 0x80807862
+#define TARGET_ENEMY_LEFT_COLOR 0x20B0E8
+#define TARGET_ENEMY_RIGHT_COLOR 0x70081E98
+#define TARGET_ENEMY_ICON_COLOR 0x80507780
+#define TARGET_BOTH_LEFT_COLOR 0x40E820
+#define TARGET_BOTH_RIGHT_COLOR 0x701E9808
+#define TARGET_PLAIN_COLOR 0x808080
+#define TARGET_OPAQUE 0x80000000
+#define TARGET_PACKET_SIZE 0x23C
+#define TARGET_AREA_WIDTH 640.0f
+#define TARGET_BAR_Y 147.0f
+#define TARGET_BAR_HEIGHT 22.0f
+#define TARGET_BAR_MARGIN 40.0f
+#define TARGET_BAR_SLANT 16.0f
+#define TARGET_ICON_MARGIN 24.0f
+#define TARGET_ICON_SCALE 1.05f
+#define TARGET_SCREEN_LEFT -256.0f
+#define TARGET_SCREEN_RIGHT 256.0f
+#define TARGET_SCREEN_TOP -208.0f
+#define TARGET_SCREEN_BOTTOM 240.0f
+#define TARGET_CURSOR_MAX_X 240.0f
+#define TARGET_CURSOR_MIN_Y -148.0f
+#define TARGET_CURSOR_TOP -12.0f
+#define TARGET_CURSOR_FALL_SPEED 3.0f
+#define TARGET_CURSOR_RISE_SPEED -0.4f
+#define TARGET_CURSOR_SLOWDOWN 0.35f
+#define TARGET_CURSOR_MIN_SPEED 0.8f
+#define TARGET_BRIGHTNESS_SPEED 0.13f
+#define TARGET_BRIGHTNESS_PHASE_END 50000.0f
+#define TARGET_BRIGHTNESS_MIDDLE 1.4f
+#define TARGET_BRIGHTNESS_RANGE 0.55f
+#define TARGET_TEXT_SLIDE_TIME 3.5f
+#define TARGET_FOLLOW_TIME 3.0f
+#define TARGET_SEARCH_UP_DOWN 30.0f
+#define TARGET_SEARCH_COLUMN 9.0f
+#define TARGET_SEARCH_LEFT_RIGHT 37.0f
+#define TARGET_SEARCH_ROW 10.0f
 #define TARGET_ARROW_BUTTONS (PAD_UP | PAD_RIGHT | PAD_DOWN | PAD_LEFT)
 
 /** Texts of the battle messages and the character names that the selector shows. */
@@ -108,6 +149,55 @@ extern u8 g_player_controllers_2[4];
 extern u32 g_target_cursor_colors[][2];
 
 /**
+ * @brief Take the colors and the icon of the party for the name bar.
+ * @param left_color Receives the color of the left end.
+ * @param right_color Receives the color of the right end.
+ * @param icon Receives the icon.
+ * @param tint Receives the color of the icon.
+ */
+static inline void use_party_colors(u32& left_color, u32& right_color, s32& icon, u32& tint)
+{
+    left_color = TARGET_PARTY_LEFT_COLOR;
+    right_color = TARGET_PARTY_RIGHT_COLOR;
+    icon = TARGET_PARTY_ICON;
+    tint = TARGET_PARTY_ICON_COLOR;
+}
+
+/**
+ * @brief Choose the colors and the icon of the name bar by the side of the target.
+ * @param self Target selector.
+ * @param left_color Receives the color of the left end.
+ * @param right_color Receives the color of the right end.
+ * @param icon Receives the icon, or -1 when both sides are selected.
+ * @param tint Receives the color of the icon.
+ */
+static inline void choose_bar_colors(const BattleTargetSelector* self, u32& left_color, u32& right_color, s32& icon, u32& tint)
+{
+    if (self->selects_self)
+    {
+        use_party_colors(left_color, right_color, icon, tint);
+    }
+    else if (self->selected_side == BattleTargetSelector::SIDE_PARTY)
+    {
+        use_party_colors(left_color, right_color, icon, tint);
+    }
+    else if (self->selected_side == BattleTargetSelector::SIDE_ENEMIES)
+    {
+        left_color = TARGET_ENEMY_LEFT_COLOR;
+        right_color = TARGET_ENEMY_RIGHT_COLOR;
+        icon = TARGET_ENEMY_ICON;
+        tint = TARGET_ENEMY_ICON_COLOR;
+    }
+    else
+    {
+        left_color = TARGET_BOTH_LEFT_COLOR;
+        tint = 0;
+        icon = -1;
+        right_color = TARGET_BOTH_RIGHT_COLOR;
+    }
+}
+
+/**
  * @brief Draw the bar behind the name of the target. Color and icon show the side of the target.
  * @param buffer Packet to write to.
  */
@@ -122,58 +212,31 @@ void BattleTargetSelector::draw_target_name_bar(ResidentPacket* buffer)
     s64* packet = (s64*)resident_packet_reserve(buffer, 6);
     *packet++ = shaded_quad_tag[0];
     *packet++ = shaded_quad_tag[1];
-    u32 outer;
+    u32 left_color;
     s32 icon;
+    // TODO: length, right and y are used again for the icon. Giving the icon its own variables changes the code.
     s32 length;
     u32 tint;
     s32 right;
     s32 y;
-    u32 inner;
+    u32 right_color;
 
-    if (selects_self)
-    {
-        outer = 0xE0A028;
-        inner = 0x70AC300C;
-        icon = TARGET_PARTY_ICON;
-        tint = 0x80807862;
-    }
-    else if (selected_side == SIDE_PARTY)
-    {
-        outer = 0xE0A028;
-        inner = 0x70AC300C;
-        icon = TARGET_PARTY_ICON;
-        tint = 0x80807862;
-    }
-    else if (selected_side == SIDE_ENEMIES)
-    {
-        outer = 0x20B0E8;
-        inner = 0x70081E98;
-        icon = TARGET_ENEMY_ICON;
-        tint = 0x80507780;
-    }
-    else
-    {
-        outer = 0x40E820;
-        tint = 0;
-        icon = -1;
-        inner = 0x701E9808;
-    }
-
-    length = 40.0f + name_width * scale_x;
-    right = name_slide_x + (640.0f * scale_x + (float)origin_x);
-    y = 0.5f * (8.8f * scale_y) + (147.0f * scale_y + (float)origin_y);
+    choose_bar_colors(this, left_color, right_color, icon, tint);
+    length = TARGET_BAR_MARGIN + name_width * scale_x;
+    right = name_slide_x + (TARGET_AREA_WIDTH * scale_x + (float)origin_x);
+    y = 0.5f * (8.8f * scale_y) + (TARGET_BAR_Y * scale_y + (float)origin_y);
     *packet++ = TARGET_QUAD_PRIM;
-    fade_color(outer, alpha);
+    fade_color(left_color, alpha);
     length = right - length;
-    *(u32*)packet++ = outer;
-    *packet++ = (s64)(y << 4) << 16 | (s64)(length << 4) | (s64)TARGET_NAME_DEPTH << 32;
-    fade_color(inner, alpha);
-    *(u32*)packet++ = inner;
+    *(u32*)packet++ = left_color;
+    *packet++ = pack_position_y_first(length, y, TARGET_NAME_DEPTH);
+    fade_color(right_color, alpha);
+    *(u32*)packet++ = right_color;
     *packet++ = pack_position(right, y, TARGET_NAME_DEPTH);
-    *(u32*)packet++ = outer;
-    s32 bottom = y + (s32)(0.5f * (22.0f * scale_y));
-    *packet++ = pack_fixed_position((s32)(16.0f * ((float)length - 16.0f)), bottom << 4, TARGET_NAME_DEPTH);
-    *(u32*)packet++ = inner;
+    *(u32*)packet++ = left_color;
+    s32 bottom = y + (s32)(0.5f * (TARGET_BAR_HEIGHT * scale_y));
+    *packet++ = pack_fixed_position((s32)(16.0f * ((float)length - TARGET_BAR_SLANT)), bottom << 4, TARGET_NAME_DEPTH);
+    *(u32*)packet++ = right_color;
     *packet++ = pack_position(right, bottom, TARGET_NAME_DEPTH);
     *packet++ = 0;
 
@@ -185,10 +248,10 @@ void BattleTargetSelector::draw_target_name_bar(ResidentPacket* buffer)
         u32* rgba = (u32*)packet++;
         set_color(rgba, scale_alpha(tint, alpha));
         BattleImageRegion* image = get_image(icon);
-        length = 1.05f * (float)(u32)image->width;
-        s32 height = 1.05f * (float)(u32)image->height;
+        length = TARGET_ICON_SCALE * (float)(u32)image->width;
+        s32 height = TARGET_ICON_SCALE * (float)(u32)image->height;
         y = bottom - 5;
-        right = name_slide_x + ((float)origin_x + (640.0f - (float)length - 24.0f) * scale_x);
+        right = name_slide_x + ((float)origin_x + (TARGET_AREA_WIDTH - (float)length - TARGET_ICON_MARGIN) * scale_x);
         set_uv((float*)packet++, image->uv_start);
         *packet++ = pack_position(right, y, TARGET_NAME_DEPTH);
         set_uv((float*)packet++, image->uv_end);
@@ -212,6 +275,119 @@ void BattleTargetSelector::draw_target_name_bar(ResidentPacket* buffer)
 static inline u32 with_alpha(u32 color, float level, float alpha)
 {
     return (u32)(level * alpha) << 24 | color;
+}
+
+/**
+ * @brief Mix the two colors of a cursor.
+ * @param color Receives the packed color.
+ * @param from Color at step zero.
+ * @param to Color at the last step.
+ * @param step Step between them, up to TARGET_COLOR_STEPS.
+ */
+static inline void mix_cursor_color(u32& color, const u32* from, const u32* to, const s32& step)
+{
+    color = TARGET_OPAQUE;
+    color |= MIX_CHANNEL(from, to, 0, step);
+    color |= MIX_CHANNEL(from, to, 8, step) << 8;
+    color |= MIX_CHANNEL(from, to, 16, step) << 16;
+}
+
+/**
+ * @brief Move a color of the cursor on, back and forth between its two ends.
+ * @param step Step of the color.
+ * @param is_returning Whether it is on its way back.
+ * @param ticks Frame time.
+ */
+static inline void step_cursor_color(s32& step, u8& is_returning, s32 ticks)
+{
+    if (is_returning == 0)
+    {
+        step += ticks;
+
+        if (step >= TARGET_COLOR_STEPS)
+        {
+            step = TARGET_COLOR_STEPS - step % TARGET_COLOR_STEPS;
+            is_returning++;
+        }
+    }
+    else
+    {
+        step -= ticks;
+
+        if (step <= 0)
+        {
+            step = abs(step);
+            is_returning--;
+        }
+    }
+}
+
+/**
+ * @brief Draw the two dark layers behind the arrow of a cursor.
+ * @param self Target selector.
+ * @param shadow Place in the packet, moved on.
+ * @param left Left edge of each row of the arrow.
+ * @param top Top edge of each row of the arrow.
+ * @param alpha Window alpha factor.
+ * @param scale_x Horizontal scale of the window.
+ * @param scale_y Vertical scale of the window.
+ */
+static inline void draw_cursor_shadow(BattleTargetSelector* self, BattleTargetShadow*& shadow, s32* left, s32* top, float alpha, float scale_x, float scale_y)
+{
+    for (s32 i = 0; i < 2; i++)
+    {
+        shadow->tag[0] = self->flat_quad_tag[0];
+        s32 grow_x = scale_x * (float)(i * 4 + 4);
+        shadow->tag[1] = self->flat_quad_tag[1];
+        s32 grow_y = scale_y * (float)((i * 2 + 2) / 2);
+        shadow->primitive = TARGET_QUAD_PRIM;
+        u32 color = with_alpha(0x101010, 64.0f, alpha);
+        shadow->color = color;
+        shadow->corners[0] = pack_position(left[0] - grow_x, top[0] - grow_y, TARGET_CURSOR_DEPTH);
+        shadow->corners[1] =
+            pack_fixed_position((s32)(16.0f * ((float)grow_x + ((float)left[0] + TARGET_ARROW_WIDTH * scale_x))), (top[0] - grow_y) << 4, TARGET_CURSOR_DEPTH);
+        shadow->corners[2] = pack_position(left[3], top[3] + grow_y + 1, TARGET_CURSOR_DEPTH);
+        shadow->corners[3] = pack_position(left[3], top[3] + grow_y + 1, TARGET_CURSOR_DEPTH);
+        shadow++;
+    }
+}
+
+/**
+ * @brief Draw the three colored parts of a cursor's arrow.
+ * @param self Target selector.
+ * @param buffer Packet to write to.
+ * @param left Left edge of each row.
+ * @param top Top edge of each row.
+ * @param colors Color of each row.
+ * @param width Width of the first row; left at the width of the last.
+ * @param alpha Window alpha factor.
+ * @param scale_x Horizontal scale of the window.
+ */
+static inline void draw_cursor_arrow(BattleTargetSelector* self, ResidentPacket* buffer, s32* left, s32* top, u32* colors, float& width, float alpha,
+                                     float scale_x)
+{
+    BattleTargetArrowPart* part = (BattleTargetArrowPart*)resident_packet_reserve(buffer, 15);
+
+    for (s32 i = 0; i < BattleTargetSelector::CURSOR_COLOR_COUNT - 1; i++)
+    {
+        float next = width - TARGET_ARROW_STEP;
+        part->tag[0] = self->shaded_quad_tag[0];
+        part->tag[1] = self->shaded_quad_tag[1];
+        part->primitive = TARGET_QUAD_PRIM;
+        part->top_left_color = scale_alpha(colors[i], alpha);
+        part->top_left = pack_position(left[i], top[i], TARGET_CURSOR_DEPTH);
+        part->top_right_color = scale_alpha(colors[i], alpha);
+        part->top_right = pack_fixed_position((s32)(16.0f * ((float)left[i] + width * scale_x)), top[i] << 4, TARGET_CURSOR_DEPTH);
+        part->bottom_left_color = scale_alpha(colors[i + 1], alpha);
+        part->bottom_left = pack_position(left[i + 1], top[i + 1], TARGET_CURSOR_DEPTH);
+        part->bottom_right_color = scale_alpha(colors[i + 1], alpha);
+        part->bottom_right = pack_fixed_position((s32)(16.0f * ((float)left[i + 1] + next * scale_x)), top[i + 1] << 4, TARGET_CURSOR_DEPTH);
+        part->padding = 0;
+        width = next;
+        part++;
+    }
+
+    resident_packet_align_cursor(buffer, (u8*)part);
 }
 
 // TODO: this one only matches with level 4; I haven't worked out what the original did.
@@ -256,33 +432,8 @@ void BattleTargetSelector::draw_target_cursors(ResidentPacket* buffer)
     for (s32 i = 0; i < CURSOR_COLOR_COUNT; i++)
     {
         s32* step = &color_steps[i];
-        colors[3 - i] = 0x80000000;
-        colors[3 - i] |= MIX_CHANNEL(from, to, 0, *step);
-        colors[3 - i] |= MIX_CHANNEL(from, to, 8, *step) << 8;
-        colors[3 - i] |= MIX_CHANNEL(from, to, 16, *step) << 16;
-        u8& is_returning = is_color_returning[i];
-
-        if (is_returning == 0)
-        {
-            *step += ticks;
-
-            if (*step >= TARGET_COLOR_STEPS)
-            {
-                *step = TARGET_COLOR_STEPS - *step % TARGET_COLOR_STEPS;
-                is_returning++;
-            }
-        }
-        else
-        {
-            *step -= ticks;
-
-            if (*step <= 0)
-            {
-                *step = abs(*step);
-                is_returning--;
-            }
-        }
-
+        mix_cursor_color(colors[3 - i], from, to, *step);
+        step_cursor_color(*step, is_color_returning[i], ticks);
         width -= TARGET_ARROW_STEP;
     }
 
@@ -299,7 +450,7 @@ void BattleTargetSelector::draw_target_cursors(ResidentPacket* buffer)
             *packet++ = sprite_tag[0];
             *packet++ = sprite_tag[1];
             *packet++ = TARGET_SPRITE_PRIM;
-            set_color((u32*)packet++, make_color(alpha, 0x808080));
+            set_color((u32*)packet++, make_color(alpha, TARGET_PLAIN_COLOR));
             BattleImageRegion* image = get_image(TARGET_CURSOR_ICON);
             s32 icon_x = x + (float)(-image->width / 2 + 2) * scale_x;
             s32 icon_y = y - 20.5f * scale_y;
@@ -312,62 +463,103 @@ void BattleTargetSelector::draw_target_cursors(ResidentPacket* buffer)
         }
 
         BattleTargetShadow* shadow = (BattleTargetShadow*)resident_packet_reserve(buffer, 6);
-        float narrow = TARGET_ARROW_WIDTH;
+        float row_width = TARGET_ARROW_WIDTH;
 
         for (s32 i = 0; i < CURSOR_COLOR_COUNT; i++)
         {
-            left[i] = x - narrow / 2.0f * scale_x;
+            left[i] = x - row_width / 2.0f * scale_x;
             top[i] = y + scale_y * (2.5f * (float)i - 10.0f);
-            narrow -= TARGET_ARROW_STEP;
+            row_width -= TARGET_ARROW_STEP;
         }
 
         width = TARGET_ARROW_WIDTH;
 
-        for (s32 i = 0; i < 2; i++)
-        {
-            shadow->tag[0] = flat_quad_tag[0];
-            s32 grow_x = scale_x * (float)(i * 4 + 4);
-            shadow->tag[1] = flat_quad_tag[1];
-            s32 grow_y = scale_y * (float)((i * 2 + 2) / 2);
-            shadow->primitive = TARGET_QUAD_PRIM;
-            u32 color = with_alpha(0x101010, 64.0f, alpha);
-            shadow->color = color;
-            shadow->corners[0] = pack_position(left[0] - grow_x, top[0] - grow_y, TARGET_CURSOR_DEPTH);
-            shadow->corners[1] = pack_fixed_position((s32)(16.0f * ((float)grow_x + ((float)left[0] + TARGET_ARROW_WIDTH * scale_x))), (top[0] - grow_y) << 4,
-                                                     TARGET_CURSOR_DEPTH);
-            shadow->corners[2] = pack_position(left[3], top[3] + grow_y + 1, TARGET_CURSOR_DEPTH);
-            shadow->corners[3] = pack_position(left[3], top[3] + grow_y + 1, TARGET_CURSOR_DEPTH);
-            shadow++;
-        }
-
+        draw_cursor_shadow(this, shadow, left, top, alpha, scale_x, scale_y);
         resident_packet_align_cursor(buffer, (u8*)shadow);
-        BattleTargetArrowPart* part = (BattleTargetArrowPart*)resident_packet_reserve(buffer, 15);
-
-        for (s32 i = 0; i < CURSOR_COLOR_COUNT - 1; i++)
-        {
-            float next = width - TARGET_ARROW_STEP;
-            part->tag[0] = shaded_quad_tag[0];
-            part->tag[1] = shaded_quad_tag[1];
-            part->primitive = TARGET_QUAD_PRIM;
-            part->top_left_color = scale_alpha(colors[i], alpha);
-            part->top_left = pack_position(left[i], top[i], TARGET_CURSOR_DEPTH);
-            part->top_right_color = scale_alpha(colors[i], alpha);
-            part->top_right = pack_fixed_position((s32)(16.0f * ((float)left[i] + width * scale_x)), top[i] << 4, TARGET_CURSOR_DEPTH);
-            part->bottom_left_color = scale_alpha(colors[i + 1], alpha);
-            part->bottom_left = pack_position(left[i + 1], top[i + 1], TARGET_CURSOR_DEPTH);
-            part->bottom_right_color = scale_alpha(colors[i + 1], alpha);
-            part->bottom_right = pack_fixed_position((s32)(16.0f * ((float)left[i + 1] + next * scale_x)), top[i + 1] << 4, TARGET_CURSOR_DEPTH);
-            part->padding = 0;
-            width = next;
-            part++;
-        }
-
-        resident_packet_align_cursor(buffer, (u8*)part);
+        draw_cursor_arrow(this, buffer, left, top, colors, width, alpha, scale_x);
     }
 }
 #pragma pop
 
 #undef MIX_CHANNEL
+
+/**
+ * @brief Find the place of a point on the screen.
+ * @param screen Receives the place.
+ * @param position Point in the battle.
+ */
+static inline void project_position(FieldVec4A* screen, const void* position)
+{
+    vu0_load_matrix(&g_battle->app->screen_matrix);
+    vu0_start_microprogram_vf5(position);
+    vu0_wait_microprogram();
+    vu0_read_vf6(screen);
+}
+
+/**
+ * @brief Move a text and let it be drawn again.
+ * @param text Text widget.
+ * @param x Left edge.
+ * @param y Top edge.
+ */
+static inline void place_target_text(LibTextWidget* text, float x, float y)
+{
+    text->rect.x = x;
+    text->rect.y = y;
+    text->needs_redraw = 1;
+}
+
+/**
+ * @brief Find an actor that gets a cursor, and the place above it.
+ * @param self Target selector.
+ * @param index Index of the actor when all are selected.
+ * @param actor Receives the actor.
+ * @param position Receives the place.
+ */
+static inline void choose_cursor_target(BattleTargetSelector* self, s32 index, BattleActor*& actor, FieldVec4A& position)
+{
+    if (self->selects_all == 0 || self->selects_self)
+    {
+        if (self->selects_self)
+        {
+            actor = self->self_target;
+        }
+        else
+        {
+            actor = self->selectable_targets[self->selected_index];
+        }
+
+        position = self->followed_positions[1];
+    }
+    else
+    {
+        actor = self->selectable_targets[index];
+        position = actor->position;
+        position.y -= actor->height;
+    }
+}
+
+/**
+ * @brief Keep a cursor away from the edges of the screen.
+ * @param x Horizontal place, from the middle of the screen.
+ * @param y Vertical place, from the middle of the screen.
+ */
+static inline void keep_cursor_on_screen(float& x, float& y)
+{
+    if (x > TARGET_CURSOR_MAX_X)
+    {
+        x = TARGET_CURSOR_MAX_X;
+    }
+    else if (x < -TARGET_CURSOR_MAX_X)
+    {
+        x = -TARGET_CURSOR_MAX_X;
+    }
+
+    if (y < TARGET_CURSOR_MIN_Y)
+    {
+        y = TARGET_CURSOR_MIN_Y;
+    }
+}
 
 /** @brief Find the screen places of the targets, draw their cursors and the name bar, and move the texts along. */
 void BattleTargetSelector::draw_target_selector()
@@ -379,13 +571,13 @@ void BattleTargetSelector::draw_target_selector()
     is_buffer_ready[fill_index] = 0;
     ResidentPacket* buffer = packets[fill_index];
     resident_packet_rewind(buffer);
-    buffer->unk15 = 1;
+    buffer->is_blended = 1;
     resident_packet_set_alpha_2(buffer, g_normal_blend_alpha[0]);
     BattleStatus* status = g_battle->status;
     u16 image_page = status->image_address;
     u16 palette_block = status->palette_address;
-    resident_packet_set_tex0_2(buffer, (((u64)palette_block << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-    resident_packet_set_tex0_2(buffer, (u64)image_page | 0x626C20000ULL | (u64)palette_block << 37);
+    resident_packet_set_tex0_2(buffer, (((u64)palette_block << 6) & ~0x3FULL) << 31 | TARGET_PALETTE_TEX0);
+    resident_packet_set_tex0_2(buffer, (u64)image_page | TARGET_IMAGE_TEX0 | (u64)palette_block << 37);
     cursor_count = 0;
 
     if (selects_all == 0 || selects_self)
@@ -403,52 +595,17 @@ void BattleTargetSelector::draw_target_selector()
     {
         for (s32 index = 0; index < shown_targets; index++)
         {
-            if (selects_all == 0 || selects_self)
-            {
-                if (selects_self)
-                {
-                    actor = self_target;
-                }
-                else
-                {
-                    actor = selectable_targets[selected_index];
-                }
-
-                position = followed_positions[1];
-            }
-            else
-            {
-                actor = selectable_targets[index];
-                position = actor->position;
-                position.y -= actor->height;
-            }
-
+            choose_cursor_target(this, index, actor, position);
             set_target_brightness(actor, brightness);
-            vu0_load_matrix(&g_battle->app->screen_matrix);
-            vu0_start_microprogram_vf5(&position);
-            vu0_wait_microprogram();
-            vu0_read_vf6(&screen);
-            float x = screen.x - 2048.0f;
-            float y = screen.y - 2048.0f;
+            project_position(&screen, &position);
+            float x = screen.x - GS_COORDINATE_CENTRE;
+            float y = screen.y - GS_COORDINATE_CENTRE;
 
-            if (x <= 256.0f && !(x < -256.0f) && y <= 240.0f && !(y < -208.0f) && !(screen.z < 0.0f))
+            if (x <= TARGET_SCREEN_RIGHT && x >= TARGET_SCREEN_LEFT && y <= TARGET_SCREEN_BOTTOM && y >= TARGET_SCREEN_TOP && screen.z >= 0.0f)
             {
-                if (!(x <= 240.0f))
-                {
-                    x = 240.0f;
-                }
-                else if (x < -240.0f)
-                {
-                    x = -240.0f;
-                }
-
-                if (y < -148.0f)
-                {
-                    y = -148.0f;
-                }
-
-                screen.x = 2048.0f + x;
-                screen.y = 2048.0f + y + cursor_offset.y;
+                keep_cursor_on_screen(x, y);
+                screen.x = GS_COORDINATE_CENTRE + x;
+                screen.y = GS_COORDINATE_CENTRE + y + cursor_offset.y;
                 screen_positions[shown_count] = screen;
                 shown_count++;
             }
@@ -471,18 +628,14 @@ void BattleTargetSelector::draw_target_selector()
 
     if (name != 0)
     {
-        name->rect.x = TARGET_NAME_X + name_slide_x;
-        name->rect.y = TARGET_NAME_Y;
-        name->needs_redraw = 1;
+        place_target_text(name, TARGET_NAME_X + name_slide_x, TARGET_NAME_Y);
     }
 
     LibTextWidget* hint = hint_text;
 
     if (hint != 0)
     {
-        hint->rect.x = TARGET_HINT_X + hint_slide_x;
-        hint->rect.y = TARGET_HINT_Y;
-        hint->needs_redraw = 1;
+        place_target_text(hint, TARGET_HINT_X + hint_slide_x, TARGET_HINT_Y);
     }
 
     is_buffer_ready[fill_index] = 1;
@@ -566,6 +719,228 @@ static inline s32 held_buttons(s32 index, const BattlePads* pads)
 }
 
 /**
+ * @brief Choose how the search box grows for the pressed arrow button.
+ * @param pressed Repeated buttons.
+ * @param step_left Receives the growth of the left edge.
+ * @param step_right Receives the growth of the right edge.
+ * @param step_top Receives the growth of the top edge.
+ * @param step_bottom Receives the growth of the bottom edge.
+ * @return Direction, a BattleTargetDirection.
+ */
+static inline s32 choose_search_steps(s32 pressed, float& step_left, float& step_right, float& step_top, float& step_bottom)
+{
+    s32 direction;
+
+    if (pressed & PAD_UP)
+    {
+        step_left = -TARGET_SEARCH_COLUMN;
+        step_right = TARGET_SEARCH_COLUMN;
+        step_top = -TARGET_SEARCH_UP_DOWN;
+        step_bottom = 0.0f;
+        direction = TARGET_DIRECTION_UP;
+    }
+    else if (pressed & PAD_DOWN)
+    {
+        step_left = -TARGET_SEARCH_COLUMN;
+        step_right = TARGET_SEARCH_COLUMN;
+        step_bottom = TARGET_SEARCH_UP_DOWN;
+        step_top = 0.0f;
+        direction = TARGET_DIRECTION_DOWN;
+    }
+    else if (pressed & PAD_LEFT)
+    {
+        step_left = -TARGET_SEARCH_LEFT_RIGHT;
+        step_top = -TARGET_SEARCH_ROW;
+        step_bottom = TARGET_SEARCH_ROW;
+        step_right = 0.0f;
+        direction = TARGET_DIRECTION_LEFT;
+    }
+    else if (pressed & PAD_RIGHT)
+    {
+        direction = TARGET_DIRECTION_RIGHT;
+        step_right = TARGET_SEARCH_LEFT_RIGHT;
+        step_left = 0.0f;
+        step_top = -TARGET_SEARCH_ROW;
+        step_bottom = TARGET_SEARCH_ROW;
+    }
+
+    return direction;
+}
+
+/**
+ * @brief Test whether another actor lies anywhere in the direction.
+ * @param self Target selector.
+ * @param positions Screen position of every actor.
+ * @param current Index of the selected actor.
+ * @param direction Direction, a BattleTargetDirection.
+ * @param left Horizontal place of the selected actor.
+ * @param top Vertical place of the selected actor.
+ * @param is_found Receives the answer.
+ */
+static inline void find_target_in_direction(BattleTargetSelector* self, const FieldVec4A* positions, s32 current, s32 direction, float left, float top,
+                                            bool& is_found)
+{
+    is_found = false;
+
+    for (s32 i = 0; i < self->target_count; i++)
+    {
+        if (i == current)
+        {
+            continue;
+        }
+
+        BattleActor* actor = self->selectable_targets[i];
+
+        if (is_fallen_opponent(actor))
+        {
+            continue;
+        }
+
+        if (direction == TARGET_DIRECTION_UP && positions[i].y < top)
+        {
+            is_found = true;
+            break;
+        }
+
+        if (direction == TARGET_DIRECTION_DOWN && positions[i].y > top)
+        {
+            is_found = true;
+            break;
+        }
+
+        if (direction == TARGET_DIRECTION_LEFT && positions[i].x < left)
+        {
+            is_found = true;
+            break;
+        }
+
+        if (direction == TARGET_DIRECTION_RIGHT && positions[i].x > left)
+        {
+            is_found = true;
+            break;
+        }
+    }
+}
+
+/**
+ * @brief Add the other actors inside the search box to the candidates.
+ * @param self Target selector.
+ * @param positions Screen position of every actor.
+ * @param current Index of the selected actor.
+ * @param left Left edge of the box.
+ * @param right Right edge of the box.
+ * @param top Top edge of the box.
+ * @param bottom Bottom edge of the box.
+ * @param candidates Receives the indices of the actors.
+ * @param candidate_count Number of candidates, counted up.
+ * @param is_found Receives whether there was any.
+ */
+static inline void collect_targets_in_box(BattleTargetSelector* self, const FieldVec4A* positions, s32 current, float& left, float& right, float& top,
+                                          float& bottom, s32* candidates, s32& candidate_count, bool& is_found)
+{
+    is_found = false;
+
+    for (s32 i = 0; i < self->target_count; i++)
+    {
+        if (i == current)
+        {
+            continue;
+        }
+
+        BattleActor* actor = self->selectable_targets[i];
+
+        if (is_fallen_opponent(actor))
+        {
+            continue;
+        }
+
+        float x = positions[i].x;
+        float y = positions[i].y;
+
+        if (left < x && x < right && top < y && y < bottom)
+        {
+            is_found = true;
+            candidates[candidate_count++] = i;
+        }
+    }
+}
+
+/**
+ * @brief Return the length of a way on the screen.
+ * @param dx Horizontal part.
+ * @param dy Vertical part.
+ * @return Length.
+ */
+static inline float length_2d(float dx, float dy)
+{
+    return ee_sqrt(dx * dx + dy * dy);
+}
+
+/**
+ * @brief Find the actor nearest to a place: among all others when the selected one is down, otherwise among the candidates.
+ * @param self Target selector.
+ * @param positions Screen position of every actor.
+ * @param current Index of the selected actor.
+ * @param left Horizontal place.
+ * @param top Vertical place.
+ * @param candidates Indices of the candidates.
+ * @param candidate_count Number of candidates.
+ * @return Index of the actor.
+ */
+static inline s32 find_nearest_target(BattleTargetSelector* self, const FieldVec4A* positions, s32 current, float left, float top, const s32* candidates,
+                                      s32 candidate_count)
+{
+    s32 nearest = 0;
+    float nearest_distance = 3.4028235e38f;
+
+    if (self->needs_new_target)
+    {
+        for (s32 i = 0; i < self->target_count; i++)
+        {
+            if (i == current)
+            {
+                continue;
+            }
+
+            BattleActor* actor = self->selectable_targets[i];
+
+            if (is_fallen_opponent(actor))
+            {
+                continue;
+            }
+
+            float dx = left - positions[i].x;
+            float dy = top - positions[i].y;
+            float distance = length_2d(dx, dy);
+
+            if (nearest_distance > distance)
+            {
+                nearest_distance = distance;
+                nearest = i;
+            }
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < candidate_count; i++)
+        {
+            s32 index = candidates[i];
+            float dx = left - positions[index].x;
+            float dy = top - positions[index].y;
+            float distance = length_2d(dx, dy);
+
+            if (nearest_distance > distance)
+            {
+                nearest_distance = distance;
+                nearest = index;
+            }
+        }
+    }
+
+    return nearest;
+}
+
+/**
  * @brief Choose the nearest actor in the direction of the pressed button, or the nearest other actor when the selected one is down.
  * @param self Target selector; receives the new selection.
  * @param positions Screen position of every actor.
@@ -578,7 +953,7 @@ static inline void select_nearest_target(BattleTargetSelector* self, const Field
     if ((pressed & TARGET_ARROW_BUTTONS) || self->needs_new_target)
     {
         s32 direction;
-        u8 is_found;
+        bool is_found;
         s32 candidates[BattleCharacterManager::ACTOR_COUNT];
         s32 candidate_count;
         float left;
@@ -597,79 +972,8 @@ static inline void select_nearest_target(BattleTargetSelector* self, const Field
             right = left;
             bottom = top;
 
-            if (pressed & PAD_UP)
-            {
-                step_left = -9.0f;
-                step_right = 9.0f;
-                step_top = -30.0f;
-                step_bottom = 0.0f;
-                direction = TARGET_DIRECTION_UP;
-            }
-            else if (pressed & PAD_DOWN)
-            {
-                step_left = -9.0f;
-                step_right = 9.0f;
-                step_bottom = 30.0f;
-                step_top = 0.0f;
-                direction = TARGET_DIRECTION_DOWN;
-            }
-            else if (pressed & PAD_LEFT)
-            {
-                step_left = -37.0f;
-                step_top = -10.0f;
-                step_bottom = 10.0f;
-                step_right = 0.0f;
-                direction = TARGET_DIRECTION_LEFT;
-            }
-            else if (pressed & PAD_RIGHT)
-            {
-                direction = TARGET_DIRECTION_RIGHT;
-                step_right = 37.0f;
-                step_left = 0.0f;
-                step_top = -10.0f;
-                step_bottom = 10.0f;
-            }
-
-            is_found = false;
-
-            for (s32 i = 0; i < self->target_count; i++)
-            {
-                if (i == current)
-                {
-                    continue;
-                }
-
-                BattleActor* actor = self->selectable_targets[i];
-
-                if (is_fallen_opponent(actor))
-                {
-                    continue;
-                }
-
-                if (direction == TARGET_DIRECTION_UP && positions[i].y < top)
-                {
-                    is_found = true;
-                    break;
-                }
-
-                if (direction == TARGET_DIRECTION_DOWN && positions[i].y > top)
-                {
-                    is_found = true;
-                    break;
-                }
-
-                if (direction == TARGET_DIRECTION_LEFT && positions[i].x < left)
-                {
-                    is_found = true;
-                    break;
-                }
-
-                if (direction == TARGET_DIRECTION_RIGHT && positions[i].x > left)
-                {
-                    is_found = true;
-                    break;
-                }
-            }
+            direction = choose_search_steps(pressed, step_left, step_right, step_top, step_bottom);
+            find_target_in_direction(self, positions, current, direction, left, top, is_found);
 
             if (is_found == false)
             {
@@ -680,88 +984,18 @@ static inline void select_nearest_target(BattleTargetSelector* self, const Field
 
             do
             {
-                is_found = false;
                 left += step_left;
                 right += step_right;
                 top += step_top;
                 bottom += step_bottom;
-
-                for (s32 i = 0; i < self->target_count; i++)
-                {
-                    if (i == current)
-                    {
-                        continue;
-                    }
-
-                    BattleActor* actor = self->selectable_targets[i];
-
-                    if (is_fallen_opponent(actor))
-                    {
-                        continue;
-                    }
-
-                    float x = positions[i].x;
-                    float y = positions[i].y;
-
-                    if (left < x && x < right && top < y && y < bottom)
-                    {
-                        is_found = true;
-                        candidates[candidate_count++] = i;
-                    }
-                }
+                collect_targets_in_box(self, positions, current, left, right, top, bottom, candidates, candidate_count, is_found);
             } while (!is_found);
 
             left = positions[current].x;
             top = positions[current].y;
         }
 
-        s32 nearest = 0;
-        float nearest_distance = 3.4028235e38f;
-
-        if (self->needs_new_target)
-        {
-            for (s32 i = 0; i < self->target_count; i++)
-            {
-                if (i == current)
-                {
-                    continue;
-                }
-
-                BattleActor* actor = self->selectable_targets[i];
-
-                if (is_fallen_opponent(actor))
-                {
-                    continue;
-                }
-
-                float dx = left - positions[i].x;
-                float dy = top - positions[i].y;
-                float distance = ee_sqrt(dx * dx + dy * dy);
-
-                if (!(nearest_distance <= distance))
-                {
-                    nearest_distance = distance;
-                    nearest = i;
-                }
-            }
-        }
-        else
-        {
-            for (s32 i = 0; i < candidate_count; i++)
-            {
-                s32 index = candidates[i];
-                float dx = left - positions[index].x;
-                float dy = top - positions[index].y;
-                float distance = ee_sqrt(dx * dx + dy * dy);
-
-                if (!(nearest_distance <= distance))
-                {
-                    nearest_distance = distance;
-                    nearest = index;
-                }
-            }
-        }
-
+        s32 nearest = find_nearest_target(self, positions, current, left, top, candidates, candidate_count);
         self->selected_index = nearest;
         self->selected_side = battle_get_side(self->selectable_targets[self->selected_index], 0);
 
@@ -863,8 +1097,8 @@ void BattleTargetSelector::move_target_selection()
         vu0_start_microprogram_vf5(&position);
         vu0_wait_microprogram();
         vu0_read_vf6(&screen);
-        screen.x -= 2048.0f;
-        screen.y -= 2048.0f;
+        screen.x -= GS_COORDINATE_CENTRE;
+        screen.y -= GS_COORDINATE_CENTRE;
         screen.z = 1.0f;
         screen.w = 1.0f;
         positions[i] = screen;
@@ -932,28 +1166,43 @@ void BattleTargetSelector::move_target_selection()
     }
 }
 
+/**
+ * @brief Hide the marker on the ground.
+ * @param self Target selector.
+ */
+static inline void hide_range_marker(BattleTargetSelector* self)
+{
+    if (self->range_marker != 0)
+    {
+        set_range_display_radius(self->range_marker, 0.0f);
+    }
+}
+
+/** @brief Take the highlight of the targets off the radar and out of the battle state. */
+static inline void clear_target_highlight()
+{
+    BattleRadar* radar = g_battle->app->radar;
+
+    if (radar != 0)
+    {
+        radar->highlighted_actor = 0;
+        radar->highlighted_sides = 0;
+    }
+
+    g_battle->shown_target = 0;
+    g_battle->target_flags = 0;
+}
+
 /** @brief Close the selector once a result is there: store the chosen targets and clear every highlight. */
 void BattleTargetSelector::finish_target_selection()
 {
     if (result != TARGET_RESULT_NONE)
     {
-        if (range_marker != 0)
-        {
-            set_range_display_radius(range_marker, 0.0f);
-        }
+        hide_range_marker(this);
 
         unk1c0 = 56.0f;
         is_active = 0;
-        BattleRadar* radar = g_battle->app->radar;
-
-        if (radar != 0)
-        {
-            radar->highlighted_actor = 0;
-            radar->highlighted_sides = 0;
-        }
-
-        g_battle->shown_target = 0;
-        g_battle->target_flags = 0;
+        clear_target_highlight();
 
         BattleActor** chosen = chosen_targets;
 
@@ -1108,20 +1357,20 @@ static inline void animate_target_highlight(BattleTargetSelector* self, float ti
     case TARGET_CURSOR_FALLS:
         for (s32 i = 0; i < steps; i++)
         {
-            self->cursor_speed.y -= 0.35f;
+            self->cursor_speed.y -= TARGET_CURSOR_SLOWDOWN;
 
-            if (self->cursor_speed.y < 0.8f)
+            if (self->cursor_speed.y < TARGET_CURSOR_MIN_SPEED)
             {
-                self->cursor_speed.y = 0.8f;
+                self->cursor_speed.y = TARGET_CURSOR_MIN_SPEED;
             }
 
             self->cursor_offset.y += self->cursor_speed.y;
         }
 
-        if (!(self->cursor_offset.y < 0.0f))
+        if (self->cursor_offset.y >= 0.0f)
         {
             self->cursor_offset.y = 0.0f;
-            self->cursor_speed.y = -0.4f;
+            self->cursor_speed.y = TARGET_CURSOR_RISE_SPEED;
             self->cursor_step++;
         }
 
@@ -1129,24 +1378,24 @@ static inline void animate_target_highlight(BattleTargetSelector* self, float ti
     case TARGET_CURSOR_RISES:
         self->cursor_offset.y += self->cursor_speed.y * ticks;
 
-        if (self->cursor_offset.y <= -12.0f)
+        if (self->cursor_offset.y <= TARGET_CURSOR_TOP)
         {
-            self->cursor_offset.y = -12.0f;
-            self->cursor_speed.y = 3.0f;
+            self->cursor_offset.y = TARGET_CURSOR_TOP;
+            self->cursor_speed.y = TARGET_CURSOR_FALL_SPEED;
             self->cursor_step = TARGET_CURSOR_FALLS;
         }
 
         break;
     }
 
-    self->brightness_phase += 0.13f * ticks;
+    self->brightness_phase += TARGET_BRIGHTNESS_SPEED * ticks;
 
-    if (!(self->brightness_phase < 50000.0f))
+    if (self->brightness_phase >= TARGET_BRIGHTNESS_PHASE_END)
     {
         self->brightness_phase = 0.0f;
     }
 
-    self->brightness = 1.4f + 0.55f * lib_sine_degree9(self->brightness_phase);
+    self->brightness = TARGET_BRIGHTNESS_MIDDLE + TARGET_BRIGHTNESS_RANGE * lib_sine_degree9(self->brightness_phase);
 }
 
 /**
@@ -1166,7 +1415,7 @@ static inline void slide_target_texts(BattleTargetSelector* self)
         goal = TARGET_TEXT_SLIDE;
     }
 
-    self->name_slide_x = approach_over_time(self, 3.5f, self->name_slide_x, goal);
+    self->name_slide_x = approach_over_time(self, TARGET_TEXT_SLIDE_TIME, self->name_slide_x, goal);
 
     if (self->is_active == 1 && self->is_mode_fixed == 0 && self->mode_count >= 2)
     {
@@ -1179,7 +1428,7 @@ static inline void slide_target_texts(BattleTargetSelector* self)
         g_battle->unk2c_bits.is_target_selector_shown = 0;
     }
 
-    self->hint_slide_x = approach_over_time(self, 3.5f, self->hint_slide_x, goal);
+    self->hint_slide_x = approach_over_time(self, TARGET_TEXT_SLIDE_TIME, self->hint_slide_x, goal);
 }
 
 /**
@@ -1213,9 +1462,9 @@ static inline void follow_selected_target(BattleTargetSelector* self, float tick
         movement = difference;
         movement_copy2 = movement;
         movement_copy = movement;
-        movement.x /= 3.0f * ratio;
-        movement.y /= 3.0f * ratio;
-        movement.z /= 3.0f * ratio;
+        movement.x /= TARGET_FOLLOW_TIME * ratio;
+        movement.y /= TARGET_FOLLOW_TIME * ratio;
+        movement.z /= TARGET_FOLLOW_TIME * ratio;
         self->followed_positions[j].x += movement.x;
         self->followed_positions[j].y += movement.y;
         self->followed_positions[j].z += movement.z;
@@ -1234,8 +1483,74 @@ static inline void follow_selected_target(BattleTargetSelector* self, float tick
     }
 
     size -= self->marker_radius;
-    size /= 3.0f * ratio;
+    size /= TARGET_FOLLOW_TIME * ratio;
     self->marker_radius += size;
+}
+
+/**
+ * @brief Go to the next or previous mode and list its targets.
+ * @param self Target selector.
+ * @param pressed Newly pressed buttons: L1 for the next mode, R1 for the previous one.
+ */
+static inline void change_target_mode(BattleTargetSelector* self, s32 pressed)
+{
+    if (pressed & PAD_L1)
+    {
+        self->steps_forward = 1;
+    }
+    else if (pressed & PAD_R1)
+    {
+        self->steps_forward = 0;
+    }
+
+    self->reset_target_brightness();
+    self->step_target_mode();
+
+    if (g_battle->status->phase == BATTLE_PHASE_FIGHT)
+    {
+        play_target_sound(TARGET_SOUND_CURSOR);
+    }
+
+    hide_range_marker(self);
+
+    clear_target_highlight();
+    self->unk1c0 = 56.0f;
+    self->brightness_phase = 1.0f;
+    self->list_selectable_targets();
+}
+
+/**
+ * @brief Ask for a new target when the selected opponent is down.
+ * @param self Target selector.
+ */
+static inline void check_selected_target(BattleTargetSelector* self)
+{
+    BattleActor* selected = self->selectable_targets[self->selected_index];
+
+    if (is_fallen_opponent(selected))
+    {
+        self->needs_new_target = 1;
+    }
+    else
+    {
+        self->needs_new_target = 0;
+    }
+}
+
+/**
+ * @brief Press the extra button, which ends the choice of an attack target, for an actor who can no longer act.
+ * @param self Target selector.
+ * @param member Actor who chooses.
+ * @param pressed Newly pressed buttons, replaced in that case.
+ */
+static inline void cancel_when_unable(BattleTargetSelector* self, BattleActor* member, s32& pressed)
+{
+    if (member->is_down() || is_out_of_battle((const BattleObjectB84*)member) || (member->disable_flags & BATTLE_ACTOR_DISABLE_MASK) ||
+        (character_flags(member->record) &
+         (CHARACTER_STATUS_PARALYSIS | CHARACTER_STATUS_PETRIFICATION | CHARACTER_STATUS_CONFUSION | CHARACTER_STATUS_FREEZE)))
+    {
+        pressed = self->extra_buttons;
+    }
 }
 
 /** @brief Read the pad to move, confirm or cancel the selection or to change its mode, then animate and draw it. */
@@ -1265,54 +1580,11 @@ void BattleTargetSelector::update()
             }
             else
             {
-                BattleActor* selected = selectable_targets[selected_index];
-
-                if (is_fallen_opponent(selected))
-                {
-                    needs_new_target = 1;
-                }
-                else
-                {
-                    needs_new_target = 0;
-                }
+                check_selected_target(this);
 
                 if (is_mode_fixed == 0 && mode_count >= 2 && (pressed & (PAD_L1 | PAD_R1)))
                 {
-                    if (pressed & PAD_L1)
-                    {
-                        steps_forward = 1;
-                    }
-                    else if (pressed & PAD_R1)
-                    {
-                        steps_forward = 0;
-                    }
-
-                    reset_target_brightness();
-                    step_target_mode();
-
-                    if (g_battle->status->phase == BATTLE_PHASE_FIGHT)
-                    {
-                        play_target_sound(TARGET_SOUND_CURSOR);
-                    }
-
-                    if (range_marker != 0)
-                    {
-                        set_range_display_radius(range_marker, 0.0f);
-                    }
-
-                    BattleRadar* radar = g_battle->app->radar;
-
-                    if (radar != 0)
-                    {
-                        radar->highlighted_actor = 0;
-                        radar->highlighted_sides = 0;
-                    }
-
-                    g_battle->shown_target = 0;
-                    g_battle->target_flags = 0;
-                    unk1c0 = 56.0f;
-                    brightness_phase = 1.0f;
-                    list_selectable_targets();
+                    change_target_mode(this, pressed);
                     break;
                 }
 
@@ -1326,13 +1598,7 @@ void BattleTargetSelector::update()
 
                 BattleActor* member = find_choosing_actor(this, g_player_controllers_2);
 
-                if (member->is_down() || is_out_of_battle((const BattleObjectB84*)member) || (member->disable_flags & BATTLE_ACTOR_DISABLE_MASK) ||
-                    (character_flags(member->record) &
-                     (CHARACTER_STATUS_PARALYSIS | CHARACTER_STATUS_PETRIFICATION | CHARACTER_STATUS_CONFUSION | CHARACTER_STATUS_FREEZE)))
-                {
-                    pressed = extra_buttons;
-                }
-
+                cancel_when_unable(this, member, pressed);
                 check_target_buttons(this, pressed);
                 animate_target_highlight(this, ticks, steps);
             }
@@ -1358,7 +1624,7 @@ void BattleTargetSelector::update()
         hint_text->enabled = 0;
     }
 
-    if (!(name_slide_x < TARGET_TEXT_SLIDE) && hint_slide_x <= -TARGET_TEXT_SLIDE && is_active == 0)
+    if (name_slide_x >= TARGET_TEXT_SLIDE && hint_slide_x <= -TARGET_TEXT_SLIDE && is_active == 0)
     {
         if (name_text != 0)
         {
@@ -1388,7 +1654,7 @@ void BattleTargetSelector::update()
         }
     }
 
-    if (!(opacity <= 0.0f))
+    if (opacity > 0.0f)
     {
         draw_target_selector();
         is_packet_ready = 1;
@@ -1448,15 +1714,15 @@ static inline s32 name_message(const BattleTargetSelector* self, BattleActor* co
     return message;
 }
 
-/** @brief List the actors that the current mode allows, select the first target and highlight it. */
-void BattleTargetSelector::list_selectable_targets()
+/**
+ * @brief List the actors on the chosen sides, leaving out opponents who are down.
+ * @param self Target selector.
+ * @param flags BattleTargetFlags of the mode.
+ * @param member Actor who chooses.
+ */
+static inline void collect_targets(BattleTargetSelector* self, s32 flags, BattleActor* member)
 {
-    BattleActor* selected;
-    s32 flags = mode_flags;
-    has_no_target = 0;
-    clear_actors(selectable_targets);
-    BattleActor* member = find_choosing_actor(this, g_player_controllers_1);
-    BattleCharacterManager* manager = characters;
+    BattleCharacterManager* manager = self->characters;
     s32 count = 0;
     s32 enemies = flags & TARGETS_ENEMIES;
 
@@ -1468,13 +1734,13 @@ void BattleTargetSelector::list_selectable_targets()
         {
             bool is_selectable = false;
 
-            if ((flags & TARGETS_PARTY) && battle_get_side(candidate, 0) == SIDE_PARTY)
+            if ((flags & TARGETS_PARTY) && battle_get_side(candidate, 0) == BattleTargetSelector::SIDE_PARTY)
             {
                 is_selectable = true;
             }
             else if (enemies != 0 &&
-                     (battle_get_side(candidate, 0) == SIDE_ENEMIES ||
-                      (g_battle->unk2c_bits.is_versus && battle_get_side(candidate, 0) == SIDE_PARTY && candidate != member)) &&
+                     (battle_get_side(candidate, 0) == BattleTargetSelector::SIDE_ENEMIES ||
+                      (g_battle->unk2c_bits.is_versus && battle_get_side(candidate, 0) == BattleTargetSelector::SIDE_PARTY && candidate != member)) &&
                      !candidate->is_down())
             {
                 is_selectable = true;
@@ -1482,12 +1748,130 @@ void BattleTargetSelector::list_selectable_targets()
 
             if (is_selectable)
             {
-                selectable_targets[count++] = candidate;
+                self->selectable_targets[count++] = candidate;
             }
         }
     }
 
-    target_count = count;
+    self->target_count = count;
+}
+
+/**
+ * @brief Select an actor of the list, or the first one when there is none to look for.
+ * @param self Target selector.
+ * @param selected Actor to select; receives the first one if it was null.
+ */
+static inline void select_actor(BattleTargetSelector* self, BattleActor*& selected)
+{
+    if (selected != 0)
+    {
+        for (s32 i = 0; i < self->target_count; i++)
+        {
+            if (self->selectable_targets[i] == selected)
+            {
+                self->selected_index = i;
+                break;
+            }
+        }
+    }
+    else
+    {
+        self->selected_index = 0;
+        selected = self->selectable_targets[self->selected_index];
+    }
+}
+
+/**
+ * @brief Put the marker on the ground around an actor.
+ * @param self Target selector.
+ * @param shown Actor.
+ */
+static inline void show_range_marker(BattleTargetSelector* self, BattleActor* shown)
+{
+    BattleRangeDisplay* marker = self->range_marker;
+
+    if (marker != 0)
+    {
+        float radius = TARGET_MARKER_SCALE * shown->radius;
+
+        if (radius < self->min_marker_radius)
+        {
+            radius = self->min_marker_radius;
+        }
+
+        if (radius < TARGET_MIN_MARKER_RADIUS)
+        {
+            radius = TARGET_MIN_MARKER_RADIUS;
+        }
+
+        move_range_display(marker, self->followed_positions);
+        set_range_display_radius(marker, radius);
+        set_range_display_speed(marker, 0.3f);
+        marker->wave_width = 0;
+        self->marker_radius = radius;
+        s32 color = marker_color(self);
+
+        set_range_display_color(marker, color);
+    }
+}
+
+/**
+ * @brief Highlight one actor on the radar and in the battle state.
+ * @param target Actor.
+ * @param flags BattleTargetFlags of the mode.
+ */
+static inline void highlight_target(BattleActor* target, s32 flags)
+{
+    BattleRadar* radar = g_battle->app->radar;
+
+    if (radar != 0)
+    {
+        radar->highlighted_actor = target;
+        radar->highlighted_sides = 0;
+    }
+
+    g_battle->shown_target = target;
+    g_battle->target_flags = flags;
+}
+
+/**
+ * @brief Highlight whole sides on the radar and in the battle state.
+ * @param flags BattleTargetFlags of the mode.
+ */
+static inline void highlight_sides(s32 flags)
+{
+    u8 sides = 0;
+    BattleRadar* radar = g_battle->app->radar;
+
+    if (radar != 0)
+    {
+        if (flags & TARGETS_PARTY)
+        {
+            sides |= TARGETS_PARTY;
+        }
+
+        if (flags & TARGETS_ENEMIES)
+        {
+            sides |= TARGETS_ENEMIES;
+        }
+
+        radar->highlighted_sides = sides;
+        radar->highlighted_actor = 0;
+    }
+
+    g_battle->shown_target = 0;
+    g_battle->target_flags = flags;
+}
+
+/** @brief List the actors that the current mode allows, select the first target and highlight it. */
+void BattleTargetSelector::list_selectable_targets()
+{
+    BattleActor* selected;
+    s32 flags = mode_flags;
+    has_no_target = 0;
+    clear_actors(selectable_targets);
+    BattleActor* member = find_choosing_actor(this, g_player_controllers_1);
+    collect_targets(this, flags, member);
 
     if (flags & TARGETS_WHOLE_SIDE)
     {
@@ -1504,7 +1888,7 @@ void BattleTargetSelector::list_selectable_targets()
 
     if (selects_all == 0)
     {
-        if ((flags & (TARGETS_PARTY | TARGETS_ENEMIES)) == TARGETS_ENEMIES)
+        if ((flags & TARGETS_BOTH_SIDES) == TARGETS_ENEMIES)
         {
             find_nearest_actor(characters, member, &selected, SIDE_ENEMIES + 1);
         }
@@ -1513,22 +1897,7 @@ void BattleTargetSelector::list_selectable_targets()
             selected = member;
         }
 
-        if (selected != 0)
-        {
-            for (s32 i = 0; i < target_count; i++)
-            {
-                if (selectable_targets[i] == selected)
-                {
-                    selected_index = i;
-                    break;
-                }
-            }
-        }
-        else
-        {
-            selected_index = 0;
-            selected = selectable_targets[selected_index];
-        }
+        select_actor(this, selected);
 
         if (selects_self)
         {
@@ -1548,7 +1917,7 @@ void BattleTargetSelector::list_selectable_targets()
         followed_positions[1].y -= shown->height;
         selected_side = battle_get_side(selected, 0);
     }
-    else if ((flags & (TARGETS_PARTY | TARGETS_ENEMIES)) == (TARGETS_PARTY | TARGETS_ENEMIES))
+    else if ((flags & TARGETS_BOTH_SIDES) == TARGETS_BOTH_SIDES)
     {
         selected_side = SIDE_BOTH;
     }
@@ -1572,77 +1941,20 @@ void BattleTargetSelector::list_selectable_targets()
 
     if (selects_all == 0)
     {
-        BattleRangeDisplay* marker = range_marker;
-
-        if (marker != 0)
-        {
-            float radius = TARGET_MARKER_SCALE * shown->radius;
-
-            if (radius < min_marker_radius)
-            {
-                radius = min_marker_radius;
-            }
-
-            if (radius < TARGET_MIN_MARKER_RADIUS)
-            {
-                radius = TARGET_MIN_MARKER_RADIUS;
-            }
-
-            move_range_display(marker, followed_positions);
-            set_range_display_radius(marker, radius);
-            set_range_display_speed(marker, 0.3f);
-            marker->unk58 = 0;
-            marker_radius = radius;
-            s32 color = marker_color(this);
-
-            set_range_display_color(marker, color);
-        }
-
-        BattleRadar* radar = g_battle->app->radar;
-
-        if (radar != 0)
-        {
-            radar->highlighted_actor = shown;
-            radar->highlighted_sides = 0;
-        }
-
-        g_battle->shown_target = shown;
-        g_battle->target_flags = flags;
+        show_range_marker(this, shown);
+        highlight_target(shown, flags);
     }
     else
     {
-        u8 sides = 0;
-        BattleRadar* radar = g_battle->app->radar;
-
-        if (radar != 0)
-        {
-            if (flags & TARGETS_PARTY)
-            {
-                sides |= TARGETS_PARTY;
-            }
-
-            if (enemies != 0)
-            {
-                sides |= TARGETS_ENEMIES;
-            }
-
-            radar->highlighted_sides = sides;
-            radar->highlighted_actor = 0;
-        }
-
-        g_battle->shown_target = 0;
-        g_battle->target_flags = flags;
+        highlight_sides(flags);
     }
 
     name_slide_x = TARGET_TEXT_SLIDE;
     unk1c0 = -56.0f;
-    LibTextWidget* moved_text = name_text;
 
-    if (moved_text != 0)
+    if (name_text != 0)
     {
-        moved_text->rect.x = TARGET_NAME_X + name_slide_x;
-        moved_text->rect.y = TARGET_NAME_Y;
-        moved_text->needs_redraw = 1;
+        place_target_text(name_text, TARGET_NAME_X + name_slide_x, TARGET_NAME_Y);
     }
 }
 
@@ -1687,52 +1999,52 @@ void BattleTargetSelector::step_target_mode()
         switch (mode)
         {
         case MODE_PARTY_MEMBER:
-            if (!(allows_mode(allowed, TARGETS_PARTY | TARGETS_ONE) && !skips_single_side))
+            if (!(allows_mode(allowed, TARGETS_PARTY_MEMBER) && !skips_single_side))
             {
                 continue;
             }
 
-            mode_flags = TARGETS_PARTY | TARGETS_ONE;
+            mode_flags = TARGETS_PARTY_MEMBER;
             break;
         case MODE_WHOLE_PARTY:
-            if (!allows_mode(allowed, TARGETS_PARTY | TARGETS_WHOLE_SIDE))
+            if (!allows_mode(allowed, TARGETS_WHOLE_PARTY))
             {
                 continue;
             }
 
-            mode_flags = TARGETS_PARTY | TARGETS_WHOLE_SIDE;
+            mode_flags = TARGETS_WHOLE_PARTY;
             break;
         case MODE_ENEMY:
-            if (!(allows_mode(allowed, TARGETS_ENEMIES | TARGETS_ONE) && !skips_single_side))
+            if (!(allows_mode(allowed, TARGETS_ENEMY) && !skips_single_side))
             {
                 continue;
             }
 
-            mode_flags = TARGETS_ENEMIES | TARGETS_ONE;
+            mode_flags = TARGETS_ENEMY;
             break;
         case MODE_ALL_ENEMIES:
-            if (!allows_mode(allowed, TARGETS_ENEMIES | TARGETS_WHOLE_SIDE))
+            if (!allows_mode(allowed, TARGETS_ALL_ENEMIES))
             {
                 continue;
             }
 
-            mode_flags = TARGETS_ENEMIES | TARGETS_WHOLE_SIDE;
+            mode_flags = TARGETS_ALL_ENEMIES;
             break;
         case MODE_ANYONE:
-            if (!allows_mode(allowed, TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE))
+            if (!allows_mode(allowed, TARGETS_ANYONE))
             {
                 continue;
             }
 
-            mode_flags = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE;
+            mode_flags = TARGETS_ANYONE;
             break;
         case MODE_EVERYONE:
-            if (!allows_mode(allowed, TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_WHOLE_SIDE))
+            if (!allows_mode(allowed, TARGETS_EVERYONE))
             {
                 continue;
             }
 
-            mode_flags = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_WHOLE_SIDE;
+            mode_flags = TARGETS_EVERYONE;
             break;
         default:
             continue;
@@ -1742,6 +2054,133 @@ void BattleTargetSelector::step_target_mode()
     }
 
     mode_index = mode;
+}
+
+/**
+ * @brief Start with the given mode.
+ * @param self Target selector; receives the mode.
+ * @param first BattleTargetFlags of the mode.
+ * @param count Number of modes, counted up.
+ */
+static inline void use_given_mode(BattleTargetSelector* self, s32 first, s32& count)
+{
+    self->mode_flags = first;
+    s32 flags = self->mode_flags;
+
+    if (allows_mode(flags, TARGETS_PARTY_MEMBER))
+    {
+        if (flags & TARGETS_ENEMIES)
+        {
+            self->skips_single_side = 1;
+        }
+        else
+        {
+            self->mode_index = BattleTargetSelector::MODE_PARTY_MEMBER;
+            count++;
+        }
+    }
+
+    if (allows_mode(flags, TARGETS_WHOLE_PARTY))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_WHOLE_PARTY;
+    }
+
+    if (allows_mode(flags, TARGETS_ENEMY))
+    {
+        if (flags & TARGETS_PARTY)
+        {
+            self->skips_single_side = 1;
+        }
+        else
+        {
+            count++;
+            self->mode_index = BattleTargetSelector::MODE_ENEMY;
+        }
+    }
+
+    if (allows_mode(flags, TARGETS_ALL_ENEMIES))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_ALL_ENEMIES;
+    }
+
+    if (allows_mode(flags, TARGETS_ANYONE))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_ANYONE;
+    }
+
+    if (allows_mode(flags, TARGETS_EVERYONE))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_EVERYONE;
+    }
+}
+
+/**
+ * @brief Count the allowed modes and start with the first of them.
+ * @param self Target selector; receives the mode.
+ * @param allowed BattleTargetFlags of everything that may be chosen.
+ * @param count Number of modes, counted up.
+ */
+static inline void use_first_allowed_mode(BattleTargetSelector* self, s32 allowed, s32& count)
+{
+    if (allows_mode(allowed, TARGETS_EVERYONE))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_EVERYONE;
+        self->mode_flags = TARGETS_EVERYONE;
+    }
+
+    if (allows_mode(allowed, TARGETS_ANYONE))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_ANYONE;
+        self->mode_flags = TARGETS_ANYONE;
+    }
+
+    if (allows_mode(allowed, TARGETS_ALL_ENEMIES))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_ALL_ENEMIES;
+        self->mode_flags = TARGETS_ALL_ENEMIES;
+    }
+
+    if (allows_mode(allowed, TARGETS_ENEMY))
+    {
+        if (allowed & TARGETS_PARTY)
+        {
+            self->skips_single_side = 1;
+        }
+        else
+        {
+            self->mode_index = BattleTargetSelector::MODE_ENEMY;
+            count++;
+            self->mode_flags = TARGETS_ENEMY;
+        }
+    }
+
+    if (allows_mode(allowed, TARGETS_WHOLE_PARTY))
+    {
+        count++;
+        self->mode_index = BattleTargetSelector::MODE_WHOLE_PARTY;
+        self->mode_flags = TARGETS_WHOLE_PARTY;
+    }
+
+    if (allows_mode(allowed, TARGETS_PARTY_MEMBER))
+    {
+        if (allowed & TARGETS_ENEMIES)
+        {
+            self->skips_single_side = 1;
+        }
+        else
+        {
+            self->mode_index = BattleTargetSelector::MODE_PARTY_MEMBER;
+            self->mode_flags = TARGETS_PARTY_MEMBER;
+            count++;
+        }
+    }
 }
 
 /**
@@ -1774,116 +2213,11 @@ void BattleTargetSelector::start_target_selection(s32 kind, s32 allowed, s32 fir
 
     if (first != 0)
     {
-        mode_flags = first;
-        s32 flags = mode_flags;
-
-        if (allows_mode(flags, TARGETS_PARTY | TARGETS_ONE))
-        {
-            if (flags & TARGETS_ENEMIES)
-            {
-                skips_single_side = 1;
-            }
-            else
-            {
-                mode_index = MODE_PARTY_MEMBER;
-                count++;
-            }
-        }
-
-        if (allows_mode(flags, TARGETS_PARTY | TARGETS_WHOLE_SIDE))
-        {
-            count++;
-            mode_index = MODE_WHOLE_PARTY;
-        }
-
-        if (allows_mode(flags, TARGETS_ENEMIES | TARGETS_ONE))
-        {
-            if (flags & TARGETS_PARTY)
-            {
-                skips_single_side = 1;
-            }
-            else
-            {
-                count++;
-                mode_index = MODE_ENEMY;
-            }
-        }
-
-        if (allows_mode(flags, TARGETS_ENEMIES | TARGETS_WHOLE_SIDE))
-        {
-            count++;
-            mode_index = MODE_ALL_ENEMIES;
-        }
-
-        if (allows_mode(flags, TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE))
-        {
-            count++;
-            mode_index = MODE_ANYONE;
-        }
-
-        if (allows_mode(flags, TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_WHOLE_SIDE))
-        {
-            count++;
-            mode_index = MODE_EVERYONE;
-        }
+        use_given_mode(this, first, count);
     }
     else
     {
-        if (allows_mode(allowed, TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_WHOLE_SIDE))
-        {
-            count++;
-            mode_index = MODE_EVERYONE;
-            mode_flags = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_WHOLE_SIDE;
-        }
-
-        if (allows_mode(allowed, TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE))
-        {
-            count++;
-            mode_index = MODE_ANYONE;
-            mode_flags = TARGETS_PARTY | TARGETS_ENEMIES | TARGETS_ONE;
-        }
-
-        if (allows_mode(allowed, TARGETS_ENEMIES | TARGETS_WHOLE_SIDE))
-        {
-            count++;
-            mode_index = MODE_ALL_ENEMIES;
-            mode_flags = TARGETS_ENEMIES | TARGETS_WHOLE_SIDE;
-        }
-
-        if (allows_mode(allowed, TARGETS_ENEMIES | TARGETS_ONE))
-        {
-            if (allowed & TARGETS_PARTY)
-            {
-                skips_single_side = 1;
-            }
-            else
-            {
-                mode_index = MODE_ENEMY;
-                count++;
-                mode_flags = TARGETS_ENEMIES | TARGETS_ONE;
-            }
-        }
-
-        if (allows_mode(allowed, TARGETS_PARTY | TARGETS_WHOLE_SIDE))
-        {
-            count++;
-            mode_index = MODE_WHOLE_PARTY;
-            mode_flags = TARGETS_PARTY | TARGETS_WHOLE_SIDE;
-        }
-
-        if (allows_mode(allowed, TARGETS_PARTY | TARGETS_ONE))
-        {
-            if (allowed & TARGETS_ENEMIES)
-            {
-                skips_single_side = 1;
-            }
-            else
-            {
-                mode_index = MODE_PARTY_MEMBER;
-                mode_flags = TARGETS_PARTY | TARGETS_ONE;
-                count++;
-            }
-        }
+        use_first_allowed_mode(this, allowed, count);
     }
 
     mode_count = count;
@@ -1892,9 +2226,7 @@ void BattleTargetSelector::start_target_selection(s32 kind, s32 allowed, s32 fir
 
     if (text != 0)
     {
-        text->rect.x = TARGET_HINT_X + hint_slide_x;
-        text->rect.y = TARGET_HINT_Y;
-        text->needs_redraw = 1;
+        place_target_text(text, TARGET_HINT_X + hint_slide_x, TARGET_HINT_Y);
         text->enabled = 1;
     }
 
@@ -1926,6 +2258,103 @@ BattleTargetSelector::~BattleTargetSelector()
 }
 
 /**
+ * @brief Create the text with the name of the target.
+ * @param self Target selector.
+ * @param player Player of a versus battle, or a negative number for the normal battle.
+ */
+static inline void create_name_text(BattleTargetSelector* self, s32 player)
+{
+    self->name_text = 0;
+
+    if (player <= -1)
+    {
+        LibTextWidget* text = new (0) LibTextWidget;
+
+        if (text != 0)
+        {
+            text->init_resource_rectangle(TARGET_NAME_X, TARGET_NAME_Y, TARGET_TEXT_WIDTH, TARGET_TEXT_HEIGHT, g_battle->status->character_names, 1, 1);
+            text->set_scale(TARGET_TEXT_SCALE, TARGET_TEXT_SCALE);
+            text->horizontal_align = 2;
+            text->needs_redraw = 1;
+            text->set_glyph_spacing(0.8f);
+            text->enabled = 0;
+            lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], text);
+            self->name_text = text;
+        }
+    }
+}
+
+/**
+ * @brief Create the text that tells how to change the target.
+ * @param self Target selector.
+ * @param player Player of a versus battle, or a negative number for the normal battle.
+ */
+static inline void create_hint_text(BattleTargetSelector* self, s32 player)
+{
+    self->hint_text = 0;
+
+    if (player <= -1)
+    {
+        LibTextWidget* text = new (0) LibTextWidget;
+
+        if (text != 0)
+        {
+            text->init_resource_rectangle(TARGET_HINT_X, TARGET_HINT_Y, TARGET_TEXT_WIDTH, TARGET_TEXT_HEIGHT, g_battle->status->battle_messages,
+                                          TARGET_MESSAGE_CHANGE_TARGET, 1);
+            text->set_scale(TARGET_TEXT_SCALE, TARGET_TEXT_SCALE);
+            text->horizontal_align = 0;
+            text->needs_redraw = 1;
+            text->set_scale(0.9f);
+            text->tint = 0x807A6B;
+            text->needs_redraw = 1;
+            text->set_color(0x2C1206);
+            text->enabled = 0;
+            lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], text);
+            self->hint_text = text;
+        }
+    }
+}
+
+/**
+ * @brief Create the marker on the ground, hidden.
+ * @return Marker, or null without memory.
+ */
+static inline BattleRangeDisplay* create_range_marker()
+{
+    BattleRangeDisplay* marker = new (0) BattleRangeDisplay;
+
+    if (marker != 0)
+    {
+        FieldVec4A position;
+        position.x = 0.0f;
+        position.y = 0.0f;
+        position.z = 0.0f;
+        position.w = 0.0f;
+        move_range_display(marker, &position);
+        set_range_display_radius(marker, 0.0f);
+        set_range_display_speed(marker, 0.5f);
+        marker->wave_width = 0.0f;
+        set_range_display_color(marker, 0x80FFFFFF);
+        marker->side_count = 24;
+        marker->ring_count = 10;
+        s32 effect_slot = g_battle->app->effects->add_without_leak_check(marker, 1, 2);
+
+        if (effect_slot >= 0)
+        {
+            marker->pool = 2;
+            marker->slot = effect_slot;
+            marker->create();
+        }
+        else
+        {
+            marker->destroy();
+        }
+    }
+
+    return marker;
+}
+
+/**
  * @brief Create the packets, the texts and the marker on the ground, and start without targets.
  * @param player Player of a versus battle, or a negative number for the normal battle, which also shows the texts.
  */
@@ -1946,14 +2375,14 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
     is_color_returning[2] = 0;
     color_steps[3] = 13;
     is_color_returning[3] = 0;
-    create_packets(packets, 0x23C);
+    create_packets(packets, TARGET_PACKET_SIZE);
 
     opacity = 1.0f;
     clear_vector((LibVector4*)&cursor_offset);
-    cursor_offset.y = -12.0f;
+    cursor_offset.y = TARGET_CURSOR_TOP;
     cursor_offset.w = 1.0f;
     clear_vector((LibVector4*)&cursor_speed);
-    cursor_speed.y = 3.0f;
+    cursor_speed.y = TARGET_CURSOR_FALL_SPEED;
     cursor_speed.w = 1.0f;
     selected_index = 0;
     result = TARGET_RESULT_NONE;
@@ -1983,79 +2412,9 @@ BattleTargetSelector::BattleTargetSelector(s32 player) : BattleScreenCallbackPas
         pad_index = 0;
     }
 
-    name_text = 0;
-
-    if (player <= -1)
-    {
-        LibTextWidget* text = new (0) LibTextWidget;
-
-        if (text != 0)
-        {
-            text->init_resource_rectangle(TARGET_NAME_X, TARGET_NAME_Y, TARGET_TEXT_WIDTH, TARGET_TEXT_HEIGHT, g_battle->status->character_names, 1, 1);
-            text->set_scale(TARGET_TEXT_SCALE, TARGET_TEXT_SCALE);
-            text->horizontal_align = 2;
-            text->needs_redraw = 1;
-            text->set_glyph_spacing(0.8f);
-            text->enabled = 0;
-            lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], text);
-            name_text = text;
-        }
-    }
-
-    hint_text = 0;
-
-    if (player <= -1)
-    {
-        LibTextWidget* text = new (0) LibTextWidget;
-
-        if (text != 0)
-        {
-            text->init_resource_rectangle(TARGET_HINT_X, TARGET_HINT_Y, TARGET_TEXT_WIDTH, TARGET_TEXT_HEIGHT, g_battle->status->battle_messages,
-                                          TARGET_MESSAGE_CHANGE_TARGET, 1);
-            text->set_scale(TARGET_TEXT_SCALE, TARGET_TEXT_SCALE);
-            text->horizontal_align = 0;
-            text->needs_redraw = 1;
-            text->set_scale(0.9f);
-            text->tint = 0x807A6B;
-            text->needs_redraw = 1;
-            text->set_color(0x2C1206);
-            text->enabled = 0;
-            lib_container_attach_widget(g_battle->app->layers[LAYER_BACK], text);
-            hint_text = text;
-        }
-    }
-
-    BattleRangeDisplay* marker = new (0) BattleRangeDisplay;
-
-    if (marker != 0)
-    {
-        FieldVec4A position;
-        position.x = 0.0f;
-        position.y = 0.0f;
-        position.z = 0.0f;
-        position.w = 0.0f;
-        move_range_display(marker, &position);
-        set_range_display_radius(marker, 0.0f);
-        set_range_display_speed(marker, 0.5f);
-        marker->unk58 = 0.0f;
-        set_range_display_color(marker, 0x80FFFFFF);
-        marker->side_count = 24;
-        marker->ring_count = 10;
-        s32 effect_slot = g_battle->app->effects->add_without_leak_check(marker, 1, 2);
-
-        if (effect_slot >= 0)
-        {
-            marker->pool = 2;
-            marker->slot = effect_slot;
-            marker->create();
-        }
-        else
-        {
-            marker->destroy();
-        }
-    }
-
-    range_marker = marker;
+    create_name_text(this, player);
+    create_hint_text(this, player);
+    range_marker = create_range_marker();
     characters = g_battle->app->characters;
     has_no_target = 0;
 }

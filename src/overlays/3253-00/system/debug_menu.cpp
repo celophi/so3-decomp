@@ -1119,7 +1119,7 @@ void BattleDebugMenu::update()
     }
 
     resident_packet_rewind(packet);
-    packet->unk15 = 1;
+    packet->is_blended = 1;
     resident_packet_set_alpha_2((ResidentPacket*)packet, g_normal_blend_alpha[0]);
     resident_packet_add_rectangle(packet, 0, 0, g_battle->viewport_right - g_battle->viewport_left, g_battle->viewport_bottom - g_battle->viewport_top,
                                   0xFFFFFE, 0x58001020);

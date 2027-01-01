@@ -10534,7 +10534,7 @@ void SkillHpMpGaugeDrawer::draw_packet(u32 first, u32 depth, float value)
     {
         packet->unk08 = packet->unk00 + 64;
         packet->unk0c = packet->unk08;
-        packet->unk15 = 0;
+        packet->is_blended = 0;
         resident_packet_set_alpha_2(packet, g_normal_blend_alpha[0]);
         build_packet();
     }
