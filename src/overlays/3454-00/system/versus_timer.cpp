@@ -267,7 +267,7 @@ void BattleVersusTimer::update()
 
             break;
         case 2:
-            if (g_battle->status->time_left <= 0.0f || g_battle->get_unk68()->phase >= 5)
+            if (g_battle->status->time_left <= 0.0f || g_battle->get_status()->phase >= BATTLE_PHASE_DECIDED)
             {
                 slide_x = 0.0f;
                 step++;

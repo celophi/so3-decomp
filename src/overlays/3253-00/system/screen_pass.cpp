@@ -227,7 +227,7 @@ struct Battle1FF150Object3
 };
 
 /**
- * @brief Start a packet with a FLUSHA and a DIRECT code, and remember where the DIRECT code is.
+ * @brief Start a packet with an empty quadword, and remember its last word, where the DIRECT code goes.
  * @param packet Packet to start.
  */
 void BattleScreenDmaPass::begin_packet(ResidentPacket* packet)

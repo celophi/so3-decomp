@@ -14,9 +14,6 @@
 #include "overlays/3253-00/characters/character_status.h"
 #include "overlays/lib/camera_context.h"
 
-#define TARGET_QUAD_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_IIP | GS_PRIM_ABE | GS_PRIM_CTXT)
-#define TARGET_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TME | GS_PRIM_ABE | GS_PRIM_CTXT)
-#define TARGET_IMAGE_TEX0 (GS_TEX0_TBW(8) | GS_TEX0_PSM(GS_PSMT4HH) | GS_TEX0_TW(9) | GS_TEX0_TH(8) | GS_TEX0_TCC)
 #define TARGET_NAME_DEPTH 0xFFF31B
 #define TARGET_CURSOR_DEPTH 0xFFF43D
 #define TARGET_ENEMY_ICON 52
@@ -256,7 +253,7 @@ void BattleTargetSelector::draw_target_name_bar(ResidentPacket* buffer)
     length = TARGET_BAR_MARGIN + name_width * scale_x;
     right = name_slide_x + (TARGET_AREA_WIDTH * scale_x + (float)origin_x);
     y = 0.5f * (8.8f * scale_y) + (TARGET_BAR_Y * scale_y + (float)origin_y);
-    *packet++ = TARGET_QUAD_PRIM;
+    *packet++ = BATTLE_QUAD_PRIM;
     fade_color(left_color, alpha);
     length = right - length;
     *(u32*)packet++ = left_color;
@@ -275,7 +272,7 @@ void BattleTargetSelector::draw_target_name_bar(ResidentPacket* buffer)
     {
         *packet++ = sprite_tag[0];
         *packet++ = sprite_tag[1];
-        *packet++ = TARGET_SPRITE_PRIM;
+        *packet++ = BATTLE_SPRITE_PRIM;
         u32* rgba = (u32*)packet++;
         set_color(rgba, scale_alpha(tint, alpha));
         BattleImageRegion* image = get_image(icon);
@@ -356,7 +353,7 @@ static inline void draw_cursor_shadow(BattleTargetSelector* self, BattleTargetSh
         s32 grow_x = scale_x * (float)(i * 4 + 4);
         shadow->tag[1] = self->flat_quad_tag[1];
         s32 grow_y = scale_y * (float)((i * 2 + 2) / 2);
-        shadow->primitive = TARGET_QUAD_PRIM;
+        shadow->primitive = BATTLE_QUAD_PRIM;
         u32 color = with_alpha(0x101010, 64.0f, alpha);
         shadow->color = color;
         shadow->corners[0] = pack_position(left[0] - grow_x, top[0] - grow_y, TARGET_CURSOR_DEPTH);
@@ -389,7 +386,7 @@ static inline void draw_cursor_arrow(BattleTargetSelector* self, ResidentPacket*
         float next = width - TARGET_ARROW_STEP;
         part->tag[0] = self->shaded_quad_tag[0];
         part->tag[1] = self->shaded_quad_tag[1];
-        part->primitive = TARGET_QUAD_PRIM;
+        part->primitive = BATTLE_QUAD_PRIM;
         part->top_left_color = scale_alpha(colors[i], alpha);
         part->top_left = pack_position(left[i], top[i], TARGET_CURSOR_DEPTH);
         part->top_right_color = scale_alpha(colors[i], alpha);
@@ -451,7 +448,7 @@ void BattleTargetSelector::draw_target_cursors(ResidentPacket* buffer)
             s64* packet = (s64*)resident_packet_reserve(buffer, 3);
             *packet++ = sprite_tag[0];
             *packet++ = sprite_tag[1];
-            *packet++ = TARGET_SPRITE_PRIM;
+            *packet++ = BATTLE_SPRITE_PRIM;
             set_color((u32*)packet++, make_color(alpha, TARGET_PLAIN_COLOR));
             BattleImageRegion* image = get_image(TARGET_CURSOR_ICON);
             s32 icon_x = x + (float)(-image->width / 2 + 2) * scale_x;
@@ -579,7 +576,7 @@ void BattleTargetSelector::draw_target_selector()
     u16 image_page = status->image_address;
     u16 palette_block = status->palette_address;
     load_battle_palette(buffer, palette_block);
-    resident_packet_set_tex0_2(buffer, (u64)image_page | TARGET_IMAGE_TEX0 | (s64)palette_block << 6 << 31);
+    resident_packet_set_tex0_2(buffer, (u64)image_page | BATTLE_IMAGE_TEX0 | (s64)palette_block << 6 << 31);
     cursor_count = 0;
 
     if (selects_all == 0 || selects_self)

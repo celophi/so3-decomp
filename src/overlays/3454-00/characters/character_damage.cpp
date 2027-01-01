@@ -47,7 +47,6 @@ class Battle2ABE30Object5;
 class BattleActor;
 
 struct BattleObject6C4;
-class BattleStatusPanel;
 
 extern s32 D_3DCE10[];
 extern u8 D_3DCE40[];
@@ -4443,7 +4442,7 @@ void lose_mp(BattleActor* self, s32 amount, s32 shows_number, s32 skips_record, 
 
     if (self->is_enemy == 0 && result > 0)
     {
-        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
+        g_battle->app->member_panels->shake_portrait(self);
     }
 }
 #pragma pop
@@ -4591,7 +4590,7 @@ void lose_hp(BattleActor* self, s32 amount, s32 shows_number, s32 skips_record, 
             battle->status->party_damage_taken = total;
         }
 
-        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
+        g_battle->app->member_panels->shake_portrait(self);
     }
 
     result -= 0x3D6;

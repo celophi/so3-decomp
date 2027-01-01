@@ -42,7 +42,6 @@ class BattlePlayerActor;
 struct Battle3A8F80Object10;
 struct Battle3AA510Object2;
 struct BattleObject6C4;
-class BattleStatusPanel;
 
 extern s32 D_3DD490[];
 extern u8 D_3DD4C0[];
@@ -3948,7 +3947,7 @@ void lose_mp(BattleActor* self, s32 amount, s32 shows_number)
 
     if (self->is_enemy == 0 && result > 0)
     {
-        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
+        g_battle->app->member_panels->shake_portrait(self);
     }
 }
 
@@ -4055,7 +4054,7 @@ void lose_hp(BattleActor* self, s32 amount, s32 shows_number)
             battle->status->party_damage_taken = total;
         }
 
-        shake_member_panel((BattleStatusPanel*)g_battle->app->member_panels, self);
+        g_battle->app->member_panels->shake_portrait(self);
     }
 
     if (result > 99999)

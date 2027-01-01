@@ -691,7 +691,7 @@ u8 BattleActor::update_escape()
     FieldVec4A vector4;
     u8 state2 = 0;
 
-    if (g_battle->get_unk68()->phase >= 5 && (g_battle->status->unk07 & 7) != BATTLE_OUTCOME_ESCAPED)
+    if (g_battle->get_status()->phase >= BATTLE_PHASE_DECIDED && (g_battle->status->unk07 & 7) != BATTLE_OUTCOME_ESCAPED)
     {
         set_motion(0, 0.0f, 0, 0);
     }

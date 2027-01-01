@@ -154,7 +154,7 @@ struct Battle2089F0Packet
 /**
  * @brief Write a texture corner in ST coordinates, with S scaled.
  * @param out Receives S and T.
- * @param uv Column and row in sixteenths of a texel, the row in the upper half.
+ * @param uv Column and row in 4096ths of the texture, the row in the upper half.
  * @param scale Scale for S.
  */
 static inline void set_scaled_uv(float* out, const u32& uv, float scale)
@@ -182,7 +182,7 @@ static inline void set_color_with_alpha(u32* out, u32 color, float alpha)
  */
 static inline BattleImageRegion* get_second_image(s32 index)
 {
-    return &(g_battle->status->face_image_table->unk04)[index];
+    return &g_battle->status->face_image_table->regions[index];
 }
 
 /**

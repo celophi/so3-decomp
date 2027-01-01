@@ -263,6 +263,8 @@ struct LibCharacterRecord
     s32 unkc0;
 };
 
+#define BATTLE_STRATEGY_MANUAL 5
+
 /** Checksum-protected 0x114-byte character equipment and skill record. */
 struct LibCharacterEquipment
 {

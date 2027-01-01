@@ -2,11 +2,14 @@
 #define SO3_OVERLAYS_3454_00_BATTLE_PACKETS_H
 
 #include "types.h"
+#include "gs.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/lib/clip_region.h"
 #include "overlays/lib/transitions.h"
 
 struct LibTextWidget;
+struct LibCharacterRecord;
+struct LibCharacterEquipment;
 class BattleActor;
 
 class LibImageCapture;
@@ -626,7 +629,7 @@ public:
     u8 unk2ac[0x4];
 };
 
-/** Packet object with vtable D_15C500 in main data. */
+/** Panels of the party members at the bottom of the battle screen, with vtable D_15C500 in main data. */
 class BattleMemberPanels : public BattleScreenDmaPass
 {
 public:
@@ -640,95 +643,189 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
-    s32 unkf0[3];
-    void* unkfc;
-    void* unk100;
-    s8 is_closing;
+    enum
+    {
+        MEMBER_COUNT = 3
+    };
+
+    enum Gauge
+    {
+        GAUGE_HP = 0,
+        GAUGE_MP = 1,
+        GAUGE_FURY = 2,
+        GAUGE_COUNT = 3
+    };
+
+    /** Values of slide_step. */
+    enum SlideStep
+    {
+        SLIDE_WAITING = 0,
+        SLIDE_IN = 1,
+        SLIDE_SHOWN = 2,
+        SLIDE_OUT = 3
+    };
+
+    /** Values of strategy_sign_steps. */
+    enum StrategySignStep
+    {
+        SIGN_NONE = 0,
+        SIGN_RISING = 1,
+        SIGN_STAYING = 2,
+        SIGN_DROPPING = 3
+    };
+
+    /** Values of frame_edge_step and escape_sign_step; after the last one the light stays low for a while. */
+    enum BlinkStep
+    {
+        BLINK_BRIGHTENING = 0,
+        BLINK_BRIGHT = 1,
+        BLINK_DARKENING = 2
+    };
+
+    /**
+     * @brief Shake the portrait of a member and tint its panel for a moment.
+     * @param actor Member that took damage.
+     */
+    void shake_portrait(BattleActor* actor);
+
+#ifndef SO3_BATTLE_3253
+    /**
+     * @brief Draw the glowing sign of the player who controls a member: P1, P2 or CPU.
+     * @param member Place of the member.
+     * @param buffer Packet to write to.
+     * @param actor Actor of the member.
+     */
+    void draw_player_icon(s32 member, ResidentPacket* buffer, BattleActor* actor);
+#endif
+
+    /**
+     * @brief Watch a member's strategy, and float a sign over the member's head when it changes to or from manual.
+     * @param index Place of the member.
+     * @param buffer Packet to write to.
+     */
+    void draw_strategy_sign(s32 index, ResidentPacket* buffer);
+
+    /**
+     * @brief Draw the word MANUAL on a member's panel, fading it in or out with the strategy.
+     * @param member Place of the member.
+     * @param buffer Packet to write to.
+     */
+    void draw_manual_sign(s32 member, ResidentPacket* buffer);
+
+    /**
+     * @brief Draw the word ESCAPE on a member's panel; it blinks until the member is out of the battle.
+     * @param member Place of the member.
+     * @param buffer Packet to write to.
+     */
+    void draw_escape_sign(s32 member, ResidentPacket* buffer);
+
+    /**
+     * @brief Draw an icon for each condition a member suffers from.
+     * @param index Place of the member.
+     * @param buffer Packet to write to.
+     * @param actor Actor of the member.
+     */
+    void draw_conditions(s32 index, ResidentPacket* buffer, BattleActor* actor);
+
+    /**
+     * @brief Draw HP, MP and fury of a member as numbers, in a warning color when they are low.
+     * @param index Place of the member.
+     * @param buffer Packet to write to.
+     */
+    void draw_numbers(s32 index, ResidentPacket* buffer);
+
+    /**
+     * @brief Draw the bars for HP, MP and fury of a member, with the part that was just lost and their labels.
+     * @param index Place of the member.
+     * @param buffer Packet to write to.
+     */
+    void draw_bars(s32 index, ResidentPacket* buffer);
+
+    /**
+     * @brief Draw the face of a member.
+     * @param member Place of the member.
+     * @param buffer Packet to write to.
+     * @param record Record of the member.
+     * @param actor Actor of the member.
+     */
+    void draw_portrait(s32 member, ResidentPacket* buffer, LibCharacterRecord* record, BattleActor* actor);
+
+    /**
+     * @brief Draw a red gradient over a member's panel that fades with the time since the damage.
+     * @param index Place of the member.
+     * @param buffer Packet to write to.
+     */
+    void draw_damage_tint(s32 index, ResidentPacket* buffer);
+
+    /**
+     * @brief Draw the glow and the frame of the controlled member's panel; they slide there from the last one.
+     * @param member Place of the controlled member.
+     * @param buffer Packet to write to.
+     */
+    void draw_controlled_frame(s32 member, ResidentPacket* buffer);
+
+    /** @brief Fill the current packet with the panels of all members. */
+    void draw_panels();
+
+    BattleActor* members[MEMBER_COUNT];
+    LibCharacterRecord** records;
+    LibCharacterEquipment** equipment;
+    u8 is_closing;
+    u8 unk105;
+    s32 drawn_target_flags;
+    BattleActor* drawn_target;
+#ifndef SO3_BATTLE_3253
+    s32 column_spacing;
+#endif
+    float target_glow_phase;
+    float strategy_sign_opacity;
+    float detail_opacity;
+    float slide_offset;
+    float slide_speed;
+    float panels_x;
+    float panels_y;
+    float frame_glow_phase;
+    float frame_x;
+#ifndef SO3_BATTLE_3253
+    float player_icon_phase;
+#endif
+    float manual_sign_phase;
+    float low_fury_phase;
+    float frame_edge_level;
+    float escape_sign_level;
+    float lost_widths[MEMBER_COUNT][GAUGE_COUNT];
+    float bar_widths[MEMBER_COUNT][GAUGE_COUNT];
+    float strategy_sign_fades[MEMBER_COUNT];
+    float strategy_sign_heights[MEMBER_COUNT];
+    float strategy_sign_speeds[MEMBER_COUNT];
+    float manual_sign_levels[MEMBER_COUNT];
+    float condition_phase;
+    float paralysis_ticks;
+    float freeze_brightness;
+    float freeze_flash_wait;
+    float confusion_angle;
+    GsGifTag shaded_quad_tag;
+    GsGifTag flat_quad_tag;
+    GsGifTag shaded_sprite_tag;
+    GsGifTag sprite_tag;
+    s32 slide_step;
+    s32 slide_wait;
 #ifdef SO3_BATTLE_3253
-    u8 unk105;
-    u8 unk106[0x2];
-    s32 unk108;
-    s32 unk10c;
-    float unk110;
-    float unk114;
-    float unk118;
-    float unk11c;
-    float unk120;
-    float unk124;
-    float unk128;
-    s32 unk12c;
-    float unk130;
-    s32 unk134;
-    s32 unk138;
-    float unk13c;
-    s32 unk140;
-    u8 unk144[0x6C];
-    float unk1b0[3];
-    float unk1bc;
-    float unk1c0;
-    float unk1c4;
-    float unk1c8;
-    float unk1cc;
-    u8 unk1d0[0x40];
-    s32 unk210;
-    s32 unk214;
     s32 unk218;
     s32 unk21c;
-    s32 unk220[3];
-    u8 unk22c[0x24];
-    s32 unk250;
-    s8 unk254;
-    s8 unk255;
-    s8 unk256;
-    s8 unk257;
-    u8 unk258[0x3];
-    s8 unk25b[5];
 #else
-    u8 unk105;
-    u8 unk106[0x2];
-    s32 unk108;
-    s32 unk10c;
-    s32 unk110;
-    float unk114;
-    float unk118;
-    float unk11c;
-    float unk120;
-    float unk124;
-    float unk128;
-    float unk12c;
-    s32 unk130;
-    float unk134;
-    s32 unk138;
-    s32 unk13c;
-    s32 unk140;
-    float unk144;
-    s32 unk148;
-    u8 unk14c[0x6C];
-    float unk1b8[3];
-    float unk1c4;
-    float unk1c8;
-    float unk1cc;
-    float unk1d0;
-    float unk1d4;
-    u8 unk1d8[16];
-    u8 unk1e8[16];
-    u8 unk1f8[16];
-    u8 unk208[16];
-    s32 unk218;
-    s32 unk21c;
     s32 unk220;
     s32 unk224;
-    s32 unk228[3];
-    u8 unk234[0x24];
-    s32 unk258;
-    s8 unk25c;
-    s8 unk25d;
-    s8 unk25e;
-    s8 unk25f;
-    u8 unk260[0x3];
-    s8 unk263[3];
-    u8 unk266[0xA];
 #endif
+    s32 shake_ticks[MEMBER_COUNT];
+    s32 lost_width_delays[MEMBER_COUNT][GAUGE_COUNT];
+    s32 framed_member;
+    u8 frame_edge_ticks;
+    u8 frame_edge_step;
+    u8 escape_sign_ticks;
+    u8 escape_sign_step;
+    u8 last_strategies[MEMBER_COUNT];
+    u8 strategy_sign_steps[MEMBER_COUNT];
 };
 
 /** Object that copies a part of the display, scaled to 64 by 96 pixels, into a buffer, with vtable D_170CA0 in main data. */

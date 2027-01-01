@@ -144,7 +144,7 @@ segments:
         name: battle_system
         linker_section: .rodata.003E07A0
         rodata_anchors:
-          - {function: draw_member_conditions__FP17BattleStatusPaneliiP11BattleActor, offset: 0x0, size: 0x18}
+          - {function: draw_conditions__18BattleMemberPanelsFiP14ResidentPacketP11BattleActor, offset: 0x0, size: 0x18}
           - {function: load_game_over_texture__FPv, offset: 0x20, size: 0x20}
         linker_section_order: .rodata
       - [0x1FDCE0, rodatabin, rodata_3E07E0]
