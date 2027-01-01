@@ -788,9 +788,9 @@ public:
         u16 repeated;
     } inputs[2];
     u16 unk5fc;
-    u8 unk5fe;
-    u8 unk5ff;
-    u8 unk600;
+    u8 visible;
+    u8 updates_enabled;
+    u8 draws_enabled;
     u8 release_queued;
     u8 unk602[2];
 };

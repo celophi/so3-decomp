@@ -17,6 +17,60 @@
 
 struct LibCharacterEquipment;
 struct LibCharacterRecord;
+struct LibSystemSaveTask;
+
+/** Titles of a result heading. */
+enum BattleResultTitle
+{
+    BATTLE_RESULT_TITLE_WIN = 0,
+    BATTLE_RESULT_TITLE_LEVEL_UP = 1,
+    BATTLE_RESULT_TITLE_TROPHIES = 2
+};
+
+/** Small headings above the first result line. */
+enum BattleLineHeading
+{
+    BATTLE_LINE_HEADING_NONE = 0,
+    BATTLE_LINE_HEADING_ITEM = 1,
+    BATTLE_LINE_HEADING_ITEMS = 2,
+    BATTLE_LINE_HEADING_SKILL = 3,
+    BATTLE_LINE_HEADING_SKILLS = 4
+};
+
+/** States of a result heading that other code sets; the ones between run by themselves. */
+enum BattleResultHeadingState
+{
+    BATTLE_RESULT_HEADING_IDLE = 0,
+    BATTLE_RESULT_HEADING_APPEAR = 1,
+    BATTLE_RESULT_HEADING_FADE_OUT = 6
+};
+
+/** Steps of a result line that other code sets. */
+enum BattleResultLineStep
+{
+    BATTLE_RESULT_LINE_IDLE = 0,
+    BATTLE_RESULT_LINE_SLIDE_IN = 1,
+    BATTLE_RESULT_LINE_RETURN = 3,
+    BATTLE_RESULT_LINE_SLIDE_OUT = 5,
+    BATTLE_RESULT_LINE_MOVE = 6,
+    BATTLE_RESULT_LINE_FADE_OUT = 8
+};
+
+/** Steps of a result number that other code sets. */
+enum BattleResultNumberStep
+{
+    BATTLE_RESULT_NUMBER_IDLE = 0,
+    BATTLE_RESULT_NUMBER_SLIDE_IN = 1,
+    BATTLE_RESULT_NUMBER_FADE_OUT = 3
+};
+
+/** Steps of the memory card slot window that other code sets or waits for. */
+enum BattleCardSlotStep
+{
+    BATTLE_CARD_SLOT_CLOSED = 0,
+    BATTLE_CARD_SLOT_OPEN = 1,
+    BATTLE_CARD_SLOT_CLOSE = 4
+};
 
 /** Widget that steps an array of image animations, with vtable D_15E230 in main data. */
 class BattleAnimatedWidget : public LibWidget
@@ -83,6 +137,8 @@ public:
     }
 
     virtual void update_widget();
+
+    s32 digit_count;
 };
 
 /** Quad widget that grows in and then settles, with a color for each end and vtable D_15E320 in main data. */
@@ -139,7 +195,7 @@ public:
 
     virtual void update_state();
 
-    s32 unkf0;
+    LibSystemSaveTask* save_task;
     LibMovingWidget cursor;
     LibAggregateFrame panel;
     LibMarker marker;
@@ -166,7 +222,6 @@ public:
     BattleResultFrame frame;
     BattleImageLabel label;
     BattleImageNumber number;
-    u8 unk258[4];
     float timer;
     s32 state;
 };
@@ -183,13 +238,16 @@ public:
 
     virtual void update_state();
 
-    void* unkf0;
+    s32* finished_count;
     BattleResultFrame frame;
     BattleImageLabel heading;
     LibTextWidget text;
     float x;
     float y;
-    u8 unk308[0x10];
+    float speed;
+    u8 unk30c[4];
+    float goal_x;
+    float goal_y;
     s8 moves_down;
     s8 step;
 };
@@ -206,11 +264,13 @@ public:
 
     virtual void update_state();
 
-    void* unkf0;
+    s32* finished_count;
     BattleResultFrame frame;
     BattleImageLabel label;
     BattleImageNumber number;
-    u8 unk25c[0x10];
+    float x;
+    float goal_x;
+    float speed;
     s32 step;
 };
 
@@ -228,7 +288,7 @@ public:
 
     BattleImageLabel label;
     BattleImageNumber number;
-    u8 unk1d0[0x10];
+    u8 unk1d4[0xC];
     s32 step;
 };
 

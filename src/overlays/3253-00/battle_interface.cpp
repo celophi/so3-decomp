@@ -127,7 +127,7 @@
 #include "interface/text_list.cpp"
 #include "interface/tactical_skill_window.cpp"
 #include "interface/image_lib.cpp"
-#include "interface/battle_result.cpp"
+#include "interface/BattleResult.cpp"
 #include "interface/result_widgets.cpp"
 #include "interface/equipment_list.cpp"
 #include "interface/battle_trophies.cpp"

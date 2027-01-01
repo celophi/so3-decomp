@@ -203,7 +203,7 @@ void update_disc_error(Battle1F30E0Object7* self)
             self->unk38 = error_kind;
             BattleStatus* status = g_battle->status;
             status->requested_pause_flags |= 8;
-            g_field_runtime->unk5ff = 0;
+            g_field_runtime->updates_enabled = 0;
             create_disc_error_panel((Battle1F2D40Object11*)self, error_kind, 0);
             Battle1F30E0Object4* second_panel = self->unk28;
 
@@ -239,7 +239,7 @@ void update_disc_error(Battle1F30E0Object7* self)
             }
 
             g_battle->status->requested_pause_flags &= ~8;
-            g_field_runtime->unk5ff = 1;
+            g_field_runtime->updates_enabled = 1;
             self->unk14++;
             return;
         }

@@ -146,19 +146,19 @@ void LibCallbackTransform::build_packet(const void* matrix, void* context)
     FieldRuntime* runtime = g_field_runtime;
     bool third = false;
 
-    if (runtime->unk600 && draws_enabled)
+    if (runtime->draws_enabled && draws_enabled)
     {
         third = true;
     }
 
-    bool first = runtime->unk5fe != 0;
+    bool first = runtime->visible != 0;
 
     if (first)
     {
         first = visible != 0;
     }
 
-    bool second = runtime->unk5ff != 0;
+    bool second = runtime->updates_enabled != 0;
 
     if (second)
     {

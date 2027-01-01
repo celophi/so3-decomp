@@ -201,7 +201,7 @@ segments:
         name: battle_interface
         linker_section: .rodata.003E0D30
         rodata_anchors:
-          - {function: update_trophy_page__FP20Battle22CC10Object12, offset: 0x0, size: 0x4C}
+          - {function: update_trophy_page__18BattleResultWindowFv, offset: 0x0, size: 0x4C}
         linker_section_order: .rodata
       - [0x1FE27C, rodatabin, rodata_3E0D7C]
       - start: 0x1FE290

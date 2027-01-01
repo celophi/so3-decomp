@@ -984,9 +984,9 @@ FieldRuntime::FieldRuntime(float width, float height, u16 reserved_width, u16 re
     inputs[0].held = 0;
     inputs[1].pressed = 0;
     inputs[1].held = 0;
-    unk600 = 1;
-    unk5ff = 1;
-    unk5fe = 1;
+    draws_enabled = 1;
+    updates_enabled = 1;
+    visible = 1;
     release_queued = 0;
     g_update_list->append_node(this, -1);
 }

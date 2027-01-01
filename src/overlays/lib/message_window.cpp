@@ -100,14 +100,11 @@ LibMessageWindow::~LibMessageWindow()
 {
 }
 
-#define LIB_MESSAGE_WINDOW_STATE_WAIT 4
-#define LIB_MESSAGE_WINDOW_STATE_WAIT_END 6
-
 /**
- * @brief Advance from state 4 or 6 to the next state.
+ * @brief Let a window that holds after its text go on and close.
  * @return One when the state advanced, otherwise zero.
  */
-s32 LibMessageWindow::func_00461B60()
+s32 LibMessageWindow::release_hold()
 {
     if (state != LIB_MESSAGE_WINDOW_STATE_WAIT && state != LIB_MESSAGE_WINDOW_STATE_WAIT_END)
     {
@@ -182,14 +179,14 @@ void LibMessageWindow::update_state()
             break;
         }
 
-        if (mode & 0x80000)
+        if (mode & LIB_MESSAGE_WINDOW_HOLD)
         {
             unk105f = 1;
         }
 
         state++;
     case 4:
-        if (mode & 0x80000)
+        if (mode & LIB_MESSAGE_WINDOW_HOLD)
         {
             break;
         }
@@ -361,7 +358,7 @@ s32 LibMessageWindow::setup(u32 source, s32 key, u32 mode, float x, float y, flo
         text.visible = 0;
     }
 
-    if (!(this->mode & 0x40000))
+    if (!(this->mode & LIB_MESSAGE_WINDOW_NO_WAIT_ICON))
     {
         text.wait_icon = &wait_icon;
     }

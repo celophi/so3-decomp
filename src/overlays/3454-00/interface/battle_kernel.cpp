@@ -274,7 +274,7 @@ void update_versus_pause(BattleVersusPause* self)
         if (self->player >= 0)
         {
             g_battle->status->requested_pause_flags |= 1;
-            g_field_runtime->unk5ff = 0;
+            g_field_runtime->updates_enabled = 0;
             ignore_held_attacks(g_battle->app, self->player);
             create_pause_fade(self);
             resident_sound_play(g_sound, 0xE, 0, 0, 0x7F, 0x40, 0);
@@ -400,7 +400,7 @@ void update_versus_pause(BattleVersusPause* self)
                 self->fade = 0;
             }
 
-            g_field_runtime->unk5ff = 1;
+            g_field_runtime->updates_enabled = 1;
             g_battle->status->requested_pause_flags &= ~1;
 
             for (s32 i = 0; i < 2; i++)

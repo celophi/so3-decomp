@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 
-struct Battle253C80Object2;
+class BattleResultWindow;
 
 class BattleActor;
 class BattleEndVoiceQueue;
@@ -72,7 +72,7 @@ public:
     s32 trophy_count;
     s32 icon_allocation;
     s32 icon_data;
-    Battle253C80Object2* result_window;
+    BattleResultWindow* result_window;
     s32 save_task;
     s32 defeat_menu;
     s32 file_reader;

@@ -3,38 +3,31 @@
 
 #include "types.h"
 
-struct Battle22B6A0Object;
-struct Battle22BA60Object6;
-struct Battle22C360Object;
-struct Battle22C790Object2;
+class BattleCardSlotWindow;
+class BattleResultHeading;
+class BattleResultLine;
+class BattleResultNumber;
+struct LibSystemSaveTask;
 
 /**
  * @brief Set the memory card slot window up and start it.
  * @param self Memory card slot window.
- * @param memory_card Memory card access, which tells the slots that can be used.
+ * @param save_task Save task, which tells the slots that hold a card.
  * @param text_slot Resource slot of the texts.
  * @return One on success, else zero.
  */
-s32 init_card_slot_window(Battle22B6A0Object* self, s32 memory_card, s32 text_slot);
+s32 init_card_slot_window(BattleCardSlotWindow* self, LibSystemSaveTask* save_task, u32 text_slot);
 
 /**
  * @brief Set the heading of a result page up. The second page has a number in its heading.
  * @param self Result heading.
  * @param layer Depth.
  * @param page Result page, 0 to 2.
- * @param level Number shown on page 1.
+ * @param number Number of levels gained, shown on page 1.
  * @param y Vertical position.
  * @return False when out of memory.
- * TODO: My guess is that the number is the level a character reached.
  */
-bool init_result_heading(Battle22BA60Object6* self, s32 layer, s32 page, s32 level, float y);
-
-/**
- * @brief Construct one glyph of a label.
- * @param self Glyph image.
- * @return The glyph image.
- */
-void* init_glyph_image(void* self);
+bool init_result_heading(BattleResultHeading* self, s32 layer, s32 page, s32 number, float y);
 
 /**
  * @brief Set a line of a result page up.
@@ -47,7 +40,7 @@ void* init_glyph_image(void* self);
  * @param y Vertical position.
  * @return False when out of memory.
  */
-bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text_slot, s32 text, void* counter, float y);
+bool init_result_line(BattleResultLine* self, s32 layer, s32 heading, u32 text_slot, s32 text, s32* counter, float y);
 
 /**
  * @brief Set a number with its label up for a result page.
@@ -59,6 +52,6 @@ bool init_result_line(Battle22C360Object* self, s32 layer, s32 heading, s32 text
  * @param counter Counts the animations that ended.
  * @return False when out of memory.
  */
-bool init_result_number(Battle22C790Object2* self, float y, s32 layer, s32 label, s32 number, void* counter);
+bool init_result_number(BattleResultNumber* self, float y, s32 layer, s32 label, s32 number, s32* counter);
 
 #endif
