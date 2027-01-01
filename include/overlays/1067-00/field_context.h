@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "overlays/1067-00/ReadMapData.h"
-#include "overlays/1067-00/eased_value.h"
+#include "overlays/1067-00/EasedValue.h"
 #include "overlays/1067-00/field_runtime.h"
 
 class FieldCamera;
