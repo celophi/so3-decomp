@@ -70,4 +70,55 @@ static inline void load_battle_palette(ResidentPacket* packet, u16 block)
     resident_packet_set_tex0_2(packet, (((u64)block << 6) & ~0x3FULL) << 31 | BATTLE_PALETTE_TEX0);
 }
 
+/**
+ * @brief Choose the battle's image sheet and one of its palettes as the texture.
+ * @param buffer Packet to write to.
+ * @param palette Palette of 16 colors.
+ */
+static inline void select_image_palette(ResidentPacket* buffer, s32 palette)
+{
+    u16 image_page = g_battle->status->image_address;
+    u16 palette_block = g_battle->status->palette_address;
+    load_battle_palette(buffer, palette_block);
+    resident_packet_set_tex0_2(buffer, (u64)image_page | BATTLE_IMAGE_TEX0 | (u64)palette_block << 37 | GS_TEX0_CSA(palette));
+}
+
+/**
+ * @brief Add the GIF tag and the primitive of a sprite to a packet.
+ * @param cursor Write position; moves past the added words.
+ * @param tag Tag.
+ */
+static inline void add_sprite_tag(s64*& cursor, const GsGifTag& tag)
+{
+    *(GsGifTag*)cursor = tag;
+    cursor[2] = BATTLE_SPRITE_PRIM;
+    cursor += 3;
+}
+
+/**
+ * @brief Add the color of a sprite to a packet.
+ * @param cursor Write position; moves past the added word.
+ * @param opacity Opacity; 1 is opaque.
+ * @param color Packed color without alpha.
+ */
+static inline void add_color(s64*& cursor, float opacity, u32 color)
+{
+    u32* out = (u32*)cursor;
+    cursor++;
+    set_color(out, make_color(opacity, color));
+}
+
+/**
+ * @brief Add a color that has an alpha of its own to a packet, faded.
+ * @param cursor Write position; moves past the added word.
+ * @param opacity Factor for the alpha.
+ * @param color Packed color.
+ */
+static inline void add_faded_color(s64*& cursor, float opacity, const u32& color)
+{
+    u32* out = (u32*)cursor;
+    cursor++;
+    set_color(out, scale_alpha(color, opacity));
+}
+
 #endif

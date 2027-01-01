@@ -77,7 +77,7 @@ segments:
           - {function: update__11BattleSetupFv, offset: 0x60, size: 0x20, table: 0}
           - {function: create_enemy_by_id__FPvUi, offset: 0x80, size: 0x9E4}
           - {function: create_party_actor__FPvi, offset: 0xA70, size: 0x2C}
-          - {function: load_versus_result_texture__FPv, offset: 0xAA0, size: 0x20}
+          - {function: load_texture__18BattleVersusResultFv, offset: 0xAA0, size: 0x20}
           - {function: update__18BattleVersusResultFv, offset: 0xAC0, size: 0x1C}
           - {function: update__17BattleVersusStartFv, offset: 0xAE0, size: 0x1C}
           - {function: set_notice_line__FP17BattleNoticePanel, offset: 0xB00, size: 0x1C}

@@ -666,7 +666,7 @@ public:
     u8 unkec[0x4];
     void* dust_bursts;
 #ifndef SO3_BATTLE_3253
-    void* versus_result;
+    class BattleVersusResult* versus_result;
 #endif
     BattlePads* pads;
     BattleEndFileLoader* field_file_reader;
@@ -782,7 +782,8 @@ enum
     ARCHIVE_GUARD_FRAGMENTS = 52,
     ARCHIVE_RING_WAVE_BREATH = 61,
     ARCHIVE_ITEM_EFFECTS = 63,
-    ARCHIVE_VERSUS_IMAGES = 65
+    ARCHIVE_VERSUS_IMAGES = 65,
+    ARCHIVE_VERSUS_TEXTURE = 66
 };
 
 /** Images of ARCHIVE_EFFECT_IMAGES. */

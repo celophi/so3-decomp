@@ -22,7 +22,6 @@
 #include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/game_over.h"
-#include "overlays/3253-00/system/versus_result.h"
 #include "overlays/lib/experience_table.h"
 #include "overlays/lib/shape.h"
 

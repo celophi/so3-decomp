@@ -2322,19 +2322,19 @@ void update_battle_ending(void* kernel)
             self->is_interface_closed = 1;
         }
 
-        if (is_versus != 0 && g_battle->unk2d_bits.is_versus_quit == 0 && (BattleVersusResult*)g_battle->app->versus_result == 0)
+        if (is_versus != 0 && g_battle->unk2d_bits.is_versus_quit == 0 && g_battle->app->versus_result == 0)
         {
             BattleVersusResult* versus_result = new (0) BattleVersusResult;
 
-            if (versus_result != 0 && versus_result->set_up_versus_result() != 0)
+            if (versus_result != 0 && versus_result->set_up() != 0)
             {
-                if (g_battle->unk2d & 1)
+                if (g_battle->unk2d_bits.is_time_over)
                 {
-                    versus_result->start_versus_result(1);
+                    versus_result->start(BattleVersusResult::ENDING_TIME_OVER);
                 }
                 else
                 {
-                    versus_result->start_versus_result(0);
+                    versus_result->start(BattleVersusResult::ENDING_BEATEN);
                 }
 
                 g_battle->app->versus_result = versus_result;
@@ -2346,7 +2346,7 @@ void update_battle_ending(void* kernel)
             }
         }
 
-        if (is_versus != 0 && (BattleVersusResult*)g_battle->app->versus_result == 0 && g_battle->unk2d_bits.is_versus_quit == 0)
+        if (is_versus != 0 && g_battle->app->versus_result == 0 && g_battle->unk2d_bits.is_versus_quit == 0)
         {
             return;
         }

@@ -24,7 +24,6 @@
 #include "overlays/3253-00/system/packet_helpers.h"
 #include "overlays/3253-00/system/screen_pass.h"
 #include "overlays/3454-00/system/SelectTarget.h"
-#include "overlays/3253-00/system/versus_result.h"
 #include "overlays/3253-00/system/versus_timer.h"
 #include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/battle_items.h"
