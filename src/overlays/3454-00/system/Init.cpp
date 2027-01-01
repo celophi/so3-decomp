@@ -1667,10 +1667,10 @@ static inline bool start(BattleVersusStart* banner)
     }
 
     banner->is_packet_ready = 1;
-    init_sprite_tag((GsGifTag*)banner->sprite_tag);
-    banner->offset_x = 0;
+    init_sprite_tag(&banner->sprite_tag);
+    banner->offset_x = 0.0f;
     banner->offset_y = -18.0f;
-    banner->scale = 0;
+    banner->scale = 0.0f;
     return true;
 }
 

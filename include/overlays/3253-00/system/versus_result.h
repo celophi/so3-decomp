@@ -18,8 +18,7 @@ void load_versus_result_texture(void* object);
 /**
  * @brief Switch the versus result from the end of the fight to the winner, which slides in from the left.
  * @param self Versus result.
- * @param result_kind Zero or one for a winning player, 2 for the other side, 3 for the message without a winner.
- * TODO: My guess is that 3 means a draw.
+ * @param result_kind Zero when player 1 wins, one for player 2, 2 for the computer, 3 for a draw.
  */
 void show_versus_winner(Battle1F6880Object* self, s32 result_kind);
 
@@ -31,7 +30,7 @@ void show_versus_winner(Battle1F6880Object* self, s32 result_kind);
 void start_versus_result(Battle1F6910Object* self, s32 result_kind);
 
 /**
- * @brief Draw one image of the versus result: first plain, then again shifted by six pixels in a second color.
+ * @brief Draw one image of the versus result: its shadow first, then the colored image six pixels up and to the left.
  * @param self Versus result.
  * @param packet_address Packet to add to.
  * @param offset_x Horizontal offset in pixels.

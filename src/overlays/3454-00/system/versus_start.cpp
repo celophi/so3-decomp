@@ -1,280 +1,296 @@
 #include "overlays/3454-00/system/versus_start.h"
+#include "overlays/3454-00/battle_random.h"
 #include "overlays/3454-00/interface/battle_interface_input.h"
+#include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/system/packet_helpers.h"
 
-struct Battle1F7840Owner
+#define VERSUS_WORD_DEPTH 0xFFF442
+#define VERSUS_WORD_STRETCH 1.1f
+#define VERSUS_WORD_PALETTE 0
+#define VERSUS_WORD_FADE_SPEED 0.2f
+#define VERSUS_SHADOW_DISTANCE 6.0f
+#define VERSUS_SHADOW_PALETTE 7
+#define VERSUS_SHADOW_COLOR 0x808080
+#define READY_COLOR 0x104480
+#define GO_COLOR 0x0E2290
+
+#define READY_WAIT_TICKS 30.0f
+#define READY_GROW_SPEED 0.25f
+#define READY_LARGEST_SCALE 2.2f
+#define READY_SHRINK_SPEED 0.18f
+#define READY_SCALE 1.9f
+#define GO_START_OPACITY 0.5f
+#define GO_START_SCALE 7.6f
+#define GO_SHRINK_SPEED 0.6f
+#define GO_SCALE 2.8f
+#define GO_STAY_TICKS 55.0f
+#define GO_SHAKE_X 8.0f
+#define GO_SHAKE_Y 4.0f
+
+/** Images of the battle's first image table that the banner shows. */
+enum VersusStartImage
 {
-    u8 unk00[0x90];
-    ResidentPacket* unk90[2];
-    s32 unk98;
-    s32 unk9c;
-    u8 unka0[0x8];
-    float unka8;
-    float unkac;
-    u8 unkb0[0x8];
-    float unkb8;
-    s8 unkbc[3];
-    u8 unkbf;
-    u8 unkc0[0x28];
-    s64 unke8;
-    s64 unkf0;
-    s32 unkf8;
-    float unkfc;
-    float unk100;
-    float unk104;
+    IMAGE_READY = 58,
+    IMAGE_GO = 59
 };
 
 /**
- * @brief Draw the start banner of a versus battle twice, plain and shifted in a second color. The second image
- *        shakes.
- * @param self Versus start banner.
+ * @brief Check whether the game or a disc error has stopped the battle.
+ * @param status Battle status.
+ * @return True during such a pause.
  */
-void build_versus_start_packet(Battle1F7840Owner* self)
+static inline bool is_paused(const BattleStatus* status)
 {
-    self->unkbc[self->unkbf] = 0;
-    ResidentPacket* packet = self->unk90[self->unkbf];
-    packet->unk08 = (u8*)(((s32)packet->unk00) + 0x40);
-    packet->unk0c = (u8*)(((s32)packet->unk08));
-    packet->is_blended = 1;
-    resident_packet_set_alpha_2((ResidentPacket*)packet, *(s64*)0x4ED330);
-    u16 image_address = g_battle->status->image_address;
-    u16 palette_address = g_battle->status->palette_address;
-    resident_packet_set_tex0_2((ResidentPacket*)packet, (((u64)palette_address << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-    resident_packet_set_tex0_2((ResidentPacket*)packet, (u64)image_address | 0x626C20000ULL | (u64)palette_address << 37 | (u64)7 << 56);
-    s64* cursor = (s64*)resident_packet_reserve((ResidentPacket*)packet, 0xC);
-    float opacity = self->unkb8;
-    float scale_x = self->unka8;
-    float scale_y = self->unkac;
-    float x = (float)self->unk98 + (320.0f + self->unkfc) * scale_x;
-    float y = (float)self->unk9c + 0.5f * (224.0f + self->unk100) * scale_y;
-    cursor[0] = self->unke8;
-    cursor[1] = self->unkf0;
-    cursor[2] = 0x256;
-    u32* color = (u32*)(cursor + 3);
+    return (status->pause_flags & (BATTLE_PAUSE_GAME | BATTLE_PAUSE_DISC_ERROR)) != 0;
+}
 
-    set_color(color, make_color(opacity, 0x808080));
+/**
+ * @brief Choose the battle's image sheet and one of its palettes as the texture.
+ * @param buffer Packet to write to.
+ * @param palette Palette of 16 colors.
+ */
+static inline void select_image_palette(ResidentPacket* buffer, s32 palette)
+{
+    u16 image_page = g_battle->status->image_address;
+    u16 palette_block = g_battle->status->palette_address;
+    load_battle_palette(buffer, palette_block);
+    resident_packet_set_tex0_2(buffer, (u64)image_page | BATTLE_IMAGE_TEX0 | (u64)palette_block << 37 | GS_TEX0_CSA(palette));
+}
 
-    if (self->unkf8 == 0x3B && !(g_battle->status->pause_flags & 9))
-    {
-        x += battle_random_below(8.0f);
-        y += battle_random_below(4.0f);
-    }
-
-    {
-        BattleImageRegion* image = get_image(self->unkf8);
-        float width = 1.1f * (self->unk104 * ((float)(u32)image->width * scale_x));
-        float height = self->unk104 * (0.5f * (float)(u32)image->height * scale_y);
-        float left = x - 0.5f * width;
-        float top = y - 0.5f * height;
-        float* uv = (float*)(cursor + 4);
-        set_uv(uv, image->uv_start);
-        cursor[5] = pack_position(left, top, 0xFFF442);
-        float* uv2 = (float*)(cursor + 6);
-        set_uv(uv2, image->uv_end);
-        cursor[7] = pack_position(left + width, top + height, 0xFFF442);
-        resident_packet_align_cursor((ResidentPacket*)packet, (u8*)(s32)(cursor + 8));
-    }
-
-    u16 image_address2 = g_battle->status->image_address;
-    u16 palette_address2 = g_battle->status->palette_address;
-    resident_packet_set_tex0_2((ResidentPacket*)packet, (((u64)palette_address2 << 6) & ~0x3FULL) << 31 | 0x8000000621300000ULL);
-    resident_packet_set_tex0_2((ResidentPacket*)packet, (u64)image_address2 | 0x626C20000ULL | (u64)palette_address2 << 37);
-    cursor = (s64*)resident_packet_reserve((ResidentPacket*)packet, 0xC);
-    x -= 6.0f;
-    y -= 6.0f;
-    cursor[0] = self->unke8;
-    cursor[1] = self->unkf0;
-    cursor[2] = 0x256;
+/**
+ * @brief Add the GIF tag and the primitive of a sprite to a packet.
+ * @param cursor Write position; moves past the added words.
+ * @param tag Tag.
+ */
+static inline void add_sprite_tag(s64*& cursor, const GsGifTag& tag)
+{
+    *(GsGifTag*)cursor = tag;
+    cursor[2] = BATTLE_SPRITE_PRIM;
     cursor += 3;
+}
 
-    if (self->unkf8 == 0x3B)
+/**
+ * @brief Add the color of a sprite to a packet.
+ * @param cursor Write position; moves past the added word.
+ * @param opacity Opacity; 1 is opaque.
+ * @param color Packed color without alpha.
+ */
+static inline void add_color(s64*& cursor, float opacity, u32 color)
+{
+    u32* out = (u32*)cursor;
+    cursor++;
+    set_color(out, make_color(opacity, color));
+}
+
+/**
+ * @brief Add the texture coordinates and the corners of a word to a packet.
+ * @param cursor Write position; moves past the added words.
+ * @param image Image of the word.
+ * @param x Horizontal center in pixels.
+ * @param y Vertical center in pixels.
+ * @param scale_x Horizontal scale of the drawing area.
+ * @param scale_y Vertical scale of the drawing area.
+ */
+inline void BattleVersusStart::add_word(s64*& cursor, BattleImageRegion* image, float x, float y, float scale_x, float scale_y)
+{
+    float width = VERSUS_WORD_STRETCH * (scale * ((float)(u32)image->width * scale_x));
+    float height = scale * (0.5f * (float)(u32)image->height * scale_y);
+    float left = x - 0.5f * width;
+    float top = y - 0.5f * height;
+    s64* corners = cursor;
+    set_uv((float*)corners, image->uv_start);
+    corners[1] = pack_position(left, top, VERSUS_WORD_DEPTH);
+    set_uv((float*)(corners + 2), image->uv_end);
+    corners[3] = pack_position(left + width, top + height, VERSUS_WORD_DEPTH);
+    cursor += 4;
+}
+
+/** @brief Draw the current word over its shadow; "Go!" shakes. */
+void BattleVersusStart::draw_word()
+{
+    is_buffer_ready[fill_index] = 0;
+    ResidentPacket* buffer = packets[fill_index];
+    resident_packet_rewind(buffer);
+    buffer->is_blended = 1;
+    resident_packet_set_alpha_2(buffer, g_normal_blend_alpha[0]);
+
+    select_image_palette(buffer, VERSUS_SHADOW_PALETTE);
+    s64* cursor = (s64*)resident_packet_reserve(buffer, 12);
+    float opacity = this->opacity;
+    float scale_x = area_scale_x;
+    float scale_y = area_scale_y;
+    float x = (float)viewport_left + (320.0f + offset_x) * scale_x;
+    float y = (float)viewport_top + 0.5f * (224.0f + offset_y) * scale_y;
+    add_sprite_tag(cursor, sprite_tag);
+    add_color(cursor, opacity, VERSUS_SHADOW_COLOR);
+
+    if (image_index == IMAGE_GO && !is_paused(g_battle->status))
     {
-        u32* color2 = (u32*)cursor;
-        cursor++;
-        set_color(color2, make_color(opacity, 0xE2290));
+        x += battle_random_below(GO_SHAKE_X);
+        y += battle_random_below(GO_SHAKE_Y);
+    }
+
+    add_word(cursor, get_image(image_index), x, y, scale_x, scale_y);
+    resident_packet_align_cursor(buffer, (u8*)cursor);
+
+    select_image_palette(buffer, VERSUS_WORD_PALETTE);
+    cursor = (s64*)resident_packet_reserve(buffer, 12);
+    x -= VERSUS_SHADOW_DISTANCE;
+    y -= VERSUS_SHADOW_DISTANCE;
+    add_sprite_tag(cursor, sprite_tag);
+
+    if (image_index == IMAGE_GO)
+    {
+        add_color(cursor, opacity, GO_COLOR);
     }
     else
     {
-        u32* color2 = (u32*)cursor;
-        cursor++;
-        set_color(color2, make_color(opacity, 0x104480));
+        add_color(cursor, opacity, READY_COLOR);
     }
 
-    {
-        BattleImageRegion* image = get_image(self->unkf8);
-        float width = 1.1f * (self->unk104 * ((float)(u32)image->width * scale_x));
-        float height = self->unk104 * (0.5f * (float)(u32)image->height * scale_y);
-        float left = x - 0.5f * width;
-        float top = y - 0.5f * height;
-        set_uv((float*)cursor, image->uv_start);
-        cursor[1] = pack_position(left, top, 0xFFF442);
-        float* uv2 = (float*)(cursor + 2);
-        set_uv(uv2, image->uv_end);
-        cursor[3] = pack_position(left + width, top + height, 0xFFF442);
-        resident_packet_align_cursor((ResidentPacket*)packet, (u8*)(s32)(cursor + 4));
-    }
-
-    self->unkbc[self->unkbf] = 1;
+    add_word(cursor, get_image(image_index), x, y, scale_x, scale_y);
+    resident_packet_align_cursor(buffer, (u8*)cursor);
+    is_buffer_ready[fill_index] = 1;
 }
 
-class Battle1F81B0Object
+/**
+ * @brief Raise the opacity of the current word.
+ * @param ticks Ticks since the last update.
+ */
+inline void BattleVersusStart::fade_in(float ticks)
 {
-public:
-    virtual void func_slot08();
+    opacity += VERSUS_WORD_FADE_SPEED * ticks;
 
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    u8 unk04[0xB4];
-    float unkb8;
-    u8 unkbc[0x2];
-    s8 unkbe;
-    u8 unkbf[0x21];
-    u8 unke0;
-    u8 unke1[0x17];
-    s32 unkf8;
-    u8 unkfc[0x8];
-    float unk104;
-    float unk108;
-    u8 unk10c;
-};
+    if (opacity >= 1.0f)
+    {
+        opacity = 1.0f;
+    }
+}
 
 /**
- * @brief Run the start banner of a versus battle: show the first image until the battle starts, then the second for
- *        a moment, each with the announcer's voice.
+ * @brief Move the banner on: wait, grow "Ready" in, hold it until the battle is ready, then shrink "Go!" in and hold it.
+ * @param phase One of BattlePhase.
+ * @param ticks Ticks since the last update.
+ * @return Always true.
  */
-void BattleVersusStart::update()
+inline bool BattleVersusStart::step_words(u8 phase, float ticks)
 {
-    Battle1F81B0Object* self = (Battle1F81B0Object*)this;
-    BattleStatus* status = g_battle->status;
-    float frame_ticks = g_battle->frame_ticks;
-    u8 phase = status->phase;
-
-    if (phase >= 5)
+    switch (step)
     {
-        self->unk10c = 1;
-        goto check_closing;
-    }
+    case STEP_START:
+        opacity = 0.0f;
+        scale = 0.0f;
+        elapsed = 0.0f;
+        step++;
+        image_index = IMAGE_READY;
+    case STEP_WAITING:
+        elapsed += ticks;
 
-    if (!(status->pause_flags & 9))
-    {
-        u8 step = self->unke0;
-
-        switch (step)
+        if (elapsed >= READY_WAIT_TICKS)
         {
-        case 0:
-            self->unkb8 = 0.0f;
-            self->unk104 = 0.0f;
-            self->unk108 = 0.0f;
-            self->unke0++;
-            self->unkf8 = 0x3A;
-        case 1:
-            float elapsed = self->unk108 + frame_ticks;
-            self->unk108 = elapsed;
-
-            if (!(elapsed < 30.0f))
-            {
-                play_announcer_voice((BattleState*)g_battle, 0);
-                self->unk108 = 0.0f;
-                self->unke0++;
-            }
-
-            break;
-        case 2:
-            float opacity = self->unkb8 + 0.2f * frame_ticks;
-            self->unkb8 = opacity;
-
-            if (!(opacity < 1.0f))
-            {
-                self->unkb8 = 1.0f;
-            }
-
-            float grown_scale = self->unk104 + 0.25f * frame_ticks;
-            self->unk104 = grown_scale;
-
-            if (!(grown_scale <= 2.2f))
-            {
-                self->unke0++;
-            }
-
-            break;
-        case 3:
-            float shrunk_scale = self->unk104 - 0.18f * frame_ticks;
-            self->unk104 = shrunk_scale;
-
-            if (shrunk_scale <= 1.9f)
-            {
-                self->unk104 = 1.9f;
-                self->unke0++;
-            }
-
-            break;
-        case 4:
-            if (phase >= 3)
-            {
-                self->unke0 = step + 1;
-            }
-
-            break;
-        case 5:
-            self->unkb8 = 0.5f;
-            self->unk104 = 7.6f;
-            self->unk108 = 0.0f;
-            self->unke0++;
-            self->unkf8 = 0x3B;
-            play_announcer_voice((BattleState*)g_battle, 1);
-            break;
-        case 6:
-            float opacity2 = self->unkb8 + 0.2f * frame_ticks;
-            self->unkb8 = opacity2;
-
-            if (!(opacity2 < 1.0f))
-            {
-                self->unkb8 = 1.0f;
-            }
-
-            float shrunk_scale2 = self->unk104 - 0.6f * frame_ticks;
-            self->unk104 = shrunk_scale2;
-
-            if (shrunk_scale2 <= 2.8f)
-            {
-                self->unk104 = 2.8f;
-                self->unke0++;
-            }
-
-            break;
-        default:
-            float elapsed2 = self->unk108 + frame_ticks;
-            self->unk108 = elapsed2;
-
-            if (!(elapsed2 < 55.0f))
-            {
-                self->unk108 = 0.0f;
-                self->unkb8 = 0.0f;
-                self->unk10c = 1;
-                self->unke0++;
-            }
-
-            break;
+            play_announcer_voice(g_battle, ANNOUNCER_READY);
+            elapsed = 0.0f;
+            step++;
         }
 
-    check_closing:
+        break;
+    case STEP_READY_GROWING:
+        fade_in(ticks);
+        scale += READY_GROW_SPEED * ticks;
 
-        if (self->unk10c != 0)
+        if (scale > READY_LARGEST_SCALE)
         {
-            self->unkbe = 0;
-            lib_object_detach_owner(self);
-            self->func_slot10();
+            step++;
+        }
+
+        break;
+    case STEP_READY_SHRINKING:
+        scale -= READY_SHRINK_SPEED * ticks;
+
+        if (scale <= READY_SCALE)
+        {
+            scale = READY_SCALE;
+            step++;
+        }
+
+        break;
+    case STEP_READY_SHOWN:
+        if (phase >= BATTLE_PHASE_READY)
+        {
+            step++;
+        }
+
+        break;
+    case STEP_START_GO:
+        opacity = GO_START_OPACITY;
+        scale = GO_START_SCALE;
+        elapsed = 0.0f;
+        step++;
+        image_index = IMAGE_GO;
+        play_announcer_voice(g_battle, ANNOUNCER_GO);
+        break;
+    case STEP_GO_SHRINKING:
+        fade_in(ticks);
+        scale -= GO_SHRINK_SPEED * ticks;
+
+        if (scale <= GO_SCALE)
+        {
+            scale = GO_SCALE;
+            step++;
+        }
+
+        break;
+    default:
+        elapsed += ticks;
+
+        if (elapsed >= GO_STAY_TICKS)
+        {
+            elapsed = 0.0f;
+            opacity = 0.0f;
+            is_closing = 1;
+            step++;
+        }
+
+        break;
+    }
+
+    return true;
+}
+
+/**
+ * @brief Mark the banner as finished.
+ * @return Always true.
+ */
+inline bool BattleVersusStart::finish()
+{
+    is_closing = 1;
+    return true;
+}
+
+/** @brief Show "Ready" until the battle is ready and then "Go!", each with the announcer's voice, and delete the banner. */
+void BattleVersusStart::update()
+{
+    BattleStatus* status = g_battle->status;
+    float ticks = g_battle->frame_ticks;
+    u8 phase = status->phase;
+
+    if ((phase >= BATTLE_PHASE_DECIDED && finish()) || (!is_paused(status) && step_words(phase, ticks)))
+    {
+        if (is_closing != 0)
+        {
+            is_packet_ready = 0;
+            lib_object_detach_owner(this);
+            destroy();
             return;
         }
     }
 
-    if (!(self->unkb8 <= 0.0f))
+    if (opacity > 0.0f)
     {
-        build_versus_start_packet((Battle1F7840Owner*)self);
-        self->unkbe = 1;
+        draw_word();
+        is_packet_ready = 1;
         return;
     }
 
-    self->unkbe = 0;
+    is_packet_ready = 0;
 }
