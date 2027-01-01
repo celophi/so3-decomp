@@ -5,7 +5,7 @@
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/curve.h"
 
-/** Listed field object that eases a value along its curve, with vtable D_1573D0 in main data. */
+/** Value that eases along its spline over a time. The camera zooms with one, and updates it itself. */
 class FieldEasedValue : public FieldListObject, public FieldComponentCurve
 {
 public:
@@ -38,15 +38,6 @@ public:
      * @param duration Transition length in frame ticks.
      */
     void start(float start, float target, float duration);
-
-    /**
-     * @brief Get the curve the transition eases along.
-     * @return The curve base.
-     */
-    FieldComponentCurve& curve()
-    {
-        return *this;
-    }
 
     float target;
     float origin;

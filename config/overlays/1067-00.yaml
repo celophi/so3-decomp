@@ -139,7 +139,7 @@ segments:
       - [0xB4090, cpp, script_list_window]
       - [0xB4800, cpp, ReadInventInfoData]
       - [0xB59A0, cpp, invention_info_manager]
-      - [0xB6120, cpp, eased_value]
+      - [0xB6120, cpp, EasedValue]
       - [0xB6290, cpp, delayed_link_list]
       - [0xB6470, cpp, scene_particles]
       - [0xD2220, cpp, object_slots]

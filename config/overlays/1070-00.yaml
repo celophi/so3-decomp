@@ -149,7 +149,7 @@ segments:
       - [0xAD330, cpp, CharacterCommand]
       - [0xB1F80, cpp, ReadInventInfoData]
       - [0xB3090, cpp, invention_info_manager]
-      - [0xB37D0, cpp, eased_value]
+      - [0xB37D0, cpp, EasedValue]
       - [0xB3940, cpp, delayed_link_list]
       - [0xB3B20, cpp, scene_particles]
       - [0xCFC10, cpp, retained_field_archive_list]

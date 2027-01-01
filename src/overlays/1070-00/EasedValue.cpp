@@ -1,0 +1,54 @@
+#include "main/resident_data.h"
+#include "overlays/1067-00/EasedValue.h"
+
+/** @brief Delete the object through its virtual destructor. */
+void FieldEasedValue::release()
+{
+    delete this;
+}
+
+/**
+ * @brief Report the list kind this object goes in.
+ * @return Always 4.
+ */
+s32 FieldEasedValue::get_default_list_kind()
+{
+    return 4;
+}
+
+/**
+ * @brief Start a transition.
+ * @param start Value at the start of the transition.
+ * @param target Value at the end of the transition.
+ * @param duration Transition length in frame ticks.
+ */
+void FieldEasedValue::start(float start, float target, float duration)
+{
+    this->target = target;
+    origin = start;
+    range = this->target - origin;
+    this->duration = duration;
+    elapsed = 0.0f;
+    value = 1.0f;
+    running = 1;
+    finished = 0;
+}
+
+/** @brief Advance the transition while it runs, easing the value along the curve. */
+void FieldEasedValue::update()
+{
+    if (running && !finished)
+    {
+        elapsed += g_frame_ticks;
+
+        if (elapsed >= duration)
+        {
+            value = target;
+            finished = 1;
+        }
+        else
+        {
+            value = origin + range * evaluate(elapsed / duration);
+        }
+    }
+}

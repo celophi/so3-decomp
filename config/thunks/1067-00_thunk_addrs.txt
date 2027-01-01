@@ -137,7 +137,7 @@ __dt__24FieldSceneResourceLoaderFv = 0x0025EF40;
 @32@update_and_draw__16LibMessageWindowFbbb = 0x00212500;
 @32@build_packet__24FieldScriptMessageWindowFPCvPv = 0x00212510;
 @32@__dt__24FieldScriptMessageWindowFv = 0x00212520;
-// FieldEasedValue (vtable D_1573D0); kept copy ends eased_value, its dtor is in camera_motion.
+// FieldEasedValue (vtable D_1573D0); kept copy ends EasedValue, its dtor is in camera_motion.
 @20@__dt__15FieldEasedValueFv = 0x00293600;
 // FieldInventionInfoManager (vtable D_1573A0); kept copy ends invention_info_manager.
 @20@on_notify__25FieldInventionInfoManagerFPv = 0x00293490;

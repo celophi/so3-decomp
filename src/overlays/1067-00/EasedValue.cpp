@@ -1,5 +1,5 @@
-#include "overlays/1067-00/NPCCharacter.h"
-#include "overlays/1067-00/eased_value.h"
+#include "main/resident_data.h"
+#include "overlays/1067-00/EasedValue.h"
 
 /** @brief Delete the object through its virtual destructor. */
 void FieldEasedValue::release()
@@ -48,7 +48,7 @@ void FieldEasedValue::update()
         }
         else
         {
-            value = origin + range * (&curve())->evaluate(elapsed / duration);
+            value = origin + range * evaluate(elapsed / duration);
         }
     }
 }
