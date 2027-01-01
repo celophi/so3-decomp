@@ -14,6 +14,7 @@ class BattleActor;
 
 class LibImageCapture;
 class LibDisplay;
+struct BattleImageRegion;
 
 /** Transform owner with one packet buffer that is told when its transfer has finished, with vtable D_15C080 in main data. */
 class BattleStencilClear : public LibTransformOwner, public DmaSubmission
@@ -181,7 +182,7 @@ public:
     virtual void set_default_draw_bucket();
 
     /**
-     * @brief Draw one image of the versus result: first plain, then again shifted by six pixels in a second color.
+     * @brief Draw one image of the versus result: its shadow first, then the colored image six pixels up and to the left.
      * @param packet_address Packet to add to.
      * @param offset_x Horizontal offset in pixels.
      */
@@ -222,14 +223,27 @@ public:
     u8 pad123[0xD];
 };
 
-/** Packet object with vtable D_15BFF0 in main data. */
+/** Start banner of a versus battle: "Ready" and then "Go!", with vtable D_15BFF0 in main data. */
 class BattleVersusStart : public BattleScreenCallbackPass
 {
 public:
+    /** What the banner is doing. */
+    enum Step
+    {
+        STEP_START = 0,
+        STEP_WAITING = 1,
+        STEP_READY_GROWING = 2,
+        STEP_READY_SHRINKING = 3,
+        STEP_READY_SHOWN = 4,
+        STEP_START_GO = 5,
+        STEP_GO_SHRINKING = 6,
+        STEP_GO_SHOWN = 7
+    };
+
     BattleVersusStart() : BattleScreenCallbackPass(1)
     {
         type_id = 0x4016;
-        step = 0;
+        step = STEP_START;
         unke1 = 0;
         unke2 = 0;
         unke3 = 0;
@@ -244,16 +258,43 @@ public:
     /** @brief Draw in bucket 9. */
     virtual void set_default_draw_bucket();
 
+    /** @brief Draw the current word over its shadow; "Go!" shakes. */
+    void draw_word();
+
+    /**
+     * @brief Add the texture coordinates and the corners of a word to a packet.
+     * @param cursor Write position; moves past the added words.
+     * @param image Image of the word.
+     * @param x Horizontal center in pixels.
+     * @param y Vertical center in pixels.
+     * @param scale_x Horizontal scale of the drawing area.
+     * @param scale_y Vertical scale of the drawing area.
+     */
+    void add_word(s64*& cursor, BattleImageRegion* image, float x, float y, float scale_x, float scale_y);
+
+    /**
+     * @brief Raise the opacity of the current word.
+     * @param ticks Ticks since the last update.
+     */
+    void fade_in(float ticks);
+
+    /**
+     * @brief Move the banner on: wait, grow "Ready" in, hold it until the battle is ready, then shrink "Go!" in and hold it.
+     * @param phase One of BattlePhase.
+     * @param ticks Ticks since the last update.
+     */
+    void step_words(u8 phase, float ticks);
+
     u8 step;
     u8 unke1;
     u8 unke2;
     u8 unke3;
-    u8 unke4[0x4];
-    u8 sprite_tag[20];
-    s32 offset_x;
+    GsGifTag sprite_tag;
+    s32 image_index;
+    float offset_x;
     float offset_y;
     float scale;
-    u8 elapsed[0x4];
+    float elapsed;
     u8 is_closing;
 };
 

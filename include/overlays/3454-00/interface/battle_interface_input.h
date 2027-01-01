@@ -4,16 +4,23 @@
 #include "types.h"
 
 struct BattleState;
-
-struct BattleState;
 class BattleApp;
-struct BattleState;
 class FieldVec4A;
+
+/** Voices of the announcer, who only speaks in versus battles. */
+enum AnnouncerVoice
+{
+    ANNOUNCER_READY = 0,
+    ANNOUNCER_GO = 1,
+    ANNOUNCER_TIME = 2,
+    ANNOUNCER_DRAW = 3,
+    ANNOUNCER_GAME = 4
+};
 
 /**
  * @brief Play a voice of the announcer, when the bank is loaded and battle voices are on.
  * @param self Battle state.
- * @param sound_id Voice.
+ * @param sound_id One of AnnouncerVoice.
  * @return Sound handle, or -1.
  */
 s32 play_announcer_voice(BattleState* self, s32 sound_id);
