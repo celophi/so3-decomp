@@ -29,7 +29,6 @@ struct BattleIndexedData;
 
 struct BattleIndexedDataBlock;
 
-struct Battle1F6880Object;
 struct Battle252280Object;
 struct LibSystemSettings;
 
@@ -2267,26 +2266,26 @@ void BattleEnd::update()
             {
                 if (split)
                 {
-                    void* banner = ((BattleApp*)g_battle->app)->versus_result;
+                    BattleVersusResult* result = g_battle->app->versus_result;
 
-                    if (banner != 0)
+                    if (result != 0)
                     {
-                        s32 side;
+                        s32 winner;
 
-                        if (((BattleStatus*)g_battle->status)->winning_player == 0)
+                        if (g_battle->status->winning_player == 0)
                         {
-                            side = 0;
+                            winner = BattleVersusResult::WINNER_PLAYER_1;
                         }
-                        else if (((BattleStatus*)g_battle->status)->winning_player == 1)
+                        else if (g_battle->status->winning_player == 1)
                         {
-                            side = 1;
+                            winner = BattleVersusResult::WINNER_PLAYER_2;
                         }
                         else
                         {
-                            side = 2;
+                            winner = BattleVersusResult::WINNER_COMPUTER;
                         }
 
-                        show_versus_winner((Battle1F6880Object*)banner, side);
+                        result->show_winner(winner);
                     }
                 }
 
@@ -2343,11 +2342,11 @@ void BattleEnd::update()
                     }
                     else
                     {
-                        void* banner = ((BattleApp*)g_battle->app)->versus_result;
+                        BattleVersusResult* result = g_battle->app->versus_result;
 
-                        if (banner != 0)
+                        if (result != 0)
                         {
-                            show_versus_winner((Battle1F6880Object*)banner, 3);
+                            result->show_winner(BattleVersusResult::WINNER_NONE);
                         }
 
                         report_time = 10.0f;

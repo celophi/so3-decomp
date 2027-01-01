@@ -167,11 +167,56 @@ public:
     u8 create_screen_packets(s32 size);
 };
 
-/** Packet object with vtable D_15BF60 in main data. */
+/** How a versus battle ended: "Time!" or "Game!", and then the winner, with vtable D_15BF60 in main data. */
 class BattleVersusResult : public BattleScreenCallbackPass
 {
 public:
-    /** @brief Set up the packets and the values that the object draws. */
+    /** What the object is doing. */
+    enum Step
+    {
+        STEP_START = 0,
+        STEP_FADE_IN = 1,
+        STEP_SHOWN = 2,
+        STEP_WAIT_FOR_TEXTURE = 3,
+        STEP_SLIDE_IN = 4,
+        STEP_WINNER_SHOWN = 5,
+        STEP_SLIDE_OUT = 6,
+        STEP_DONE = 7
+    };
+
+    /** How far the winner's texture is. */
+    enum TextureStep
+    {
+        TEXTURE_QUEUE = 0,
+        TEXTURE_UPLOAD = 1,
+        TEXTURE_WAIT_1 = 2,
+        TEXTURE_WAIT_2 = 3,
+        TEXTURE_WAIT_3 = 4,
+        TEXTURE_WAIT_4 = 5,
+        TEXTURE_WAIT_5 = 6,
+        TEXTURE_READY = 7,
+        TEXTURE_DONE = 8,
+        TEXTURE_FAILED = 0xFF
+    };
+
+    /** What ended the battle; result_kind until the winner is shown. */
+    enum Ending
+    {
+        ENDING_BEATEN = 0,
+        ENDING_TIME_OVER = 1
+    };
+
+    /** Who won; result_kind once the winner is shown. */
+    enum Winner
+    {
+        WINNER_PLAYER_1 = 0,
+        WINNER_PLAYER_2 = 1,
+        WINNER_COMPUTER = 2,
+        WINNER_NONE = 3,
+        WINNER_COUNT = 4
+    };
+
+    /** @brief Start in the first step with nothing shown and no texture loaded. */
     BattleVersusResult();
 
     virtual ~BattleVersusResult();
@@ -182,33 +227,77 @@ public:
     virtual void set_default_draw_bucket();
 
     /**
-     * @brief Draw one image of the versus result: its shadow first, then the colored image six pixels up and to the left.
-     * @param packet_address Packet to add to.
-     * @param offset_x Horizontal offset in pixels.
+     * @brief Unpack and upload the texture that the winner's name is drawn from, and mark it as ready a few updates
+     *        later. A failed allocation is tried again, up to eight times.
      */
-    void draw_versus_result_image(s32 packet_address, float offset_x);
+    void load_texture();
 
     /**
-     * @brief Create the packets of the versus result and set up their GIF tag.
-     * @return One, or zero when a packet cannot be created.
+     * @brief Switch from the end of the fight to the winner, which slides in from the left.
+     * @param winner One of Winner.
      */
-    s32 set_up_versus_result();
+    void show_winner(s32 winner);
 
     /**
      * @brief Start showing how a versus battle ended.
-     * @param result_kind Zero when one side is beaten, one when the time is over.
+     * @param ending One of Ending.
      */
-    void start_versus_result(s32 result_kind);
+    void start(s32 ending);
+
+    /**
+     * @brief Find the current image in the table it belongs to.
+     * @return Texture region of the image.
+     */
+    BattleImageRegion* get_current_image();
+
+    /**
+     * @brief Add the texture coordinates and the corners of an image to a packet.
+     * @param cursor Write position; moves past the added words.
+     * @param image Image.
+     * @param x Horizontal center in pixels.
+     * @param y Vertical center in pixels.
+     * @param area_x Horizontal scale of the drawing area.
+     * @param area_y Vertical scale of the drawing area.
+     */
+    void add_image(s64*& cursor, BattleImageRegion* image, float x, float y, float area_x, float area_y);
+
+    /**
+     * @brief Draw the current image over its shadow.
+     * @param buffer Packet to add to.
+     * @param offset Horizontal offset in pixels.
+     */
+    void draw_image(ResidentPacket* buffer, float offset);
+
+    /** @brief Draw how the battle ended, or the winner with the word "Wins" once their texture is ready. */
+    void draw();
+
+    /**
+     * @brief Move the result on: fade the ending in, wait for the winner, slide it in, hold it, then slide it out.
+     * @param phase One of BattlePhase.
+     * @param ticks Ticks since the last update.
+     * @return Always true.
+     */
+    bool step_result(u8 phase, float ticks);
+
+    /**
+     * @brief Mark the result as finished.
+     * @return Always true.
+     */
+    bool finish();
+
+    /**
+     * @brief Create the packets and set up their GIF tag.
+     * @return One, or zero when a packet cannot be created.
+     */
+    s32 set_up();
 
     u8 step;
     u8 texture_step;
-    s8 texture_retry_count;
-    u8 pade3[0x1];
-    void* unke4;
+    u8 texture_retry_count;
+    void* texture;
     void* texture_allocation;
-    s32 padec;
-    s64 sprite_tag;
-    s64 unkf8;
+    s32 texture_request;
+    GsGifTag sprite_tag;
     s32 result_kind;
     s32 image_index;
     float offset_x;
@@ -216,11 +305,10 @@ public:
     float scale_x;
     float scale_y;
     float slide_x;
-    u32 second_color;
+    u32 color;
     u8 is_closing;
     u8 is_texture_ready;
     u8 shows_winner;
-    u8 pad123[0xD];
 };
 
 /** Start banner of a versus battle: "Ready" and then "Go!", with vtable D_15BFF0 in main data. */

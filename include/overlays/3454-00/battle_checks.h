@@ -321,4 +321,14 @@ static inline void wrap_index(u8& index, s32 limit)
     asm __volatile__("movz %0, %1, %2" : "+r"(index) : "r"(0), "r"(index < limit));
 }
 
+/**
+ * @brief Check whether the game or a disc error has stopped the battle.
+ * @param status Battle status.
+ * @return True during such a pause.
+ */
+static inline bool is_paused(const BattleStatus* status)
+{
+    return (status->pause_flags & (BATTLE_PAUSE_GAME | BATTLE_PAUSE_DISC_ERROR)) != 0;
+}
+
 #endif
