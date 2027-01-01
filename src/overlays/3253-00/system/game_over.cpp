@@ -513,7 +513,7 @@ s32 set_up_game_over_screen(BattleGameOver* self)
     self->unk120 = 0;
     g_battle->app->camera->display_scale = 0.16f;
     self->unk10c = 0.16f;
-    s32 victory_motion = g_battle->unk2f;
+    s32 victory_motion = g_battle->sound_bank_voice_id;
 
     if (((LibSystemSettings*)g_battle->settings)->battle_voices != 0 && victory_motion != 0)
     {

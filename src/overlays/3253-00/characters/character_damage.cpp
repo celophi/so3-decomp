@@ -28,7 +28,7 @@
 #include "overlays/3253-00/interface/damage_draw.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/screen_mask.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/hit_counter.h"
 #include "overlays/3253-00/system/member_panels.h"
 #include "overlays/lib/vector.h"
@@ -49,27 +49,6 @@ extern u8 D_3DD4C0[];
 extern s32 D_3DD4E0[];
 extern u8 D_3DD510[];
 
-struct Battle294F80ObjectBits2c
-{
-    u8 bit0 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Battle294F80Object
-{
-    u8 unk00[0x18];
-    BattleApp* unk18;
-    u8 unk1c[0x10];
-    union
-    {
-        u8 unk2c;
-        Battle294F80ObjectBits2c unk2c_bits;
-    };
-    u8 unk2d[0x3B];
-    BattleStatus* unk68;
-};
-
 /**
  * @brief Try to defeat an actor at once with the dark circle spell.
  *
@@ -80,7 +59,7 @@ struct Battle294F80Object
  */
 u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
 {
-    if (((Battle294F80Object*)g_battle)->unk68->phase != 4)
+    if (g_battle->status->phase != BATTLE_PHASE_FIGHT)
     {
         return 0;
     }
@@ -90,7 +69,7 @@ u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
         return 0;
     }
 
-    if (((Battle294F80Object*)g_battle)->unk2c_bits.bit6 != 0)
+    if (g_battle->unk2c_bits.is_arena_battle)
     {
         return 0;
     }
@@ -143,7 +122,7 @@ u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
             return 0;
         }
 
-        ((Battle294F80Object*)g_battle)->unk18->result_actor = (BattleActor*)attacker;
+        g_battle->app->result_actor = (BattleActor*)attacker;
 
         if (attacker->is_enemy == 0)
         {
@@ -2490,7 +2469,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     target->end_freeze(1, 0);
                     bool shatters = true;
 
-                    if (g_battle->unk2c_bits.bit6)
+                    if (g_battle->unk2c_bits.is_arena_battle)
                     {
                         if ((u8)(u32)resident_next_random_word() < 0x8C)
                         {

@@ -1095,7 +1095,7 @@ void BattleTutorial::update()
         resident_decode_resource_block(g_resident_resource_decoder, (ResidentResourceHeader*)resource, (void*)align_128(resource_buffer), 0);
         operator delete[](resource);
         g_battle->tutorial_resource = 0;
-        resource_slot = func_00460B50(g_field_runtime, (void*)align_128(resource_buffer));
+        resource_slot = lib_load_resource_slot(g_field_runtime, (void*)align_128(resource_buffer));
     }
 
     if (awaited_action == 10 && ((status = g_battle->status, status->unk07_bits.is_menu_list_open != 0) || status->unk08_bits.is_skill_panel_open != 0))
@@ -1422,7 +1422,7 @@ SkillStatusText::~SkillStatusText()
  */
 void wake_power_off_thread(void* argument)
 {
-    resident_thread_wakeup(argument);
+    lib_object_detach_owner(argument);
 }
 
 /** @brief Draw in bucket 9. */

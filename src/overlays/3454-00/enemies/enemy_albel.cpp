@@ -21,7 +21,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/fire_bolt_object.h"
 #include "overlays/3454-00/skills/kuhazan.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleGeneralAttack;
 struct BattleIndexedData;
@@ -38,7 +38,7 @@ class BattleActor;
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"

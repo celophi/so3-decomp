@@ -1393,34 +1393,34 @@ void close_battle_interface(BattleKernel* self)
 
     if (menu != 0)
     {
-        resident_thread_wakeup(menu);
+        lib_object_detach_owner(menu);
         menu->destroy();
     }
 
     if (self->selector != 0)
     {
-        resident_thread_wakeup(self->selector);
+        lib_object_detach_owner(self->selector);
         self->selector->destroy();
         self->selector = 0;
     }
 
     if (self->target_marker != 0)
     {
-        resident_thread_wakeup(self->target_marker);
+        lib_object_detach_owner(self->target_marker);
         self->target_marker->destroy();
         self->target_marker = 0;
     }
 
     if (self->member_marker != 0)
     {
-        resident_thread_wakeup(self->member_marker);
+        lib_object_detach_owner(self->member_marker);
         self->member_marker->destroy();
         self->member_marker = 0;
     }
 
     if (self->arrows != 0)
     {
-        resident_thread_wakeup(self->arrows);
+        lib_object_detach_owner(self->arrows);
         self->arrows->destroy();
         self->arrows = 0;
     }
@@ -1620,7 +1620,7 @@ void update_battle_ending(void* kernel)
 
             if (finished_fade != 0)
             {
-                resident_thread_wakeup(finished_fade);
+                lib_object_detach_owner(finished_fade);
                 self->screen_fade->destroy();
                 self->screen_fade = 0;
             }
@@ -1657,7 +1657,7 @@ void update_battle_ending(void* kernel)
 
                 if (magic != 0)
                 {
-                    resident_thread_wakeup(magic);
+                    lib_object_detach_owner(magic);
                     magic->destroy();
                 }
 
@@ -1851,11 +1851,11 @@ void BattleKernel::update()
 
             if (debug_scene != 0)
             {
-                resident_thread_wakeup(debug_scene);
+                lib_object_detach_owner(debug_scene);
                 debug_scene->destroy();
             }
 
-            resident_thread_wakeup(this);
+            lib_object_detach_owner(this);
             destroy();
             g_battle->status->phase = 10;
             return;

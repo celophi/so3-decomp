@@ -85,7 +85,7 @@ enum LibScreenWarpStyle
 
 /**
  * Transform owner that sends a DMA chain built at 0x150 and draws through a display of its own, with vtable
- * D_172120 in main data. It runs a timed transition (func_003F1160) on itself and on the held LibExpandingRings.
+ * D_172120 in main data. It runs a timed transition (start_transition) on itself and on the held LibExpandingRings.
  */
 class LibScreenWarp : public LibTransformOwner, public DmaSubmission
 {
@@ -144,7 +144,7 @@ public:
      * @param duration Duration.
      * @param rate Rate the step is derived from.
      */
-    void func_003F1160(u8 mode, float duration, float rate);
+    void start_transition(u8 mode, float duration, float rate);
 
     /**
      * @brief Draw the captured screen strips. In mode 1 each strip's upload chain is sent straight to the GIF and the

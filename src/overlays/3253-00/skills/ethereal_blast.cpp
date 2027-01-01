@@ -19,7 +19,7 @@
 #include "overlays/3253-00/skills/fate_enchant_weapon.h"
 #include "overlays/3253-00/skills/fayt.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/scene.h"
 
 class Battle2B60B0Object2;

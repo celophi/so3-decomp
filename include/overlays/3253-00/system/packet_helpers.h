@@ -56,9 +56,6 @@ void init_point_tag(GsGifTag* tag);
  */
 void upload_battle_texture(s32 texture, s32 allocation, s32 image_format, s32 image_address, s32 palette_address);
 
-// TODO: Only the old calls in battle_setup.cpp still pass positions and widths; drop this with them.
-void upload_battle_texture(s32 texture, s32 allocation, s32 palette_format, s32 palette_address, s32 image_address, s32 palette_x, s32 palette_y, s32 image_x, s16 image_y, s32 palette_buffer_width, s32 image_buffer_width);
-
 /**
  * @brief Write the TEX0 value that loads the palette of the battle images.
  * @param packet Packet to append to.

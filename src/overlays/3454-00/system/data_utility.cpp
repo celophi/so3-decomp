@@ -1,4 +1,3 @@
-#include "overlays/3454-00/system/data_utility.h"
 #include "align.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -16,7 +15,7 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/enemies/giant_bat.h"
 #include "overlays/3454-00/system/battle_init.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/system/character_records.h"
 #include "overlays/3454-00/battle_player_actor.h"
 
@@ -28,35 +27,6 @@ class Battle1E7F00Object6;
 struct Battle26FE50Object2;
 struct Battle29FB00Object;
 extern s16 D_1B6088[4];
-
-struct Battle1E7F00Object12
-{
-    u8 unk00[0x1C];
-    s32 unk1c;
-    u8 unk20[0x34];
-    s16 unk54;
-    u8 unk56[0x10];
-    s16 unk66[19];
-    float unk8c;
-    u8 unk90[0x10];
-    s32 unka0;
-    u8 unka4[0x4];
-    float unka8;
-    float unkac;
-    float unkb0;
-    float unkb4;
-    u8 unkb8[0x18];
-    BattleApp* unkd0;
-    u8 unkd4[0x8];
-    s32 unkdc;
-    u8 unke0[0x2C];
-    BattleIndexedDataBlock* unk10c[30];
-    s32 unk184[30];
-    u8 unk1fc[0x204];
-    FieldVec4A unk400[3];
-    FieldVec4A unk430[8];
-    float unk4b0[1];
-};
 
 struct Battle1E7F00Object15
 {
@@ -290,7 +260,7 @@ static inline s32 entry_type(BattleIndexedDataBlock* data, s32 count, s32 index)
         return -1;
     }
 
-    return ((BattleIndexedDataEntry*)data)[index + 1].unk04;
+    return ((BattleIndexedDataEntry*)data)[index + 1].type;
 }
 
 /**
@@ -359,7 +329,6 @@ static inline void set_animation(Battle1E7F00Object6* character, s32 index, Batt
 /**
  * @brief Set an actor up from its file: settings, model, motions, action records and place. A party member also
  *        gets the files of its six battle skills.
- * @param self Battle setup.
  * @param file The actor's file.
  * @param handle Block that the file lies in.
  * @param is_enemy Zero for a party member, one for an enemy.
@@ -368,44 +337,44 @@ static inline void set_animation(Battle1E7F00Object6* character, s32 index, Batt
  * @param member_index Party member whose sounds are registered; -1 for an enemy.
  * @param copies_motions Whether the motions get a block of their own.
  */
-void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 handle, s16 is_enemy, s32 index, s32 resource_id, s32 member_index,
-                  s32 copies_motions)
+void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_enemy, s32 index, s32 resource_id, s32 member_index,
+                                s32 copies_motions)
 {
     s32 j;
     s32 entry_count = file->entry_count;
-    Battle1E7F00Object15* characters = (Battle1E7F00Object15*)self->unkd0->characters;
-    Battle1E7F00Object6* actor = characters->unk78[is_enemy == 0 ? index : index + self->unk54];
-    read_actor_settings(self, (Battle1E5B90Object*)actor, (const u8*)find_entry(file, entry_count, 0), is_enemy);
+    Battle1E7F00Object15* characters = (Battle1E7F00Object15*)app->characters;
+    Battle1E7F00Object6* actor = characters->unk78[is_enemy == 0 ? index : index + member_count];
+    read_actor_settings(this, (Battle1E5B90Object*)actor, (const u8*)find_entry(file, entry_count, 0), is_enemy);
 
     if (is_enemy == 1)
     {
-        if (self->unk8c < actor->unk698)
+        if (tallest_enemy_height < actor->unk698)
         {
-            self->unk8c = actor->unk698;
+            tallest_enemy_height = actor->unk698;
         }
 
-        scale_enemy_for_difficulty(self, (BattleActor*)actor);
+        scale_enemy_for_difficulty((BattleActor*)actor);
     }
 
     load_model_data((BattleStage*)actor, find_entry(file, entry_count, 1), 1);
     create_battle_model(actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0);
-    ((BattleEffectBody*)actor)->set_model_fog(self->unkd0->camera->camera->fog_enabled);
+    ((BattleEffectBody*)actor)->set_model_fog(app->camera->camera->fog_enabled);
 
     if (is_enemy == 0)
     {
-        actor->unk60 = self->unk400[self->unk66[index]];
-        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(0.017453292f * (g_battle->unk2c_bits.is_versus ? D_1B6088[self->unka0] : 270.0f), 0.0f);
+        actor->unk60 = member_positions[member_slots[index]];
+        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(0.017453292f * (g_battle->unk2c_bits.is_versus ? D_1B6088[placed_player_count] : 270.0f), 0.0f);
     }
     else
     {
-        float z = self->unkac - self->unkb4 / 10000.0f * self->unk430[index].z;
-        float x = self->unka8 + self->unkb0 / 10000.0f * self->unk430[index].x;
-        FieldVec4A* position = &self->unk430[index];
+        float z = field_front - field_depth / 10000.0f * enemy_positions[index].z;
+        float x = field_left + field_width / 10000.0f * enemy_positions[index].x;
+        FieldVec4A* position = &enemy_positions[index];
         position->x = x;
         position->z = z;
         position->w = 1.0f;
-        actor->unk60 = self->unk430[index];
-        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(self->unk4b0[index], 0.0f);
+        actor->unk60 = enemy_positions[index];
+        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(enemy_angles[index], 0.0f);
 
         if (actor->unkf14 != 0)
         {
@@ -415,11 +384,11 @@ void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 
         }
         else if (actor->unk6a8 > 0.0f)
         {
-            void* stage = self->unkd0->stage_holder->stage;
+            void* stage = app->stage_holder->stage;
             float height = 0.0f;
-            ((BattleStage*)stage)->sample_ground_height(&self->unk430[index], (float*)&height);
-            self->unk430[index].y = height - actor->unk6a8;
-            actor->unk60 = self->unk430[index];
+            ((BattleStage*)stage)->sample_ground_height(&enemy_positions[index], (float*)&height);
+            enemy_positions[index].y = height - actor->unk6a8;
+            actor->unk60 = enemy_positions[index];
             actor->unk533 = 1;
         }
     }
@@ -464,12 +433,12 @@ void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 
 
             if (id > 0)
             {
-                BattleIndexedDataBlock* skill_file = self->unk10c[i + (self->unk1c * 7 + 4)];
+                BattleIndexedDataBlock* skill_file = (BattleIndexedDataBlock*)unpacked_files[i + (loading_member * FILES_PER_MEMBER + LibBattleSetup::FILE_FIRST_MEMBER + 1)];
 
                 if (skill_file != 0)
                 {
                     skill_files[i] = skill_file;
-                    skill_file_handles[i] = self->unk184[i + (self->unk1c * 7 + 4)];
+                    skill_file_handles[i] = unpacked_allocations[i + (loading_member * FILES_PER_MEMBER + LibBattleSetup::FILE_FIRST_MEMBER + 1)];
                 }
                 else
                 {
@@ -500,12 +469,12 @@ void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 
 
         if (type == 0x8000)
         {
-            register_action_data(self, (BattleDataFile*)find_entry(file, entry_count, i), (Battle1E17F0Object3*)actor);
+            register_action_data(this, (BattleDataFile*)find_entry(file, entry_count, i), (Battle1E17F0Object3*)actor);
         }
 
         if (type == 0x8100 && is_enemy != 0 && battle_get_side((BattleActor*)actor, 0) == 1)
         {
-            read_behavior_settings(self, (u8*)find_entry(file, entry_count, i), (BattleGiantBatActor*)actor);
+            read_behavior_settings(this, (u8*)find_entry(file, entry_count, i), (BattleGiantBatActor*)actor);
         }
     }
 
@@ -569,7 +538,7 @@ void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 
 
                     if ((type & 0xFF00) == 0x7400)
                     {
-                        resident_sound_bank_set_register((ResidentSoundBankSet*)self->unkdc, member_index, (s32*)find_entry(skill_data, count, j));
+                        resident_sound_bank_set_register((ResidentSoundBankSet*)sound_banks, member_index, (s32*)find_entry(skill_data, count, j));
                     }
                 }
             }
@@ -616,15 +585,15 @@ void set_up_actor(Battle1E7F00Object12* self, BattleIndexedDataBlock* file, s32 
 
     if (g_battle->unk2c_bits.is_versus)
     {
-        self->unka0++;
+        placed_player_count++;
 
-        if (g_battle->unk2d_bits.player_count >= self->unka0)
+        if (g_battle->unk2d_bits.player_count >= placed_player_count)
         {
-            if (self->unka0 == 1)
+            if (placed_player_count == 1)
             {
                 actor->unk553 = 0;
             }
-            else if (self->unka0 == 2)
+            else if (placed_player_count == 2)
             {
                 actor->unk553 = 1;
             }

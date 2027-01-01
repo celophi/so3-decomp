@@ -18,7 +18,7 @@
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/nel.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.

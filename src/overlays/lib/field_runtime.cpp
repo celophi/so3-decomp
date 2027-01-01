@@ -437,7 +437,7 @@ s32 lib_bind_resource_slot(FieldRuntime* runtime, void* data)
  * @param data Resource to copy.
  * @return The slot's identifier, or zero when no slot is free or the allocation fails.
  */
-u16 func_00465520(void* manager, void* data)
+u16 lib_load_resource_copy(void* manager, void* data)
 {
     LibManagedResourceSlot* slot = find_free_resource_slot(manager);
 

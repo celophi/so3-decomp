@@ -21,7 +21,7 @@
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 struct Battle32F3B0Object2;
 struct Battle32FCC0Object2;

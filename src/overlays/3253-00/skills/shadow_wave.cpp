@@ -16,7 +16,7 @@
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/skills/nel.h"
 #include "overlays/3253-00/skills/raikouha.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 /**

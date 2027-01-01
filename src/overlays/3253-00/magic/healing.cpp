@@ -4,7 +4,7 @@
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 /**
  * @brief Apply Healing to the first target and show the particles around it, scaled to its size.

@@ -188,7 +188,7 @@ void BattleBonusGauge::draw_bonus_rate(s32 buffer)
 
     BattleState* manager = g_battle;
     s32 count = (manager->status->bonus_rate_key & 0xFF00) >> 8 == ((manager->status->encoded_bonus_rate ^ manager->status->bonus_rate_key) & 0xFF)
-                    ? (manager->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - 0x48
+                    ? (manager->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - BONUS_RATE_OFFSET
                     : 0;
     u32 color;
 
@@ -923,7 +923,7 @@ public:
 static inline void close_gauge(Battle20CBC0Object3* self)
 {
     self->unkbe = 0;
-    resident_thread_wakeup(self);
+    lib_object_detach_owner(self);
     self->func_slot10();
 }
 
@@ -986,12 +986,12 @@ void BattleBonusGauge::update()
                 self->unk2540 = 0.0f;
                 BattleState* manager = g_battle;
                 s32 bonus = (manager->status->bonus_rate_key & 0xFF00) >> 8 == ((manager->status->encoded_bonus_rate ^ manager->status->bonus_rate_key) & 0xFF)
-                                ? (manager->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - 0x48
+                                ? (manager->status->encoded_bonus_rate ^ g_battle->status->bonus_rate_key) - BONUS_RATE_OFFSET
                                 : 0;
 
                 if (bonus > 0)
                 {
-                    s32 rate = clamp_rate(bonus - 10);
+                    s32 rate = encode_bonus_rate(bonus - 10);
                     u16 key = ((rate & 0xFF) << 8) + (resident_next_random_word() & 0xFF);
                     manager->status->encoded_bonus_rate = rate ^ key;
                     manager->status->bonus_rate_key = key;

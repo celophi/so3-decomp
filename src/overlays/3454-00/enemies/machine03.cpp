@@ -1,7 +1,7 @@
 #include "overlays/3454-00/enemies/machine03.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"

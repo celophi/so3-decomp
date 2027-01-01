@@ -20,7 +20,7 @@
 #include "overlays/3454-00/interface/bonus_announcement.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/system/game_over.h"
 #include "overlays/3454-00/system/versus_result.h"
 
@@ -446,7 +446,7 @@ struct Battle252F50Object3
  */
 static inline s32 get_earned_experience(const BattleState* game)
 {
-    return (game->status->encoded_experience ^ game->status->experience_key) - 0xEB2;
+    return (game->status->encoded_experience ^ game->status->experience_key) - EXPERIENCE_OFFSET;
 }
 
 /**
@@ -609,9 +609,9 @@ static inline s32 get_earned_money(const BattleStatus* battle)
 {
     s32 encoded = battle->encoded_money;
 
-    if (encoded == (battle->money_check ^ 0xF3CA49))
+    if (encoded == (battle->money_check ^ MONEY_CHECK_KEY))
     {
-        return (encoded ^ 0xC843D) - 0x22D1;
+        return (encoded ^ MONEY_KEY) - MONEY_OFFSET;
     }
 
     return (s32)resident_next_random_word() & 0x3F;

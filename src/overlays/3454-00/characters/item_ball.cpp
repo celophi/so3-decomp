@@ -16,7 +16,7 @@
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Play the sound of an item ball that hits another ball, and award a trophy after five hits on falling rocks.

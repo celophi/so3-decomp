@@ -1,7 +1,7 @@
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/characters/player_character.h"

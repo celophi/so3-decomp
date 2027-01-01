@@ -14,7 +14,7 @@
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 extern const char g_reflect_strife_object_text[];
 extern const char g_vertical_air_raid_object_text[];

@@ -178,7 +178,7 @@ void BattleScreenFade::update()
     if (is_closing)
     {
         is_packet_ready = 0;
-        resident_thread_wakeup(this);
+        lib_object_detach_owner(this);
         destroy();
         return;
     }

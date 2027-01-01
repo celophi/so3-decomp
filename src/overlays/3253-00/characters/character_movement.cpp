@@ -39,7 +39,6 @@ struct Battle259E20Object10;
 struct Battle25A7A0Object;
 class Battle29F140Object2;
 struct Battle2A1180Object;
-struct Battle2A1520Object11;
 class Battle2A1520Object7;
 class Battle2A1520Object9;
 struct Battle2A2070Object2;
@@ -1986,25 +1985,6 @@ void find_model_joints(Battle2A1390Object4* self)
     }
 }
 
-struct Battle2A1520Object11Bits9
-{
-    u8 bit0 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 4;
-};
-
-struct Battle2A1520Object11
-{
-    u8 unk00[0x1];
-    u8 unk01;
-    u8 unk02[0x7];
-    union
-    {
-        u8 unk09;
-        Battle2A1520Object11Bits9 unk09_bits;
-    };
-};
-
 struct Battle2A1520Object5
 {
     u8 unk00[0x64];
@@ -2192,7 +2172,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
     bool is_soft_step;
     s32 volume;
 
-    if (((Battle2A1520Object11*)g_battle->status)->unk01 > 3)
+    if (g_battle->status->phase > 3)
     {
         if (self->unk530 != 0 || self->unk533 != 0)
         {
@@ -2224,7 +2204,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
             {
                 character = self->unkb84->character_id;
 
-                if (character == 1 && ((Battle2A1520Object11*)g_battle->status)->unk09_bits.bit3 != 0)
+                if (character == 1 && g_battle->status->unk09_bits.has_alternate_fayt_steps)
                 {
                     sound_offset = 16;
                 }
@@ -2323,7 +2303,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
 
                         if (*is_down == 1 && *was_down == 0 && self->unk740[foot] <= 0.0f)
                         {
-                            if (((Battle2A1520Object11*)g_battle->status)->unk01 <= 6)
+                            if (g_battle->status->phase <= 6)
                             {
                                 union
                                 {
@@ -2362,7 +2342,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
 
                             if (self->unk533 == 0)
                             {
-                                if (((Battle2A1520Object11*)g_battle->status)->unk01 <= 8)
+                                if (g_battle->status->phase <= 8)
                                 {
                                     dust_size = self->unk760;
 

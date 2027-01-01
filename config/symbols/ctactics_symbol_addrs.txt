@@ -375,7 +375,7 @@ g_program_running = 0x001B6420; // absolute:True
 resident_set_program_running = 0x00100A40; // absolute:True
 g_field_context_ref = 0x001B6430; // absolute:True
 
-func_00408600__FiiPfPf = 0x00408600; // type:func absolute:True
+lib_get_formation_place__FiiPfPf = 0x00408600; // type:func absolute:True
 lib_selection_box_init__FP15LibSelectionBoxffff = 0x0041AD10; // type:func absolute:True
 func_00467950__FP14LibStringLabel = 0x00467950; // type:func absolute:True
 set_windows_visible__19FieldMenuControllerFUi = 0x00263E20; // type:func absolute:True

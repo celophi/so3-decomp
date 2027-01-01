@@ -14,7 +14,7 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/effects/breath_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/enemies/enemy_helpers.h"
 
 /** @brief Run skill 2: darken, charge at the target and brighten again. The enemy cannot be hit meanwhile. */

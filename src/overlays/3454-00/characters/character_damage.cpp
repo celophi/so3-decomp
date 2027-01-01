@@ -28,7 +28,7 @@
 #include "overlays/3454-00/interface/damage_draw.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/interface/screen_mask.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/system/hit_counter.h"
 #include "overlays/3454-00/system/member_panels.h"
 
@@ -74,7 +74,7 @@ u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
         return 0;
     }
 
-    if (((BattleState*)g_battle)->unk2c_bits.bit6 != 0)
+    if (((BattleState*)g_battle)->unk2c_bits.is_arena_battle != 0)
     {
         return 0;
     }
@@ -2820,7 +2820,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     target->end_freeze(1, 0);
                     bool shatters = true;
 
-                    if (g_battle->unk2c_bits.bit6)
+                    if (g_battle->unk2c_bits.is_arena_battle)
                     {
                         if ((u8)(u32)resident_next_random_word() < 0x8C)
                         {

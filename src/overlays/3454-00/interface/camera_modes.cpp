@@ -319,7 +319,7 @@ void BattleCamera::update_intro_sweep()
             measure_fighter_bounds(2, this->yaw, bounds_center_x, bounds_center_z);
         }
 
-        if (intro_kind == 3)
+        if (intro_kind == INTRO_AMBUSH_SWEEP)
         {
             BattleStageHolder* stage = g_battle->app->stage_holder;
 
@@ -701,20 +701,20 @@ void BattleCamera::update_intro_camera()
     {
         switch (intro_kind)
         {
-        case 3:
-        case 0:
+        case INTRO_AMBUSH_SWEEP:
+        case INTRO_SWEEP:
             update_intro_sweep();
             break;
-        case 1:
+        case INTRO_FLY_IN:
             update_intro_fly_in();
             break;
-        case 2:
+        case INTRO_PULL_BACK:
             update_intro_pull_back();
             break;
-        case 5:
+        case INTRO_VERSUS:
             mode_step = 0xFF;
             break;
-        case 4:
+        case INTRO_ENEMY_SHOT:
             update_enemy_shot();
             break;
         }

@@ -10,7 +10,7 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/debug_memory.h"
 #include "overlays/3253-00/system/disc_error.h"
 #include "main/heap.h"
@@ -652,7 +652,7 @@ void BattleSystemSetup::update()
             app->debug_scene = (BattleDebugScene*)new (892, g_system_init_cpp_name) LibPacketList(0xC000);
             g_renderer->append_node(app->debug_scene, -1);
             BattleStatus* status = g_battle->status;
-            status->system_messages = (s32)lib_load_resource_slot(g_field_runtime, g_system_message_resource);
+            status->system_messages = (s32)lib_bind_resource_slot(g_field_runtime, g_system_message_resource);
             app->disc_error = new (900, g_system_init_cpp_name) BattleDiscError;
             g_update_list->append_node(app->disc_error, -1);
             BattleSetup* setup = new (909, g_system_init_cpp_name) BattleSetup(app);

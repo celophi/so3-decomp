@@ -106,9 +106,9 @@ void BattleNoblemanActor::update_skill_2()
                 BattleStatus* status = g_battle->status;
                 s32 encoded_money = status->encoded_money;
 
-                if (encoded_money == (status->money_check ^ 0xF3CA49))
+                if (encoded_money == (status->money_check ^ MONEY_CHECK_KEY))
                 {
-                    roll = (encoded_money ^ 0xC843D) - 0x22D1;
+                    roll = (encoded_money ^ MONEY_KEY) - MONEY_OFFSET;
                 }
                 else
                 {
@@ -117,19 +117,19 @@ void BattleNoblemanActor::update_skill_2()
 
                 s32 base_amount = D_3E2E40[variant];
                 s32 new_money = base_amount + roll;
-                new_money += 0x22D1;
+                new_money += MONEY_OFFSET;
                 BattleState* battle = g_battle;
 
-                if (new_money > 0x98B950)
+                if (new_money > MONEY_OFFSET + MAX_REWARD)
                 {
-                    new_money = 0x98B950;
+                    new_money = MONEY_OFFSET + MAX_REWARD;
                 }
-                else if (new_money < 0x22D1)
+                else if (new_money < MONEY_OFFSET)
                 {
-                    new_money = 0x22D1;
+                    new_money = MONEY_OFFSET;
                 }
 
-                battle->status->encoded_money = new_money ^ 0xC843D;
+                battle->status->encoded_money = new_money ^ MONEY_KEY;
                 battle->status->money_check = new_money ^ 0xFF4E74;
                 money_raise_count++;
             }

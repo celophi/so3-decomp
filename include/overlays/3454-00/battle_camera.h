@@ -14,6 +14,17 @@ class LibClass1727E0;
 class BattleCameraElement : public LibListObject
 {
 public:
+    /** How the camera opens a battle. */
+    enum IntroKind
+    {
+        INTRO_SWEEP,
+        INTRO_FLY_IN,
+        INTRO_PULL_BACK,
+        INTRO_AMBUSH_SWEEP,
+        INTRO_ENEMY_SHOT,
+        INTRO_VERSUS
+    };
+
     BattleCameraElement(void* display);
 
     virtual ~BattleCameraElement();
@@ -75,7 +86,10 @@ public:
     /** @brief Collect the players a boss defeat shot can show, starting with the one that ended the battle. */
     void collect_closeup_players();
 
-    /** @brief Let the camera follow an actor if it is the controlled one, or a standing one during an escape. */
+    /**
+     * @brief Let the camera follow an actor if it is the controlled one, or a standing one during an escape.
+     * @param object Actor to follow.
+     */
     void follow_actor_with_camera(BattleActor* object);
 
     /**

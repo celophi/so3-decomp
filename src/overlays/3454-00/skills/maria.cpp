@@ -22,7 +22,7 @@
 #include "overlays/3454-00/skills/gravity_bullet.h"
 #include "overlays/3454-00/skills/laser_emission.h"
 #include "overlays/3454-00/skills/radiation_device.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Find the joints of Maria's model, and the two joints that are bent when she aims her gun. */
 void BattleMariaActor::on_model_created()

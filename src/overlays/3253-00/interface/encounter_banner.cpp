@@ -276,7 +276,7 @@ void BattleEncounterBanner::update()
         if (self->is_finished != 0)
         {
             self->is_packet_ready = 0;
-            resident_thread_wakeup(self);
+            lib_object_detach_owner(self);
             self->destroy();
             return;
         }

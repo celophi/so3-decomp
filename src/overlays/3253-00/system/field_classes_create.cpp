@@ -1,4 +1,3 @@
-#include "overlays/3253-00/system/field_classes_create.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
@@ -19,20 +18,12 @@ class BattleEnemyActor;
 
 struct Battle221920Object2;
 struct Battle23DAE0Object6;
-/** The battle app's copies of the party's records and equipment. */
-struct BattlePartyRecords
-{
-    u8 unk00[0x1C];
-    LibCharacterRecord* records[3];
-    void* equipment[3];
-};
 
 /**
  * @brief Create the stage for the battle's place, then the actors of the party, the battle kernel, the menu, the
  *        trophies and the notices.
- * @param self Battle setup.
  */
-void create_stage_and_party(BattleSetup* self)
+void BattleSetup::create_stage_and_party()
 {
     BattleActor* actor;
     void* characters;
@@ -42,7 +33,7 @@ void create_stage_and_party(BattleSetup* self)
     s32 controlled_member;
     bool has_controlled_id;
     LibSystemSettings* settings;
-    void* field;
+    BattleStage* field;
     s32 stage = g_battle->status->stage_id;
 
     if (stage < 0 || stage >= 0x36)
@@ -70,35 +61,35 @@ void create_stage_and_party(BattleSetup* self)
         break;
     }
 
-    self->app->stage_holder->set_stage((BattleStage*)field);
-    characters = self->app->characters;
-    files = self->files;
+    app->stage_holder->set_stage(field);
+    characters = app->characters;
+    files = this->files;
     has_controlled_id = false;
-    self->member_count = 0;
+    member_count = 0;
     settings = g_battle->settings;
-    controlled_id = settings->unk21;
+    controlled_id = settings->controlled_character_id;
 
-    for (s32 member = 0; member < 3; member++)
+    for (s32 member = 0; member < MEMBER_COUNT; member++)
     {
-        s16 character_id = ((BattlePartyRecords*)self->app)->records[member]->character_id;
+        s16 character_id = app->party_records[member]->character_id;
 
         if (character_id != 0)
         {
-            actor = (BattleActor*)create_party_actor(self, character_id);
-            actor->record = ((BattlePartyRecords*)self->app)->records[member];
-            ((BattlePlayerActor*)actor)->set_player_equipment((LibCharacterEquipment*)((BattlePartyRecords*)self->app)->equipment[member]);
+            actor = (BattleActor*)create_party_actor(this, character_id);
+            actor->record = app->party_records[member];
+            ((BattlePlayerActor*)actor)->set_player_equipment(app->party_equipment[member]);
             register_battle_actor((Battle273350Object2*)characters, (BattleEnemyActor*)actor, 0);
             s32 file_count = 0;
 
-            for (s32 skill_index = 0; skill_index < 7; skill_index++)
+            for (s32 file = 0; file < FILES_PER_MEMBER; file++)
             {
-                if (files->get_file_key(skill_index + 3 + member * 7) != -1)
+                if (files->get_file_key(file + LibBattleSetup::FILE_FIRST_MEMBER + member * FILES_PER_MEMBER) != -1)
                 {
                     file_count++;
                 }
             }
 
-            s16 party_index = self->member_count;
+            s16 party_index = member_count;
 
             if (party_index == 0)
             {
@@ -121,27 +112,27 @@ void create_stage_and_party(BattleSetup* self)
             }
 
             actor->voice_set = member;
-            self->member_slots[self->member_count] = member;
-            self->member_file_counts[member] = file_count;
-            self->member_count++;
+            member_slots[member_count] = member;
+            member_file_counts[member] = file_count;
+            member_count++;
         }
         else
         {
-            self->member_file_counts[member] = 0;
+            member_file_counts[member] = 0;
         }
     }
 
     if (!has_controlled_id)
     {
-        settings->unk21 = first_id;
+        settings->controlled_character_id = first_id;
         controlled_member = 0;
     }
 
     g_battle->status->controlled_member = controlled_member;
 
-    if (self->app->kernel == 0)
+    if (app->kernel == 0)
     {
-        self->app->kernel = new (2199, g_init_cpp_name) BattleKernel;
+        app->kernel = new (2199, g_init_cpp_name) BattleKernel;
     }
 
     void* menu = operator new(0x24, 2203, g_init_cpp_name);
@@ -151,7 +142,7 @@ void create_stage_and_party(BattleSetup* self)
         menu = construct_menu_control((Battle221920Object2*)menu);
     }
 
-    self->app->menu = (BattleMenuControl*)menu;
+    app->menu = (BattleMenuControl*)menu;
     BattleStatus* status = g_battle->status;
     void* trophies = operator new(0x100, 2215, g_init_cpp_name);
 

@@ -13,7 +13,7 @@
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3253-00/effects/spark_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
 

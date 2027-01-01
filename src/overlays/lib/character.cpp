@@ -4661,32 +4661,32 @@ s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record,
 }
 
 /**
- * @brief Read the selected pair of scaled byte values from the Lib table.
- * @param index Signed table row, defaulting to zero outside zero through nine.
- * @param component Pair within the row, defaulting to zero outside zero through two.
- * @param first Optional destination for the first value.
- * @param second Optional destination for the second value.
+ * @brief Get where a party member stands in one of the ten party formations.
+ * @param formation Formation, or the first one when it's out of range.
+ * @param place Place of the member from 0 to 2, or the first one when it's out of range.
+ * @param x Receives the distance from the left, unless null.
+ * @param z Receives the distance from the front, unless null.
  */
-void func_00408600(s32 index, s32 component, float* first, float* second)
+void lib_get_formation_place(s32 formation, s32 place, float* x, float* z)
 {
-    if (index < 0 || index >= 10)
+    if (formation < 0 || formation >= 10)
     {
-        index = 0;
+        formation = 0;
     }
 
-    if (component < 0 || component >= 3)
+    if (place < 0 || place >= 3)
     {
-        component = 0;
+        place = 0;
     }
 
-    if (first != 0)
+    if (x != 0)
     {
-        *first = D_4EC260[index][component][0] * 40;
+        *x = D_4EC260[formation][place][0] * 40;
     }
 
-    if (second != 0)
+    if (z != 0)
     {
-        *second = D_4EC260[index][component][1] * 40;
+        *z = D_4EC260[formation][place][1] * 40;
     }
 }
 

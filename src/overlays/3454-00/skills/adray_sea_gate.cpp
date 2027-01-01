@@ -18,7 +18,7 @@
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/adray.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Find the wave of the effect, once its model exists. */
 void BattleSeaGateEffect::on_model_created()

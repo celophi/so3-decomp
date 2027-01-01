@@ -1,7 +1,7 @@
 #include "overlays/3253-00/interface/ghost_trail.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/interface/inline_methods.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"

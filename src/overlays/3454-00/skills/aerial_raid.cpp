@@ -15,7 +15,7 @@
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/cliff.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 struct BattleIndexedData;

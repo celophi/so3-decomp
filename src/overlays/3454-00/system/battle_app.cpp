@@ -15,7 +15,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/interface/field_forward_read.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/system/inline_methods.h"
 #include "overlays/3454-00/battle_setup.h"
 #include "overlays/3454-00/battle_data.h"
@@ -577,7 +577,7 @@ void BattleApp::end()
     release_packed_quaternion_track_pool(g_quaternion_track_pool);
     u8 outcome = status->unk07_bits.outcome;
 
-    if (g_battle->unk2c_bits.bit6 && outcome == BATTLE_OUTCOME_ESCAPED)
+    if (g_battle->unk2c_bits.is_arena_battle && outcome == BATTLE_OUTCOME_ESCAPED)
     {
         outcome = BATTLE_OUTCOME_LOST;
     }

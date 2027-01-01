@@ -338,14 +338,14 @@ BattleDiscError::~BattleDiscError()
 {
     for (s32 slot = 0; slot < 2; slot++)
     {
-        void* panel = (void*)unk24[slot];
+        void* panel = (void*)panels[slot];
 
         if (panel != 0)
         {
             resident_enqueue_object(g_resident_release_queues, panel);
         }
 
-        void* text = (void*)unk2c[slot];
+        void* text = (void*)texts[slot];
 
         if (text != 0)
         {
@@ -364,14 +364,14 @@ BattleDiscError::~BattleDiscError()
 /** @brief Construct the disc error object with no message shown. */
 BattleDiscError::BattleDiscError()
 {
-    unk14 = 0;
-    unk18 = 0;
+    step = 0;
+    is_archive_panel_shown = 0;
     unk1c = 0;
     unk20 = 0;
-    unk24[0] = 0;
-    unk2c[0] = 0;
-    unk24[1] = 0;
-    unk2c[1] = 0;
+    panels[0] = 0;
+    texts[0] = 0;
+    panels[1] = 0;
+    texts[1] = 0;
     fade = 0;
-    unk38 = 0;
+    error_kind = 0;
 }

@@ -630,7 +630,7 @@ LibExpandingRings::LibExpandingRings()
  * @param duration Duration.
  * @param rate Rate the step is derived from.
  */
-void LibScreenWarp::func_003F1160(u8 mode, float duration, float rate)
+void LibScreenWarp::start_transition(u8 mode, float duration, float rate)
 {
     if (!(unkc8 <= 0.0f && unkcc <= 0.0f))
     {

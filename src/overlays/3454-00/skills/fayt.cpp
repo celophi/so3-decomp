@@ -25,7 +25,7 @@
 #include "overlays/3454-00/skills/ethereal_blast.h"
 #include "overlays/3454-00/skills/fate_enchant_weapon.h"
 #include "overlays/3454-00/skills/strayer_void.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/tutorial/battle_tutorial_script.h"
 
 /**

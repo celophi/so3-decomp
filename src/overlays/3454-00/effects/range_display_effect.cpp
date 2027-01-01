@@ -1,7 +1,7 @@
 #include "overlays/3454-00/effects/range_display_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"

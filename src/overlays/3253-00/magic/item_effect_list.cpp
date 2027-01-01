@@ -11,7 +11,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/guard_mark_effect_custom.h"
 #include "overlays/3253-00/magic/item_effects_sub.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 class BattleActor;
 
@@ -1178,7 +1178,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
         target->freeze_actor(0);
         return;
     case 0x98:
-        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.bit6 != 0 || this->target->is_actor_invincible() != 0 ||
+        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
             this->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
             this->target->is_countered = 0;
@@ -1190,7 +1190,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
 
         return;
     case 0x99:
-        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.bit6 != 0 || this->target->is_actor_invincible() != 0 ||
+        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
             this->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
             this->target->is_countered = 0;
@@ -1202,7 +1202,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
 
         return;
     case 0x9A:
-        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.bit6 != 0 || this->target->is_actor_invincible() != 0 ||
+        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
             this->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
             this->target->is_countered = 0;

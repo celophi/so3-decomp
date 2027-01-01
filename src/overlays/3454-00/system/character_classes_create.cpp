@@ -123,8 +123,35 @@ class BattleKillerWaspActor;
 class BattleLesserDemonActor;
 class BattleStagBeetleActor;
 class BattleTutorialEnemyActor;
-struct StateF5E10;
-struct StateF5E60;
+
+struct StateEntryF5E10
+{
+    u8 unk00[4];
+    u8 unk04;
+    u8 unk05[7];
+};
+
+struct StateF5E10
+{
+    u8 unk0000[0x3000];
+    StateEntryF5E10 entries[4];
+};
+
+struct StateF5E60
+{
+    u8 unk0000[0x2F90];
+    s32 unk2F90;
+    s32 unk2F94;
+    u8 unk2F98[0xC];
+    s32 unk2FA4;
+    u8 unk2FA8[0xC];
+    s32 unk2FB4;
+    u8 unk2FB8[0xC];
+    s32 unk2FC4;
+    s32 unk2FC8;
+    u8 unk2FCC[8];
+    s32 unk2FD4;
+};
 
 struct Battle2B54D0Object;
 struct Battle2BAB50Object;

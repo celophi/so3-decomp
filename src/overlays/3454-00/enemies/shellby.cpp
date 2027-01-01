@@ -12,7 +12,7 @@
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/breath_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run skill 2: show an effect with its own sequence until the motion ends. */
 void BattleShellbyActor::update_skill_2()

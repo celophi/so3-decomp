@@ -17,7 +17,7 @@
 #include "overlays/3454-00/enemies/crystal_statue.h"
 #include "overlays/3454-00/enemies/giant_bat.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 struct BattleIndexedData;
 class LibTransform;

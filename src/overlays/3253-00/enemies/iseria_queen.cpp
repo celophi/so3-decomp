@@ -33,7 +33,7 @@
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/interface/screen_mask.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/matrix.h"
 #include "overlays/lib/vector.h"

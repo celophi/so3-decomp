@@ -493,7 +493,7 @@ void BattleActor::play_damage_voice(s32 damage)
 
         if (voice_id >= 50)
         {
-            if (voice_id == 0x4C || voice_id == g_battle->unk2f)
+            if (voice_id == 0x4C || voice_id == g_battle->sound_bank_voice_id)
             {
                 s32 voice;
                 s32 hp = character_hp(record);
@@ -579,7 +579,7 @@ void BattleActor::play_attack_voice(s32 strength)
 
         if (voice_id >= 50)
         {
-            if (voice_id == 0x4C || voice_id == g_battle->unk2f)
+            if (voice_id == 0x4C || voice_id == g_battle->sound_bank_voice_id)
             {
                 if (strength == 0)
                 {

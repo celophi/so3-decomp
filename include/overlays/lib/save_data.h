@@ -325,8 +325,8 @@ struct LibSystemSettings
     u16 extra_buttons;
     u16 unk08[4];
     u32 window_colors[4];
-    u8 unk20;
-    u8 unk21;
+    u8 party_formation;
+    u8 controlled_character_id;
     u8 unk22;
     // TODO: the older Field build (1070-00) starts the option bits at 0x23 with vibration as bit 1; that it drops the
     // map mode and the two low fields is a guess.

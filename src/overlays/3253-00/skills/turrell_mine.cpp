@@ -12,7 +12,7 @@
 #include "overlays/3253-00/skills/roger.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
 #include "overlays/3253-00/skills/turrell_mine_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 extern u8 g_atr_dummy_format[];

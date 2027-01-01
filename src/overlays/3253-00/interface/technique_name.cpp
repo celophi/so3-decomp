@@ -378,7 +378,7 @@ void BattleTechniqueName::update()
     if (self->unk129 != 0 || ((BattleState*)g_battle)->status->phase >= 7)
     {
         self->unkbe = 0;
-        resident_thread_wakeup(self);
+        lib_object_detach_owner(self);
         self->func_slot10();
         return;
     }

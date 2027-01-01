@@ -3,7 +3,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_magic_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/system/disc_error.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
 #include "overlays/3454-00/battle_data.h"
@@ -14,7 +14,6 @@
 #include "overlays/3454-00/battle_setup.h"
 #include "overlays/3454-00/characters/actor_path.h"
 
-struct Battle1EE070Object8;
 
 /** Memory that a block keeps in front of its data for the heap's header and the alignment. */
 enum
@@ -65,14 +64,7 @@ void BattleSystemSetup::start_battle_setup()
     BattleStatus* padded_status = g_battle->status;
     s32 seconds = resident_input_get_seconds(g_input_system);
     padded_status->random_padding = operator new[](((seconds + resident_next_random_word()) & 0x7F) << 5, 0);
-    void* setup = operator new(0x4E0, 0);
-
-    if (setup != 0)
-    {
-        setup = construct_battle_setup((Battle1EE070Object8*)setup, app);
-    }
-
-    g_update_list->append_node(setup, -1);
+    g_update_list->append_node(new (0) BattleSetup(app), -1);
     operator delete(spare_block);
 }
 

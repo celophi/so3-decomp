@@ -25,7 +25,7 @@
 #include "overlays/3454-00/skills/gravity_bullet.h"
 #include "overlays/3454-00/skills/gravity_bullet_object.h"
 #include "overlays/3454-00/skills/laser_emission.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 class BattleEffect;

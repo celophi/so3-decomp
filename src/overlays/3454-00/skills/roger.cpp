@@ -24,7 +24,7 @@
 #include "overlays/3454-00/skills/stream_attack_object.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
 #include "overlays/3454-00/skills/turrell_mine.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 class BattleEffect;

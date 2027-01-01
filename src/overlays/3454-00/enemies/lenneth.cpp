@@ -14,7 +14,7 @@
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run Nibelung Valesti: create the attack with its hit windows and its sequence. */
 void BattleLennethActor::update_skill_1()

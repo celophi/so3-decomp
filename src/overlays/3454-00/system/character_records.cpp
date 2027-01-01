@@ -950,11 +950,12 @@ s32 LibCharacterRecord::lib_character_set_max_hp(s32 max_hp)
 /**
  * @brief Limit HP to 99999, or to 99999999 for the characters with higher limits.
  * @param record Character record.
+ * @param hp HP.
  * @return Limited HP.
  */
-s32 limit_hp_by_type(const LibCharacterRecord* record, s32 mp)
+s32 limit_hp_by_type(const LibCharacterRecord* record, s32 hp)
 {
-    return limit_by_type(record, mp, 99999, 99999999);
+    return limit_by_type(record, hp, 99999, 99999999);
 }
 
 /**
@@ -1106,9 +1107,8 @@ struct Battle1E5920Object10
 /**
  * @brief Give the battle its own copies of the party's records and equipment, in blocks allocated in a random
  *        order.
- * @param self Battle setup.
  */
-void copy_party_records(BattleSetup* self)
+void BattleSetup::copy_party_records()
 {
     s32 order[3];
     s32 copy_kinds[2];
@@ -1157,13 +1157,13 @@ void copy_party_records(BattleSetup* self)
         {
             if (copy_kinds[copy_index] == 0)
             {
-                ((Battle1E5920Object10*)self->app)->unk1c[member] = (s32)operator new(0xC4, 0);
-                memcpy(self->app->party_records[member], &records[member], 0xC4);
+                ((Battle1E5920Object10*)app)->unk1c[member] = (s32)operator new(0xC4, 0);
+                memcpy(app->party_records[member], &records[member], 0xC4);
             }
             else
             {
-                ((Battle1E5920Object10*)self->app)->unk28[member] = (s32)operator new(0x114, 0);
-                memcpy(self->app->party_equipment[member], &equipment[member], 0x114);
+                ((Battle1E5920Object10*)app)->unk28[member] = (s32)operator new(0x114, 0);
+                memcpy(app->party_equipment[member], &equipment[member], 0x114);
             }
         }
     }

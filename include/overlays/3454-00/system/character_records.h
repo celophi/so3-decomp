@@ -3,7 +3,6 @@
 
 #include "types.h"
 
-class BattleSetup;
 struct Battle1E5B90Object;
 struct LibCharacterRecord;
 
@@ -33,9 +32,10 @@ float func_001E46A0(LibCharacterRecord* record, float base_fury);
 /**
  * @brief Limit HP to 99999, or to 99999999 for the characters with higher limits.
  * @param record Character record.
+ * @param hp HP.
  * @return Limited HP.
  */
-s32 limit_hp_by_type(const LibCharacterRecord* record, s32 mp);
+s32 limit_hp_by_type(const LibCharacterRecord* record, s32 hp);
 
 /**
  * @brief Store the flags after checking the checksum of flags and experience.
@@ -60,13 +60,6 @@ s16 lib_character_set_stat_limit_type(void* record, s16 limit_type);
  * @return The new id.
  */
 s16 lib_character_set_character_id(void* record, s16 character_id);
-
-/**
- * @brief Give the battle its own copies of the party's records and equipment, in blocks allocated in a random
- *        order.
- * @param self Battle setup.
- */
-void copy_party_records(BattleSetup* self);
 
 /**
  * @brief Read an actor's settings from its file: size, look limits and footsteps, and for an enemy also its levels,

@@ -24,7 +24,7 @@
 #include "overlays/3454-00/skills/adray_chaos_tide.h"
 #include "overlays/3454-00/skills/adray_sea_gate.h"
 #include "overlays/3454-00/skills/adray_shot.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 class BattleEffect;

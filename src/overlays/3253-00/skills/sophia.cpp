@@ -19,7 +19,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/3253-00/skills/sophia_attack_long_effect.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 
 /**
  * @brief Run Sophia's cast of a spell that has no motion of its own. Her motion loops until the spell is finished.

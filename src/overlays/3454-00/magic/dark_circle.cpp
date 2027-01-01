@@ -4,7 +4,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/cure_condition.h"
 #include "overlays/3454-00/magic/dark_circle_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Start the dark circle on the ground below the first target, with its sequence.

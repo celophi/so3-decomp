@@ -18,7 +18,7 @@
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/might_discharge_object.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/character_classes_create.h"
 #include "overlays/3454-00/battle_tail_line_grid.h"
 #include "overlays/lib/quaternion.h"

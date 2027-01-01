@@ -12,7 +12,7 @@
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/interface/camera_motion.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Play the sound of an item ball that hits a falling rock.

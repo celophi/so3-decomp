@@ -17,7 +17,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/aerial_raid.h"
 #include "overlays/3454-00/skills/mirage.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleAerialRaidEffect;
 

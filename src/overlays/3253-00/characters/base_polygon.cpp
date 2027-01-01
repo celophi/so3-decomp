@@ -803,7 +803,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
 
             if (list_mode == 3 || node->unk6e == 0x110)
             {
-                resident_thread_wakeup(node);
+                lib_object_detach_owner(node);
                 render_list->insert_node_after((void*)g_battle->app->unk100, (void*)node, -1);
             }
 
@@ -841,7 +841,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
             }
 
             next = next->unk04;
-            resident_thread_wakeup(node);
+            lib_object_detach_owner(node);
             render_list->insert_node_after((void*)render_list, (void*)node, -1);
         }
 

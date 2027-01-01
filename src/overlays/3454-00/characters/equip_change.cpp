@@ -11,7 +11,7 @@
 #include "overlays/3454-00/characters/character_status.h"
 #include "overlays/3454-00/battle_data_read_manager.h"
 #include "overlays/3454-00/battle_effect_manager.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/battle_items.h"
 
 class FieldMotionBlend;

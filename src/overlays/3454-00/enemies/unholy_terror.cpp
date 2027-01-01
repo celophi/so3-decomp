@@ -23,7 +23,7 @@
 #include "overlays/3454-00/effects/multi_wave_object.h"
 #include "overlays/3454-00/enemies/lesser_eye.h"
 #include "overlays/3454-00/interface/damage_draw.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /** @brief Run skill 3: show a wave of rings that close in on the enemy. */
 void BattleUnholyTerrorActor::update_skill_3()

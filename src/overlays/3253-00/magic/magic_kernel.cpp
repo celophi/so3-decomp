@@ -8,7 +8,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_spells.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/system/debug_memory.h"
 
 typedef void (BattleMagicScript::*BattleSpellHandler)();
@@ -215,7 +215,7 @@ s32 BattleMagicScript::set_file(void* file, s32 is_borrowed)
 
     for (s32 i = 0; i < count; i++)
     {
-        s32 key = get_indexed_entry_header(&index, i);
+        s32 key = get_indexed_entry_type(&index, i);
 
         if ((key & 0xFF00) == 0x7200)
         {

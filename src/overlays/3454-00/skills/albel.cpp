@@ -21,7 +21,7 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/skills/kuhazan.h"
 #include "overlays/3454-00/skills/makousen_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Remember when attack 8 hits Albel's target, then do what every player character does after a hit.

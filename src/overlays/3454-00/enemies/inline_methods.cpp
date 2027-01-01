@@ -125,7 +125,7 @@
 #include "overlays/3454-00/enemies/water_reaper.h"
 #include "overlays/3454-00/enemies/yuanti.h"
 #include "overlays/3454-00/skills/souffle_dance_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class BattleActor;
 class BattleEffect;

@@ -380,7 +380,7 @@ void BattleRadar::update()
             break;
         default:
             self->unkbe = 0;
-            resident_thread_wakeup(self);
+            lib_object_detach_owner(self);
             self->func_slot10();
             return;
         }

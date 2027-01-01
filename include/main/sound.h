@@ -287,7 +287,7 @@ s32 resident_sound_play(ResidentSound* sound, s32 number, s32 selector, s32 fade
  * @brief Report whether music is playing.
  * @param sound Sound system.
  * @param key Music to check for, or -1 for any.
- * @return Nonzero while that music plays, or always when sound is disabled.
+ * @return Nonzero while that music plays, or always when music is disabled.
  */
 s32 resident_sound_is_music_playing(ResidentSound* sound, s32 key);
 

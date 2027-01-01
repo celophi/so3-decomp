@@ -224,7 +224,7 @@ enum
 
 s32 item_debugger_set_text_source(FieldDebugResourceView* view, s32 slot);
 
-s32 func_004609B0(FieldRuntime* runtime, void* data);
+s32 lib_load_resource_copy(FieldRuntime* runtime, void* data);
 
 s32 func_0040A180(LibCharacterEquipment* equipment, s32 character, s32 kind, s32 amount, s32 replace);
 
@@ -766,7 +766,7 @@ void FieldDebugSetting::update()
         {
             rows_created = 1;
             void* heap = resident_exchange_allocation_heap(0);
-            font_slot = func_004609B0(g_field_runtime, align_128(font_data));
+            font_slot = lib_load_resource_copy(g_field_runtime, align_128(font_data));
             set_message_argument(g_field_runtime, 0, map);
             set_message_argument(g_field_runtime, 1, flag);
             set_message_argument(g_field_runtime, 2, sound_number);

@@ -15,7 +15,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/roger.h"
 #include "overlays/3253-00/skills/tri_funnel.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/skills/skill_inlines.h"
 
 class Battle2C4690Object3

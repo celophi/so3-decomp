@@ -85,7 +85,7 @@ segments:
         name: battle_system
         linker_section: .rodata.003DFA70
         rodata_anchors:
-          - {function: load_common_file__FP11BattleSetup, offset: 0x0, size: 0x20}
+          - {function: load_common_file__11BattleSetupFv, offset: 0x0, size: 0x20}
         linker_section_order: .rodata
       - [0x1FCF90, rodatabin, rodata_3DFA90]
       - start: 0x1FCFC0
@@ -93,8 +93,8 @@ segments:
         name: battle_system
         linker_section: .rodata.003DFAC0
         rodata_anchors:
-          - {function: update_battle_setup__FP11BattleSetup, offset: 0x0, size: 0x1C, table: 1}
-          - {function: update_battle_setup__FP11BattleSetup, offset: 0x20, size: 0x20, table: 0}
+          - {function: update__11BattleSetupFv, offset: 0x0, size: 0x1C, table: 1}
+          - {function: update__11BattleSetupFv, offset: 0x20, size: 0x20, table: 0}
         linker_section_order: .rodata
       - [0x1FD000, rodatabin, rodata_3DFB00]
       - start: 0x1FD040

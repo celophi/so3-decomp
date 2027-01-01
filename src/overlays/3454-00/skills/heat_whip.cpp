@@ -15,7 +15,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/roger.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 class Battle2C4690Object3;
 struct Battle2C4690Object5;

@@ -6,7 +6,7 @@
 
 extern const char g_gcc_free_addr_x_format[];
 extern const char g_src_format[];
-extern const char D_3DFAB8[];
+extern const char g_newline_text[];
 
 /**
  * @brief Free a block and print where that was done.

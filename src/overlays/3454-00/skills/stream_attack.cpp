@@ -16,7 +16,7 @@
 #include "overlays/3454-00/skills/roger.h"
 #include "overlays/3454-00/skills/stream_attack_object.h"
 #include "overlays/3454-00/skills/tri_funnel.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/skills/skill_inlines.h"
 
 class Battle2B5570Object;

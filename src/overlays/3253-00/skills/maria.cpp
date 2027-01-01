@@ -24,7 +24,7 @@
 #include "overlays/3253-00/skills/magnetic_field_object.h"
 #include "overlays/3253-00/skills/radiation_device.h"
 #include "overlays/3253-00/skills/skill_checks.h"
-#include "overlays/3253-00/system/battle_setup.h"
+#include "overlays/3253-00/system/Init.h"
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/vector.h"
 

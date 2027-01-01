@@ -6,7 +6,7 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
-#include "overlays/3454-00/system/battle_setup.h"
+#include "overlays/3454-00/system/Init.h"
 
 /**
  * @brief Start the attack of Southern Cross on the ground below the caster.
