@@ -27,7 +27,6 @@ class Battle1E7F00Object6;
 struct Battle26FE50Object2;
 struct Battle270F90Object2;
 struct Battle29FB00Object;
-struct Battle2A2190Object2;
 extern const char g_pack_text[];
 extern const char g_data_utility_cpp_name[];
 
@@ -647,7 +646,7 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
 
     ((BattleEffectBody*)actor)->motion_player.set_frame((float)(battle_random() % 80));
     find_face_parts((BattlePlayerActor*)actor);
-    create_actor_aura((Battle2A2190Object2*)actor);
+    create_actor_aura((BattlePlayerActor*)actor);
     ((BattleEffectBody*)actor)->set_visible(0);
     actor->is_ready = 1;
     FieldVec4A position;

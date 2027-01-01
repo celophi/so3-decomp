@@ -16,7 +16,8 @@
 #include "overlays/3253-00/characters/character_element3.h"
 #include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/character_placement.h"
-#include "overlays/3253-00/effects/guts_guard_effect.h"
+#include "overlays/3454-00/effects/GutsGuardEffect.h"
+#include "overlays/3454-00/effects/GutsGuardObject.h"
 #include "overlays/3253-00/effects/magic_charge_effect.h"
 #include "overlays/3253-00/effects/status_effect.h"
 #include "overlays/3253-00/enemies/giant_bat.h"
@@ -2694,49 +2695,27 @@ void find_face_parts(BattlePlayerActor* self)
     }
 }
 
-struct Battle2A2190Object
-{
-    u8 unk00[0x14];
-    s32 unk14;
-    s32 unk18;
-    u8 unk1c[0x14];
-    s32 unk5c;
-};
-
-struct Battle2A2190Object2
-{
-    u8 unk00[0x52C];
-    s32 unk52c;
-    u8 unk530[0x66C];
-    Battle2A2190Object* unkb9c;
-};
-
 /**
- * @brief Create the aura effect of an actor and keep the shape that touches others.
+ * @brief Create the guts guard of an actor and keep the shape that touches others.
  * @param self Actor to set up.
  */
-void create_actor_aura(Battle2A2190Object2* self)
+void create_actor_aura(BattlePlayerActor* self)
 {
-    Battle2A2190Object* effect = (Battle2A2190Object*)operator new(112, 2094, g_chr_element_cpp_name);
+    BattleGutsGuard* guts_guard = new (2094, g_chr_element_cpp_name) BattleGutsGuard(self);
 
-    if (effect != 0)
+    if (guts_guard != 0)
     {
-        effect = (Battle2A2190Object*)func_003A4470((Battle3A9850Object*)effect, self);
-    }
-
-    if (effect != 0)
-    {
-        s32 slot = g_battle->app->effects->add(effect, 1, 2);
+        s32 slot = g_battle->app->effects->add(guts_guard, BattleEffectManager::LIST_UPDATE, 2);
 
         if (slot >= 0)
         {
-            effect->unk14 = 2;
-            effect->unk18 = slot;
-            self->unk52c = effect->unk5c + 0x110;
+            guts_guard->pool = 2;
+            guts_guard->slot = slot;
+            self->aura_shape = (s32)&guts_guard->sphere->shape;
         }
     }
 
-    self->unkb9c = effect;
+    self->guts_guard = guts_guard;
 }
 
 struct Battle2A2220Object5

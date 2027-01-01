@@ -16,6 +16,8 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 
+extern u8 D_16F640[];
+
 struct Battle3B41F0Object;
 class FieldVec4A;
 
@@ -1747,12 +1749,12 @@ BattleEffectOwner::BattleEffectOwner()
     emitter_count = 5;
     hit_flash_kind = 0;
     unk39c = 0;
-    unk3a3 = 0;
+    has_fog = 0;
     is_finished = 0;
     has_started_fading = 0;
     takes_rotation_direction = 1;
     waits_for_particles = 0;
-    unk3a4 = 0;
+    owns_shape_data = 0;
     ends_itself = 0;
     has_filters = 0;
     follows_owner_position = 0;

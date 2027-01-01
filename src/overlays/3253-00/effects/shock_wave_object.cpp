@@ -1384,8 +1384,8 @@ void advance_shock_wave(Battle3968D0Object* self)
                         }
                         else
                         {
-                            ((BattleActor*)hit_data->unk00)->apply_item_hit((BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk10,
-                                           &position, &hits[nearest_hit]);
+                            ((BattleActor*)hit_data->unk00)
+                                ->hit_with_aura((BattleActor*)actor, hit_data->unk08, hit_data->unk10, hit_data->unk10, &position, &hits[nearest_hit]);
                         }
                     }
                 }

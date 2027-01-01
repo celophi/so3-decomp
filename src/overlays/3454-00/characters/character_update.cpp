@@ -819,7 +819,7 @@ BattleActor::BattleActor()
     eyelid_shape = 0;
     face_shape = 0;
     mouth_shape = 0;
-    aura_effect = 0;
+    guts_guard = 0;
     cast_effect = 0;
     stun_effect = 0;
     paralysis_effect = 0;

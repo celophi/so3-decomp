@@ -56,65 +56,6 @@ BattleHitMarks::~BattleHitMarks()
 {
 }
 
-struct BattleHitMarkParticleLayout
-{
-    s32 unk00;
-    u8 unk04[0xCC];
-    u8 unkd0[24];
-    s32 unke8;
-    u8 unkec[0x124];
-    s32 unk220;
-    s32 unk224;
-    s32 unk228;
-    s32 unk22c;
-    s32* unk240;
-    u8 unk244[0x1C];
-    s32 unk260;
-    u8 unk264[0xC];
-    s8 unk270;
-    u8 unk271[0xF];
-};
-
-struct BattleHitMarkParticleModel : BattleHitMarkParticleLayout
-{
-    BattleHitMarkParticleModel()
-    {
-        construct_battle_model_object(this);
-    }
-
-    ~BattleHitMarkParticleModel();
-};
-
-// TODO: My guess is this is the constructor of BattleRootParticleObject for 40 lights, but written there it takes a second register for the object.
-struct BattleHitMarkParticles : BattleHitMarkParticleModel
-{
-    BattleHitMarkParticles()
-    {
-        func_003B0FE0((Battle3B60D0Object2*)unkd0);
-        unk00 = (s32)D_16F5E0;
-        unke8 = (s32)D_1693A0;
-        unk00 = (s32)D_16E720;
-        unke8 = (s32)D_168500;
-        unk224 = 0;
-        unk220 = 0;
-        unk228 = 0;
-        unk22c = 0;
-        unk00 = (s32)D_16E6C0;
-        unke8 = (s32)D_1684A0;
-        unk260 = 40;
-        unk270 = 1;
-        unk240 = (s32*)operator new[](160, 284, g_root_particle_object_cpp_name);
-
-        if (unk240 != 0)
-        {
-            for (s32 i = 0; i < 40; i++)
-            {
-                unk240[i] = 0;
-            }
-        }
-    }
-};
-
 /** @brief Load the two particle objects, one for HP damage and one for MP damage. */
 BattleHitMarks::BattleHitMarks()
 {
@@ -122,7 +63,7 @@ BattleHitMarks::BattleHitMarks()
     FieldVec4A hp_light_color;
     FieldVec4A mp_light_color;
     set_indexed_data(&file_list, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    BattleRootParticleObject* hp_particles = (BattleRootParticleObject*)new (42, g_hit_mark_effect_cpp_name) BattleHitMarkParticles;
+    BattleRootParticleObject* hp_particles = new (42, g_hit_mark_effect_cpp_name) BattleRootParticleObject;
 
     if (hp_particles != 0)
     {
@@ -151,7 +92,7 @@ BattleHitMarks::BattleHitMarks()
         }
     }
 
-    BattleRootParticleObject* mp_particles = (BattleRootParticleObject*)new (74, g_hit_mark_effect_cpp_name) BattleHitMarkParticles;
+    BattleRootParticleObject* mp_particles = new (74, g_hit_mark_effect_cpp_name) BattleRootParticleObject;
 
     if (mp_particles != 0)
     {

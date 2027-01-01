@@ -61,18 +61,6 @@ enum
     FACE_SHEET_SIZE = FACE_SHEET_WIDTH * FACE_SIZE
 };
 
-/** Entries of the pack that is the common file's first entry. */
-enum
-{
-    ARCHIVE_IMAGES = 6,
-    ARCHIVE_FACE_IMAGES = 7,
-    ARCHIVE_FALLEN_PALETTE = 10,
-    ARCHIVE_MODELS = 13,
-    ARCHIVE_MAGIC = 15,
-    ARCHIVE_ITEM_EFFECTS = 63,
-    ARCHIVE_VERSUS_IMAGES = 65
-};
-
 extern s16 g_transition_modes[2];
 extern u16 g_spare_block_kilobytes[4];
 extern u8 g_common_file_slots[2];

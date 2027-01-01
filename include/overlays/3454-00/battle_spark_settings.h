@@ -18,6 +18,21 @@ struct BattleSparkTailSettings
     u8 unk2f[0x1];
 };
 
+/** Bits of BattleSparkSettings::emission_flags: the rate counts per frame, not per tick, and another rate is used off the screen. */
+enum
+{
+    SPARK_RATE_PER_FRAME = 1,
+    SPARK_RATE_OFF_SCREEN = 2
+};
+
+/** Unit of BattleSparkSettings::trail_step, the space between two points of a trail. */
+enum BattleSparkTrailKind
+{
+    SPARK_TRAIL_DISTANCE = 1,
+    SPARK_TRAIL_SECONDS = 2,
+    SPARK_TRAIL_FRAMES = 3
+};
+
 /** Settings that a spark emitter creates its model and its particle grid from. */
 struct BattleSparkSettings
 {

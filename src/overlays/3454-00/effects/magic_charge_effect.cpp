@@ -1595,7 +1595,7 @@ s32 create_magic_charge_parts(Battle3A2630Object12* self)
         Battle3A2630Object19* layout_view = layout.unk04;
         orb->uv_start = layout_view->unk260;
         orb->uv_end = layout_view->unk264;
-        orb->unk946 = 7;
+        orb->palette = 7;
         orb->sets_alpha_bit = 0;
         orb->header_dirty = 1;
         bool is_added = 0;

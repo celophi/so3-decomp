@@ -21,7 +21,6 @@ class LibTransform;
 
 struct BattleIndexedDataBlock;
 
-struct Battle3B9B70Object10;
 struct Battle3BA0D0Object;
 struct Battle3BA0D0Object4;
 struct Battle3BA0D0Object5;
@@ -47,14 +46,6 @@ struct Battle3B9B70Object3
 {
     u8 unk00[0xE0];
     Battle3B9B70Object11 unke0;
-};
-
-struct Battle3B9B70Object10
-{
-    u8 unk00[0x58];
-    LibTransform* unk58;
-    u8 unk5c[0x4C4];
-    float unk520;
 };
 
 class Battle3B9B70Object4
@@ -279,17 +270,17 @@ void BattleCounterAuraAroundEffect::update()
         if (time <= 0.0f)
         {
             set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
-            Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry(&resources, 0x2C);
+            Battle3B9B70Object3* aura_settings = (Battle3B9B70Object3*)battle_get_indexed_entry(&resources, ARCHIVE_AURA_SETTINGS);
             wave_time = aura_settings->unke0.unk38;
             Battle3B9B70Object11* settings = &aura_settings->unke0;
-            resident_sound_play_at(g_sound, 0x224, ((Battle3B9B70Object10*)unk4c)->unk58, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, SOUND_RING_WAVE, opponent->sound_emitter, 0, 0, 0x7F, 0);
             void* memory = new (0) BattleShockWaveModel;
 
             Battle3B9B70Object4* wave = (Battle3B9B70Object4*)memory;
 
             if (wave != 0)
             {
-                float radius = ((Battle3B9B70Object10*)unk4c)->unk520;
+                float radius = opponent->radius;
                 size = settings->unk00;
                 size.x += 300.0f;
                 size.y += 300.0f;
@@ -310,7 +301,7 @@ void BattleCounterAuraAroundEffect::update()
                 wave->unk968 = 10.0f;
                 wave->func_slot20(&position);
                 wave->unkab8 = 1;
-                set_burst(wave, (s32)unk48, unk40 >> 1, unk44 >> 1, settings->unk3c);
+                set_burst(wave, (s32)user, hp_damage >> 1, mp_damage >> 1, settings->unk3c);
                 BattleWaveMotion* first_sheet = &wave->unk970;
                 set_range(first_sheet, size, extent, rise, fall);
                 first_sheet->alpha_acceleration *= 0.5f;
@@ -326,7 +317,7 @@ void BattleCounterAuraAroundEffect::update()
 
                 if (wave->func_slot108() != 0)
                 {
-                    s32 slot = g_battle->app->effects->add(wave, 0, 2);
+                    s32 slot = g_battle->app->effects->add(wave, BattleEffectManager::LIST_RENDERER, 2);
 
                     if (slot >= 0)
                     {
@@ -535,7 +526,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, FieldVec4A* point, Bat
         lib_normalize_vector3((float*)&direction);
         vu0_load_direction_and_scale(&direction, hit_actor->unk520);
         vu0_end_move_along_xyz(&hit_position);
-        ((BattleActor*)self->unk338)->apply_item_hit((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
+        ((BattleActor*)self->unk338)->hit_with_aura((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &hit_position);
         trail = self->unk4c8;
 
         if (trail != 0 && trail->unk224 != 0)
@@ -566,7 +557,7 @@ void func_003BA0D0(Battle3BA0D0Object2* self, s32 origin, FieldVec4A* point, Bat
     else
     {
         actor_position = hit_actor->unk60;
-        ((BattleActor*)self->unk338)->apply_item_hit((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
+        ((BattleActor*)self->unk338)->hit_with_aura((BattleActor*)hit_actor, kind, self->unk51c, self->unk520, (FieldVec4A*)origin, &actor_position);
         burst_trail = self->unk4c8;
 
         if (burst_trail != 0 && burst_trail->unk224 != 0)
@@ -764,7 +755,7 @@ s32 func_003BA4A0(void* effect, void* model_data, s32 animation_data, s32 shape_
     s32 kind;
     Battle3BA4A0Object3* self = (Battle3BA4A0Object3*)effect;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
-    Battle3BA4A0Object2* aura_settings = (Battle3BA4A0Object2*)battle_get_indexed_entry(&resources, 0x2C);
+    Battle3BA4A0Object2* aura_settings = (Battle3BA4A0Object2*)battle_get_indexed_entry(&resources, ARCHIVE_AURA_SETTINGS);
     kind = self->unk518;
 
     switch (kind)

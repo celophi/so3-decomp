@@ -315,19 +315,7 @@ BattleMultiWaveModel* battle_create_multi_wave(BattleMultiWaveSettings* settings
  */
 BattleWave* BattleMultiWaveModel::reset_wave(s32 index)
 {
-    BattleWave* wave = &waves[index];
-
-    if (wave != 0)
-    {
-        clear_vector((LibVector4*)&wave->center);
-        wave->center.w = 1.0f;
-        wave->age = 0;
-        wave->is_running = 0;
-        wave->is_local = 1;
-        return wave;
-    }
-
-    return 0;
+    return clear_wave(this, index);
 }
 
 /**
@@ -371,18 +359,7 @@ BattleWaveRing* BattleMultiWaveModel::reset_wave_ring(s32 index)
  */
 s32 BattleMultiWaveModel::find_free_wave()
 {
-    BattleWave* wave = waves;
-
-    for (s32 index = 0; index < wave_count; index++, wave++)
-    {
-        if (!wave->is_running)
-        {
-            return index;
-        }
-    }
-
-    printf(g_multi_wave_does_not_have_text);
-    return -1;
+    return find_idle_wave(this);
 }
 
 /**
@@ -391,11 +368,7 @@ s32 BattleMultiWaveModel::find_free_wave()
  */
 void BattleMultiWaveModel::start_wave(s32 wave)
 {
-    waves[wave].is_running = 1;
-    s32 ring_index = wave * 2;
-    BattleWaveRing* ring = &rings[ring_index];
-    ring->alpha = (float)(ring->color >> 24);
-    ring[1].alpha = (float)(ring[1].color >> 24);
+    run_wave(this, wave);
 }
 
 struct Battle3A0000Actor

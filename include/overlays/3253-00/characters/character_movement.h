@@ -11,7 +11,6 @@ class Battle2A0C90Object5;
 struct Battle2A1390Object4;
 struct Battle2A1520Object5;
 class BattlePlayerActor;
-struct Battle2A2190Object2;
 struct Battle2A2220Object5;
 struct Battle2A2610Object4;
 class BattleActor;
@@ -85,7 +84,7 @@ void find_face_parts(BattlePlayerActor* self);
  * @brief Create the aura effect of an actor and keep the shape that touches others.
  * @param self Actor to set up.
  */
-void create_actor_aura(Battle2A2190Object2* self);
+void create_actor_aura(BattlePlayerActor* self);
 
 /**
  * @brief Feed the trails of an attack with the places of their two joints.

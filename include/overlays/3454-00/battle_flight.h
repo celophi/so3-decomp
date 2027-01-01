@@ -40,7 +40,7 @@ struct BattleFlightStateData
     s32 homing_mode;
     LibTransform* goal_node;
     BattleRootParticle* trail;
-    s32 trail_kind;
+    s32 trail_particle_count;
     float trail_interval;
     float trail_time;
     float homing_duration;

@@ -20,6 +20,7 @@ class LibRenderer;
 enum
 {
     LIB_LIGHT_LOCAL = 4,
+    LIB_LIGHT_KIND_POINT = 5,
     LIB_LIGHT_KIND_SPOT = 6
 };
 

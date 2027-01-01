@@ -56,7 +56,7 @@ extern u8 D_1701F4[];
 extern u8 D_170230[];
 extern u8 D_1789E0[];
 extern u8 D_178A90[];
-extern FieldVec4A* D_1B6188;
+extern FieldVec4A* g_guard_cell_directions;
 extern LibGround* g_battle_ground;
 extern LibGameState* g_game_state;
 extern s32 D_1B6668;

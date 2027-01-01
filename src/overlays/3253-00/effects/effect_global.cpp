@@ -255,14 +255,7 @@ BattleSequencer* battle_start_sequencer(void* actor, void* data)
  */
 s32 battle_copy_aligned(s32 data, s32 size)
 {
-    s32 copy = (s32) operator new[](size + 0x80, 826, g_effect_global_cpp_name);
-
-    if (copy != 0)
-    {
-        memcpy((void*)align_128(copy), (void*)data, size);
-    }
-
-    return copy;
+    return copy_aligned(data, size);
 }
 
 struct Battle3AD110Object2
