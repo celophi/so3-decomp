@@ -1,4 +1,4 @@
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 #include "overlays/lib/texture_scroll_channel.h"
 #include "overlays/1067-00/foot_placement.h"
 #include "overlays/lib/animation.h"
@@ -370,6 +370,7 @@ void FieldLookAtState::turn_head()
 
     FieldVec4B angles(goal);
     lib_normalize4(&goal.x);
+    // TODO: this step is too big when the target is straight to the side, so the head shakes; looks like an original bug.
     work = goal - this->spine_angles;
     work *= this->turn_speed * (LOOK_TURN_STEP / field_length(work));
     goal = this->spine_angles + work;

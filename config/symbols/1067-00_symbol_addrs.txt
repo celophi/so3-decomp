@@ -3326,7 +3326,7 @@ update__21FieldColorPulseEffectFv = 0x0028E530; // type:func size:0x238
 update__21FieldScrollPairEffectFv = 0x0028E770; // type:func size:0xD0
 update__17FieldScrollEffectFv = 0x0028E840; // type:func size:0x48
 
-// actor_look_at.cpp
+// CharacterLookAt.cpp
 turn_head__16FieldLookAtStateFv = 0x0028E890; // type:func
 apply_look_at_settings__16FieldLookAtStateFiUcUcfff = 0x0028F5B0; // type:func
 bind_to_actor__16FieldLookAtStateFP18FieldAnimatedActor = 0x0028F690; // type:func

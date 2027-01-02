@@ -15,7 +15,7 @@
 #include "overlays/1067-00/FldScenario.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_random.h"
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 
 FieldShowSceneEntryCommand::~FieldShowSceneEntryCommand()
 {

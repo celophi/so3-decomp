@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_ACTOR_LOOK_AT_H
-#define SO3_OVERLAYS_1067_00_ACTOR_LOOK_AT_H
+#ifndef SO3_OVERLAYS_1067_00_CHARACTER_LOOK_AT_H
+#define SO3_OVERLAYS_1067_00_CHARACTER_LOOK_AT_H
 
 #include "types.h"
 #include "overlays/lib/vector_inlines.h"

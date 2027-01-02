@@ -24,6 +24,7 @@ Bugs in how characters look and move.
 - Eyes That Don't Quite Center
 - Swapped Eyes
 - Looking at Where a Head Was
+- Shaking Heads
 - Uneven Blinking
 
 ## [Harmless Mistakes](harmless-mistakes.md)

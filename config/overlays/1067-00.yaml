@@ -132,7 +132,7 @@ segments:
       - [0xAE920, cpp, movie_player]
       - [0xB0EC0, cpp, record_selection]
       - [0xB11B0, cpp, map_effects]
-      - [0xB1510, cpp, actor_look_at]
+      - [0xB1510, cpp, CharacterLookAt]
       - [0xB2D20, cpp, CharacterFace]
       - [0xB3320, cpp, foot_placement]
       - [0xB3D00, cpp, DummyCharacter]

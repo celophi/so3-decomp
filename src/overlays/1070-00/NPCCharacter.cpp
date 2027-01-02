@@ -66,7 +66,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/1067-00/ParticleManager.h"
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 
 extern const char g_npccharacter_cpp_name[];
 
