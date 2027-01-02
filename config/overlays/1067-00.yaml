@@ -59,7 +59,7 @@ segments:
       - [0x4210, cpp, cbasefile]
       - [0x98D0, cpp, corner_boxes]
       - [0xA1E0, cpp, keyed_animation]
-      - [0xBCD0, cpp, animation_channels]
+      - [0xBCD0, cpp, SupportAutoComplement]
       - [0xC200, cpp, target_shapes]
       - [0x10EE0, cpp, event_shapes]
       - [0x12F60, cpp, script_camera_commands]

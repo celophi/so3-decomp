@@ -1,14 +1,25 @@
-#include "include_asm.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/tracks.h"
+#include "overlays/1070-00/debug_build.h"
 
-/** @brief Put the rotation curves back and release the slerp tracks. */
-void FieldMotionBlend::restore_saved_entries()
+extern const char g_support_auto_complement_cpp_name[];
+extern const char g_controllerpool_h_name[];
+
+/**
+ * @brief Put the rotation curves back, or free them when another animation is playing.
+ * @param playing Animation that is playing.
+ */
+void FieldMotionBlend::restore_saved_entries(LibAnimation* playing)
 {
     FieldSavedChannelEntry* entry = saved_entries;
 
-    if (entry)
+    if (!entry)
+    {
+        return;
+    }
+
+    if (playing == animation)
     {
         for (s32 i = 0; i < saved_count; i++, entry++)
         {
@@ -21,16 +32,23 @@ void FieldMotionBlend::restore_saved_entries()
 
             lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
         }
-
-        delete[] saved_entries;
-        saved_entries = 0;
     }
+    else
+    {
+        for (s32 i = 0; i < saved_count; i++, entry++)
+        {
+            // A bug in this build: these are rotation curves, and their keys belong to the animation file.
+            release_slerp_track(entry->channel);
+        }
+    }
+
+    delete[] saved_entries;
+    saved_entries = 0;
 }
 
-/** @brief Put the rotation curves back. */
+/** @brief Destroy the blend; its owner restores the curves first. */
 FieldMotionBlend::~FieldMotionBlend()
 {
-    restore_saved_entries();
 }
 
 /**
@@ -43,7 +61,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
 {
     this->animation = animation;
     saved_entries = 0;
-    FieldSavedChannelEntry* scratch = new(0) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
+    FieldSavedChannelEntry* scratch = new (12, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[MAX_SAVED_CHANNELS];
     FieldSavedChannelEntry* saved = scratch;
     s32 count = 0;
     s32 entry_count = animation->entry_count;
@@ -60,13 +78,8 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
             replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
             set_first_pose(replacement, curve);
             lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
-            count++;
             saved++;
-
-            if (count >= MAX_SAVED_CHANNELS)
-            {
-                break;
-            }
+            count++;
         }
     }
 
@@ -75,26 +88,17 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
     if (count > 0)
     {
         void* heap = resident_exchange_allocation_heap(0);
-        u32 size = count * sizeof(FieldSavedChannelEntry);
-        saved_entries = new(0) FieldSavedChannelEntry[count];
+        saved_entries = new (43, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
         {
-            memcpy(saved_entries, scratch, size);
+            memcpy(saved_entries, scratch, count * sizeof(FieldSavedChannelEntry));
         }
     }
 
-    operator delete(scratch);
-}
-
-/**
- * @brief Get how many keys the track has room for.
- * @return Number of keys.
- */
-s16 FieldSlerpQuaternionTrackBase::get_key_capacity()
-{
-    return state.key_capacity;
+    // An array, but the game frees it with plain delete
+    delete scratch;
 }
 
 /** @brief Delete the keys unless someone else owns them. */
@@ -120,7 +124,7 @@ LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool
         return 0;
     }
 
-    return pool->allocate();
+    return pool->allocate(g_controllerpool_h_name);
 }
 
 /** @brief Forget the keys, and repeat past both ends. */

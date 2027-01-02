@@ -106,7 +106,7 @@
 #include "sdk/main/libc_0013C6D0.h"
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/map_object_inlines.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "overlays/1067-00/curve_tracks.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/BlockEffect.h"

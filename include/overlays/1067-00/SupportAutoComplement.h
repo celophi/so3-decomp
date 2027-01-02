@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_ANIMATION_CHANNELS_H
-#define SO3_OVERLAYS_1067_00_ANIMATION_CHANNELS_H
+#ifndef SO3_OVERLAYS_1067_00_SUPPORT_AUTO_COMPLEMENT_H
+#define SO3_OVERLAYS_1067_00_SUPPORT_AUTO_COMPLEMENT_H
 
 #include "types.h"
 #include "overlays/lib/animation.h"
@@ -84,6 +84,7 @@ static inline void set_first_pose(LibPooledSlerpQuaternionTrack* track, LibTrack
 #ifdef SO3_FIELD_1070
     track->allocate_keys(1);
 #else
+    // Room for the whole curve, though only one key is ever stored
     track->allocate_keys(curve->get_key_capacity() + 1);
 #endif
     LibVector4 pose;

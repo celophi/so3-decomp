@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_motion.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 
 /**
  * @brief Swap the animation's rotation curves for slerp tracks.
@@ -43,17 +43,17 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
     if (count > 0)
     {
         void* heap = resident_exchange_allocation_heap(0);
-        u32 size = count * sizeof(FieldSavedChannelEntry);
         saved_entries = new (0) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
         {
-            memcpy(saved_entries, scratch, size);
+            memcpy(saved_entries, scratch, count * sizeof(FieldSavedChannelEntry));
         }
     }
 
-    operator delete(scratch);
+    // An array, but the game frees it with plain delete
+    delete scratch;
 }
 
 /**

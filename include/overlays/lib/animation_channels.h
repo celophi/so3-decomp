@@ -40,17 +40,6 @@ s32 lib_animation_apply(LibAnimation* object, float frame, s32 mode);
  */
 s32 lib_animation_apply_target(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode);
 
-/**
- * @brief Return the floating-point value 0.
- * @param object Receiver or first argument; unused.
- * @return 0.0f.
- */
-/**
- * @brief Return the floating-point value 0.
- * @param object Receiver or first argument; unused.
- * @return 0.0f.
- */
-
 /** Return the fixed value 0. */
 s32 func_004B3D60(void* object);
 

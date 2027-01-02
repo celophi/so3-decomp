@@ -287,7 +287,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/animation_channels.cpp",
+      "source": "src/overlays/1070-00/SupportAutoComplement.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
@@ -619,7 +619,7 @@
       "flags": ["-inline", "level=5"]
     },
     {
-      "source": "src/overlays/1067-00/animation_channels.cpp",
+      "source": "src/overlays/1067-00/SupportAutoComplement.cpp",
       "flags": ["-O4,p"]
     },
     {

@@ -75,7 +75,7 @@
 #include "overlays/3454-00/character_stats.h"
 #include "clamp.h"
 #include "overlays/lib/transform_vu0.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "overlays/lib/link_vu0.h"
 
 #include "characters/vibration_sound_sequencer.cpp"

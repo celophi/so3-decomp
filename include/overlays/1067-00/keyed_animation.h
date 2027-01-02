@@ -4,7 +4,7 @@
 #include "types.h"
 #include "overlays/1067-00/field_list.h"
 #include "overlays/1067-00/selection_widgets.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 
 class FieldMotionList;
 class FieldAnimatedActor;
