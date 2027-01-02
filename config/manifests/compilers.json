@@ -39,7 +39,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1070-00/animation_entries.cpp",
+      "source": "src/overlays/1070-00/MapAnimationManager.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {

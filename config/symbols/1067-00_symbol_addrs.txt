@@ -892,7 +892,7 @@ destroy__12LibModelBaseFv = 0x00207400; // type:func
 __dt__21FieldReflectionObjectFv = 0x00207450; // type:func
 release__21FieldReflectionObjectFv = 0x002074B0; // type:func
 
-// animation_entries.cpp
+// MapAnimationManager.cpp
 __dt__24FieldKeyedAnimationEntryFv = 0x00207580; // type:func
 update__24FieldKeyedAnimationEntryFv = 0x00207630; // type:func
 restart__24FieldKeyedAnimationEntryFi = 0x002077B0; // type:func

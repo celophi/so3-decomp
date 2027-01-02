@@ -104,7 +104,7 @@ release__18FieldScriptContextFv = 0x001E6D40; // type:func
 set_next_list__13LibUpdateListFPv = 0x001E6D60; // type:func allow_duplicated:True
 idle__13LibUpdateListFv = 0x001E6D70; // type:func
 
-// animation_entries.cpp
+// MapAnimationManager.cpp
 __dt__24FieldKeyedAnimationEntryFv = 0x001E6D80; // type:func
 update__24FieldKeyedAnimationEntryFv = 0x001E6E30; // type:func
 restart__24FieldKeyedAnimationEntryFi = 0x001E7020; // type:func

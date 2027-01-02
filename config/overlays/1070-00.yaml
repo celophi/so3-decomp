@@ -62,7 +62,7 @@ segments:
       - [0x2540, cpp, release_rings]
       - [0x2940, cpp, camera_shake]
       - [0x3210, cpp, FldSavedState]
-      - [0x4280, cpp, animation_entries]
+      - [0x4280, cpp, MapAnimationManager]
       - [0x48F0, cpp, input_state]
       - [0x4C70, cpp, shadow_object]
       - [0x6D70, cpp, field_camera]

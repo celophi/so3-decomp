@@ -44,7 +44,7 @@
 @20@on_notify__16FieldStatusPanelFPv = 0x002DA0C0;
 // FieldArchiveList (vtable D_150E10); kept copy ends FldSavedState.
 @20@__dt__16FieldArchiveListFv = 0x00202230;
-// FieldMapAnimationList (vtable D_151260); kept copy ends animation_entries.
+// FieldMapAnimationList (vtable D_151260); kept copy ends MapAnimationManager.
 @20@__dt__21FieldMapAnimationListFv = 0x00207AE0;
 // FieldLoader (vtable D_153CD0); kept copies end MapManager.
 @20@ground_height_at__11FieldLoaderFPC10FieldVec4BP8LibModel = 0x00260770;

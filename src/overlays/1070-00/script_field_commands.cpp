@@ -10,7 +10,7 @@
 #include "main/utility.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/event_shapes.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/ReadBattleData.h"
 #include "overlays/1067-00/field_change.h"
 #include "overlays/1067-00/height_map_object.h"

@@ -5,7 +5,7 @@
 #include "overlays/lib/heap_probe.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/Minimap.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "vu0.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/event_actor.h"

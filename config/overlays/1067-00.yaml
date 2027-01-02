@@ -71,7 +71,7 @@ segments:
       - [0x24EC0, cpp, AnimationCharacter]
       - [0x266F0, cpp, field_object]
       - [0x283A0, cpp, shadow_object]
-      - [0x2A200, cpp, animation_entries]
+      - [0x2A200, cpp, MapAnimationManager]
       - [0x2A770, cpp, camera_commands]
       - [0x2B730, cpp, transform_motion]
       - [0x2C0A0, cpp, camera_motion]

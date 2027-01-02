@@ -687,7 +687,7 @@ public:
     void lib_animation_load_resource(ResidentResourceHeader* source);
 
     /**
-     * @brief Release the current channels and resource, then play from borrowed data.
+     * @brief Release the current channels and resource, then use borrowed data.
      * @param data Animation data the caller keeps.
      */
     void set_resource(void* data)
