@@ -38,9 +38,9 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
         {
             if (state == 0)
             {
-                self->unk36e = 1;
+                self->extra_step = 1;
                 self->advances_motion = 0;
-                stop_effect_emitters(&self->pool);
+                self->stop_effect_emitters();
 
                 if (!(self->timer < 14.0f))
                 {
@@ -52,7 +52,7 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
         }
         else if (self->timer < 58.0f)
         {
-            self->unk36e = 1;
+            self->extra_step = 1;
             self->timer = 0.0f;
 
             if (!(self->timer < 14.0f))
@@ -64,7 +64,7 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
         self->fade_timer = 1.0f;
     }
 
-    if (self->state != 0 && self->unk36e != 0)
+    if (self->state != 0 && self->extra_step != 0)
     {
         ((BattleEffect*)self)->BattleEffect::fade_out();
 
@@ -494,7 +494,7 @@ void BattleMightDischargeEffect::update()
             hit_position.y = hit_source->unkac;
             hit_position.z = hit_source->unkbc;
             hit_position.w = 1.0f;
-            test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 0xF, 4);
+            ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
             if (!(time < 86.0f))
             {

@@ -116,7 +116,7 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
+        effect->target = target;
         effect->attacker = this;
         ((Battle321C90Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = files->unk08;
@@ -834,7 +834,7 @@ void BattleShadowSavantActor::update_attack()
                 if (is_other_object(flight, 0) != 0)
                 {
                     flight->unk39a = 0;
-                    set_hit_flash((Battle3B4160Object*)self->unk3004->unk290, 6, 0);
+                    ((BattleEffectOwner*)self->unk3004->unk290)->set_hit_flash(HIT_FLASH_PURPLE, 0);
                     no_scale.x = 0.0f;
                     no_scale.y = 0.0f;
                     no_scale.z = 0.0f;

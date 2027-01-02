@@ -134,7 +134,7 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
 
     if (flight != 0)
     {
-        flight->target = (void*)((s32)target);
+        flight->target = target;
         flight->attacker = this;
         ((Battle360650Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
@@ -164,7 +164,7 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
 
                 if (slot >= 0)
                 {
-                    flight->hit_mode = 1;
+                    flight->hit_mode = HIT_FIRST;
                     flight->pool = 2;
                     has_failed = 0;
                     flight->slot = slot;
@@ -448,7 +448,7 @@ void BattleBlairActor::update_attack()
                 if (is_other_object(target2, 0) != 0)
                 {
                     target2->shape_follows_node = 1;
-                    target2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)target2->model, g_adummy00_text);
+                    target2->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)target2->model, g_adummy00_text);
                     BattleActionTiming* window_timing = (BattleActionTiming*)&action_data->timings[1].shape_mask;
                     this->attack.object->set_window_sound(this->attack.object->add_window(4, (float)(u32)window_timing->start_frame, (float)(u32)window_timing->end_frame), action_data->unk54);
                     resident_sound_play_at(g_sound, 0x209,
@@ -487,7 +487,7 @@ void BattleBlairActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
             }
 
             action_step++;

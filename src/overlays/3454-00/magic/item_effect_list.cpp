@@ -1000,7 +1000,7 @@ void BattleItemEffectPlayer::react_to_item_damage(s32 damage)
     {
         s32 motor_player = 0;
 
-        if (g_battle->unk2c_bits.is_versus == 0)
+        if (g_battle->flags.is_versus == 0)
         {
             if (g_battle->status->controlled_member == target->battle_slot)
             {
@@ -1203,7 +1203,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 30:
         if (target->is_down())
         {
-            revive_actor((BattleActor*)target, 0.3f, 0.3f);
+            revive_actor(target, 0.3f, 0.3f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1211,7 +1211,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1B:
         if (target->is_down())
         {
-            revive_actor((BattleActor*)target, 0.6f, 0.6f);
+            revive_actor(target, 0.6f, 0.6f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1219,7 +1219,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1C:
         if (target->is_down())
         {
-            revive_actor((BattleActor*)target, 0.9f, 0.9f);
+            revive_actor(target, 0.9f, 0.9f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1227,7 +1227,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1D:
         if (target->is_down())
         {
-            revive_actor((BattleActor*)target, 1.0f, 1.0f);
+            revive_actor(target, 1.0f, 1.0f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1235,7 +1235,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x1F:
         if (target->is_down())
         {
-            revive_actor((BattleActor*)target, 0.5f, 0.5f);
+            revive_actor(target, 0.5f, 0.5f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1243,7 +1243,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
     case 0x20:
         if (target->is_down())
         {
-            revive_actor((BattleActor*)target, 0.7f, 0.7f);
+            revive_actor(target, 0.7f, 0.7f);
             target->play_line_to_actor((BattleActor*)source);
         }
 
@@ -1259,13 +1259,13 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
         target->paralyze_actor(0);
         return;
     case 0x162:
-        petrify_actor((BattleActor*)target, 0);
+        petrify_actor(target, 0);
         return;
     case 0x163:
         target->freeze_actor(0);
         return;
     case 0x98:
-        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
+        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->flags.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
             this->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
             this->target->is_countered = 0;
@@ -1277,7 +1277,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
 
         return;
     case 0x99:
-        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
+        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->flags.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
             this->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
             this->target->is_countered = 0;
@@ -1289,7 +1289,7 @@ void BattleItemEffectPlayer::apply_item_effect(s32 effect_id, BattleActor* targe
 
         return;
     case 0x9A:
-        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->unk2c_bits.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
+        if (is_status_immune((const BattleObjectB84*)this->target) || g_battle->flags.is_arena_battle != 0 || this->target->is_actor_invincible() != 0 ||
             this->target->factor_flags & 0x100000 || resident_random_below(100) > 50)
         {
             this->target->is_countered = 0;

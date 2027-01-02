@@ -92,7 +92,7 @@ void BattleTougaKunai::update()
 
                     if (emitter != 0 && (opacity = emitter->unk27c * self->unk40.w, emitter->unk27c = opacity, opacity <= 24.0f))
                     {
-                        stop_effect_emitters(self->unkd0);
+                        ((BattleEffectOwner*)self->unkd0)->stop_effect_emitters();
                         stops_particles = 1;
                         self->unk1dd = 1;
                         break;

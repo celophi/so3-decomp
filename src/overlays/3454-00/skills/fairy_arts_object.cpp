@@ -43,9 +43,9 @@ void BattleFairyArtsEffect::cancel_fairy_arts()
  */
 void BattleFairyArtsEffect::hit_actor_with_fairy_arts(void* origin, void* point, void* hit_actor)
 {
-    BattleActor* owner = (BattleActor*)attacker;
+    BattleActor* owner = attacker;
     owner->overrides_knockback_resistance = 1;
-    owner->knockback_resistance = (void*)0x20;
+    owner->knockback_resistance = 0x20;
     s32 state = this->state;
 
     if (state == 0xB)
@@ -403,7 +403,7 @@ void BattleFairyArtsEffect::update()
         break;
     case 3:
         hit_position = this->position;
-        test_effect_hit((BattleEffectOwner*)&pool, &hit_position, 0xF, 0x20);
+        test_effect_hit(&hit_position, HITS_ANYTHING, FOURTH_HIT_SHAPE);
 
         if (!(time < 145.0f))
         {
@@ -469,7 +469,7 @@ void BattleFairyArtsEffect::update()
             hit_position2.y -= 120.0f;
         }
 
-        test_effect_hit((BattleEffectOwner*)&pool, &hit_position2, 0xF, 4);
+        test_effect_hit(&hit_position2, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
         if (!(time < 280.0f))
         {
@@ -505,7 +505,7 @@ void BattleFairyArtsEffect::update()
             hit_position3.y -= 50.0f;
         }
 
-        test_effect_hit((BattleEffectOwner*)&pool, &hit_position3, 0xF, 8);
+        test_effect_hit(&hit_position3, HITS_ANYTHING, SECOND_HIT_SHAPE);
 
         if (!(time < 325.0f))
         {
@@ -524,7 +524,7 @@ void BattleFairyArtsEffect::update()
     case 0xB:
         hit_position4 = this->position;
         hit_position4.y -= 150.0f;
-        test_effect_hit((BattleEffectOwner*)&pool, &hit_position4, 0xF, 0x10);
+        test_effect_hit(&hit_position4, HITS_ANYTHING, THIRD_HIT_SHAPE);
 
         if (!(time < 420.0f))
         {

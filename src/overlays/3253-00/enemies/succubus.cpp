@@ -208,7 +208,7 @@ void* BattleSuccubusActor::create_succubus_effect(Battle36B5B0Object3* records, 
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
+        effect->target = target;
         effect->attacker = this;
         ((Battle36B5B0Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = records->unk08;
@@ -509,7 +509,7 @@ void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record,
         shot->unkd8 = 1;
         shot->unkdc = range;
         shot->unk2b5 = 1;
-        set_hit_flash((Battle3B4160Object*)&shot->unkd0, 0x16, 0);
+        ((BattleEffectOwner*)&shot->unkd0)->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
         shot->unk60 = (*position);
         shot->unk220 = D_3E4C30[0];
         ((LibMatrix44Value*)turn)->set_identity();

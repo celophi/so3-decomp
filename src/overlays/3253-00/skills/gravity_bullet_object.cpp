@@ -40,7 +40,6 @@ void BattleGravityBulletEffect::fade_out_gravity_bullet()
 
 class BattleEffect;
 
-struct Battle3B5870Object;
 
 /**
  * @brief Show two spreading rings where the gravity bullet starts, turned in the direction of its flight.
@@ -139,14 +138,14 @@ void BattleGravityBulletEffect::update_gravity_bullet()
                 else
                 {
                     ground_effect->advances_motion = 0;
-                    stop_effect_emitters(&ground_effect->pool);
+                    ground_effect->stop_effect_emitters();
                     has_ground_effect = 0;
                 }
             }
 
             if (second_step == 1)
             {
-                ::test_effect_hit((Battle3B5870Object*)&pool, &new_position, 0xF, 4);
+                test_effect_hit(&new_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
                 if (!(timer < 145.0f))
                 {
@@ -167,7 +166,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
 
         if (ground_effect != 0)
         {
-            stop_effect_emitters(&ground_effect->pool);
+            ground_effect->stop_effect_emitters();
 
             if (!((BattleEffectOwner*)(&ground_effect->pool))->has_live_particles())
             {
@@ -245,6 +244,6 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
     }
 
     hit_interval = 6.0f;
-    hit_mode = 2;
+    hit_mode = HIT_EVERY_ACTOR;
     return 1;
 }

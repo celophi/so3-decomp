@@ -18,7 +18,7 @@ class LibTrackRoot;
 
 class FieldVec4A;
 
-/** Values of the attacker that a hit of an effect can replace. */
+/** Values of the attacker that a hit of an effect can replace. A ranged hit does not act back on the attacker, such as by the recoil from a guard. */
 enum BattleHitOverrideFlag
 {
     HIT_OVERRIDES_KNOCKBACK = 0x1,
@@ -26,7 +26,7 @@ enum BattleHitOverrideFlag
     HIT_OVERRIDES_KNOCKBACK_POWER = 0x4,
     HIT_OVERRIDES_KNOCKBACK_RESISTANCE = 0x8,
     HIT_OVERRIDES_DOWN_CHANCE = 0x10,
-    HIT_IS_SILENT = 0x20
+    HIT_IS_RANGED = 0x20
 };
 
 /** What ends an effect; the limit that goes with it is end_limit. Any other mode ends the effect at once. */
@@ -38,10 +38,81 @@ enum BattleEffectEndMode
     EFFECT_ENDS_AT_MARKER = 4
 };
 
+/** Color of the sparks that an effect shows on a hit. It goes together with a BattleHitFlashSize. */
+enum BattleHitFlashColor
+{
+    HIT_FLASH_NONE = 0x0,
+    HIT_FLASH_RED = 0x1,
+    HIT_FLASH_YELLOW = 0x2,
+    HIT_FLASH_GREEN = 0x3,
+    HIT_FLASH_CYAN = 0x4,
+    HIT_FLASH_BLUE = 0x5,
+    HIT_FLASH_PURPLE = 0x6,
+    HIT_FLASH_WHITE = 0x7,
+    HIT_FLASH_OWN_COLOR = 0x8,
+    HIT_FLASH_COLOR_MASK = 0xF
+};
+
+/** Size of the sparks that an effect shows on a hit. */
+enum BattleHitFlashSize
+{
+    HIT_FLASH_SMALL = 0x0,
+    HIT_FLASH_MEDIUM = 0x10,
+    HIT_FLASH_LARGE = 0x20,
+    HIT_FLASH_SIZE_MASK = 0xF0
+};
+
+/** What an effect hits when it is tested. */
+enum BattleHitMode
+{
+    HIT_NOTHING = 0,
+    HIT_FIRST = 1,
+    HIT_EVERY_ACTOR = 2
+};
+
+/** What a hit test looks for. Without HITS_TARGET_SIDE the actors of the other side are hit, not those of the target's. */
+enum BattleHitTarget
+{
+    HITS_TARGET_SIDE = 0x1,
+    HITS_ACTORS = 0x2,
+    HITS_OBJECTS = 0x4,
+    HITS_GROUND = 0x8,
+    HITS_ANYTHING = HITS_TARGET_SIDE | HITS_ACTORS | HITS_OBJECTS | HITS_GROUND,
+    HITS_GROUND_SHAPE = 0x80
+};
+
+/** Parts of an effect's shape that a hit test can use. */
+enum BattleHitShape
+{
+    FIRST_HIT_SHAPE = 0x4,
+    SECOND_HIT_SHAPE = 0x8,
+    THIRD_HIT_SHAPE = 0x10,
+    FOURTH_HIT_SHAPE = 0x20
+};
+
+/** What BattleEffectOwner::find_effect_hit found. */
+enum BattleHitResult
+{
+    HIT_RESULT_NOTHING = -1,
+    HIT_RESULT_ACTOR = 0,
+    HIT_RESULT_OBJECT = 1,
+    HIT_RESULT_GROUND = 2,
+    HIT_RESULT_LEFT_FIELD = 3
+};
+
+/** How BattleEffectOwner::get_target_scale fits an effect to its target. */
+enum BattleTargetScaleMode
+{
+    SCALE_TO_LARGER_SIDE = 0,
+    SCALE_TO_LARGER_SIDE_NARROW = 1,
+    SCALE_EACH_SIDE = 2
+};
+
 #define EFFECT_CHILD_COUNT 4
 #define EFFECT_FILTER_COUNT 4
 #define EFFECT_HIT_TIMER_COUNT 11
 #define EFFECT_LIGHT_COUNT 4
+#define OTHER_ATTACK_NUMBER 0x22
 
 /** What a hit of an effect uses in place of the values of its attacker. The override flags of the effect tell which ones count. */
 struct BattleHitOverride
@@ -54,26 +125,64 @@ struct BattleHitOverride
     s32 down_chance;
 };
 
-/** Resource and sound bookkeeping shared by the battle effects, with vtable D_16F640 in main data. */
+/** What BattleEffectOwner::find_effect_hit looks for, and where it stores the contact and the actor. */
+struct BattleHitQuery
+{
+    const FieldVec4A* position;
+    FieldVec4A* contact;
+    BattleActor** actor;
+    u8 hits_actors;
+    u8 hits_objects;
+    u8 hits_ground;
+    u8 hits_target_side;
+    u8 uses_ground_shape;
+    u8 shape_mask;
+};
+
+/** Part of every battle effect that tests hits and owns the emitters and sounds, with vtable D_16F640 in main data. */
 class BattleEffectOwner : public BattleModelSettings
 {
 public:
     BattleEffectOwner();
 
-    /** @brief Release the resource, the model and the sounds. */
+    /** @brief Free the shape file and the emitter list, and stop the sequencer and the sounds. */
     virtual ~BattleEffectOwner();
 
-    /** @brief Nothing to do here. */
-    virtual void on_no_hit();
+    /**
+     * @brief React to a hit test that touched nothing.
+     * @param origin Position the effect was tested at.
+     */
+    virtual void on_no_hit(const FieldVec4A* origin);
 
-    virtual void on_hit_actor();
+    /**
+     * @brief Hit an actor with the effect. The overrides only last for this hit.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     * @param actor Actor that was hit.
+     */
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_object();
+    /**
+     * @brief React to an object of the stage that the effect touched: the effect is finished.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     */
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_hit_ground();
+    /**
+     * @brief React to the ground that the effect touched: the effect is finished.
+     * @param origin Position the hit comes from.
+     * @param point Position of the contact.
+     */
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_leave_field();
+    /**
+     * @brief React to an effect that is far outside the field: the effect is finished.
+     * @param origin Position the effect was tested at.
+     */
+    virtual void on_leave_field(const FieldVec4A* origin);
 
+    /** @brief Let the particles of every emitter fade out, unless they already do. */
     virtual void fade_out();
 
     virtual void link_owner() = 0;
@@ -94,37 +203,118 @@ public:
     /**
      * @brief Get the scale that makes an effect fit its target.
      * @param scale Receives the scale.
-     * @param mode Zero to fit the larger of width and height, one to do the same with a smaller width, two to scale both on their own.
+     * @param mode How to fit it.
      */
     void get_target_scale(FieldVec4A* scale, s32 mode);
 
     /**
-     * @brief Report whether any emitter of the effect still shows particles.
+     * @brief Report whether any emitter of the effect still shows particles. Emitters whose particles never move or never end don't count.
      * @return One if a particle is alive, zero otherwise.
      */
     u8 has_live_particles();
 
+#ifndef SO3_BATTLE_3253
     /**
      * @brief Set how long an effect cannot hit an actor again.
      * @param actor Actor to protect.
      * @param time Time in ticks.
      */
     void set_effect_hit_timer(void* actor, float time);
+#endif
 
+    /**
+     * @brief Show a burst of sparks where the effect hit something.
+     * @param position Position of the hit.
+     */
     void show_hit_flash(const FieldVec4A* position);
+
+    /**
+     * @brief Choose the sparks that the effect shows on a hit.
+     * @param kind A BattleHitFlashColor and a BattleHitFlashSize together, or HIT_FLASH_NONE.
+     * @param color Color for HIT_FLASH_OWN_COLOR, or null to keep it.
+     */
+    void set_hit_flash(u8 kind, const FieldVec4A* color);
+
+#ifndef SO3_BATTLE_3253
+    /** @brief Hit the actors of the target's side that touch a live particle of the emitter hit_emitter_index. */
+    void test_particle_hits();
+#endif
+
+    /** @brief Test the line that test_effect_line_hit stored: HIT_FIRST stops at the first thing touched, HIT_EVERY_ACTOR hits every actor on it. */
+    void trace_effect_line();
+
+    /** @brief Run trace_effect_line with the stack on the scratchpad. */
+    void trace_effect_line_on_scratchpad();
+
+    /**
+     * @brief Test a line for hits and tell the effect what it touched.
+     * @param position Current position of the effect.
+     * @param start Start of the line.
+     * @param end End of the line.
+     * @param target_flags BattleHitTarget bits.
+     * @param radius Radius around the line.
+     */
+    void test_effect_line_hit(const FieldVec4A* position, const FieldVec4A* start, const FieldVec4A* end, u8 target_flags, float radius);
+
+    /** @brief Find the first thing that the shape touches for the query that find_effect_hit stored, and store what it was. */
+    void search_effect_hit();
+
+    /** @brief Run search_effect_hit with the stack on the scratchpad. */
+    void search_effect_hit_on_scratchpad();
+
+    /**
+     * @brief Find the first thing that the effect's shape touches.
+     * @param query What to test, and where to store what was hit.
+     * @return A BattleHitResult.
+     */
+    s32 find_effect_hit(const BattleHitQuery* query);
+
+    /** @brief Run the test that test_effect_hit stored: HIT_FIRST stops at the first thing touched, HIT_EVERY_ACTOR hits every actor whose timer ran out. */
+    void apply_effect_hits();
+
+    /** @brief Run apply_effect_hits with the stack on the scratchpad. */
+    void apply_effect_hits_on_scratchpad();
+
+    /**
+     * @brief Test the effect's shape for hits and tell the effect what it touched.
+     * @param position Current position of the effect.
+     * @param target_flags BattleHitTarget bits.
+     * @param shape_mask Shapes to test, one bit each.
+     */
+    void test_effect_hit(const FieldVec4A* position, u8 target_flags, u8 shape_mask);
+
+    /**
+     * @brief Get the position of one of the effect's emitters.
+     * @param position Receives the position.
+     * @param index Emitter.
+     * @return Whether the emitter exists.
+     */
+    u8 get_emitter_position(FieldVec4A* position, u8 index);
+
+    /**
+     * @brief Get one of the effect's emitters.
+     * @param index Emitter.
+     * @return The emitter, or null.
+     */
+    LibParticleEmitter* get_effect_emitter(u8 index);
+
+    /** @brief Stop the effect's emitters. Particles that are alive stay. */
+    void stop_effect_emitters();
 
     /** @brief Stop the sequencer and all sounds of an effect. */
     void stop_effect_sounds();
 
+#ifdef SO3_BATTLE_3253
     /** @brief Show or hide the shape lines of an effect as the debug option says. */
     void update_effect_shape_lines();
+#endif
 
     /**
      * @brief Tell the effect whom it belongs to and whom it is aimed at.
      * @param new_target Actor it is aimed at, or null.
      * @param new_attacker Actor it belongs to.
      */
-    void set_actors(void* new_target, void* new_attacker)
+    void set_actors(BattleActor* new_target, BattleActor* new_attacker)
     {
         target = new_target;
         attacker = new_attacker;
@@ -155,7 +345,6 @@ public:
         }
     }
 
-    u8 unk2ac[0x4];
     FieldVec4A direction;
     FieldVec4A hit_flash_color;
     FieldShapeResource shape;
@@ -164,15 +353,15 @@ public:
     LibClass174AC0* filters[EFFECT_FILTER_COUNT];
     LibLight* lights[EFFECT_LIGHT_COUNT];
     float hit_timers[EFFECT_HIT_TIMER_COUNT];
-    void* target;
-    void* attacker;
-    void* shape_node;
+    BattleActor* target;
+    BattleActor* attacker;
+    LibTransform* shape_node;
     BattleSequencer* sequencer;
     s32* sounds;
     s32 sound_count;
     s32 sound_fade_time;
     float hit_interval;
-    float unk354;
+    float hit_reach;
     s32 attack_kind;
     s32 attack_index;
     float fade_rate;
@@ -180,11 +369,11 @@ public:
     float timer;
     u8 state;
     u8 second_step;
-    u8 unk36e;
+    u8 extra_step;
     u8 third_step;
 #ifndef SO3_BATTLE_3253
     s32 hit_emitter_index;
-    float unk374;
+    float particle_hit_distance;
 #endif
     BattleHitOverride hit_override;
     s32 power;
@@ -195,7 +384,7 @@ public:
     u8 emitter_count;
     u8 hit_mode;
     u8 hit_flash_kind;
-    u8 unk39c;
+    u8 hits_near_only;
     u8 is_finished;
     u8 has_started_fading;
     u8 ends_itself;
@@ -212,26 +401,20 @@ public:
     u8 stops_emitters_at_end;
     u8 is_fading;
     u8 shape_follows_node;
-    u8 unk3ab;
-    u8 unk3ac;
+    u8 runs_on_scratchpad;
+    u8 hit_has_no_origin;
+    const FieldVec4A* tested_position;
+    u8 tested_targets;
+    u8 tested_shapes;
+    const BattleHitQuery* hit_query;
+    s32 hit_result;
+    const FieldVec4A* line_position;
+    const FieldVec4A* line_start;
+    const FieldVec4A* line_end;
+    float line_radius;
+    u8 line_targets;
 #ifdef SO3_BATTLE_3253
-    u8 unk3ad[0x24];
     BattleShapeLines* shape_lines;
-    u8 unk3d5[0x8];
-#else
-    u8 unk3ad[0x3];
-    s32 unk3b0;
-    s8 unk3b4;
-    s8 unk3b5;
-    u8 unk3b6[0x2];
-    s32 unk3b8;
-    s32 unk3bc;
-    s32 unk3c0;
-    s32 unk3c4;
-    s32 unk3c8;
-    float unk3cc;
-    s8 unk3d0;
-    u8 unk3d1[0xF];
 #endif
 };
 
@@ -343,7 +526,6 @@ public:
     u8 loops_motion;
     u8 animates_shape;
     u8 has_child_effects;
-    u8 unk45b[0x5];
 };
 
 /** Battle effect made of a single model and its owner, with vtable D_16F5E0 in main data. */
@@ -409,7 +591,7 @@ public:
     BattleAddedAttackShot()
     {
 #ifndef SO3_BATTLE_3253
-        unk23c = 0x22;
+        source_attack_number = OTHER_ATTACK_NUMBER;
 #endif
     }
 
@@ -437,11 +619,11 @@ public:
      */
     void set_shot_direction(u32 mode, const FieldVec4A* position);
 
-    u8 unk220[0x10];
+    FieldVec4A hit_place;
     BattleActor* hit_actor;
     s32 hp_damage;
     s32 mp_damage;
-    s32 unk23c;
+    s32 source_attack_number;
 };
 
 #endif

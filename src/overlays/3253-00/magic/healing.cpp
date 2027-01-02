@@ -22,7 +22,7 @@ void BattleMagicScript::create_healing_effect()
 
     if (effect != 0)
     {
-        effect->set_actors(target_actor, target_actor);
+        effect->set_actors((BattleActor*)target_actor, (BattleActor*)target_actor);
         effect->set_attack(0, 20);
         effect->position = position;
         bool has_failed = true;
@@ -42,7 +42,7 @@ void BattleMagicScript::create_healing_effect()
                 effect->end_limit = 1.0f;
                 effect->pool = 2;
                 effect->slot = slot;
-                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->pool, 0);
+                Battle3773A0Object* emitter = (Battle3773A0Object*)effect->get_effect_emitter(0);
 
                 if (emitter != 0)
                 {

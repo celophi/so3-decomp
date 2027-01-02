@@ -116,7 +116,7 @@ void BattleSculptureLordActor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->hit_emitter_index = 2;
-            attack->unk374 = 50.0f;
+            attack->particle_hit_distance = 50.0f;
         }
 
         action_step++;
@@ -246,7 +246,7 @@ void BattleSculptureLordActor::update_sculpture_lord_middle_heavy_attack()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         action_step++;

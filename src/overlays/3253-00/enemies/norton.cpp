@@ -277,7 +277,7 @@ void BattleNortonActor::shoot_norton_heavy_shot()
             {
                 flight->unk4e8 = 30.0f;
                 flight->unk4f9 = 1;
-                set_hit_flash((Battle3B4160Object*)flight->unk290, ((Battle356A40Object6*)D_3E5290)[shot_index].unk00, 0);
+                ((BattleEffectOwner*)flight->unk290)->set_hit_flash(((Battle356A40Object6*)D_3E5290)[shot_index].unk00, 0);
 
                 if (this->weapon == 0)
                 {
@@ -319,7 +319,7 @@ void BattleNortonActor::shoot_norton_heavy_shot()
             {
                 flight_model->unk2a8 = 30.0f;
                 flight_model->unk2b9 = 1;
-                set_hit_flash((Battle3B4160Object*)flight_model->unkd0, ((Battle356A40Object6*)D_3E5290)[shot_index].unk00, 0);
+                ((BattleEffectOwner*)flight_model->unkd0)->set_hit_flash(((Battle356A40Object6*)D_3E5290)[shot_index].unk00, 0);
 
                 if (this->weapon == 0)
                 {
@@ -460,7 +460,7 @@ void BattleNortonActor::shoot_norton_bullet()
         {
             flight->unk2a8 = 20.0f;
             flight->unk2b9 = 1;
-            set_hit_flash((Battle3B4160Object*)flight->unkd0, ((Battle356A40Object6*)D_3E5290)[shot_index].unk00, 0);
+            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(((Battle356A40Object6*)D_3E5290)[shot_index].unk00, 0);
 
             if (weapon == 0)
             {

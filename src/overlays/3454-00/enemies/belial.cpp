@@ -595,7 +595,7 @@ void BattleBelialActor::update_skill_2()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy01_text_3);
             ((BattleActor*)this->attack.object)->loop_motion_section(0, 1, 1, 0);
             BattleGeneralAttack* object = this->attack.object;
             object->loops_endlessly = 1;

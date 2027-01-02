@@ -357,7 +357,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         break;
                     case 380:
-                        g_battle->app->item_effects->show_item_result(380, (BattleActor*)target, this, 1, 1);
+                        g_battle->app->item_effects->show_item_result(380, target, this, 1, 1);
                         s32 target_hp_damage = hp_damage >> 1;
 
                         if (hp_damage < 0)
@@ -372,7 +372,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             target_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        ::apply_effect_hit(this, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
+                        ::apply_effect_hit(this, target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8);
                         break;
                     case 0x17D:
                         g_battle->app->item_effects->show_item_result(0x17D, this, this, 1, 1);

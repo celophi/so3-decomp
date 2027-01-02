@@ -798,7 +798,7 @@ void BattleGremlinHamster::update()
 
             break;
         case 3:
-            BattleActor* target5 = (BattleActor*)self->target;
+            BattleActor* target5 = self->target;
 
             if (target5->is_down() || is_out_of_battle((const BattleObjectB84*)target5) || g_battle->status->phase >= 6)
             {
@@ -807,7 +807,7 @@ void BattleGremlinHamster::update()
             else
             {
                 vector4 = self->position;
-                vector5 = ((BattleActor*)self->target)->position;
+                vector5 = self->target->position;
                 vector6 = self->direction;
                 turn_direction_by_yaw_pitch(&vector4, &vector5, (FieldVec4A*)&vector6, 0.06981317f, 0.0f);
                 self->direction = vector6;
@@ -851,11 +851,11 @@ void BattleGremlinHamster::update()
                 {
                     vector5.y = vector4.y;
 
-                    BattleActor* goal = (BattleActor*)self->target;
+                    BattleActor* goal = self->target;
                     float radius = goal->radius;
 
                     if (vector_distance(&vector4, &vector5) <= 150.0f + radius &&
-                        battle_get_angle_to((BattleEffectBody*)self, (BattleActor*)(BattleActor*)self->target) <= 0.34906584f)
+                        battle_get_angle_to((BattleEffectBody*)self, (BattleActor*)self->target) <= 0.34906584f)
                     {
                         state2 = 1;
                     }
@@ -927,7 +927,7 @@ void BattleGremlinHamster::update()
             }
             else if (g_battle->status->phase <= 4 && self->second_step == 0)
             {
-                BattleActor* target6 = (BattleActor*)self->target;
+                BattleActor* target6 = self->target;
 
                 if (!target6->is_down() && !is_out_of_battle((const BattleObjectB84*)target6) && is_actor_in_range(&vector9, target6, 20.0f))
                 {
@@ -977,13 +977,13 @@ void BattleGremlinHamster::update()
             {
                 float scale10 = self->unk484 + g_frame_ticks;
 
-                if (self->unk36e == 0)
+                if (self->extra_step == 0)
                 {
                     if (!(scale10 < 45.0f))
                     {
                         ((BattleModelObject*)self)->set_model_render_mode(2);
                         scale10 = 0.0f;
-                        self->unk36e++;
+                        self->extra_step++;
                     }
                 }
                 else

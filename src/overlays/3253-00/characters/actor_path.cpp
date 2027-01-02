@@ -612,11 +612,11 @@ s32 follow_path_points(Battle271FE0Object* self, void* velocity, float speed, fl
     self->unk2c = climb_speed;
     self->unk30 = (s32)velocity;
 
-    if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+    if (g_battle->flags.is_scratchpad_in_use == 0)
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         step_path_on_scratchpad(self);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {

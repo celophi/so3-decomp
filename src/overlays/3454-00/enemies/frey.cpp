@@ -183,7 +183,7 @@ s32 shoot_freya_shot(BattleFreyActor* self, Battle30BE20Object8* ref)
         flight2->unk2b5 = 1;
         flight2->unkd8 = 1;
         flight2->unkdc = 0x461C3C00;
-        set_hit_flash((BattleEffectOwner*)&flight2->unkd0, 0x27, 0);
+        ((BattleEffectOwner*)&flight2->unkd0)->set_hit_flash(HIT_FLASH_WHITE | HIT_FLASH_LARGE, 0);
         LibTransform* body_node = self->body_joint;
 
         if (body_node->matrix_ready == 0)

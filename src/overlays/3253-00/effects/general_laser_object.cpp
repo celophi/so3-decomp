@@ -777,19 +777,6 @@ public:
         position->w = 1.0f;
     }
 };
-struct Battle3C6D60Object15
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
 class Battle3C6D60Object18
 {
 public:
@@ -1150,16 +1137,16 @@ void BattleGeneralLaser::update()
                 }
                 else
                 {
-                    Battle3C6D60Object15 query;
-                    query.unk0c = 1;
-                    query.unk0f = 1;
-                    query.unk11 = 4;
-                    query.unk00 = (s32)&next;
-                    query.unk04 = (s32)&self->unk230;
-                    query.unk08 = (s32)&hit_object;
-                    query.unk0d = 0;
-                    query.unk0e = 0;
-                    hit = find_effect_hit((Battle3B5210Object*)self->unkd0, &query);
+                    BattleHitQuery query;
+                    query.hits_actors = 1;
+                    query.hits_target_side = 1;
+                    query.shape_mask = FIRST_HIT_SHAPE;
+                    query.position = &next;
+                    query.contact = &self->unk230;
+                    query.actor = &hit_object;
+                    query.hits_objects = 0;
+                    query.hits_ground = 0;
+                    hit = ((BattleEffectOwner*)self->unkd0)->find_effect_hit(&query);
                     position = self->unk230;
                 }
             }

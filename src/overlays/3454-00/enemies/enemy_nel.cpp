@@ -239,7 +239,7 @@ void BattleEnemyNelActor::update_skill_4()
                         has_failed = 0;
                         effect2->slot = slot;
                         effect2->shape_follows_node = 1;
-                        effect2->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect2->model, g_adummy06_text_2);
+                        effect2->shape_node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)effect2->model, g_adummy06_text_2);
                         effect2->add_window((s8)4, (float)67.0f, (float)77.0f);
                         effect2->add_window((s8)4, (float)88.0f, (float)97.0f);
                         window = effect2->add_window((s8)4, (float)112.0f, (float)125.0f);
@@ -345,7 +345,7 @@ void BattleEnemyNelActor::update_skill_4()
                 {
                     if (skill_effect2 != 0)
                     {
-                        skill_effect2->target = actor;
+                        skill_effect2->target = (BattleActor*)actor;
                     }
 
                     action_counter2 = 1;
@@ -583,7 +583,7 @@ void BattleEnemyNelActor::update_skill_3()
 
             if (effect3 != 0)
             {
-                effect3->target = (void*)((s32)this->target);
+                effect3->target = this->target;
                 effect3->attacker = this;
                 ((Battle2FFF90Object3*)&effect3->pool)->func_slot2C();
                 s32 index = action;
@@ -637,7 +637,7 @@ void BattleEnemyNelActor::update_skill_3()
                     {
                         effect3->hit_interval = 12.0f;
                         has_failed = 0;
-                        effect3->hit_mode = 2;
+                        effect3->hit_mode = HIT_EVERY_ACTOR;
                         effect3->pool = 2;
                         effect3->slot = slot;
                         effect3->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x2F),
@@ -862,7 +862,7 @@ void BattleEnemyNelActor::update_skill_1()
                         if (slot >= 0)
                         {
                             flight2->hit_interval = 16.0f;
-                            flight2->hit_mode = 2;
+                            flight2->hit_mode = HIT_EVERY_ACTOR;
                             has_failed = 0;
                             flight2->pool = 2;
                             flight2->slot = slot;

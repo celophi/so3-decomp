@@ -23,7 +23,6 @@ struct BattleMotionPlayer;
 class Battle2DD690Object3;
 class Battle2DD690Object4;
 struct Battle2DD690Object7;
-struct Battle3B5870Object;
 union BattleQuaternionView;
 struct BattleVector4View;
 
@@ -64,7 +63,7 @@ void fade_out_might_discharge(Battle2DD200Object* self)
             {
                 self->unk36e = 1;
                 self->unkeb = 0;
-                stop_effect_emitters(self->unk290);
+                ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
 
                 if (!(self->unk368 < 14.0f))
                 {
@@ -369,7 +368,7 @@ void BattleMightDischargeEffect::update()
             hit_position.y = hit_source->unkac;
             hit_position.z = hit_source->unkbc;
             hit_position.w = 1.0f;
-            test_effect_hit((Battle3B5870Object*)self->unk290, &hit_position, 0xF, 4);
+            ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
             if (!(time < 86.0f))
             {

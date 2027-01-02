@@ -26,7 +26,7 @@ public:
 
     virtual ~BattleCannonShieldMissile();
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     virtual void update_homing(const FieldVec4A* position, const FieldVec4A* target_position, FieldVec4A* direction);
 

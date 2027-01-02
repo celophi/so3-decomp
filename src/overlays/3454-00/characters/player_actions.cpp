@@ -372,7 +372,7 @@ s32 func_00277C90(Battle277C90Object4* self, BattleActor* target, s32 action)
         return 0;
     }
 
-    if (((BattleActor*)target)->is_down())
+    if (target->is_down())
     {
         return 0;
     }
@@ -382,7 +382,7 @@ s32 func_00277C90(Battle277C90Object4* self, BattleActor* target, s32 action)
         return 0;
     }
 
-    if (battle_get_side((BattleActor*)target, self) == 0)
+    if (battle_get_side(target, self) == 0)
     {
         return 0;
     }
@@ -1616,7 +1616,7 @@ void BattlePlayerActor::begin_ability()
         add_ability_use(this->ability);
     }
 
-    if (player_controlled != 0 && !func_00290C00() && g_battle->unk2c_bits.is_versus == 0)
+    if (player_controlled != 0 && !func_00290C00() && g_battle->flags.is_versus == 0)
     {
         bool usual;
         s32 ability = this->ability;
@@ -1772,8 +1772,8 @@ public:
     s32 unkd4;
     u8 unkd8[0x46B];
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;
@@ -1977,7 +1977,7 @@ void BattlePlayerActor::begin_attack()
         ((BattlePlayerActor*)self)->create_skill_start_effect();
         self->func_slot78(ability);
 
-        if (self->unkcd2 != 0 && !((BattlePlayerActor*)self)->func_00290C00() && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+        if (self->unkcd2 != 0 && !((BattlePlayerActor*)self)->func_00290C00() && ((BattleState*)g_battle)->flags.is_versus == 0)
         {
             (((BattleState*)g_battle)->app->camera)->set_camera_mode(4, 0);
         }
@@ -2031,7 +2031,7 @@ void BattlePlayerActor::begin_attack()
         self->func_slot20(self->unk561 * 8 + 40, 0, 0, 0.0f);
         self->unk55f = 0;
 
-        if (self->unkcd2 != 0 && !((BattlePlayerActor*)self)->func_00290C00() && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+        if (self->unkcd2 != 0 && !((BattlePlayerActor*)self)->func_00290C00() && ((BattleState*)g_battle)->flags.is_versus == 0)
         {
             (((BattleState*)g_battle)->app->camera)->set_camera_mode(4, 0);
         }
@@ -2164,7 +2164,7 @@ void BattlePlayerActor::update()
     {
         if (is_ready != 0 && !(skips_state_update) && g_battle->status->pause_flags == 0)
         {
-            if (g_battle->unk2c_bits.is_versus != 0)
+            if (g_battle->flags.is_versus != 0)
             {
                 value553 = controller;
 

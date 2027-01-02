@@ -50,7 +50,7 @@ void update_mirage_acrobat_locus(BattleMirageActor* self)
 
         if (effect != 0)
         {
-            effect->set_actors((void*)((s32)self->target), self);
+            effect->set_actors(self->target, self);
             void* ability_or_effects = (void*)self->ability;
             effect->set_attack(2, (s32)ability_or_effects);
             effect->emitter_count = 7;
@@ -79,7 +79,7 @@ void update_mirage_acrobat_locus(BattleMirageActor* self)
                         effect->is_mirage = 1;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy050_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy050_text);
                         effect->hit_interval = 6.0f;
                         effect->add_window(8, 36.0f, 41.0f);
                         effect->add_window(4, 50.0f, 55.0f);

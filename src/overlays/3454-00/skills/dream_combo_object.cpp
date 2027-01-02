@@ -130,7 +130,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
         else
         {
             self->is_finished = 1;
-            stop_effect_emitters(&self->pool);
+            self->stop_effect_emitters();
             return;
         }
 
@@ -139,7 +139,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
         self->holder = 0;
         self->advances_motion = 0;
         ((BattleModelObject*)self)->set_model_render_mode((bool)1);
-        Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&self->pool, 0);
+        Battle2B7510Object4* emitter = (Battle2B7510Object4*)self->get_effect_emitter(0);
 
         if (emitter != 0)
         {
@@ -149,7 +149,7 @@ void attach_dream_combo(BattleDreamComboEffect* self)
     else
     {
         self->is_finished = 1;
-        stop_effect_emitters(&self->pool);
+        self->stop_effect_emitters();
     }
 }
 
@@ -169,8 +169,8 @@ void start_dream_combo_step(BattleDreamComboEffect* self, u8 step, float frame)
     self->timer = frame;
     self->second_step = step;
     self->has_tested_hit = 0;
-    position = ((BattleActor*)self->attacker)->position;
-    direction2 = ((BattleActor*)self->target)->position;
+    position = self->attacker->position;
+    direction2 = self->target->position;
     direction2.x -= position.x;
     direction2.y = 0.0f;
     direction2.z -= position.z;
@@ -201,8 +201,8 @@ void BattleDreamComboEffect::create_dream_combo_impact(void* position, void* hit
         settings.model_entry = impact_model_data;
         settings.animation_entry = impact_animation_data;
         settings.position = (FieldVec4A*)position;
-        settings.attacker = (BattleActor*)attacker;
-        settings.target = (BattleActor*)target;
+        settings.attacker = attacker;
+        settings.target = target;
         BattleEffect* effect = create_effect_from_settings(&settings);
 
         if (effect != 0)
@@ -210,9 +210,9 @@ void BattleDreamComboEffect::create_dream_combo_impact(void* position, void* hit
             s32 attack_index = this->attack_index;
             effect->set_attack(attack_kind, attack_index);
             effect->hit_emitter_index = 0;
-            effect->unk374 = 10.0f;
+            effect->particle_hit_distance = 10.0f;
             effect->hit_interval = 6000.0f;
-            effect->hit_override_flags |= HIT_IS_SILENT;
+            effect->hit_override_flags |= HIT_IS_RANGED;
 
             if (hit_actor != 0)
             {
@@ -368,7 +368,7 @@ void update_dream_combo(s32 effect)
                             hit_position = self->unk60;
                         }
 
-                        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 0xF, 4);
+                        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
                         self->unk4b0 = 1;
                     }
                 }
@@ -377,7 +377,7 @@ void update_dream_combo(s32 effect)
             if (((BattleEffectBody*)self)->motion_player.is_finished())
             {
                 self->unk39d = 1;
-                stop_effect_emitters(self->unk290);
+                ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
             }
         }
         else
@@ -414,7 +414,7 @@ void update_dream_combo(s32 effect)
             if (fade == 1.0f)
             {
                 self->unk39d = 1;
-                stop_effect_emitters(self->unk290);
+                ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
             }
         }
 
@@ -423,7 +423,7 @@ void update_dream_combo(s32 effect)
         return;
     }
 
-    stop_effect_emitters(self->unk290);
+    ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
 
     if (!((BattleEffectOwner*)self->unk290)->has_live_particles() && are_lights_gone)
     {

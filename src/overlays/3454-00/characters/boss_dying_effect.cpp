@@ -602,7 +602,7 @@ void BattleBossDyingEffect::update()
 
     if (self->unk4a3 != 0 && self->unk4a4 != 0)
     {
-        release_effect((BattleModelSettingsData*)self->unk290);
+        ((BattleModelSettings*)self->unk290)->BattleModelSettings::release();
         return;
     }
 

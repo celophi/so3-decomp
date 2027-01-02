@@ -96,7 +96,7 @@ BattlePlayerActor* BattlePlayerActor::find_ally_target(s32 keeps_target)
     s32 preferred_controller = -1;
     s32 count = 0;
 
-    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
+    if (((BattleState*)g_battle)->flags.is_versus != 0)
     {
         for (s32 i = 0; i < 0xB; i++)
         {
@@ -4664,7 +4664,7 @@ void BattlePlayerActor::apply_ally_tactics()
         break;
     }
 
-    if (g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->flags.is_versus != 0)
     {
         uses_attack_spells = 0;
         uses_support_spells = 0;

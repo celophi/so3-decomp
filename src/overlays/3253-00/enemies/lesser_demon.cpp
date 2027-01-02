@@ -37,7 +37,7 @@ struct Battle3368F0Object;
  */
 void hit_actor_with_lesser_demon_shot(void* self, s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
+    ((BattleEffectOwner*)((u8*)self + 0x290))->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
     ((u8*)self)[0x391] = 0;
 }
 
@@ -1066,7 +1066,7 @@ void BattleLesserDemonActor::update_attack()
                 overrides_down_chance = 1;
                 knockback_forward = 30.0f;
                 knockback_up = 30.0f;
-                knockback_power = (void*)0x20;
+                knockback_power = 0x20;
                 down_chance = 0xFF;
                 action_step++;
             }

@@ -457,7 +457,7 @@ void BattleDirectionArrows::update()
 
     Battle25B640Actor* leader = (Battle25B640Actor*)group->actors[((BattleStatus*)g_battle->status)->controlled_member];
 
-    if (((BattleStatus*)g_battle->status)->phase != 4 || leader == 0 || g_battle->unk2c_bits.is_versus)
+    if (((BattleStatus*)g_battle->status)->phase != 4 || leader == 0 || g_battle->flags.is_versus)
     {
         self->unkbe = 0;
         return;

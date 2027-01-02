@@ -520,7 +520,7 @@ void BattleDragoonActor::update_skill_3()
                 if (is_other_object(attack, 0) != 0)
                 {
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy02_text);
+                    attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy02_text);
                     attack2 = self->unk2fb0;
                     action_data = self->unkbf8[self->unk561];
                     window_timing = (Battle361A40Object8*)action_data->unk28;
@@ -683,7 +683,7 @@ void BattleDragoonActor::update_skill_1()
             overrides_knockback_resistance = 1;
             *(s32*)&knockback_forward = 0;
             knockback_up = 97.0f;
-            knockback_power = (void*)0x20;
+            knockback_power = 0x20;
             knockback_resistance = 0;
             action_step++;
             break;
@@ -727,12 +727,12 @@ void BattleDragoonActor::update_skill_1()
                 if (is_other_object(attack, 0) != 0)
                 {
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text_3);
+                    attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy01_text_3);
                 }
 
                 knockback_forward = 80.0f;
                 *(s32*)&knockback_up = 0;
-                knockback_power = (void*)0x20;
+                knockback_power = 0x20;
                 knockback_resistance = 0;
                 action_step++;
             }

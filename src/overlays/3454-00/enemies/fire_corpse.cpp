@@ -131,7 +131,7 @@ void hit_ground_with_fire_corpse_missile(Battle34C0A0Object4* self, s32 origin, 
 
             if (attack != 0)
             {
-                attack->target = (void*)opponent;
+                attack->target = (BattleActor*)opponent;
                 resident_sound_play_at(g_sound, 440, attack->sound_emitter, 0, 0, 0x7F, 0);
             }
 

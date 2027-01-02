@@ -54,25 +54,39 @@ s32 BattleImageModelOwner::has_live_cells()
     return has_live_image_cell(grid);
 }
 
-/** @brief Empty hook of the model effects. */
-void BattleEffectOwner::on_no_hit()
+/**
+ * @brief React to a hit test that touched nothing.
+ * @param origin Position the effect was tested at.
+ */
+void BattleEffectOwner::on_no_hit(const FieldVec4A* origin)
 {
 }
 
-/** @brief Set one flag of a model effect. */
-void BattleEffectOwner::on_hit_object()
+/**
+ * @brief React to an object of the stage that the effect touched: the effect is finished.
+ * @param origin Position the hit comes from.
+ * @param point Position of the contact.
+ */
+void BattleEffectOwner::on_hit_object(const FieldVec4A* origin, const FieldVec4A* point)
 {
     is_finished = 1;
 }
 
-/** @brief Set one flag of a model effect. */
-void BattleEffectOwner::on_hit_ground()
+/**
+ * @brief React to the ground that the effect touched: the effect is finished.
+ * @param origin Position the hit comes from.
+ * @param point Position of the contact.
+ */
+void BattleEffectOwner::on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point)
 {
     is_finished = 1;
 }
 
-/** @brief Set one flag of a model effect. */
-void BattleEffectOwner::on_leave_field()
+/**
+ * @brief React to an effect that is far outside the field: the effect is finished.
+ * @param origin Position the effect was tested at.
+ */
+void BattleEffectOwner::on_leave_field(const FieldVec4A* origin)
 {
     is_finished = 1;
 }

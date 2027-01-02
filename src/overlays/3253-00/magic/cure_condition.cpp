@@ -75,7 +75,7 @@ void* func_0038A910(Battle391CC0Object2* self, s16 flags)
             {
                 self->unk00 = (s32)D_16F580;
                 self->unk2a8 = (s32)D_169344;
-                func_003B0E50((Battle3B5F70Object*)self->unk290, 0);
+                destroy_effect_owner((BattleEffectOwner*)self->unk290, 0);
                 func_002B39A0((Battle2AEB40Object*)self, 0);
             }
         }
@@ -114,7 +114,7 @@ void BattleCureConditionEffect::update()
         return;
     }
 
-    position = ((BattleActor*)this->target)->position;
+    position = this->target->position;
 
     if (!motion_player.is_finished())
     {
@@ -122,7 +122,7 @@ void BattleCureConditionEffect::update()
 
         if (!!motion_player.is_finished())
         {
-            stop_effect_emitters(&pool);
+            stop_effect_emitters();
         }
     }
     else if (!((BattleEffectOwner*)(&pool))->has_live_particles())
@@ -150,7 +150,7 @@ s32 BattleCureConditionEffect::load_cure_condition(void* model_data, s32 animati
         return 0;
     }
 
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 2);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, SCALE_EACH_SIDE);
     model_scale = scale;
     return 1;
 }
@@ -172,7 +172,7 @@ void BattleMagicScript::create_cure_condition_effects()
 
         if (effect != 0)
         {
-            effect->target = target_actor;
+            effect->target = (BattleActor*)target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->set_attack(0, 0x14);

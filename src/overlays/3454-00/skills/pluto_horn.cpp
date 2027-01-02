@@ -217,7 +217,7 @@ void BattleMariaActor::update_pluto_horn_skill()
                     laser->unk264 = 800.0f;
                     laser->unk268 = 0x3AA3D70A;
                     laser->unk260 = 400.0f;
-                    set_hit_flash((BattleEffectOwner*)&laser->unkd0, 0x11, 0);
+                    ((BattleEffectOwner*)&laser->unkd0)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_MEDIUM, 0);
                     laser->unk270 = 3;
                     laser->unk25c = 2000.0f;
                     float speed = 150.0f;

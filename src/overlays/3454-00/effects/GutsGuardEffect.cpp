@@ -198,7 +198,7 @@ inline BattleCounterAura* BattleCounterAuraMaker::create_shot(s32 index, BattleA
 
             if (slot >= 0)
             {
-                shot->hit_mode = 1;
+                shot->hit_mode = HIT_FIRST;
                 shot->pool = 2;
                 shot->slot = slot;
                 has_failed = false;

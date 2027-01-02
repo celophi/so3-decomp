@@ -36,9 +36,9 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     /**
      * @brief Hit an actor unless one of the shots hit it a moment ago.

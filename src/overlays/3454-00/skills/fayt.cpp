@@ -299,7 +299,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E05D0);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, (const char*)D_3E05D0);
             attack->add_window(4, 15.0f, 24.0f);
             attack_effect.pool = settings.pool;
             attack_effect.slot = settings.slot;
@@ -348,7 +348,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
                     action_counter4 = 0;
                     action = 0;
 
-                    if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 0) != 0)
+                    if (func_00277C90((Battle277C90Object4*)this, target, 0) != 0)
                     {
                         turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
                         func_002709E0(0, 0);
@@ -510,7 +510,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
                         action_counter4 = 0;
                         action = next_action;
 
-                        if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, next_action & 0xFF) != 0)
+                        if (func_00277C90((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
                         {
                             ((BattleActor*)((void*)this))->turn_to_actor((BattleActor*)((void*)target), (float)0.0f);
                             return 1;
@@ -548,7 +548,7 @@ u8 BattleFaytActor::update_short_heavy_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 9;
-            func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 9);
+            func_00277C90((Battle277C90Object4*)this, target, 9);
             return 1;
         }
 
@@ -780,7 +780,7 @@ u8 BattleFaytActor::update_short_light_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 3;
-            func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 3);
+            func_00277C90((Battle277C90Object4*)this, target, 3);
             return 1;
         }
 

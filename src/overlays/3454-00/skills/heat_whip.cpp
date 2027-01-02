@@ -149,22 +149,11 @@ public:
     float unkbc;
 };
 
-struct Battle2C4690Object4
-{
-    u8 unk00[0x10];
-    u8 unk10[1];
-};
-
 struct Battle2C4690Object5
 {
     u8 unk00[0x60];
     u8 unk60[116];
     s32 unkd4;
-};
-
-struct Battle2C4690Object8
-{
-    u8 unk00[0x50];
 };
 
 /**
@@ -176,7 +165,7 @@ struct Battle2C4690Object8
 void BattleHeatWhipEffect::update()
 {
     Battle2C4690Object7* self = (Battle2C4690Object7*)this;
-    Battle2C4690Object8 points;
+    FieldVec4A points[5];
     FieldVec4A velocity;
 
     if (!!has_missing_bits(g_battle->status->pause_flags, self->unk2a4) || g_battle->status->phase >= 9)
@@ -205,7 +194,7 @@ void BattleHeatWhipEffect::update()
             return;
         }
 
-        FieldVec4A* point = (FieldVec4A*)&points;
+        FieldVec4A* point = points;
         Battle2C4690Object3** node = (Battle2C4690Object3**)self->unk460;
         s32 i = 0;
 
@@ -227,13 +216,13 @@ void BattleHeatWhipEffect::update()
             point++;
         }
 
-        Battle2C4690Object4* segment = (Battle2C4690Object4*)&points;
+        FieldVec4A* segment = points;
         s32 j = 0;
 
         while (j < 4)
         {
-            test_effect_line_hit((BattleEffectOwner*)self->unk290, segment, segment, segment->unk10, 3, 10.0f);
-            segment = (Battle2C4690Object4*)((u8*)segment + 0x10);
+            ((BattleEffectOwner*)self->unk290)->test_effect_line_hit(segment, segment, segment + 1, HITS_TARGET_SIDE | HITS_ACTORS, 10.0f);
+            segment++;
             j++;
         }
 
@@ -383,7 +372,7 @@ void BattleRogerActor::update_heat_whip_skill()
                     effect->power_rate = chain_rate;
                     effect->pool = 4;
                     effect->slot = slot;
-                    effect->hit_mode = 2;
+                    effect->hit_mode = HIT_EVERY_ACTOR;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
                     ability_effect.serial = manager->get_serial((s32)4, slot);

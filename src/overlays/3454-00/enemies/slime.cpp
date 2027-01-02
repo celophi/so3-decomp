@@ -235,7 +235,7 @@ void shoot_slime_ball(BattleSlimeActor* self, float angle, s32 action)
             ball->unk2b5 = 1;
             ball->unkd8 = 1;
             ball->unkdc = 300.0f;
-            set_hit_flash((BattleEffectOwner*)&ball->unkd0, 0, 0);
+            ((BattleEffectOwner*)&ball->unkd0)->set_hit_flash(HIT_FLASH_NONE, 0);
             Battle34E280Object4* node = (Battle34E280Object4*)lib_find_named_entry(self->model, g_dummy22_text);
 
             if (node->unk61 == 0)

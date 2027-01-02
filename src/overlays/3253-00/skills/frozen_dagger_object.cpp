@@ -23,7 +23,6 @@ struct BattleMotionPlayer;
 class Battle2B8B90Object3;
 class Battle2B8E30Object12;
 class Battle2B8E30Object6;
-struct Battle3B5210Object;
 extern u8 D_15B380[];
 
 struct Battle2B8B90Object
@@ -306,20 +305,6 @@ class Battle2B8E30Object12
         virtual void func_slot58();
 
         virtual void func_slot5C(void* value0, s32 value1);
-};
-
-struct Battle2B8E30Object8
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
 };
 
 class Battle2B8E30Object6
@@ -627,18 +612,18 @@ void BattleFrozenDagger::update()
             }
         }
 
-        void* hit;
-        Battle2B8E30Object8 test;
-        test.unk11 = 4;
-        test.unk0c = 1;
-        test.unk00 = (s32)&place;
-        test.unk0d = 1;
-        test.unk04 = (s32)&self->unk470;
-        test.unk0e = 1;
-        test.unk08 = (s32)&hit;
-        test.unk0f = 1;
+        BattleActor* hit;
+        BattleHitQuery test;
+        test.shape_mask = FIRST_HIT_SHAPE;
+        test.hits_actors = 1;
+        test.position = &place;
+        test.hits_objects = 1;
+        test.contact = &self->unk470;
+        test.hits_ground = 1;
+        test.actor = &hit;
+        test.hits_target_side = 1;
 
-        switch (find_effect_hit((Battle3B5210Object*)self->unk290, &test))
+        switch (((BattleEffectOwner*)self->unk290)->find_effect_hit(&test))
         {
         case 0:
             check_attacker(attacker, 472, g_frozen_dagger_object_cpp_name);

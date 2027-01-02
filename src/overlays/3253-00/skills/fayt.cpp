@@ -307,12 +307,12 @@ u8 BattleFaytActor::update_high_heavy_attack()
 
                 if (slot >= 0)
                 {
-                    attack->hit_mode = 2;
+                    attack->hit_mode = HIT_EVERY_ACTOR;
                     attack->pool = 2;
                     attack->slot = slot;
                     attack->shape_follows_node = 1;
                     has_failed = 0;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy00_text);
+                    attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy00_text);
                     attack->hit_interval = 20.0f;
                     attack->add_window(4, 16.0f, 24.0f);
                     attack_effect.pool = 2;
@@ -536,7 +536,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
                         action_counter4 = 0;
                         action = next_action;
 
-                        if (func_0027F830((Battle277C90Object4*)this, (BattleActor*)target, next_action & 0xFF) != 0)
+                        if (func_0027F830((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
                         {
                             ((BattleActor*)((void*)this))->turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
                             return 1;
@@ -806,7 +806,7 @@ u8 BattleFaytActor::update_short_light_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 3;
-            func_0027F830((Battle277C90Object4*)this, (BattleActor*)target, 3);
+            func_0027F830((Battle277C90Object4*)this, target, 3);
             return 1;
         }
 

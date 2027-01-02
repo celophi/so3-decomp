@@ -1059,7 +1059,7 @@ void BattleApp::end()
         operator delete((void*)g_battle->tutorial_resource);
     }
 
-    if (g_battle->unk2c_bits.is_tutorial)
+    if (g_battle->flags.is_tutorial)
     {
         LibProtectedValues* bonus_values = g_battle->get_bonus_values();
         memcpy(bonus_values->record(), saved_bonus_values, sizeof(LibProtectedRecord));
@@ -1175,7 +1175,7 @@ void BattleApp::end()
     {
         if (party_records[member] != 0 && party_equipment[member] != 0)
         {
-            if (g_battle->status->tutorial_id <= -1 || g_battle->unk2c_bits.is_tutorial == 0)
+            if (g_battle->status->tutorial_id <= -1 || g_battle->flags.is_tutorial == 0)
             {
                 memcpy(record, party_records[member], sizeof(*record));
                 memcpy(equipment, party_equipment[member], sizeof(*equipment));

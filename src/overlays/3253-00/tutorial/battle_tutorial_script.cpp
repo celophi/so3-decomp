@@ -138,7 +138,7 @@ void BattleTutorial::run_tutorial_script()
             set_tutorial_state(-1);
             state = 3;
             BattleState* game = g_battle;
-            game->unk2c_bits.is_tutorial_finished = 1;
+            game->flags.is_tutorial_finished = 1;
             titles_fade_out = 1;
             marker_fades_out = 1;
             break;
@@ -666,7 +666,7 @@ void BattleTutorial::update_tutorial_state()
             set_tutorial_state(-1);
             state = 3;
             BattleState* game = g_battle;
-            game->unk2c_bits.is_tutorial_finished = 1;
+            game->flags.is_tutorial_finished = 1;
             titles_fade_out = 1;
             marker_fades_out = 1;
             return;

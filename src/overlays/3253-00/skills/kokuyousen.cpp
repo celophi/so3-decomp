@@ -26,7 +26,7 @@
  */
 void BattleKokuyousenEffect::hit_actor_with_kokuyousen(s32 origin, void* contact_point, void* actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)contact_point, (s32)actor);
+    BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)contact_point, (BattleActor*)actor);
     is_finished = 0;
 }
 
@@ -34,7 +34,7 @@ void BattleKokuyousenEffect::hit_actor_with_kokuyousen(s32 origin, void* contact
 void BattleKokuyousenEffect::on_model_created()
 {
     ground_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model, g_dummy_box01_text);
-    hit_target_flags = 3;
+    hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS;
 }
 
 struct Battle2D2660Object2;
@@ -227,14 +227,14 @@ void BattleKokuyousenEffect::update()
                 emission = 0.0f;
             }
 
-            Battle2B7510Object4* first_emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 1);
+            Battle2B7510Object4* first_emitter = (Battle2B7510Object4*)((BattleEffectOwner*)self->unk290)->get_effect_emitter(1);
 
             if (first_emitter != 0)
             {
                 first_emitter->unk3ec = 40.0f * emission;
             }
 
-            Battle2B7510Object4* second_emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 2);
+            Battle2B7510Object4* second_emitter = (Battle2B7510Object4*)((BattleEffectOwner*)self->unk290)->get_effect_emitter(2);
 
             if (second_emitter != 0)
             {
@@ -370,7 +370,7 @@ void BattleNelActor::update_kokuyousen_skill()
                     {
                         has_failed = 0;
                         blade->hit_interval = 16.0f;
-                        blade->hit_mode = 2;
+                        blade->hit_mode = HIT_EVERY_ACTOR;
                         blade->pool = 2;
                         blade->slot = slot;
                         kokuyousen_effect.pool = 2;

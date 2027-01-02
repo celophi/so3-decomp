@@ -44,7 +44,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, FieldV
     LibTransform* node;
     FieldVec4A position = *point;
     u8 window = window_index;
-    attacker = (BattleActor*)this->attacker;
+    attacker = this->attacker;
 
     switch (window)
     {
@@ -58,7 +58,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, FieldV
         attacker->knockback_forward = 30.0f;
         attacker->knockback_up = 50.0f;
         attacker->hit_sound = 0x167;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         attacker->down_chance = 0xFF;
         break;
     case 2:
@@ -70,7 +70,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, FieldV
         attacker->knockback_forward = 70.0f;
         attacker->knockback_up = 10.0f;
         attacker->hit_sound = 0x167;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         attacker->down_chance = 0xFF;
         break;
     default:
@@ -152,7 +152,7 @@ void BattleFlashChariotEffect::update()
         case 1:
             if (!(motion_player.get_frame() < 200.0f))
             {
-                ((BattleActor*)attacker)->turn_to_actor((BattleActor*)target, 0.16666667f);
+                attacker->turn_to_actor(target, 0.16666667f);
                 third_step++;
                 return;
             }
@@ -161,11 +161,11 @@ void BattleFlashChariotEffect::update()
         case 2:
             if (!(motion_player.get_frame() < 210.0f))
             {
-                rotation = ((BattleActor*)attacker)->rotation;
+                rotation = attacker->rotation;
                 this->rotation = rotation;
                 ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
                 this->direction = direction;
-                vu0_move_against_xyz((u8*)&position, &((BattleActor*)attacker)->position, &direction, 279.579f);
+                vu0_move_against_xyz((u8*)&position, &attacker->position, &direction, 279.579f);
                 third_step++;
             }
 

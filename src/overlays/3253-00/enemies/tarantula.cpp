@@ -248,7 +248,7 @@ void BattleTarantulaActor::shoot_tarantula_thread(float angle, s16 unused)
             flight->func_slot70(&tail_settings);
             flight->unk2a8 = 30.0f;
             flight->unk2b9 = 1;
-            set_hit_flash((Battle3B4160Object*)flight->unkd0, 0, 0);
+            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(HIT_FLASH_NONE, 0);
         }
     }
 }

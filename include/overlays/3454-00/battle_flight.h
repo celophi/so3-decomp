@@ -138,13 +138,13 @@ public:
 
     virtual void create_tail_line(const BattleFlightTailSettings* settings);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_object();
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_leave_field();
+    virtual void on_leave_field(const FieldVec4A* origin);
 
     virtual void finish_at();
 
@@ -178,13 +178,13 @@ public:
 
     virtual void create_tail_line(const BattleFlightTailSettings* settings);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_object();
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_leave_field();
+    virtual void on_leave_field(const FieldVec4A* origin);
 
     virtual void finish_at();
 
@@ -243,11 +243,11 @@ class BattleFollowUpFlightModel : public BattleFollowUpAttack, public BattleGene
 public:
     virtual s32 prepare_next_attack(void* object);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_object();
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     virtual ~BattleFollowUpFlightModel()
     {
@@ -260,11 +260,11 @@ class BattleFollowUpFlight : public BattleFollowUpAttack, public BattleGeneralFl
 public:
     virtual s32 prepare_next_attack(void* object);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_object();
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     virtual ~BattleFollowUpFlight();
 };

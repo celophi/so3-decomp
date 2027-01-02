@@ -866,10 +866,10 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_counter_attack()
     switch (action_counter4)
     {
     case 0:
-        s32 target_state = ((BattleActor*)target)->state;
+        s32 target_state = target->state;
 
         if ((target_state == 5 || target_state == 10) &&
-            battle_get_angle_to((BattleEffectBody*)(BattleActor*)target, (BattleActor*)this) <= 0.43633232f)
+            battle_get_angle_to((BattleEffectBody*)target, (BattleActor*)this) <= 0.43633232f)
         {
             if (choose_open_side(this, &step, 0.7853982f) == 0)
             {
@@ -882,7 +882,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_counter_attack()
                 action_counter4 = 100;
             }
 
-            float speed = 0.6f * ((BattleActor*)target)->get_radius();
+            float speed = 0.6f * target->get_radius();
             speed = ee_max(speed, 20.0f);
             speed = ee_min(speed, 30.0f);
             step.x *= speed;
@@ -909,7 +909,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_counter_attack()
             action = 0;
             part_index = -1;
             set_motion(40, 0.0f, 0, 0);
-            ((BattleActor*)this)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)(BattleActor*)target, 0.1f);
+            ((BattleActor*)this)->turn_to_actor((BattleActor*)(Battle2A23E0Object2*)target, 0.1f);
             action_step = 0;
             action_counter2 = 0;
             action_counter3 = 0;
@@ -951,10 +951,10 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
         if (new_attack != 0)
         {
             new_attack->shape_follows_node = 1;
-            new_attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)new_attack->model, g_adummy03_text_2);
+            new_attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)new_attack->model, g_adummy03_text_2);
             s32 window = new_attack->add_window(4, 24.0f, 48.0f);
             new_attack->set_window_sound(window, 0x187);
-            new_attack->silence_window(window);
+            new_attack->make_window_ranged(window);
             this->attack.pool = settings.pool;
             this->attack.slot = settings.slot;
             this->attack.serial = settings.serial;

@@ -1157,7 +1157,7 @@ void BattleTargetSelector::finish_target_selection()
         }
 
         chosen_count = count;
-        g_battle->unk2c_bits.is_target_selector_shown = 0;
+        g_battle->flags.is_target_selector_shown = 0;
         reset_target_brightness();
     }
 }
@@ -1296,12 +1296,12 @@ static inline void slide_target_texts(BattleTargetSelector* self)
     if (self->is_active == 1 && self->is_mode_fixed == 0 && self->mode_count >= 2)
     {
         goal = 0.0f;
-        g_battle->unk2c_bits.is_target_selector_shown = 1;
+        g_battle->flags.is_target_selector_shown = 1;
     }
     else
     {
         goal = -TARGET_TEXT_SLIDE;
-        g_battle->unk2c_bits.is_target_selector_shown = 0;
+        g_battle->flags.is_target_selector_shown = 0;
     }
 
     self->hint_slide_x = approach_over_time(self, TARGET_TEXT_SLIDE_TIME, self->hint_slide_x, goal);
@@ -2325,7 +2325,7 @@ void BattleTargetSelector::start_target_selection(s32 kind, s32 allowed, s32 fir
         chosen_targets[i] = 0;
     }
 
-    g_battle->unk2c_bits.is_target_selector_shown = 0;
+    g_battle->flags.is_target_selector_shown = 0;
     list_selectable_targets();
 }
 

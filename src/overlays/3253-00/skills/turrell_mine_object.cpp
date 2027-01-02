@@ -91,7 +91,7 @@ void BattleTurrellMine::update()
             this->position = place;
         }
 
-        u8 side = get_actor_side((BattleActor*)target);
+        u8 side = get_actor_side(target);
         BattleCharacterManager* party = g_battle->app->characters;
 
         for (s32 i = 0; i < 11; i++)
@@ -130,7 +130,7 @@ void BattleTurrellMine::update()
 
                     if (slot >= 0)
                     {
-                        explosion->hit_mode = 2;
+                        explosion->hit_mode = HIT_EVERY_ACTOR;
                         explosion->pool = 2;
                         explosion->slot = slot;
                         has_failed = 0;

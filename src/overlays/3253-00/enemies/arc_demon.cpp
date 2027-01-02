@@ -538,7 +538,7 @@ void* BattleArcDemonActor::create_arc_demon_effect(Battle368280Object3* records,
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
+        effect->target = target;
         effect->attacker = this;
         ((Battle368280Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = records->unk08;

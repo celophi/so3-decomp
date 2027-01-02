@@ -115,11 +115,11 @@ u32 resident_stream_send_voice_command(struct ResidentSoundStream* stream, u32 a
  * @param callback Called when the stop completes.
  * @param argument Passed to the callback.
  * @param handle Voice or track handle; 1 and 2 are special values.
- * @param mode Stop mode.
+ * @param fade_frames Frames until it is silent, or zero to stop at once.
  * @param arg6 Unused by the sound callers, which pass zero.
  * @return Nonzero when the stop was sent.
  */
-s32 resident_stream_stop(struct ResidentSoundStream* stream, u32 arg1, void (*callback)(void*), void* argument, u32 handle, s32 mode,
+s32 resident_stream_stop(struct ResidentSoundStream* stream, u32 arg1, void (*callback)(void*), void* argument, u32 handle, s32 fade_frames,
                   u32 arg6);
 
 /**
@@ -451,7 +451,7 @@ struct ResidentRequestSlot
     volatile u32 handle;
 
     s32 identifier;
-    s32 stop_mode;
+    s32 stop_fade_frames;
     s32 volume;
     u8 unk1c;
     u8 unk1d[3];

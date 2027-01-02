@@ -191,9 +191,9 @@ void create_luther_explosion(Battle3100F0Object4* self, void* position, s32 targ
                 attack->set_window_sound(0, action_data->unk56);
             }
 
-            attack2->target = (void*)target;
+            attack2->target = (BattleActor*)target;
             attack2->hit_interval = 20.0f;
-            attack2->hit_mode = 2;
+            attack2->hit_mode = HIT_EVERY_ACTOR;
             resident_sound_play_at(g_sound, 0x1BD, attack2->sound_emitter, 0, 0, 0x7F, 0);
         }
     }
@@ -229,7 +229,7 @@ BattleLuciferAfterShot* create_luther_shot(BattleEnemyActor* self, s32 kind, con
         effect->deletes_itself = 1;
         effect->end_mode = 0;
         effect->end_limit = 0;
-        set_hit_flash((BattleEffectOwner*)&effect->pool, 0x25, 0);
+        effect->set_hit_flash(HIT_FLASH_BLUE | HIT_FLASH_LARGE, 0);
         effect->position = *position;
         effect->speed = *direction;
         BattleIndexedData* data = &self->effect_records;
@@ -271,8 +271,8 @@ BattleLuciferAfterShot* create_luther_shot(BattleEnemyActor* self, s32 kind, con
                 second = manager->get_serial(2, handle);
                 effect->pool = 2;
                 effect->slot = handle;
-                effect->hit_mode = 1;
-                effect->hit_target_flags = 0xB;
+                effect->hit_mode = HIT_FIRST;
+                effect->hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS | HITS_GROUND;
                 effect->shooter = (s32)self;
                 effect->kind = kind;
 
@@ -440,7 +440,7 @@ void BattleLuciferAfterActor::shoot_luther_flights()
             if (flight != 0)
             {
                 flight->unk4f6 = 0;
-                set_hit_flash((BattleEffectOwner*)flight->unk290, 0x16, 0);
+                ((BattleEffectOwner*)flight->unk290)->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
                 return;
             }
 
@@ -465,7 +465,7 @@ void BattleLuciferAfterActor::shoot_luther_flights()
                 if (flight2 != 0)
                 {
                     flight2->unk4f6 = 0;
-                    set_hit_flash((BattleEffectOwner*)flight2->unk290, 0x16, 0);
+                    ((BattleEffectOwner*)flight2->unk290)->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
                 }
 
                 vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&rotation, (FieldVec4B*)&rotation2);
@@ -494,7 +494,7 @@ void BattleLuciferAfterActor::shoot_luther_flights()
                 if (flight3 != 0)
                 {
                     flight3->unk4f6 = 0;
-                    set_hit_flash((BattleEffectOwner*)flight3->unk290, 0x16, 0);
+                    ((BattleEffectOwner*)flight3->unk290)->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
                 }
 
                 vu0_quaternion_multiply_assign_first_in_vf1((FieldVec4B*)&rotation, (FieldVec4B*)&rotation4);
@@ -517,7 +517,7 @@ void BattleLuciferAfterActor::shoot_luther_flights()
             if (flight4 != 0)
             {
                 flight4->unk4f6 = 0;
-                set_hit_flash((BattleEffectOwner*)flight4->unk290, 0x16, 0);
+                ((BattleEffectOwner*)flight4->unk290)->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
             }
 
             break;
@@ -1421,7 +1421,7 @@ void BattleLuciferAfterActor::update_skill_1()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy02_text);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy02_text);
                 BattleActionData* action_data = this->action_data[action];
                 BattleActionTiming* timing = &action_data->timings[1];
                 s32 start_frame = timing->start_frame;
@@ -1654,7 +1654,7 @@ void BattleLuciferAfterActor::update_luther_attack(s32 unused)
             {
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->shape_follows_node = 1;
-                attack2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack2->model, g_adummy00_text);
+                attack2->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack2->model, g_adummy00_text);
             }
         }
 

@@ -36,8 +36,8 @@ void BattleHeatAxeEffect::create_heat_axe_explosion(void* position)
         settings.animation_entry = 5;
         settings.shape_entry = 4;
         settings.position = (FieldVec4A*)position;
-        settings.attacker = (BattleActor*)attacker;
-        settings.target = (BattleActor*)target;
+        settings.attacker = attacker;
+        settings.target = target;
         settings.attack_kind = attack_kind;
         settings.attack_index = attack_index;
         settings.hit_interval = 16.0f;
@@ -191,7 +191,7 @@ void BattleHeatAxeEffect::update()
                             hit_position = position;
                         }
 
-                        test_effect_hit((BattleEffectOwner*)&pool, &hit_position, 0xF, 4);
+                        test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
                     }
                 }
                 else
@@ -333,7 +333,7 @@ void BattleRogerActor::stop_heat_axe()
                     effect->unk471 = 1;
                     effect->unk368 = 0;
                     effect->unkeb = 0;
-                    stop_effect_emitters(effect->unk290);
+                    ((BattleEffectOwner*)effect->unk290)->stop_effect_emitters();
                     Battle2C6170Object2* flame_shape = (Battle2C6170Object2*)lib_find_renderable_entry((LibEntryManager*)effect->unk50, g_axefx2_text);
 
                     if (flame_shape != 0)
@@ -457,11 +457,11 @@ void BattleRogerActor::update_heat_axe_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = lib_find_named_entry(effect->model, g_adummy01_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->ability_record = ability_data;
                         effect->pool = 4;
                         effect->slot = effect_slot;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         has_failed = 0;
                         ability_effect.pool = 4;
                         ability_effect.slot = effect_slot;

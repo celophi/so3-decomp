@@ -156,8 +156,8 @@ void BattlePressEffect::update()
                 smoke_settings.model_entry = smoke_model_data;
                 smoke_settings.animation_entry = smoke_animation_data;
                 smoke_settings.position = &position;
-                smoke_settings.attacker = (BattleActor*)attacker;
-                smoke_settings.target = (BattleActor*)this->target;
+                smoke_settings.attacker = attacker;
+                smoke_settings.target = this->target;
                 create_effect_from_settings(&smoke_settings);
                 FieldVec4A size;
                 FieldVec4A end_size;
@@ -193,9 +193,9 @@ void BattlePressEffect::update()
                 wave_settings.end_mode = 0;
                 wave_settings.end_limit = 0;
                 (s32) battle_create_multi_wave(&wave_settings, 1, 0);
-                u8 side = battle_get_side((BattleActor*)this->target, (BattleActor*)attacker);
-                s32 level = read_level(((BattleActor*)attacker)->record);
-                s32 skill = absolute(((BattleActor*)attacker)->get_ability_mastery(0x1D));
+                u8 side = battle_get_side(this->target, attacker);
+                s32 level = read_level(attacker->record);
+                s32 skill = absolute(attacker->get_ability_mastery(0x1D));
                 skill *= 5;
                 s32 flatten_bonus = skill * 4;
                 BattleCharacterManager* targets = g_battle->app->characters;
@@ -204,7 +204,7 @@ void BattlePressEffect::update()
                 {
                     BattleActor* target = (BattleActor*)(targets->actors)[index];
 
-                    if (target != 0 && side == battle_get_side((BattleActor*)target, (BattleActor*)attacker) && !target->is_down() &&
+                    if (target != 0 && side == battle_get_side(target, attacker) && !target->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)target) && is_actor_in_range(&position, (BattleActor*)((s32)target), 400.0f))
                     {
                         FieldVec4A foot = target->position;
@@ -229,7 +229,7 @@ void BattlePressEffect::update()
                                 float reach = 1.15f * target->get_radius();
                                 point.x += x * reach;
                                 point.z += z * reach;
-                                battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, (s32)(192.0f * power_rate),
+                                battle_apply_attack_hit(attacker, target, &point, attack_kind, attack_index, &position, (s32)(192.0f * power_rate),
                                                         0, 0);
                                 s32 hp_damage = target->last_hp_damage;
                                 s32 mp_damage = target->last_mp_damage;
@@ -272,7 +272,7 @@ void BattlePressEffect::update()
                                     clear_vector((LibVector4*)&impulse);
                                     impulse.w = 1.0f;
                                     impulse.y = -30.0f;
-                                    knock_back_actor((BattleActor*)target, (FieldVec4A*)&impulse, 1, 1);
+                                    knock_back_actor(target, (FieldVec4A*)&impulse, 1, 1);
                                 }
                             }
                         }
@@ -306,7 +306,7 @@ void BattlePressEffect::update()
         }
         else
         {
-            u8 side = battle_get_side((BattleActor*)this->target, (BattleActor*)attacker);
+            u8 side = battle_get_side(this->target, attacker);
             float* timer = (hit_timers);
             BattleCharacterManager* targets = g_battle->app->characters;
 
@@ -314,7 +314,7 @@ void BattlePressEffect::update()
             {
                 BattleActor* target = (BattleActor*)(targets->actors)[index];
 
-                if (target != 0 && side == battle_get_side((BattleActor*)target, (BattleActor*)attacker) && *timer <= 0.0f &&
+                if (target != 0 && side == battle_get_side(target, attacker) && *timer <= 0.0f &&
                     !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
                     battle_point_near_actor((FieldVec4A*)&position, (BattleActor*)((s32)target), 140.0f))
                 {
@@ -330,7 +330,7 @@ void BattlePressEffect::update()
                     float reach = 1.15f * target->get_radius();
                     point.x += x * reach;
                     point.z += z * reach;
-                    battle_apply_attack_hit((BattleActor*)attacker, target, &point, attack_kind, attack_index, &position, (s32)(256.0f * power_rate), 0, 0);
+                    battle_apply_attack_hit(attacker, target, &point, attack_kind, attack_index, &position, (s32)(256.0f * power_rate), 0, 0);
                     *timer = 100000.0f;
                 }
             }
@@ -384,7 +384,7 @@ s32 BattlePressEffect::load_press(void* model_data, s32 animation_data, s32 shap
         return 0;
     }
 
-    FieldVec4A position = ((BattleActor*)target)->position;
+    FieldVec4A position = target->position;
     position.y = -500.0f;
     this->position = position;
     return 1;

@@ -352,7 +352,7 @@ s32 BattleRayBullet::load_ray_bullet(void* model_data, s32 animation_data, s32 s
     }
 
     position = this->position;
-    goal = ((BattleActor*)target)->position;
+    goal = target->position;
     goal.y = -1200.0f;
     speed = 0.02f * vector_distance(&position, &goal);
     return 1;
@@ -415,8 +415,6 @@ struct Battle382E70Object2
     float unk22c;
 };
 
-void test_effect_hit(BattleEffectOwner* self, void* object, u8 value, s8 value2);
-
 /**
  * @brief Update the circle in the sky. When it is open it rains lasers on the ground and hits for 120 ticks, then it fades out.
  */
@@ -450,8 +448,8 @@ void BattleRaySkyCircle::update()
                 explosion_position = position;
                 explosion_position.y = get_ground_height(&explosion_position) - 35.0f;
                 settings.position = &explosion_position;
-                settings.attacker = (BattleActor*)attacker;
-                settings.target = (BattleActor*)this->target;
+                settings.attacker = attacker;
+                settings.target = this->target;
                 create_effect_from_settings(&settings);
             }
 
@@ -459,7 +457,7 @@ void BattleRaySkyCircle::update()
         case 1:
             ground_position = position;
             ground_position.y = 0.0f;
-            test_effect_hit((BattleEffectOwner*)&pool, &ground_position, 0xF, 4);
+            test_effect_hit(&ground_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
             if (this->lasers != 0)
             {
@@ -552,7 +550,7 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
         return 0;
     }
 
-    position = ((BattleActor*)target)->position;
+    position = target->position;
     position.y = -1200.0f;
     this->position = position;
     BattleLaserEmitter* lasers = new (0) BattleLaserEmitter;

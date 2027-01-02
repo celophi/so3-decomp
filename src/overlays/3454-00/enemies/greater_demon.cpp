@@ -134,7 +134,7 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
 
     if (flight != 0)
     {
-        flight->target = (void*)((s32)target);
+        flight->target = target;
         flight->attacker = this;
         ((Battle369D00Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
@@ -164,7 +164,7 @@ void BattleGreaterDemonActor::shoot_greater_demon_wave(Battle369D00Object3* reco
 
                 if (slot >= 0)
                 {
-                    flight->hit_mode = 1;
+                    flight->hit_mode = HIT_FIRST;
                     flight->pool = 2;
                     has_failed = 0;
                     flight->slot = slot;

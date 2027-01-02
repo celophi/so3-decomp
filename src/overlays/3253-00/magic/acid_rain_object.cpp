@@ -22,7 +22,7 @@ struct Battle394120Object8;
  */
 void fade_out_acid_rain(void* effect)
 {
-    stop_effect_emitters((u8*)effect + 0xD0);
+    ((BattleEffectOwner*)((u8*)effect + 0xD0))->stop_effect_emitters();
     ((u8*)effect)[0x1AC] = 2;
 }
 
@@ -213,7 +213,7 @@ void BattleAcidRainEffect::update()
             {
                 time = 0.0f;
                 self->unk1ac = 2;
-                stop_effect_emitters(self->unkd0);
+                ((BattleEffectOwner*)self->unkd0)->stop_effect_emitters();
             }
 
             break;

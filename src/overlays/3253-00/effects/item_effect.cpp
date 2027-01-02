@@ -217,7 +217,7 @@ void BattleAddedBlastShots::update_added_blast_shot(BattleBlastShot* shot, u32 i
         if (!(wait_time < shot->unk2c))
         {
             s32 target_count = 0;
-            u8 enemy_side = get_actor_side((BattleActor*)this->target);
+            u8 enemy_side = get_actor_side(this->target);
             BattleCharacterManager* actor_list = g_battle->app->characters;
             s32 candidate_index = 0;
 
@@ -256,7 +256,7 @@ void BattleAddedBlastShots::update_added_blast_shot(BattleBlastShot* shot, u32 i
 
         if (battle->status->phase <= 4)
         {
-            has_hit = find_shot_hit(&shot_position, get_actor_side((BattleActor*)this->target) & 0xFF, 100.0f);
+            has_hit = find_shot_hit(&shot_position, get_actor_side(this->target) & 0xFF, 100.0f);
         }
 
         if (!has_hit)
@@ -346,7 +346,7 @@ void BattleAddedBlastShots::update_added_blast_shot(BattleBlastShot* shot, u32 i
         blast_center = (shot->cell)->unk10;
         BattleState* blast_battle = g_battle;
         float* timer = hit_timers;
-        u8 blast_side = get_actor_side((BattleActor*)this->target);
+        u8 blast_side = get_actor_side(this->target);
         s32 actor_index = 0;
         BattleCharacterManager* blast_actor_list = blast_battle->app->characters;
 
@@ -381,7 +381,7 @@ void BattleAddedBlastShots::update_added_blast_shot(BattleBlastShot* shot, u32 i
                     mp_damage = 0;
                 }
 
-                apply_effect_hit((BattleActor*)attacker, (BattleActor*)blast_actor, hp_damage, mp_damage, &blast_center, &hit_position, 2);
+                apply_effect_hit(attacker, (BattleActor*)blast_actor, hp_damage, mp_damage, &blast_center, &hit_position, 2);
                 *timer = hit_interval;
             }
 
@@ -998,7 +998,7 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
 {
     FieldVec4A hit_position;
     float* hit_timer = (float*)&hit_timers;
-    s32 target_side = get_actor_side((BattleActor*)target) & 0xFF;
+    s32 target_side = get_actor_side(target) & 0xFF;
     BattleCharacterManager* actor_list = g_battle->app->characters;
     s32 index = 0;
 
@@ -1023,7 +1023,7 @@ void BattleAddedScatterShots::hit_actors_in_cylinder(void* center, float radius,
             }
 
             s32 mp_damage = this->mp_damage > 0 ? this->mp_damage + resident_random_below(this->mp_damage >> 4) : 0;
-            apply_effect_hit((BattleActor*)attacker, (BattleActor*)actor, hp_damage, mp_damage, (FieldVec4A*)center, &hit_position, 8);
+            apply_effect_hit(attacker, (BattleActor*)actor, hp_damage, mp_damage, (FieldVec4A*)center, &hit_position, 8);
             *hit_timer = hit_interval;
         }
 
@@ -1725,7 +1725,7 @@ void BattleAddedRingShots::update_counter_ring_shot(BattleRingShot* shot, u32 in
 
         if (battle->status->phase <= 4)
         {
-            has_hit = find_shot_hit(&shot_position, get_actor_side((BattleActor*)target) & 0xFF, 35.0f) & 0xFF;
+            has_hit = find_shot_hit(&shot_position, get_actor_side(target) & 0xFF, 35.0f) & 0xFF;
         }
 
         if (has_hit != 0)
@@ -1752,7 +1752,7 @@ void BattleAddedRingShots::update_counter_ring_shot(BattleRingShot* shot, u32 in
                 mp_damage = 0;
             }
 
-            apply_effect_hit((BattleActor*)attacker, hit_actor, hp_damage, mp_damage, &shot_position, unk220, 0);
+            apply_effect_hit(attacker, hit_actor, hp_damage, mp_damage, &shot_position, &hit_place, 0);
             resident_sound_play_at(g_sound, 0x153, (LibTransform*)(s32)(hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
             shot->unk18 = 0.0f;
             shot->unk24++;
@@ -1978,7 +1978,7 @@ void BattleAddedRingShots::update_added_ring_shot(BattleRingShot* shot, u32 inde
 
         if (battle->status->phase <= 4)
         {
-            has_hit = find_shot_hit(&shot_position, get_actor_side((BattleActor*)target) & 0xFF, 20.0f);
+            has_hit = find_shot_hit(&shot_position, get_actor_side(target) & 0xFF, 20.0f);
 
             if (has_hit)
             {
@@ -2004,7 +2004,7 @@ void BattleAddedRingShots::update_added_ring_shot(BattleRingShot* shot, u32 inde
                     mp_damage = 0;
                 }
 
-                apply_effect_hit((BattleActor*)((s32)attacker), (BattleActor*)((s32)hit_actor), hp_damage, mp_damage, &shot_position, unk220, 0);
+                apply_effect_hit((BattleActor*)((s32)attacker), (BattleActor*)((s32)hit_actor), hp_damage, mp_damage, &shot_position, &hit_place, 0);
                 resident_sound_play_at(g_sound, 0x153, (LibTransform*)(s32)(hit_actor)->sound_emitter, 0, 0, 0x7F, 0);
                 has_ended = 1;
             }
@@ -2719,7 +2719,7 @@ void BattleAddedHomingShots::update()
         }
 
         s32 can_hit = g_battle->status->phase < 5;
-        u8 target_side = get_actor_side((BattleActor*)self->target);
+        u8 target_side = get_actor_side(self->target);
         emitter = (LibParticleEmitter**)self->emitters == 0 ? 0 : *((LibParticleEmitter**)self->emitters);
 
         s32 shot_count = self->shot_count;
@@ -2777,7 +2777,7 @@ void BattleAddedHomingShots::update()
                                 mp_damage = 0;
                             }
 
-                            apply_effect_hit((BattleActor*)self->attacker, (BattleActor*)self->hit_actor, hp_damage, mp_damage, &shot_position, self->unk220, 4);
+                            apply_effect_hit(self->attacker, (BattleActor*)self->hit_actor, hp_damage, mp_damage, &shot_position, &self->hit_place, 4);
                             resident_sound_play_at(g_sound, 0x181, self->hit_actor->sound_emitter, 0, 0, 0x7F, 0);
                             shot->unk37 = 1;
                             shot->unk35 = 0;
@@ -3231,7 +3231,7 @@ void BattleAddedDivingShot::update()
 
             if (battle_state->status->phase <= 4)
             {
-                if (((BattleAddedAttackShot*)self)->find_shot_hit(&dive_position, get_actor_side((BattleActor*)self->target) & 0xFF, 20.0f) != 0)
+                if (((BattleAddedAttackShot*)self)->find_shot_hit(&dive_position, get_actor_side(self->target) & 0xFF, 20.0f) != 0)
                 {
                     s32 hp_damage;
                     s32 mp_damage;
@@ -3254,7 +3254,7 @@ void BattleAddedDivingShot::update()
                         mp_damage = 0;
                     }
 
-                    apply_effect_hit((BattleActor*)self->attacker, self->hit_actor, hp_damage, mp_damage, &dive_position, self->unk220,
+                    apply_effect_hit(self->attacker, self->hit_actor, hp_damage, mp_damage, &dive_position, &self->hit_place,
                                      8);
                     resident_sound_play_at(g_sound, 0x153, self->hit_actor->sound_emitter, 0, 0, 0x7F, 0);
                     finish_shot(self);
@@ -3521,7 +3521,7 @@ void BattleAddedRollingShot::update()
 
             if (g_battle->status->phase <= 4 && self->state == 3)
             {
-                if (((BattleAddedAttackShot*)self)->find_shot_hit(&roll_position, get_actor_side((BattleActor*)self->target) & 0xFF, 20.0f) != 0)
+                if (((BattleAddedAttackShot*)self)->find_shot_hit(&roll_position, get_actor_side(self->target) & 0xFF, 20.0f) != 0)
                 {
                     s32 hp_damage;
                     s32 mp_damage;
@@ -3544,7 +3544,7 @@ void BattleAddedRollingShot::update()
                         mp_damage = 0;
                     }
 
-                    apply_effect_hit((BattleActor*)self->attacker, self->hit_actor, hp_damage, mp_damage, &roll_position, self->unk220,
+                    apply_effect_hit(self->attacker, self->hit_actor, hp_damage, mp_damage, &roll_position, &self->hit_place,
                                      0);
                     resident_sound_play_at(g_sound, 0x153, self->hit_actor->sound_emitter, 0, 0, 0x7F, 0);
                     LibTransform* hit_node = (LibTransform*)self->spin_node;
@@ -3714,7 +3714,7 @@ u8 BattleAddedAttackShot::find_shot_hit(void* point, u8 side, float distance)
 
                 if (result != 0)
                 {
-                    get_near_side_of_actor(this, (Battle3C5BB0Object*)actor, (FieldVec4A*)unk220, (FieldVec4A*)point);
+                    get_near_side_of_actor(this, (Battle3C5BB0Object*)actor, &hit_place, (FieldVec4A*)point);
                     hit_actor = (BattleActor*)actor;
                     return 1;
                 }
@@ -3779,7 +3779,7 @@ void turn_shot_toward_target(BattleAddedAttackShot* self, float turn_speed, Fiel
     FieldVec4A target_position;
     FieldVec4A start;
     FieldVec4A new_direction;
-    BattleActor* target = (BattleActor*)self->target;
+    BattleActor* target = self->target;
 
     if (!target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
     {
@@ -3842,7 +3842,7 @@ void BattleAddedAttackShot::set_shot_direction(u32 mode, const FieldVec4A* posit
         start = this->position;
     }
 
-    LibTransform* target_node = (((BattleActor*)target)->body_joint);
+    LibTransform* target_node = target->body_joint;
 
     if (!target_node->matrix_ready)
     {

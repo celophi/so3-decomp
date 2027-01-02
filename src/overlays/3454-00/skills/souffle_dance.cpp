@@ -58,7 +58,7 @@ void BattlePeppitaActor::stop_souffle_dance()
 
                         if (member_effect != 0)
                         {
-                            stop_effect_emitters((void*)(member_effect + 0xD0));
+                            ((BattleEffectOwner*)(member_effect + 0xD0))->stop_effect_emitters();
                         }
 
                         members->unk04[i].unk08 = 0;

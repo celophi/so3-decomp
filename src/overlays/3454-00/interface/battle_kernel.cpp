@@ -75,7 +75,7 @@ struct Battle20EFD0Object
     union
     {
     u8 unk2c;
-    Battle20EFD0ObjectBits2c unk2c_bits;
+    Battle20EFD0ObjectBits2c flags;
     };
     u8 unk2d[0x37];
     s32 unk64;
@@ -87,7 +87,7 @@ struct Battle20EFD0Object
 /** Test whether a character can't be picked: a fallen enemy, or a fallen ally while the manager allows them. */
 #define IS_SKIPPED(character)                                                                                                                                  \
     ((battle_get_side((BattleActor*)character, 0) == 1 ||                                                                                                      \
-      (((Battle20EFD0Object*)g_battle)->unk2c_bits.bit7 != 0 && battle_get_side((BattleActor*)character, 0) == 0)) &&                                          \
+      (((Battle20EFD0Object*)g_battle)->flags.bit7 != 0 && battle_get_side((BattleActor*)character, 0) == 0)) &&                                          \
      ((BattleActor*)character)->is_down())
 
 /**
@@ -975,11 +975,11 @@ bool battle_check_outcome(BattleKernel* self)
     {
         BattleActor* target = (BattleActor*)target7->actors[0];
 
-        if (target != 0 && !((BattleActor*)target)->is_down())
+        if (target != 0 && !target->is_down())
         {
             s32 state = is_out_of_battle((const BattleObjectB84*)target) & 0xFF;
 
-            if (battle_get_side((BattleActor*)target, 0) == 0)
+            if (battle_get_side(target, 0) == 0)
             {
                 target2 = target;
                 state4++;
@@ -999,7 +999,7 @@ bool battle_check_outcome(BattleKernel* self)
         target7 = (BattleCharacterManager*)((u8*)target7 + 4);
     } while (state2 < 0xB);
 
-    if (g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->flags.is_versus != 0)
     {
         if (state4 <= 0)
         {
@@ -1051,7 +1051,7 @@ bool battle_check_outcome(BattleKernel* self)
             g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_LOST;
         }
 
-        if (g_battle->unk2c_bits.is_tutorial != 0 && g_battle->unk2c_bits.is_tutorial_finished != 0)
+        if (g_battle->flags.is_tutorial != 0 && g_battle->flags.is_tutorial_finished != 0)
         {
             BattleStatus* target5 = g_battle->status;
             state6 = 1;
@@ -1155,7 +1155,7 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
         self->selection_steps[player]++;
         break;
     case 1:
-        if (self->held_buttons[player] & self->target_buttons && g_battle->unk2c_bits.is_versus == 0)
+        if (self->held_buttons[player] & self->target_buttons && g_battle->flags.is_versus == 0)
         {
             self->camera->framed_side = 0;
         }
@@ -1170,7 +1170,7 @@ s32 update_target_selection(BattleKernel* self, s32 player, void* member)
             set_player_target(self, player, (BattleActor*)member, attack_selector->selectable_targets[attack_selector->selected_index], 0);
         }
 
-        if (g_battle->unk2c_bits.is_versus == 0 && self->can_open_menu != 0 && (try_open_menu(self) & 0xFF) == 1)
+        if (g_battle->flags.is_versus == 0 && self->can_open_menu != 0 && (try_open_menu(self) & 0xFF) == 1)
         {
             BattleTargetSelector* closed_selector = self->selectors[player];
             closed_selector->result = TARGET_RESULT_MENU_OPENED;
@@ -1247,7 +1247,7 @@ void set_player_target(BattleKernel* self, s32 player, BattleActor* member, Batt
 
                 if (member != 0 && actor != 0)
                 {
-                    if (g_battle->unk2c_bits.is_versus != 0)
+                    if (g_battle->flags.is_versus != 0)
                     {
                         if (member->controller == 0)
                         {
@@ -1310,7 +1310,7 @@ void handle_member_switch(BattleKernel* self)
         return;
     }
 
-    if (g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->flags.is_versus != 0)
     {
         return;
     }
@@ -1534,7 +1534,7 @@ u8 try_open_menu(BattleKernel* self)
     BattleStatus* status = g_battle->status;
     BattleMenuControl* menu = g_battle->app->menu;
 
-    if (status->unk07_bits.is_escaping != 0 || menu->step != 0 || g_battle->unk2c_bits.is_menu_blocked != 0)
+    if (status->unk07_bits.is_escaping != 0 || menu->step != 0 || g_battle->flags.is_menu_blocked != 0)
     {
         return 0;
     }
@@ -1692,7 +1692,7 @@ void update_battle_control(BattleKernel* self)
     case 0:
     {
         s32 count;
-        u8 multiplayer = g_battle->unk2c_bits.is_versus;
+        u8 multiplayer = g_battle->flags.is_versus;
 
         if (multiplayer != 0 && g_battle->unk2d_bits.player_count >= 2)
         {
@@ -1866,7 +1866,7 @@ void update_battle_control(BattleKernel* self)
                 }
             }
 
-            if (g_battle->unk2c_bits.is_versus == 0)
+            if (g_battle->flags.is_versus == 0)
             {
                 try_open_menu(self);
             }
@@ -1921,7 +1921,7 @@ void update_battle_control(BattleKernel* self)
     }
     }
 
-    if (status_of(g_battle)->unk07_bits.is_escaping == 0 && self->is_strategy_page_open == 0 && (self->pressed_buttons[0] & 0x200) && g_battle->unk2c_bits.is_versus == 0)
+    if (status_of(g_battle)->unk07_bits.is_escaping == 0 && self->is_strategy_page_open == 0 && (self->pressed_buttons[0] & 0x200) && g_battle->flags.is_versus == 0)
     {
         BattleTutorial* tutorial = g_battle->app->tutorial;
 
@@ -2106,7 +2106,7 @@ static inline void point_at(BattleTargetCursor* cursor, BattleActor* member, Bat
 {
     if (member != 0 && target != 0)
     {
-        if (g_battle->unk2c_bits.is_versus != 0)
+        if (g_battle->flags.is_versus != 0)
         {
             if (member->controller == 0)
             {
@@ -2136,7 +2136,7 @@ void create_battle_interface(void* kernel)
     BattleKernel* self = (BattleKernel*)kernel;
     s32 count;
 
-    if (g_battle->unk2c_bits.is_versus == 0)
+    if (g_battle->flags.is_versus == 0)
     {
         BattleTargetSelector* selector = new (0) BattleTargetSelector(-1);
 
@@ -2195,7 +2195,7 @@ void create_battle_interface(void* kernel)
     g_battle->app->hit_counter = hit_counter;
     BattleVersusTimer* versus_timer = 0;
 
-    if (g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->flags.is_versus != 0)
     {
         versus_timer = new (0) BattleVersusTimer;
 
@@ -2238,14 +2238,14 @@ void create_battle_interface(void* kernel)
         ((LibUpdateList*)g_renderer)->append_node(versus_timer, -1);
     }
 
-    if (g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->flags.is_versus != 0)
     {
         BattleVersusPause* pause = new (0) BattleVersusPause;
 
         g_update_list->append_node(pause, -1);
     }
 
-    s32 is_versus = (u8)g_battle->unk2c_bits.is_versus;
+    s32 is_versus = (u8)g_battle->flags.is_versus;
     s32 players;
 
     if (is_versus != 0 && g_battle->unk2d_bits.player_count >= 2)
@@ -2314,7 +2314,7 @@ void update_battle_ending(void* kernel)
         self->step = step + 1;
         break;
     case 3:
-        s32 is_versus = g_battle->unk2c_bits.is_versus & 0xFF;
+        s32 is_versus = g_battle->flags.is_versus & 0xFF;
 
         if (self->is_interface_closed == 0)
         {
@@ -2543,7 +2543,7 @@ void BattleKernel::update()
         create_battle_interface(this);
         g_battle->status->phase = 4;
 
-        if (g_battle->unk2c_bits.is_versus != 0)
+        if (g_battle->flags.is_versus != 0)
         {
             camera->framed_side = 0;
             ((BattleCamera*)camera)->set_camera_mode(2, 0);
@@ -2557,7 +2557,7 @@ void BattleKernel::update()
         {
             g_battle->status->battle_frames = status->battle_frames + 1;
 
-            if (g_battle->unk2c_bits.is_versus != 0)
+            if (g_battle->flags.is_versus != 0)
             {
                 float time = g_battle->status->time_left;
 
@@ -2606,7 +2606,7 @@ void BattleKernel::update()
         {
             g_battle->status->phase = 5;
 
-            if (g_battle->unk2c_bits.is_versus != 0)
+            if (g_battle->flags.is_versus != 0)
             {
                 ((BattleCamera*)camera)->set_camera_mode(0x12, 1);
             }

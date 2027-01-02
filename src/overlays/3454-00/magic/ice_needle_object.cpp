@@ -16,20 +16,6 @@ void BattleIceNeedleEffect::fade_out()
 }
 
 class Battle387660Object3;
-struct Battle387660Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
-
 class Battle387660Object3
 {
 public:
@@ -83,10 +69,10 @@ public:
  */
 void BattleIceNeedleEffect::update()
 {
-    void* hit_actor;
+    BattleActor* hit_actor;
     FieldVec4A color;
     FieldVec4A position;
-    Battle387660Object4 query;
+    BattleHitQuery query;
     s32 hit_kind;
 
     if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
@@ -123,15 +109,15 @@ void BattleIceNeedleEffect::update()
         if (this->state != 2)
         {
             u8 one = 1;
-            query.unk0c = one;
-            query.unk0f = one;
-            query.unk11 = 4;
-            query.unk00 = (s32)&position;
-            query.unk04 = (s32)&hit_position;
-            query.unk08 = (s32)&hit_actor;
-            query.unk0d = 0;
-            query.unk0e = 0;
-            hit_kind = find_effect_hit((BattleEffectOwner*)((u8*)this + 0xD0), &query);
+            query.hits_actors = one;
+            query.hits_target_side = one;
+            query.shape_mask = FIRST_HIT_SHAPE;
+            query.position = &position;
+            query.contact = &hit_position;
+            query.actor = &hit_actor;
+            query.hits_objects = 0;
+            query.hits_ground = 0;
+            hit_kind = ((BattleEffectOwner*)((u8*)this + 0xD0))->find_effect_hit(&query);
         }
         else
         {

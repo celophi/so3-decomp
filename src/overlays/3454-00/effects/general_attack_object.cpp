@@ -19,13 +19,13 @@
  */
 void apply_attack_window_hit(BattleGeneralAttack* self, void* origin, void* point, void* hit_actor)
 {
-    BattleActor* owner = (BattleActor*)self->attacker;
+    BattleActor* owner = self->attacker;
     BattleAttackWindow* window = &self->windows[self->window_index];
 
-    if (window->override_flags & BattleAttackWindow::HITS_SILENTLY)
+    if (window->override_flags & BattleAttackWindow::HITS_FROM_RANGE)
     {
-        owner->overrides_silent_hit = 1;
-        owner->silent_hit = 1;
+        owner->overrides_ranged_hit = 1;
+        owner->ranged_hit = 1;
     }
 
     if (window->override_flags & BattleAttackWindow::OVERRIDES_KNOCKBACK)
@@ -45,13 +45,13 @@ void apply_attack_window_hit(BattleGeneralAttack* self, void* origin, void* poin
     if (window->override_flags & BattleAttackWindow::OVERRIDES_KNOCKBACK_POWER)
     {
         owner->overrides_knockback_power = 1;
-        owner->knockback_power = (void*)window->knockback_power;
+        owner->knockback_power = window->knockback_power;
     }
 
     if (window->override_flags & BattleAttackWindow::OVERRIDES_KNOCKBACK_RESISTANCE)
     {
         owner->overrides_knockback_resistance = 1;
-        owner->knockback_resistance = (void*)window->knockback_resistance;
+        owner->knockback_resistance = window->knockback_resistance;
     }
 
     if (window->override_flags & BattleAttackWindow::OVERRIDES_DOWN_CHANCE)
@@ -68,7 +68,7 @@ void apply_attack_window_hit(BattleGeneralAttack* self, void* origin, void* poin
         self->has_hit_target = 1;
     }
 
-    owner->overrides_silent_hit = 0;
+    owner->overrides_ranged_hit = 0;
     owner->overrides_knockback = 0;
     owner->overrides_hit_sound = 0;
     owner->overrides_knockback_power = 0;
@@ -189,13 +189,13 @@ void BattleGeneralAttack::set_window_knockback(s32 index, float forward, float u
 }
 
 /**
- * @brief Make the hits of one window silent.
+ * @brief Make the hits of one window count as ranged.
  * @param index Hit window.
  */
-void BattleGeneralAttack::silence_window(s32 index)
+void BattleGeneralAttack::make_window_ranged(s32 index)
 {
     BattleAttackWindow* window = &windows[index];
-    window->override_flags |= BattleAttackWindow::HITS_SILENTLY;
+    window->override_flags |= BattleAttackWindow::HITS_FROM_RANGE;
 }
 
 /**
@@ -270,7 +270,7 @@ void BattleGeneralAttack::update()
                     if (can_hit)
                     {
                         FieldVec4A hit_origin = position;
-                        BattleActor* hit_target = (BattleActor*)target;
+                        BattleActor* hit_target = target;
 
                         if (hit_target != 0)
                         {
@@ -278,7 +278,7 @@ void BattleGeneralAttack::update()
                         }
 
                         window_index = index;
-                        test_effect_hit((BattleEffectOwner*)&pool, &hit_origin, hit_target_flags, window->shape_mask);
+                        test_effect_hit(&hit_origin, hit_target_flags, window->shape_mask);
                     }
 
                     if (!(frame < window->end_frame))
@@ -322,8 +322,8 @@ void BattleGeneralAttack::update()
 u8 BattleGeneralAttack::load_general_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     loops_motion = 0;
-    hit_mode = 2;
-    hit_target_flags = 3;
+    hit_mode = HIT_EVERY_ACTOR;
+    hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS;
     return (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 

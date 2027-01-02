@@ -57,7 +57,7 @@ void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, BattleActor* a
     settings.attack_kind = 1;
     settings.attack_index = 5;
     settings.hit_interval = 80.0f;
-    settings.target = (BattleActor*)attacker;
+    settings.target = attacker;
     settings.attacker = self;
     settings.emitter_count = D_3E1E5C[0];
     BattleGeneralAttack* attack = create_attack_from_settings(&settings);
@@ -124,7 +124,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
 
     if (flight != 0)
     {
-        flight->target = (void*)((s32)target);
+        flight->target = target;
         flight->attacker = this;
         ((Battle345B10Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
@@ -151,7 +151,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
 
             if (slot >= 0)
             {
-                flight->hit_mode = 1;
+                flight->hit_mode = HIT_FIRST;
                 flight->pool = 2;
                 flight->slot = slot;
                 flight->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);

@@ -151,7 +151,7 @@ struct Battle1FE6F0Object2
     union
     {
         u8 unk2c;
-        Battle1FE6F0Object2Bits2c unk2c_bits;
+        Battle1FE6F0Object2Bits2c flags;
     };
     u8 unk2d[0x2B];
     float unk58;
@@ -240,7 +240,7 @@ void BattleCooldownIcons::update()
             slide_x = approach_over_time(this, 5.0f, slide_x, -298.0f);
         }
 
-        if (((Battle1FE6F0Object2*)g_battle)->unk2c_bits.bit4 != 0)
+        if (((Battle1FE6F0Object2*)g_battle)->flags.bit4 != 0)
         {
             slide_y = approach_over_time(this, 5.0f, slide_y, 25.0f);
         }

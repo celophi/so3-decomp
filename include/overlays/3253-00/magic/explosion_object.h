@@ -19,7 +19,7 @@ public:
 
     virtual void fade_out();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     u8 hit_actors[0x2C];
     BattleScreenFade* flash;

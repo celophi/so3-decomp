@@ -131,7 +131,7 @@ void BattleMariaActor::update_pluto_horn_skill()
                     laser->max_length = 800.0f;
                     laser->inverse_max_length = 1.0f / 800.0f;
                     get_laser_aim(laser)->unk4 = 400.0f;
-                    set_hit_flash((Battle3B4160Object*)&laser->pool, 0x11, 0);
+                    laser->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_MEDIUM, 0);
                     laser->step_count = 3;
                     get_laser_aim(laser)->range = 2000.0f;
                     float speed = 150.0f;

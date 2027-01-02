@@ -464,8 +464,8 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
     BattleIndexedData resources;
     FieldVec4A start_position;
     FieldVec4A drift;
-    target = (void*)actor;
-    attacker = (void*)actor;
+    target = actor;
+    attacker = actor;
     start_position = actor->position;
     start_position.y -= 500.0f;
     position = start_position;
@@ -587,8 +587,8 @@ s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* e
     FieldVec4A start_position;
     FieldVec4A direction;
     FieldVec4A angles;
-    self->target = (void*)enemy;
-    self->attacker = (void*)enemy;
+    self->target = enemy;
+    self->attacker = enemy;
     start_position = enemy->position;
     float height = enemy->height;
     start_position.y -= 0.5f * height;

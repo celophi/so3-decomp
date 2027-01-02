@@ -50,11 +50,11 @@ void BattleMotionPlayer::advance(FieldVec4A* movement, FieldVec4A* turn, float s
 
     if (uses_scratchpad != 0)
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+        if (g_battle->flags.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            g_battle->flags.is_scratchpad_in_use = 1;
             advance_on_scratchpad();
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+            g_battle->flags.is_scratchpad_in_use = 0;
             return;
         }
     }
@@ -167,11 +167,11 @@ void BattleMotionPlayer::start_motion(BattleMotion* motion, bool is_looping, s32
 
     if (uses_scratchpad != 0)
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+        if (g_battle->flags.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            g_battle->flags.is_scratchpad_in_use = 1;
             start_motion_on_scratchpad();
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+            g_battle->flags.is_scratchpad_in_use = 0;
             return;
         }
     }

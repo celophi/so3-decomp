@@ -278,7 +278,7 @@ void shoot_robinwind_flight(BattleRobinwindActor* self, Battle323900Object7* fil
         flight->unkdc = duration;
         flight->unk2b5 = 1;
         flight->unk220 = D_3E2CC0[0];
-        set_hit_flash((BattleEffectOwner*)&flight->unkd0, 2, 0);
+        ((BattleEffectOwner*)&flight->unkd0)->set_hit_flash(HIT_FLASH_YELLOW, 0);
         muzzle_node = (Battle323900Object3*)lib_find_named_entry(self->model, g_dummy07_text);
 
         if (muzzle_node->unk61 == 0)

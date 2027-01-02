@@ -80,7 +80,7 @@ void update_fading_item_effect(s32 self)
         color.part.red = (u32)((float)color.part.red * fade);
         color.part.green = (u32)((float)color.part.green * fade);
         color.part.blue = (u32)((float)color.part.blue * fade);
-        Battle376C90Object3* emitter = (Battle376C90Object3*)get_effect_emitter(effect->unkd0, 0);
+        Battle376C90Object3* emitter = (Battle376C90Object3*)((BattleEffectOwner*)effect->unkd0)->get_effect_emitter(0);
 
         if (emitter != 0)
         {
@@ -124,7 +124,7 @@ s32 start_fading_item_effect(Battle376FF0Object2* self, void* model_data, void* 
     self->unkd8 = 1;
     self->unkdc = 0x3F666666;
     self->unk240 = color;
-    Battle376C90Object3* emitter = (Battle376C90Object3*)get_effect_emitter(self->unkd0, 0);
+    Battle376C90Object3* emitter = (Battle376C90Object3*)((BattleEffectOwner*)self->unkd0)->get_effect_emitter(0);
 
     if (emitter != 0)
     {
@@ -404,7 +404,7 @@ void scale_item_effect_to_actor(void* item_part, s32 links, void* target_actor)
 
         while (index < 3)
         {
-            Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)((void*)links), index & 0xFF);
+            Battle3773A0Object* emitter = (Battle3773A0Object*)((BattleEffectOwner*)links)->get_effect_emitter(index & 0xFF);
 
             if (emitter != 0)
             {
@@ -482,9 +482,9 @@ struct Battle377550Object2
  */
 void update_item_light(Battle377550Object3* self, Battle377550Object4* links)
 {
-    if (self->unk19 != 0 && get_effect_emitter((u8*)links, 0) != 0)
+    if (self->unk19 != 0 && ((BattleEffectOwner*)links)->get_effect_emitter(0) != 0)
     {
-        Battle377550Object* image_model = (Battle377550Object*)*(s32*)((u8*)get_effect_emitter((u8*)links, 0) + 0x3E4);
+        Battle377550Object* image_model = (Battle377550Object*)*(s32*)((u8*)((BattleEffectOwner*)links)->get_effect_emitter(0) + 0x3E4);
         s32 index = 0;
 
         while (index <= 0)
@@ -541,7 +541,7 @@ void set_up_item_light(Battle377630Object4* self, BattleGutsGuardScene* links)
             self->unk10 = 0;
         }
 
-        LibParticleEmitter* emitter = (LibParticleEmitter*)get_effect_emitter((u8*)links, 0);
+        LibParticleEmitter* emitter = (LibParticleEmitter*)((BattleEffectOwner*)links)->get_effect_emitter(0);
 
         if (emitter != 0)
         {
@@ -580,7 +580,7 @@ void set_item_effect_colors(void* self, Battle3776F0Object2* owner, u32 first_co
 
     for (s32 i = 0; i < 2; i++)
     {
-        void* emitter = (void*)get_effect_emitter((u8*)owner, i & 0xFF);
+        void* emitter = (void*)((BattleEffectOwner*)owner)->get_effect_emitter(i & 0xFF);
 
         if (emitter != 0)
         {

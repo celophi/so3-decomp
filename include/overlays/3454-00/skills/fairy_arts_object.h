@@ -47,7 +47,7 @@ public:
 
     virtual void on_model_created();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief Cancel the attack. It leaves at the next of three exit times, or runs on to its end if all have passed. */
     void cancel_fairy_arts();

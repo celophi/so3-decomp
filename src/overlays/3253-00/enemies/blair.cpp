@@ -136,7 +136,7 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
 
     if (flight != 0)
     {
-        flight->target = (void*)target;
+        flight->target = target;
         flight->attacker = this;
         ((Battle360650Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
@@ -166,7 +166,7 @@ void* BattleBlairActor::shoot_blair_wave(Battle360650Object3* records, FieldVec4
 
                 if (slot >= 0)
                 {
-                    flight->hit_mode = 1;
+                    flight->hit_mode = HIT_FIRST;
                     flight->pool = 2;
                     has_failed = 0;
                     flight->slot = slot;

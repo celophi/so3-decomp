@@ -17,21 +17,6 @@ void BattleIceNeedleEffect::fade_out()
 }
 
 class Battle387660Object3;
-struct Battle3B5210Object;
-
-struct Battle387660Object4
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
 
 class Battle387660Object3
 {
@@ -89,7 +74,7 @@ void BattleIceNeedleEffect::update()
     BattleActor* hit_actor;
     FieldVec4A color;
     FieldVec4A next_position;
-    Battle387660Object4 query;
+    BattleHitQuery query;
     s32 hit_kind;
 
     if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
@@ -126,15 +111,15 @@ void BattleIceNeedleEffect::update()
         if (state != 2)
         {
             u8 one = 1;
-            query.unk0c = one;
-            query.unk0f = one;
-            query.unk11 = 4;
-            query.unk00 = (s32)&next_position;
-            query.unk04 = (s32)&hit_position;
-            query.unk08 = (s32)&hit_actor;
-            query.unk0d = 0;
-            query.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &query);
+            query.hits_actors = one;
+            query.hits_target_side = one;
+            query.shape_mask = FIRST_HIT_SHAPE;
+            query.position = &next_position;
+            query.contact = &hit_position;
+            query.actor = &hit_actor;
+            query.hits_objects = 0;
+            query.hits_ground = 0;
+            hit_kind = find_effect_hit(&query);
         }
         else
         {
@@ -158,7 +143,7 @@ void BattleIceNeedleEffect::update()
                 debug_report_error(185, g_ice_needle_object_cpp_name, 0x18A98, 0, 0, 0, 0);
             }
 
-            battle_apply_attack_hit((BattleActor*)attacker, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);
+            battle_apply_attack_hit(attacker, hit_actor, &hit_position, attack_kind, attack_index, &next_position, 0x100, 0, 0);
             next_position.y = 10000.0f;
             has_broken = 1;
             is_finished = 1;

@@ -17,7 +17,7 @@
  */
 void fade_out_acid_rain(void* effect)
 {
-    stop_effect_emitters((u8*)effect + 0xD0);
+    ((BattleEffectOwner*)((u8*)effect + 0xD0))->stop_effect_emitters();
     ((u8*)effect)[0x1AC] = 2;
 }
 
@@ -56,8 +56,8 @@ void BattleAcidRainEffect::update()
         case 1:
             s32 hit_count = this->hit_count;
             s32 has_smoke = (BattleRootParticle*)smoke != 0;
-            s32 target_side = battle_get_side((BattleActor*)this->target, attacker) & 0xFF;
-            BattleCharacterManager* manager = (BattleCharacterManager*)((BattleActor*)this->target)->owner;
+            s32 target_side = battle_get_side(this->target, attacker) & 0xFF;
+            BattleCharacterManager* manager = (BattleCharacterManager*)this->target->owner;
 
             if (manager != 0)
             {
@@ -121,7 +121,7 @@ void BattleAcidRainEffect::update()
             {
                 time = 0.0f;
                 state = 2;
-                stop_effect_emitters(&pool);
+                stop_effect_emitters();
             }
 
             break;
@@ -199,7 +199,7 @@ u8 BattleAcidRainEffect::load(void* model_data, s32 shape_data, s32 owns_shape_d
         }
     }
 
-    FieldVec4A position = ((BattleActor*)self->target)->position;
+    FieldVec4A position = self->target->position;
     position.y = get_ground_height(&position);
     self->position = position;
     self->light = (LibLight*)self->model->lib_find_light_entry(g_spot01_text);

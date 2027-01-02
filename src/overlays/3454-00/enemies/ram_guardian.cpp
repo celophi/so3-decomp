@@ -148,7 +148,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
         flight->end_mode = 1;
         flight->end_limit = duration;
         flight->deletes_itself = 1;
-        set_hit_flash((BattleEffectOwner*)&flight->pool, 0x12, 0);
+        flight->set_hit_flash(HIT_FLASH_YELLOW | HIT_FLASH_MEDIUM, 0);
         BattleIndexedData* records = &self->effect_records;
         flight->speed = D_3E2BD0[0];
         flight->position = *position;
@@ -169,7 +169,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
 
                 if (slot >= 0)
                 {
-                    flight->hit_mode = 1;
+                    flight->hit_mode = HIT_FIRST;
                     flight->pool = 2;
                     has_failed = 0;
                     flight->slot = slot;
@@ -726,7 +726,7 @@ void BattleRamGuardianActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             }
 
             action_step++;

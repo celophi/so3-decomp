@@ -23,7 +23,7 @@ void BattleReflectionEffect::update()
         return;
     }
 
-    position = ((BattleActor*)this->target)->position;
+    position = this->target->position;
     BattleEffect::update();
 
     if (motion_player.is_finished())
@@ -51,7 +51,7 @@ s32 BattleReflectionEffect::load_reflection(void* model_data, s32 animation_data
         return 0;
     }
 
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 0);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, SCALE_TO_LARGER_SIDE);
     model_scale = scale;
     return 1;
 }
@@ -73,7 +73,7 @@ void BattleMagicScript::create_reflection_effects()
 
         if (effect != 0)
         {
-            effect->target = target_actor;
+            effect->target = (BattleActor*)target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->set_attack(0, 0x1A);

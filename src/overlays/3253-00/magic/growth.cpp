@@ -38,7 +38,7 @@ void BattleGrowthEffect::update()
         return;
     }
 
-    position = ((BattleActor*)this->target)->position;
+    position = this->target->position;
     BattleEffect::update();
 
     if (motion_player.is_finished() && !((BattleEffectOwner*)(&pool))->has_live_particles())
@@ -64,7 +64,7 @@ s32 BattleGrowthEffect::load_growth(void* model_data, s32 animation_data, s32 sh
         return 0;
     }
 
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 0);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, SCALE_TO_LARGER_SIDE);
     model_scale = scale;
     return 1;
 }
@@ -86,7 +86,7 @@ void BattleMagicScript::create_growth_effects()
 
         if (effect != 0)
         {
-            effect->target = target_actor;
+            effect->target = (BattleActor*)target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->set_attack(0, 0x15);

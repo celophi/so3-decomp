@@ -161,7 +161,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
 
     if (flight != 0)
     {
-        flight->target = (void*)self->target;
+        flight->target = self->target;
         flight->attacker = self;
         ((Battle325300Object2*)&flight->pool)->func_slot2C();
         s32 action = self->action;
@@ -171,7 +171,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
         flight->end_mode = 1;
         flight->end_limit = duration;
         flight->deletes_itself = 1;
-        set_hit_flash((Battle3B4160Object*)&flight->pool, 0x12, 0);
+        flight->set_hit_flash(HIT_FLASH_YELLOW | HIT_FLASH_MEDIUM, 0);
         void* records = (void*)((s32)self + 0xCD0);
         flight->speed = D_3E66B0[0];
         flight->position = *position;
@@ -192,7 +192,7 @@ void shoot_ram_guardian_flight(void* actor, void* file_data, void* position_data
 
                 if (slot >= 0)
                 {
-                    flight->hit_mode = 1;
+                    flight->hit_mode = HIT_FIRST;
                     flight->pool = 2;
                     has_failed = 0;
                     flight->slot = slot;
@@ -484,7 +484,7 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
+        effect->target = target;
         effect->attacker = this;
         ((Battle325660Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = files->unk08;

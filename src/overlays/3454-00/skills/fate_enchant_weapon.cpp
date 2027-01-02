@@ -74,7 +74,7 @@ void BattleEnchantWeaponEffect::update_enchant_emission()
     {
         float current_scale = emission_scale;
 
-        if (((BattleActor*)attacker)->state == 5)
+        if (attacker->state == 5)
         {
             new_scale = current_scale;
             new_scale += 0.2f;
@@ -144,9 +144,9 @@ void BattleEnchantWeaponEffect::update()
                 is_active = 1;
                 this->state = 1;
 
-                emitter = (Battle2B2BA0Object*)(get_effect_emitter((u8*)&pool, motion_for_kind(enchant_kind)));
+                emitter = (Battle2B2BA0Object*)(get_effect_emitter(motion_for_kind(enchant_kind)));
                 emission_scale = 1.0f;
-                s32 level = ((BattleActor*)attacker)->get_ability_level(attack_index);
+                s32 level = attacker->get_ability_level(attack_index);
 
                 if (level < 0)
                 {

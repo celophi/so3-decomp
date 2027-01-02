@@ -41,7 +41,7 @@ void BattleAerialRaidEffect::start_aerial_raid_ending(u8 step)
     }
 
     FieldVec4A position;
-    vu0_move_against_xyz(&position, &((BattleActor*)attacker)->position, &direction, 313.558f);
+    vu0_move_against_xyz(&position, &attacker->position, &direction, 313.558f);
     position.y = get_ground_height(&position);
     this->position = position;
 }
@@ -59,7 +59,7 @@ void BattleAerialRaidEffect::update()
             if (motion_player.is_held() != 0)
             {
                 advances_motion = 0;
-                stop_effect_emitters(&pool);
+                stop_effect_emitters();
                 third_step++;
                 return;
             }
@@ -160,7 +160,7 @@ void BattleCliffActor::update_cliff_aerial_raid()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy05_text);
+                    effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy05_text);
                     effect->hit_interval = 10.0f;
                     effect->add_window(4, 69.0f, 77.0f);
                     effect->add_window(4, 183.0f, 202.0f);

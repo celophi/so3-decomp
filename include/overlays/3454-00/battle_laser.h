@@ -25,7 +25,7 @@ public:
 
     virtual void release();
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     /**
      * @brief Show a shock wave in the color of the element where the laser meets the ground, and hit the enemies near it.

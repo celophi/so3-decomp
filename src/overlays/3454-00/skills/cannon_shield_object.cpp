@@ -240,7 +240,7 @@ void* BattleCannonShieldEffect::create_cannon_missile(const char* node_name, u8 
             landing_point.y = get_ground_height(&landing_point);
             missile->has_fixed_goal = 1;
             missile->fixed_goal = landing_point;
-            missile->hit_target_flags = 8;
+            missile->hit_target_flags = HITS_GROUND;
         }
 
         lib_normalize_vector3((float*)&direction);
@@ -282,7 +282,7 @@ void* BattleCannonShieldEffect::create_cannon_missile(const char* node_name, u8 
             {
                 has_failed = 0;
                 missile->power_rate = power_rate;
-                missile->hit_mode = 1;
+                missile->hit_mode = HIT_FIRST;
                 missile->pool = 2;
                 missile->slot = effect_slot;
                 trail = trail_particles;
@@ -679,7 +679,7 @@ void BattleCannonShieldEffect::update()
             Battle2C7570Object16* node = (Battle2C7570Object16*)lib_find_named_entry((const LibEntryManager*)self->unk50, g_dummy_shield_text);
             node->unk208 = self->unk58;
             self->unkeb = 0;
-            stop_effect_emitters(self->unk290);
+            ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
             self->unk36d = 1;
         }
 
@@ -752,8 +752,8 @@ void BattleCannonShieldEffect::update()
 
                         if (explosion != 0)
                         {
-                            explosion->target = (void*)self->unk334;
-                            explosion->attacker = (void*)self->unk338;
+                            explosion->target = (BattleActor*)self->unk334;
+                            explosion->attacker = (BattleActor*)self->unk338;
                             static_cast<BattleEffectOwner&>(*explosion).link_owner();
                             s32 index = self->unk35c;
                             explosion->set_attack(self->unk358, index);
@@ -767,7 +767,7 @@ void BattleCannonShieldEffect::update()
 
                                 if (explosion_slot >= 0)
                                 {
-                                    explosion->hit_mode = 2;
+                                    explosion->hit_mode = HIT_EVERY_ACTOR;
                                     explosion->pool = 2;
                                     explosion->slot = explosion_slot;
                                     has_explosion_failed = 0;

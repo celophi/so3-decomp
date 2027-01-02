@@ -26,7 +26,7 @@ struct Battle2D2660Object2;
  */
 void hit_actor_with_kokuyousen(void* effect, s32 origin, void* contact_point, void* actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)((u8*)effect + 0x290), origin, (s32)contact_point, (s32)actor);
+    ((BattleEffectOwner*)((u8*)effect + 0x290))->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)contact_point, (BattleActor*)actor);
     ((u8*)effect)[0x39D] = 0;
     ((u8*)effect)[0x4FC] = 1;
 }
@@ -35,7 +35,7 @@ void hit_actor_with_kokuyousen(void* effect, s32 origin, void* contact_point, vo
 void BattleKokuyousenEffect::on_model_created()
 {
     ground_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)model, g_dummy_box01_text);
-    hit_target_flags = 3;
+    hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS;
 }
 
 struct Battle2D2660Object5
@@ -226,14 +226,14 @@ void BattleKokuyousenEffect::update()
                 emission = 0.0f;
             }
 
-            Battle2B7510Object4* first_emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 1);
+            Battle2B7510Object4* first_emitter = (Battle2B7510Object4*)((BattleEffectOwner*)self->unk290)->get_effect_emitter(1);
 
             if (first_emitter != 0)
             {
                 first_emitter->unk3ec = 40.0f * emission;
             }
 
-            Battle2B7510Object4* second_emitter = (Battle2B7510Object4*)get_effect_emitter(self->unk290, 2);
+            Battle2B7510Object4* second_emitter = (Battle2B7510Object4*)((BattleEffectOwner*)self->unk290)->get_effect_emitter(2);
 
             if (second_emitter != 0)
             {
@@ -349,7 +349,7 @@ void BattleNelActor::update_kokuyousen_skill()
                             has_failed = 0;
                             effect->power_rate = chain_bonus;
                             effect->hit_interval = 16.0f;
-                            effect->hit_mode = 2;
+                            effect->hit_mode = HIT_EVERY_ACTOR;
                             effect->pool = 2;
                             effect->slot = effect_slot;
                             kokuyousen_effect.pool = 2;

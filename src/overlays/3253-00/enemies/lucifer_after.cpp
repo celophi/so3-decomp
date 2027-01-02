@@ -186,9 +186,9 @@ void create_luther_explosion(Battle3100F0Object4* self, void* position, s32 targ
             attack2->add_window(4, (float)(u32)timing->unk02, (float)(u32)timing->unk04);
 
             self->unk2fac->set_window_sound(0, action_data->unk56);
-            attack2->target = (void*)target;
+            attack2->target = (BattleActor*)target;
             attack2->hit_interval = 65535.0f;
-            attack2->hit_mode = 2;
+            attack2->hit_mode = HIT_EVERY_ACTOR;
             resident_sound_play_at(g_sound, 0x183, attack2->sound_emitter, 0, 0, 0x7F, 0);
         }
     }
@@ -224,7 +224,7 @@ BattleLuciferAfterShot* create_luther_shot(BattleEnemyActor* self, s32 kind, con
         effect->deletes_itself = 1;
         effect->end_mode = 0;
         effect->end_limit = 0;
-        set_hit_flash((Battle3B4160Object*)&effect->pool, 0x25, 0);
+        effect->set_hit_flash(HIT_FLASH_BLUE | HIT_FLASH_LARGE, 0);
         effect->position = *position;
         effect->rotation = *rotation;
         effect->speed = *direction;
@@ -256,8 +256,8 @@ BattleLuciferAfterShot* create_luther_shot(BattleEnemyActor* self, s32 kind, con
                 second = manager->get_serial(2, handle);
                 effect->pool = 2;
                 effect->slot = handle;
-                effect->hit_mode = 1;
-                effect->hit_target_flags = 0xB;
+                effect->hit_mode = HIT_FIRST;
+                effect->hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS | HITS_GROUND;
                 effect->shooter = (s32)self;
                 effect->kind = kind;
 

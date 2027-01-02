@@ -76,7 +76,7 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief Skip to the fading state and stop the motion once the animation is over. */
     void fade_out_ray_sky_circle();

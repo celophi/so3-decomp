@@ -72,9 +72,9 @@ void BattleCliffActor::stop_cliff_might_discharge()
 
             if (is_loaded && effect->state == 0)
             {
-                effect->unk36e = 1;
+                effect->extra_step = 1;
                 effect->advances_motion = 0;
-                stop_effect_emitters(&effect->pool);
+                effect->stop_effect_emitters();
 
                 if (!(effect->timer < 14.0f))
                 {

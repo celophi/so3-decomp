@@ -26,7 +26,7 @@ public:
 
     virtual void fade_out();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     u8 unk460[0x10];
     BattleRootParticle* hit_particles;

@@ -47,7 +47,7 @@ public:
 
     virtual void on_model_created();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief Create the effect on the ground below the fairy. */
     void create_fairy_arts_ring();

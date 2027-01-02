@@ -204,7 +204,7 @@ void BattleMagneticFieldEffect::update()
                     battle_show_debug_text(new (238, g_magnetic_field_object_cpp_name) BattleDebugText, g_magnetic_field_shock_wave_text);
                 }
 
-                u8 side = get_side((BattleActor*)target);
+                u8 side = get_side(target);
                 BattleCharacterManager* characters = g_battle->app->characters;
 
                 for (s32 i = 0; i < 11; i++)
@@ -262,7 +262,7 @@ void BattleMagneticFieldEffect::update()
         {
             BattleState* battle = g_battle;
             FieldVec4A field_center = position;
-            u8 side = get_side((BattleActor*)target);
+            u8 side = get_side(target);
             BattleCharacterManager* characters = battle->app->characters;
 
             for (s32 i = 0; i < 11; i++)

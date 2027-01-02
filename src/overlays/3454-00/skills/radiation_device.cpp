@@ -44,14 +44,14 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(s32 target_actor)
 
     if (laser != 0)
     {
-        laser->target = (void*)target_actor;
+        laser->target = (BattleActor*)target_actor;
         laser->attacker = attacker;
         static_cast<BattleEffectOwner&>(*laser).link_owner();
         laser->set_attack(attack_kind, attack_index);
         laser->stretches = 1;
         laser->max_length = 450.0f;
         laser->inverse_max_length = 0.0022222223f;
-        set_hit_flash((BattleEffectOwner*)&laser->pool, 20, 0);
+        laser->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
         laser->speed = 150.0f;
         laser->range = 1000.0f;
         laser->ray_radius = 333.33334f;
@@ -89,7 +89,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(s32 target_actor)
     Battle2D30A0Object8 flash_rotation;
     lib_quaternion_from_euler((FieldVec4B*)&flash_rotation, (const float*)&angles);
     settings.rotation = (FieldVec4A*)&flash_rotation;
-    settings.attacker = (BattleActor*)attacker;
+    settings.attacker = attacker;
     settings.target = (BattleActor*)target_actor;
     BattleEffect* flash = (BattleEffect*)create_effect_from_settings(&settings);
 
@@ -104,7 +104,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(s32 target_actor)
 
         for (index = 0; index < 2; index++)
         {
-            Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((unsigned char*)&flash->pool, index & 0xFF);
+            Battle2B7510Object4* emitter = (Battle2B7510Object4*)flash->get_effect_emitter(index & 0xFF);
 
             if (emitter != 0)
             {
@@ -242,7 +242,7 @@ void BattleRadiationDeviceBit::update()
 
             break;
         case 1:
-            u8 caster_state = ((BattleActor*)attacker)->state;
+            u8 caster_state = attacker->state;
 
             if (caster_state == 5 || caster_state == 0xD)
             {
@@ -250,9 +250,9 @@ void BattleRadiationDeviceBit::update()
                 {
                     is_in_formation = 1;
                     is_shot_done = 0;
-                    ((FieldVec4B*)&((BattleActor*)attacker)->rotation)->lib_quaternion_inverse_z_direction(&caster_direction);
-                    formation_point = ((BattleActor*)attacker)->position;
-                    formation_point.y -= 25.0f + get_height(((BattleActor*)attacker));
+                    ((FieldVec4B*)&attacker->rotation)->lib_quaternion_inverse_z_direction(&caster_direction);
+                    formation_point = attacker->position;
+                    formation_point.y -= 25.0f + get_height(attacker);
 
                     switch (bit_index)
                     {
@@ -326,7 +326,7 @@ void BattleRadiationDeviceBit::update()
                 else
                 {
                     goal_timer = 10.0f;
-                    BattleActor* followed_caster = ((BattleActor*)attacker);
+                    BattleActor* followed_caster = attacker;
                     goal = followed_caster->position;
                     goal.x += 250.0f - 400.0f * battle_random_unit();
                     goal.y -= 100.0f + get_height(followed_caster) + 80.0f * battle_random_unit();
@@ -346,16 +346,16 @@ void BattleRadiationDeviceBit::update()
                         has_shot = 1;
                         shot_position = this->goal;
                         position = shot_position;
-                        BattleActor* caster = ((BattleActor*)attacker);
+                        BattleActor* caster = attacker;
                         side = battle_get_side((BattleActor*)caster, caster) & 0xFF;
-                        characters = (BattleCharacterManager*)((BattleActor*)attacker)->owner;
+                        characters = (BattleCharacterManager*)attacker->owner;
                         index = 0;
 
                         while (index < 0xB)
                         {
                             actor = characters->actors[index];
 
-                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, ((BattleActor*)attacker)) & 0xFF) && !actor->is_down() &&
+                            if (actor != 0 && (side & 0xFF) != (battle_get_side(actor, attacker) & 0xFF) && !actor->is_down() &&
                                 !is_out_of_battle((const BattleObjectB84*)actor))
                             {
                                 opponents[opponent_count] = index;

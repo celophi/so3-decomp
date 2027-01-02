@@ -284,14 +284,14 @@ void BattleGravityBulletEffect::update_gravity_bullet()
                 else
                 {
                     ground_effect->advances_motion = 0;
-                    stop_effect_emitters(&ground_effect->pool);
+                    ground_effect->stop_effect_emitters();
                     has_ground_effect = 0;
                 }
             }
 
             if (second_step == 1)
             {
-                test_effect_hit((BattleEffectOwner*)&pool, &new_position, 0xF, 4);
+                test_effect_hit(&new_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
                 if (!(timer < 145.0f))
                 {
@@ -318,7 +318,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
 
             if (is_loaded)
             {
-                stop_effect_emitters(&ending_ground_effect->pool);
+                ending_ground_effect->stop_effect_emitters();
 
                 if (!((BattleEffectOwner*)&ending_ground_effect->pool)->has_live_particles())
                 {
@@ -379,8 +379,8 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
     Battle2D9350Object4 ground_rotation;
     lib_quaternion_from_euler((FieldVec4B*)&ground_rotation, (float*)&angles);
     settings.rotation = (FieldVec4A*)&ground_rotation;
-    settings.attacker = (BattleActor*)attacker;
-    settings.target = (BattleActor*)target;
+    settings.attacker = attacker;
+    settings.target = target;
     settings.loops = 1;
     BattleEffect* ground_effect = create_effect_from_settings(&settings);
 
@@ -395,6 +395,6 @@ s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animati
 
     this->ground_effect.object = (BattleEffect*)ground_effect;
     hit_interval = 6.0f;
-    hit_mode = 2;
+    hit_mode = HIT_EVERY_ACTOR;
     return 1;
 }

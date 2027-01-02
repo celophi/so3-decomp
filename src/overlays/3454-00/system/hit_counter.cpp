@@ -541,7 +541,7 @@ void BattleHitCounter::update()
  */
 void BattleHitCounter::add_combo_hits(s32 count)
 {
-    if (g_battle->unk2c_bits.is_versus == 0)
+    if (g_battle->flags.is_versus == 0)
     {
         hit_count += count;
         keeps_longer = 1;
@@ -554,7 +554,7 @@ void BattleHitCounter::add_combo_hits(s32 count)
  */
 void BattleHitCounter::add_hits(s32 count)
 {
-    if (g_battle->unk2c_bits.is_versus == 0)
+    if (g_battle->flags.is_versus == 0)
     {
         hit_count += count;
     }

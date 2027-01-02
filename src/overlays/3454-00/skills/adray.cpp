@@ -241,7 +241,7 @@ void update_adray_charged_shot_attack(BattleAdrayActor* self)
 
             if (shot != 0)
             {
-                shot->set_actors((void*)((s32)self->target), self);
+                shot->set_actors(self->target, self);
                 s32 action = self->action;
                 shot->set_attack(1, action);
                 shot->set_homing(0, 0, 0.0f);
@@ -286,11 +286,11 @@ void update_adray_charged_shot_attack(BattleAdrayActor* self)
                             shot->charge_pool = kind;
                             shot->charge_slot = slot;
                             shot->charge_serial = id;
-                            shot->hit_target_flags = 7;
-                            shot->hit_mode = 1;
+                            shot->hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS | HITS_OBJECTS;
+                            shot->hit_mode = HIT_FIRST;
                             shot->pool = 2;
                             shot->slot = shot_slot;
-                            set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)0x26, (FieldVec4A*)0);
+                            shot->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_LARGE, 0);
                             shot->can_hit = 0;
                             shot->ends_at_hit = 0;
                             self->shot.pool = 2;
@@ -371,7 +371,7 @@ void update_adray_shot_attack(BattleAdrayActor* self)
 
             if (shot != 0)
             {
-                shot->set_actors((void*)self->target, self);
+                shot->set_actors(self->target, self);
                 s32 action = self->action;
                 shot->set_attack(1, action);
                 shot->set_homing(0, 0, 0.0f);
@@ -426,10 +426,10 @@ void update_adray_shot_attack(BattleAdrayActor* self)
 
                         if (slot >= 0)
                         {
-                            shot->hit_mode = 1;
+                            shot->hit_mode = HIT_FIRST;
                             shot->pool = 2;
                             shot->slot = slot;
-                            set_hit_flash((BattleEffectOwner*)&shot->pool, (s8)20, (FieldVec4A*)0);
+                            shot->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->sound_emitter, 0, 0, 0x7F, 0x1F40);
                         }

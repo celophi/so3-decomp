@@ -122,7 +122,7 @@ void BattleStrayerVoidEffect::update()
             break;
         case 1:
             position = this->position;
-            u8 side = get_actor_side((BattleActor*)this->target);
+            u8 side = get_actor_side(this->target);
 
             if (g_battle->status->phase <= 4)
             {
@@ -152,10 +152,10 @@ void BattleStrayerVoidEffect::update()
                             distance *= reach;
                             hit_point.x += offset.x * distance;
                             hit_point.z += offset.z * distance;
-                            ((BattleActor*)attacker)->overrides_silent_hit = 1;
-                            ((BattleActor*)attacker)->silent_hit = 1;
-                            battle_apply_attack_hit((BattleActor*)attacker, target, &hit_point, attack_kind, attack_index, &hit_origin, 0x1A, 0, 0);
-                            ((BattleActor*)attacker)->overrides_silent_hit = 0;
+                            attacker->overrides_ranged_hit = 1;
+                            attacker->ranged_hit = 1;
+                            battle_apply_attack_hit(attacker, target, &hit_point, attack_kind, attack_index, &hit_origin, 0x1A, 0, 0);
+                            attacker->overrides_ranged_hit = 0;
                         }
 
                         if (!target->get_actor_disable_flags())
@@ -559,7 +559,7 @@ void BattleFaytActor::update_strayer_void_skill()
 
                     if (slot >= 0)
                     {
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->hit_interval = 20.0f;
                         effect->pool = 2;
                         effect->slot = slot;

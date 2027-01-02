@@ -361,7 +361,7 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
     if (is_enemy == 0)
     {
         actor->unk60 = member_positions[member_slots[index]];
-        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(0.017453292f * (g_battle->unk2c_bits.is_versus ? D_1B6088[placed_player_count] : 270.0f), 0.0f);
+        ((BattleGiantBatActor*)actor)->turn_actor_to_angle(0.017453292f * (g_battle->flags.is_versus ? D_1B6088[placed_player_count] : 270.0f), 0.0f);
     }
     else
     {
@@ -581,7 +581,7 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
     ((BattleActor*)actor)->find_free_place(&position, 1, 1, 0, 1, 60.0f);
     actor->unk60 = position;
 
-    if (g_battle->unk2c_bits.is_versus)
+    if (g_battle->flags.is_versus)
     {
         placed_player_count++;
 

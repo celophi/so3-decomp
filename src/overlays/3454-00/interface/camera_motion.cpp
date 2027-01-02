@@ -495,7 +495,7 @@ void BattleCamera::set_camera_mode(s32 value, s32 value2)
     BattleState* manager = g_battle;
     s32 value1 = manager->status->phase;
 
-    if (manager->unk2c_bits.is_versus != 0 && value1 >= 4 && value1 <= 4)
+    if (manager->flags.is_versus != 0 && value1 >= 4 && value1 <= 4)
     {
         state2 = 2;
     }
@@ -781,7 +781,7 @@ void BattleCamera::measure_fighter_bounds(s32 side, float yaw, float pivot_x, fl
         actor = (BattleActor*)*(s32*)((u8*)characters + i * 4 + 120);
 
         if (actor != 0 && ((actor_side = battle_get_side(actor, 0) & 0xFF, side == 0) || actor_side + 1 == side) &&
-            (!actor->is_down() || (actor_side != 1 && g_battle->unk2c_bits.is_versus == 0)))
+            (!actor->is_down() || (actor_side != 1 && g_battle->flags.is_versus == 0)))
         {
             y = actor->position.y;
             x = actor->position.x;

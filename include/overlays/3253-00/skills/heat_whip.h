@@ -23,7 +23,7 @@ public:
 
     virtual void on_model_created();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /**
      * @brief Hit an actor and add it to the list of the actors that get pulled later.

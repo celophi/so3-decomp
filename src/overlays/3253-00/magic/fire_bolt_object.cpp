@@ -82,20 +82,6 @@ public:
     u8 unk28b;
 };
 
-struct Battle38C870Object11
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
-
 struct Battle38C870Object4
 {
     u8 unk00[0x3EC];
@@ -138,13 +124,13 @@ static inline float part(const float& size)
  */
 void BattleFireBoltEffect::update()
 {
-    void* state;
+    BattleActor* state;
     FieldVec4A vector;
     FieldVec4A vector2;
     FieldVec4A vector3;
     FieldVec4A vector4;
     FieldVec4A vector5;
-    Battle38C870Object11 data;
+    BattleHitQuery data;
     FieldVec4A vector6;
     FieldVec4A vector7;
     FieldVec4A vector8;
@@ -225,8 +211,8 @@ void BattleFireBoltEffect::update()
 
         if (scale2 <= 100.0f)
         {
-            vector3 = ((BattleActor*)self->target)->position;
-            vector3.y = lowered(vector3.y, ((BattleActor*)self->target)->height);
+            vector3 = self->target->position;
+            vector3.y = lowered(vector3.y, self->target->height);
             float scale = to_radians(0.1f * scale2 * g_frame_ticks);
             turn_direction_by_yaw_pitch(state3, &vector3, (FieldVec4A*)&vector2, scale, 1.5f * scale);
             clear_vector((LibVector4*)&vector4);
@@ -237,18 +223,18 @@ void BattleFireBoltEffect::update()
 
         vu0_advance_vf1(&vector2, 35.0f, g_frame_ticks);
         vu0_store_grid_frame_vector(&vector5);
-        data.unk0c = 1;
-        data.unk0d = 1;
-        data.unk0e = 1;
-        data.unk0f = 1;
-        data.unk11 = 4;
-        data.unk00 = (s32)&vector5;
-        data.unk04 = (s32)&self->hit_position;
-        data.unk08 = (s32)&state;
+        data.hits_actors = 1;
+        data.hits_objects = 1;
+        data.hits_ground = 1;
+        data.hits_target_side = 1;
+        data.shape_mask = FIRST_HIT_SHAPE;
+        data.position = &vector5;
+        data.contact = &self->hit_position;
+        data.actor = &state;
 
         void* finder = (u8*)&self->pool;
 
-        switch (find_effect_hit((Battle3B5210Object*)finder, &data))
+        switch (((BattleEffectOwner*)finder)->find_effect_hit(&data))
         {
         case 0:
             self->state = 3;
@@ -274,7 +260,7 @@ void BattleFireBoltEffect::update()
         case 2:
             self->state = 3;
 
-            if (((BattleActor*)self->target)->is_enemy == 0)
+            if (self->target->is_enemy == 0)
             {
                 count_avoided_fire_bolt(g_battle->status->trophies, &vector5);
             }
@@ -292,7 +278,7 @@ void BattleFireBoltEffect::update()
             self->state = 1;
             scale2 = 0.0f;
 
-            if (((BattleActor*)self->target)->is_enemy == 0)
+            if (self->target->is_enemy == 0)
             {
                 count_avoided_fire_bolt(g_battle->status->trophies, &vector5);
             }

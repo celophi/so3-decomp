@@ -166,7 +166,7 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
 
     if (attack != 0)
     {
-        attack->set_actors((void*)self->unkb88, self);
+        attack->set_actors((BattleActor*)self->unkb88, (BattleActor*)self);
         s32 action = self->unk561;
         attack->set_attack(1, action);
         attack->emitter_count = records->unk0c;

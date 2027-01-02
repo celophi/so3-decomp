@@ -346,7 +346,7 @@ s32 create_frozen_daggers(Battle2B8480Object7* self)
 
         if (dagger != 0)
         {
-            dagger->target = (void*)self->unk2c;
+            dagger->target = (BattleActor*)self->unk2c;
             dagger->attacker = self->unk28;
             static_cast<BattleEffectOwner&>(*dagger).link_owner();
             dagger->set_attack(2, 0x60);

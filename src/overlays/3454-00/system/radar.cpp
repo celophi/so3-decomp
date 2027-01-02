@@ -93,7 +93,7 @@ static inline void draw_outline(ResidentPacket* buffer, s32 x, s32 y, s32 width,
  */
 void draw_radar(Battle206230Object11* self, s32 index)
 {
-    if (g_battle->unk2c_bits.is_versus)
+    if (g_battle->flags.is_versus)
     {
         self->unk11c = 0;
     }
@@ -155,7 +155,7 @@ void draw_radar(Battle206230Object11* self, s32 index)
                 selected = count;
             }
 
-            if (!g_battle->unk2c_bits.is_versus && i == g_battle->status->controlled_member)
+            if (!g_battle->flags.is_versus && i == g_battle->status->controlled_member)
             {
                 focused = count;
                 focus = entry;

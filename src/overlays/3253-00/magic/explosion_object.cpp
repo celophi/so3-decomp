@@ -19,7 +19,6 @@ struct BattleMotionPlayer;
 
 struct Battle38F8C0Object;
 struct Battle38FA60Object2;
-struct Battle3B5870Object;
 
 extern const char g_emitter05_text[];
 
@@ -54,7 +53,7 @@ struct Battle38F8C0Object
  */
 void fade_out_explosion(Battle38F8C0Object3* self)
 {
-    stop_effect_emitters(self->unk290);
+    ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
     Battle38F8C0Object* emitter_node = self->unk494;
 
     if (emitter_node != 0)
@@ -275,7 +274,7 @@ void BattleExplosionEffect::update()
         if (self->unk4a6 == 0)
         {
             FieldVec4A place = self->unk60;
-            test_effect_hit((Battle3B5870Object*)self->unk290, &place, 0xF, 4);
+            ((BattleEffectOwner*)self->unk290)->test_effect_hit(&place, HITS_ANYTHING, FIRST_HIT_SHAPE);
         }
 
         if (time >= 271.0f)
@@ -515,9 +514,9 @@ void BattleExplosionEffect::update()
 
             self->unk4a4 = 1;
             FieldVec4A place = self->unk60;
-            test_effect_hit((Battle3B5870Object*)self->unk290, &place, 0xF, 8);
+            ((BattleEffectOwner*)self->unk290)->test_effect_hit(&place, HITS_ANYTHING, SECOND_HIT_SHAPE);
             self->unk4a4 = 0;
-            test_effect_hit((Battle3B5870Object*)self->unk290, &place, 0xF, 0x10);
+            ((BattleEffectOwner*)self->unk290)->test_effect_hit(&place, HITS_ANYTHING, THIRD_HIT_SHAPE);
             self->unk49c += g_frame_ticks;
 
             if (self->unk49c >= 15.0f)

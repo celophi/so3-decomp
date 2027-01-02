@@ -187,7 +187,7 @@ void BattleMagneticFieldEffect::update()
                     }
                 }
 
-                u8 side = battle_get_side((BattleActor*)target, attacker);
+                u8 side = battle_get_side(target, attacker);
                 BattleCharacterManager* characters = g_battle->app->characters;
 
                 for (s32 i = 0; i < 11; i++)
@@ -244,7 +244,7 @@ void BattleMagneticFieldEffect::update()
         case 2:
         {
             FieldVec4A field_center = position;
-            u8 side = battle_get_side((BattleActor*)target, attacker);
+            u8 side = battle_get_side(target, attacker);
             float* hit_timer = hit_timers;
             BattleCharacterManager* characters = g_battle->app->characters;
 

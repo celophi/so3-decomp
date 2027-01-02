@@ -60,7 +60,7 @@ void BattlePeppitaActor::update_fairy_arts_skill()
                         float chain_rate = from_sixteenths(get_chain_bonus());
                         has_failed = 0;
                         effect->power_rate = chain_rate;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = slot;
                         ability_effect.pool = 2;

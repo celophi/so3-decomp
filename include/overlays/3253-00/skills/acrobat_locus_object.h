@@ -15,7 +15,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /**
      * @brief Hit an actor with the current kick, using the knockback, resistance and sound of that kick.

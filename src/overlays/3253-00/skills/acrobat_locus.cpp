@@ -103,7 +103,7 @@ void BattleCliffActor::update_cliff_acrobat_locus()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy05_text);
+                    effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy05_text);
                     effect->hit_interval = 6.0f;
                     effect->add_window(8, 36.0f, 41.0f);
                     effect->add_window(4, 50.0f, 55.0f);

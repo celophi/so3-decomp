@@ -148,7 +148,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
 
     if (flight != 0)
     {
-        flight->target = (void*)target;
+        flight->target = target;
         flight->attacker = this;
         ((Battle345B10Object2*)&flight->pool)->func_slot2C();
         s32 action = this->action;
@@ -175,7 +175,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
 
             if (slot >= 0)
             {
-                flight->hit_mode = 1;
+                flight->hit_mode = HIT_FIRST;
                 flight->pool = 2;
                 flight->slot = slot;
                 flight->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);

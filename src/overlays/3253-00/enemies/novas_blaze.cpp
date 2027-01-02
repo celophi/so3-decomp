@@ -169,7 +169,7 @@ s32 BattleNovasBlazeActor::create_novas_blaze_shot(Battle33EAB0Object4* handle)
         shot2->unk4f5 = 1;
         shot2->unk298 = 1;
         shot2->unk29c = 0x44BB8000;
-        set_hit_flash((Battle3B4160Object*)&shot2->unk290, 0x21, 0);
+        ((BattleEffectOwner*)&shot2->unk290)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_LARGE, 0);
         LibTransform* body_joint = this->body_joint;
 
         if (body_joint == 0)

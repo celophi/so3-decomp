@@ -24,9 +24,9 @@ public:
 
     virtual ~BattleFreyShot();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     /**
      * @brief Hit an actor. Only the first hit counts, but the shot flies on.

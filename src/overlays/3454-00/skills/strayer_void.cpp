@@ -77,8 +77,8 @@ struct Battle2B64D0Object9
 {
     u8 unk00[0x543];
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;
@@ -199,14 +199,14 @@ void BattleStrayerVoidEffect::update()
                             distance *= reach;
                             hit_point.x += offset.x * distance;
                             hit_point.z += offset.z * distance;
-                            self->unk338->overrides_silent_hit = 1;
-                            self->unk338->silent_hit = 1;
+                            self->unk338->overrides_ranged_hit = 1;
+                            self->unk338->ranged_hit = 1;
                             battle_apply_attack_hit(self->unk338, target, &hit_point, self->unk358, self->unk35c, &hit_origin,
                                                     (s32)(self->unk394 * (32.0f + 32.0f * resident_random_fraction())), 0, 0);
-                            self->unk338->overrides_silent_hit = 0;
+                            self->unk338->overrides_ranged_hit = 0;
                         }
 
-                        if (!((BattleActor*)target)->get_actor_disable_flags() && target->is_actor_invincible() == 0)
+                        if (!target->get_actor_disable_flags() && target->is_actor_invincible() == 0)
                         {
                             target->func_002AA980();
                         }
@@ -344,8 +344,8 @@ void BattleFaytActor::update_strayer_void_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
-                        effect->hit_mode = 2;
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy01_text);
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->hit_interval = 24.0f;
                         effect->pool = 2;
                         effect->slot = slot;

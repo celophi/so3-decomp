@@ -1196,8 +1196,8 @@ void BattleBreathGrid::begin_pass(LibTransform* model)
                                 victim->time_left = hit_interval;
                                 victim->can_be_hit = 0;
                                 BattleActor* user = attacker;
-                                user->overrides_silent_hit = 1;
-                                user->silent_hit = 1;
+                                user->overrides_ranged_hit = 1;
+                                user->ranged_hit = 1;
 
                                 if (attack_kind >= 0)
                                 {
@@ -1209,7 +1209,7 @@ void BattleBreathGrid::begin_pass(LibTransform* model)
                                     user->hit_with_aura(victim->actor, AURA_STAR_GUARD, hp_damage, mp_damage, &origin, &center);
                                 }
 
-                                user->overrides_silent_hit = false;
+                                user->overrides_ranged_hit = false;
                                 load_axes(this, &last_color, (LibTransform*)model);
                             }
                         }
@@ -1459,11 +1459,11 @@ void BattleBreathModel::update_emission()
 
     if (grid != 0 && grid->has_cells())
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+        if (g_battle->flags.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            g_battle->flags.is_scratchpad_in_use = 1;
             emit_particles_on_scratchpad();
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+            g_battle->flags.is_scratchpad_in_use = 0;
             return;
         }
 

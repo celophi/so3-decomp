@@ -27,7 +27,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_object();
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
     /**
      * @brief Hit an object: show sparks, at most every 10 ticks.

@@ -187,7 +187,7 @@ void BattleAttackBotActor::update_skill_2()
         overrides_down_chance = 1;
         knockback_forward = 0.0f;
         knockback_up = 70.0f;
-        knockback_power = (void*)0x20;
+        knockback_power = 0x20;
         knockback_resistance = 0;
         down_chance = 0xFF;
         action_step++;

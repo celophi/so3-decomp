@@ -5,12 +5,12 @@
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/falling_rock.h"
 #include "overlays/3253-00/effects/effect_owner.h"
+#include "overlays/3253-00/characters/character_manager.h"
 
 struct Battle267810Object;
 struct Battle2683E0Object;
 struct Battle268550Object2;
 struct Battle268550Object8;
-struct Battle272A10Object;
 
 extern u8 D_15A670[];
 extern u8 D_15A694[];
@@ -831,9 +831,6 @@ struct Battle268550Object7
     u8 unk00[0x30];
 };
 
-s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s32 value5, s32 value6, s32 value7, void* value8, void* value9,
-                        void* value10, u8 value11, u8 value12);
-
 /**
  * @brief Find the actors an effect touches.
  * @param list Actor list to search.
@@ -847,7 +844,7 @@ static inline s32 find_targets(void* list, FieldVec4A& vector, Battle268550Objec
     Battle268550Object6 data2;
     Battle268550Object7 data3;
     vector = self->unk60;
-    return find_attack_targets((Battle272A10Object*)list, 0, self->unk2d0, targets, 4, self->unk474, 1, &data2, &data3, &vector, 0, 1);
+    return find_attack_targets((BattleCharacterManager*)list, 0, self->unk2d0, targets, 4, self->unk474, 1, &data2, &data3, &vector, 0, 1);
 }
 
 /**

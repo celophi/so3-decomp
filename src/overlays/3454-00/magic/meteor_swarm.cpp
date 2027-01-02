@@ -183,7 +183,7 @@ void BattleMagicScript::update_meteor_swarm_spell()
                             }
 
                             meteor->hit_interval = 20.0f;
-                            meteor->hit_mode = 2;
+                            meteor->hit_mode = HIT_EVERY_ACTOR;
                             has_failed = false;
                             meteor->pool = 2;
                             meteor->slot = slot;
@@ -287,7 +287,7 @@ BattleMeteorSwarmMeteor::~BattleMeteorSwarmMeteor()
  */
 void hit_actor_with_meteor(void* meteor, s32 origin, void* emitter, void* target)
 {
-    hit_actor_with_effect((BattleEffectOwner*)((u8*)meteor + 0xD0), origin, (s32)emitter, (s32)target);
+    ((BattleEffectOwner*)((u8*)meteor + 0xD0))->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)emitter, (BattleActor*)target);
     ((u8*)meteor)[0x1DD] = 0;
     ((u8*)meteor)[0x2BC] = 1;
 }
@@ -322,8 +322,8 @@ void BattleMeteorSwarmMeteor::update()
                 settings.animation_entry = 4;
                 settings.shape_entry = 3;
                 settings.position = &position;
-                settings.attacker = (BattleActor*)attacker;
-                settings.target = (BattleActor*)this->target;
+                settings.attacker = attacker;
+                settings.target = this->target;
                 settings.attack_kind = attack_kind;
                 settings.attack_index = attack_index;
                 settings.hit_interval = 20.0f;

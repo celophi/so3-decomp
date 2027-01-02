@@ -223,7 +223,7 @@ void BattleEnemyAdrayActor::update_skill_3()
                             has_failed = 0;
                             effect3->slot = slot;
                             effect3->shape_follows_node = 1;
-                            effect3->shape_node = (void*)lib_find_named_entry(effect3->model, g_adummy00_text);
+                            effect3->shape_node = (LibTransform*)lib_find_named_entry(effect3->model, g_adummy00_text);
                             effect3->hit_interval = 60.0f;
                             effect3->add_window(4, 42.0f, 140.0f);
                             window = effect3->add_window(8, 50.0f, 75.0f);
@@ -559,8 +559,8 @@ void BattleEnemyAdrayActor::update_skill_1()
 
         if (effect3 != 0)
         {
-            effect3->target = (void*)this;
-            effect3->attacker = (void*)this;
+            effect3->target = this;
+            effect3->attacker = this;
             ((BattleEffectOwner*)&effect3->pool)->link_owner();
 
             effect3->position = this->position;
@@ -939,7 +939,7 @@ void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self)
 
             if (flight2 != 0)
             {
-                flight2->target = (void*)((s32)self->target);
+                flight2->target = self->target;
                 flight2->attacker = self;
                 ((BattleEffectOwner*)&flight2->pool)->link_owner();
                 s32 index = self->action;
@@ -987,11 +987,11 @@ void update_enemy_adray_far_heavy_attack(BattleEnemyAdrayActor* self)
                             flight2->charge_pool = pool;
                             flight2->charge_slot = slot;
                             flight2->charge_serial = id;
-                            flight2->hit_target_flags = 7;
-                            flight2->hit_mode = 1;
+                            flight2->hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS | HITS_OBJECTS;
+                            flight2->hit_mode = HIT_FIRST;
                             flight2->pool = 2;
                             flight2->slot = slot3;
-                            set_hit_flash((BattleEffectOwner*)&flight2->pool, (s8)0x26, (FieldVec4A*)0);
+                            flight2->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_LARGE, 0);
                             flight2->can_hit = 0;
                             flight2->ends_at_hit = 0;
                             self->attack_flight.pool = 2;
@@ -1143,10 +1143,10 @@ void update_enemy_adray_middle_light_attack(BattleEnemyAdrayActor* self)
 
                         if (slot >= 0)
                         {
-                            flight->hit_mode = 1;
+                            flight->hit_mode = HIT_FIRST;
                             flight->pool = 2;
                             flight->slot = slot;
-                            set_hit_flash((BattleEffectOwner*)&flight->pool, 20, 0);
+                            flight->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
                             has_failed = 0;
                             resident_sound_play_at(g_sound, 530, self->sound_emitter, 0, 0, 0x7F, 0x1F40);
                         }

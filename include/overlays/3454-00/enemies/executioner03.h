@@ -27,7 +27,7 @@ public:
 
     virtual ~BattleExecutioner03Laser();
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     void* shooter;
     u8 unk284[0xC];

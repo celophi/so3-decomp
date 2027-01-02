@@ -288,7 +288,7 @@ void BattleEnemyMariaActor::update_skill_4()
                     laser->unk264 = 800.0f;
                     laser->unk268 = 0x3AA3D70A;
                     laser->unk260 = 400.0f;
-                    set_hit_flash((BattleEffectOwner*)&laser->unkd0, 0x11, 0);
+                    ((BattleEffectOwner*)&laser->unkd0)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_MEDIUM, 0);
                     laser->unk270 = 3;
                     laser->unk25c = 2000.0f;
                     float distance = 150.0f;
@@ -417,7 +417,7 @@ void BattleEnemyMariaActor::update_skill_3()
 
                     if (slot >= 0)
                     {
-                        memory->hit_mode = 2;
+                        memory->hit_mode = HIT_EVERY_ACTOR;
                         memory->pool = 4;
                         has_failed = 0;
                         memory->slot = slot;
@@ -509,7 +509,7 @@ void BattleEnemyMariaActor::update_skill_2()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text_2);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy04_text_2);
             s32 window = attack->add_window(4, 14.0f, 22.0f);
             s32 window2 = attack->add_window(4, 50.0f, 59.0f);
             s32 window3 = attack->add_window(4, 83.0f, 96.0f);
@@ -972,7 +972,7 @@ void create_enemy_maria_muzzle_flash(BattleEnemyMariaActor* self, FieldVec4A* co
     {
         while (index < 2)
         {
-            Battle306ED0Object2* emitter = (Battle306ED0Object2*)get_effect_emitter((u8*)&self->body_shape, index & 0xFF);
+            Battle306ED0Object2* emitter = (Battle306ED0Object2*)((BattleEffectOwner*)&self->body_shape)->get_effect_emitter(index & 0xFF);
 
             if (emitter != 0)
             {
@@ -1094,7 +1094,7 @@ void BattleEnemyMariaActor::shoot_enemy_maria_laser(s32 hit_count, s32 attack_ki
         laser->unk264 = range;
 
         laser->unk268 = range != 0.0f ? 1.0f / range : 1.0f;
-        set_hit_flash((BattleEffectOwner*)&laser->unkd0, 20, 0);
+        ((BattleEffectOwner*)&laser->unkd0)->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
         laser->unk258 = speed;
         laser->unk25c = length;
         laser->unk260 = 0.2f * length;

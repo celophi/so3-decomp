@@ -544,7 +544,7 @@ bool battle_check_outcome(BattleKernel* self)
         g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_LOST;
     }
 
-    if (g_battle->unk2c_bits.is_tutorial != 0 && g_battle->unk2c_bits.is_tutorial_finished != 0)
+    if (g_battle->flags.is_tutorial != 0 && g_battle->flags.is_tutorial_finished != 0)
     {
         is_decided = true;
         g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
@@ -993,7 +993,7 @@ u8 try_open_menu(BattleKernel* self)
     BattleStatus* status = g_battle->status;
     BattleMenuControl* menu = g_battle->app->menu;
 
-    if (status->unk07_bits.is_escaping != 0 || menu->step != 0 || g_battle->unk2c_bits.is_menu_blocked != 0)
+    if (status->unk07_bits.is_escaping != 0 || menu->step != 0 || g_battle->flags.is_menu_blocked != 0)
     {
         return 0;
     }

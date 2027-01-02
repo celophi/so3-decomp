@@ -435,7 +435,7 @@ static inline void show_play_message(BattleTrophies* self, s32 message)
  */
 void update_battle_trophies(BattleTrophies* self)
 {
-    if (g_battle->status->tutorial_id > 0 || g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->status->tutorial_id > 0 || g_battle->flags.is_versus != 0)
     {
         self->is_disabled = 1;
     }

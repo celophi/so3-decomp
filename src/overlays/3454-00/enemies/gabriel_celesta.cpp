@@ -615,7 +615,7 @@ void BattleGabrielCelestaActor::update_attack()
             if (action == 6)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text_2);
+                attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy04_text_2);
                 BattleActionData* action_data = this->action_data[action];
                 BattleActionTiming* range = (BattleActionTiming*)&action_data->timings[1].shape_mask;
                 this->attack.object->add_window(4, (float)(u32)range->start_frame, (float)(u32)range->end_frame);

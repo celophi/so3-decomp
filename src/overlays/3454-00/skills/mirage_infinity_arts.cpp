@@ -73,7 +73,7 @@ void update_mirage_infinity_arts(BattleMirageActor* self)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy050_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy050_text);
             attack->add_window(4, 21.0f, 28.0f);
             s32 second_window = attack->add_window(4, 54.0f, 70.0f);
             s32 third_window = attack->add_window(4, 94.0f, 100.0f);

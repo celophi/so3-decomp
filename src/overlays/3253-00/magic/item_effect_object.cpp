@@ -123,7 +123,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
 
     if (kind == 1)
     {
-        Battle376050Object* emitter0 = (Battle376050Object*)get_effect_emitter(blast->unk290, 0);
+        Battle376050Object* emitter0 = (Battle376050Object*)((BattleEffectOwner*)blast->unk290)->get_effect_emitter(0);
         second_color.x = 10.0f;
         second_color.y = 50.0f;
         second_color.z = 0.0f;
@@ -138,7 +138,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
             emitter0->unk270 = color;
         }
 
-        Battle376050Object2* emitter1 = (Battle376050Object2*)get_effect_emitter(blast->unk290, 1);
+        Battle376050Object2* emitter1 = (Battle376050Object2*)((BattleEffectOwner*)blast->unk290)->get_effect_emitter(1);
 
         if (emitter1 != 0)
         {
@@ -150,7 +150,7 @@ s32 start_item_status_blast_on_actor(Battle376050Object7* blast, s32 model_data,
             emitter1->unk280 = second_color;
         }
 
-        Battle376050Object2* emitter2 = (Battle376050Object2*)get_effect_emitter(blast->unk290, 2);
+        Battle376050Object2* emitter2 = (Battle376050Object2*)((BattleEffectOwner*)blast->unk290)->get_effect_emitter(2);
 
         if (emitter2 != 0)
         {

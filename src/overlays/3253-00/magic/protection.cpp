@@ -21,7 +21,7 @@ void BattleProtectionEffect::update()
         return;
     }
 
-    position = ((BattleActor*)target)->position;
+    position = target->position;
 
     if (!motion_player.is_finished())
     {
@@ -52,7 +52,7 @@ s32 BattleProtectionEffect::load_protection(void* model_data, s32 animation_data
         return 0;
     }
 
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 0);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, SCALE_TO_LARGER_SIDE);
     model_scale = scale;
     return 1;
 }
@@ -74,7 +74,7 @@ void BattleMagicScript::create_protection_effects()
 
         if (effect != 0)
         {
-            effect->target = target_actor;
+            effect->target = (BattleActor*)target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->set_attack(0, 0x16);

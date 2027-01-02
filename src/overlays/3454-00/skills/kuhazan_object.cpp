@@ -120,12 +120,12 @@ void BattleKuhazanEffect::update()
     u8 state;
     Battle2E6550Object6* ending_light;
     Battle2E6550Object7* model_part;
-    void* hit_actor;
+    BattleActor* hit_actor;
     FieldVec4A color;
     FieldVec4A ground_position;
     FieldVec4A part_color;
     FieldVec4A position;
-    Battle2B8E30Object8 hit_test;
+    BattleHitQuery hit_test;
 
     if (has_missing_bits(g_battle->status->pause_flags, self->unke4) || g_battle->status->phase >= 9)
     {
@@ -238,15 +238,15 @@ void BattleKuhazanEffect::update()
         if (self->unk1ad == 0)
         {
             u8 one = 1;
-            hit_test.unk0c = one;
-            hit_test.unk0f = one;
-            hit_test.unk11 = 4;
-            hit_test.unk00 = (s32)&position;
-            hit_test.unk04 = (s32)self->unk220;
-            hit_test.unk08 = (s32)&hit_actor;
-            hit_test.unk0d = 0;
-            hit_test.unk0e = 0;
-            hit_kind = find_effect_hit((BattleEffectOwner*)self->unkd0, &hit_test);
+            hit_test.hits_actors = one;
+            hit_test.hits_target_side = one;
+            hit_test.shape_mask = FIRST_HIT_SHAPE;
+            hit_test.position = &position;
+            hit_test.contact = (FieldVec4A*)self->unk220;
+            hit_test.actor = &hit_actor;
+            hit_test.hits_objects = 0;
+            hit_test.hits_ground = 0;
+            hit_kind = ((BattleEffectOwner*)self->unkd0)->find_effect_hit(&hit_test);
         }
         else
         {
@@ -263,7 +263,7 @@ void BattleKuhazanEffect::update()
                 tube->unk6a = 1;
             }
 
-            stop_effect_emitters(self->unkd0);
+            ((BattleEffectOwner*)self->unkd0)->stop_effect_emitters();
             time = 0.0f;
             self->unk1ac = 2;
         }
@@ -282,7 +282,7 @@ void BattleKuhazanEffect::update()
                     tube2->unk6a = 1;
                 }
 
-                stop_effect_emitters(self->unkd0);
+                ((BattleEffectOwner*)self->unkd0)->stop_effect_emitters();
                 time = 0.0f;
                 self->unk1ac = 2;
             }

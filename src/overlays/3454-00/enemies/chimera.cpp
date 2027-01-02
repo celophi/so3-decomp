@@ -19,6 +19,7 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
+#include "overlays/3454-00/characters/character_manager.h"
 
 class BattleActor;
 class BattleGeneralAttack;
@@ -29,7 +30,6 @@ class BattleChimeraActor;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-struct Battle272A10Object;
 struct Battle341C20Object5;
 struct Battle342F80Object2;
 
@@ -448,7 +448,7 @@ void BattleChimeraActor::update_skill_4()
             overrides_knockback_resistance = 1;
             knockback_forward = 50.0f;
             knockback_up = 50.0f;
-            knockback_power = (void*)0x20;
+            knockback_power = 0x20;
             down_chance = 0xFF;
             knockback_resistance = 0;
             action_step++;
@@ -793,7 +793,7 @@ void BattleChimeraActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text);
             }
 
             action_step++;
@@ -915,9 +915,6 @@ struct Battle342F80Object6
     u8 unk00[0x30];
 };
 
-s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s8 value5, u8 value6, s8 value7, void* value8, void* value9,
-                        s32 value10, u8 value11, u8 value12);
-
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
 /**
@@ -945,7 +942,7 @@ void BattleChimeraActor::update()
                 if (phase == 4)
                 {
                     BattleActionData* timing = action_data[5];
-                    s32 hit_count = find_attack_targets((Battle272A10Object*)owner, this, 0, &hit_actors, 8, 1, 1, &hit_positions, &hit_directions, 0, 0, 1);
+                    s32 hit_count = find_attack_targets((BattleCharacterManager*)owner, this, 0, &hit_actors, 8, 1, 1, &hit_positions, &hit_directions, 0, 0, 1);
 
                     for (s32 j = 0; j < hit_count; j++)
                     {

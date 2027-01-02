@@ -28,9 +28,9 @@ void BattleTurrellMineSetup::update()
         return;
     }
 
-    FieldVec4A position = ((BattleActor*)this->target)->position;
+    FieldVec4A position = this->target->position;
     this->position = position;
-    FieldVec4A rotation = ((BattleActor*)this->target)->rotation;
+    FieldVec4A rotation = this->target->rotation;
     this->rotation = rotation;
     BattleEffect::update();
 
@@ -127,7 +127,7 @@ void BattleRogerActor::drop_turrell_mines()
                         mine->pool = 2;
                         mine->slot = slot;
                         has_failed = 0;
-                        mine->hit_mode = 1;
+                        mine->hit_mode = HIT_FIRST;
                         mines[mine_index].pool = 2;
                         mines[mine_index].slot = slot;
                         mines[mine_index].serial = effects->get_serial(2, slot);

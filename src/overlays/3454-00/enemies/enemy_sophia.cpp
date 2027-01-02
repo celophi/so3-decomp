@@ -408,7 +408,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_close_heavy_attack()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             attack->add_window(4, 119.0f, 162.0f);
             swing_attack.pool = settings.pool;
             swing_attack.slot = settings.slot;
@@ -471,7 +471,7 @@ void BattleEnemySophiaActor::update_enemy_sophia_slingshot_attack()
             turn_to_actor(target, 0.25f);
             effect2->position = position = this->position;
             effect2->rotation = rotation = *(FieldVec4A*)&((LibTransform*)sound_emitter)->orientation;
-            effect2->target = (void*)((s32)target);
+            effect2->target = target;
             effect2->attacker = this;
             ((BattleEffectOwner*)&effect2->pool)->link_owner();
             records = &effect_records;

@@ -131,7 +131,7 @@ void BattleSophiaPachinkoCharge::update()
     case 0:
         if (!(motion_player.get_frame() < 50.0f))
         {
-            resident_sound_play_at(g_sound, 0x129, ((BattleActor*)attacker)->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x129, attacker->sound_emitter, 0, 0, 0x7F, 0);
             state++;
         }
 
@@ -166,12 +166,12 @@ void BattleSophiaPachinkoCharge::update()
 
             if (shot != 0)
             {
-                BattleActor* shot_target = (BattleActor*)target;
-                BattleActor* owner = (BattleActor*)attacker;
+                BattleActor* shot_target = target;
+                BattleActor* owner = attacker;
                 shot->set_actors(shot_target, owner);
                 shot->set_attack(attack_kind, attack_index);
                 shot->deletes_itself = 1;
-                set_hit_flash((Battle3B4160Object*)&shot->pool, 0x16, 0);
+                shot->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
                 float turn_limit;
 
                 if (!is_dash_shot)
@@ -185,7 +185,7 @@ void BattleSophiaPachinkoCharge::update()
                     shot->set_homing(2, &homing, 50.0f);
                     shot->end_mode = 1;
                     *(float*)&shot->end_limit = range;
-                    shot->hit_mode = 1;
+                    shot->hit_mode = HIT_FIRST;
                 }
                 else
                 {
@@ -206,14 +206,14 @@ void BattleSophiaPachinkoCharge::update()
                     }
 
                     shot->pierces = 1;
-                    shot->hit_target_flags = 3;
-                    shot->hit_mode = 2;
+                    shot->hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS;
+                    shot->hit_mode = HIT_EVERY_ACTOR;
                     shot->hit_interval = 12.0f;
                 }
 
                 FieldVec4A shot_position;
 
-                if (get_emitter_position((Battle3B5BE0Object3*)&pool, &shot_position, 2) == 0)
+                if (get_emitter_position(&shot_position, 2) == 0)
                 {
                     shot_position = owner->position;
 
@@ -294,7 +294,7 @@ void BattleSophiaPachinkoCharge::update()
                 battle_show_debug_text(new (203, g_sophia_attack_long_effect_cpp_name) BattleDebugText, g_sophia_pachinko_text);
             }
 
-            resident_sound_play_at(g_sound, 0x12A, ((BattleActor*)attacker)->sound_emitter, 0, 0, 0x7F, 0);
+            resident_sound_play_at(g_sound, 0x12A, attacker->sound_emitter, 0, 0, 0x7F, 0);
         }
 
         break;

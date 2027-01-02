@@ -342,14 +342,14 @@ void BattleStreamAttackEffect::update()
 
             if (g_battle->status->phase < 5)
             {
-                if (!get_emitter_position((BattleEffectOwner*)&pool, &origin, 3))
+                if (!get_emitter_position(&origin, 3))
                 {
                     origin = position;
                     origin.y -= 70.0f;
                 }
 
-                BattleActor* target_actor = (BattleActor*)target;
-                BattleActor* attacker = (BattleActor*)this->attacker;
+                BattleActor* target_actor = target;
+                BattleActor* attacker = this->attacker;
                 aim_point = target_actor->position;
                 float height = target_actor->height;
                 aim_point.y -= 0.65f * height;
@@ -372,7 +372,7 @@ void BattleStreamAttackEffect::update()
                         laser->stretches = 1;
                         laser->max_length = 350.0f;
                         laser->inverse_max_length = 0.0028571428f;
-                        set_hit_flash((BattleEffectOwner*)&laser->pool, 20, 0);
+                        laser->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
                         laser->speed = 100.0f;
                         laser->range = 800.0f;
                         laser->ray_radius = 160.0f;
@@ -415,7 +415,7 @@ void BattleStreamAttackEffect::update()
             }
 
             hit_interval = 15.0f;
-            hit_mode = 2;
+            hit_mode = HIT_EVERY_ACTOR;
             third_step++;
         }
 
@@ -428,7 +428,8 @@ void BattleStreamAttackEffect::update()
 
         break;
     case 2:
-        test_effect_hit((BattleEffectOwner*)&pool, (void*)(s32)&position, 3, 4);
+        const FieldVec4A* center = &position;
+        test_effect_hit(center, HITS_TARGET_SIDE | HITS_ACTORS, FIRST_HIT_SHAPE);
 
         if (!(motion_player.get_frame() < 89.0f))
         {
@@ -524,7 +525,7 @@ void BattleStreamAttackEffect::update()
                             shell->burst_data = burst_data;
                             shell->hit_line_radius = 15.0f;
                             shell->hits_along_path = 1;
-                            shell->hit_mode = 1;
+                            shell->hit_mode = HIT_FIRST;
                             shell->pool = 2;
                             shell->slot = shell_slot;
                             shell->hit_override.knockback_forward = 40.0f;

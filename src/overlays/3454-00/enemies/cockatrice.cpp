@@ -262,7 +262,7 @@ void drop_cockatrice_rock(BattleCockatriceActor* self, Battle32F6D0Object6* file
         rock->unk220 = *velocity;
         rock->unkd8 = 0;
         rock->unkdc = 0;
-        set_hit_flash((BattleEffectOwner*)&rock->unkd0, 0x12, 0);
+        ((BattleEffectOwner*)&rock->unkd0)->set_hit_flash(HIT_FLASH_YELLOW | HIT_FLASH_MEDIUM, 0);
         lib_quaternion_from_euler((FieldVec4B*)&rotation,
                       (const float*)&FieldVec4A(6.2831855f * battle_random_fraction(), 6.2831855f * battle_random_fraction(), 6.2831855f * battle_random_fraction(), 1.0f));
         void* records = (u8*)&self->effect_records;
@@ -457,7 +457,7 @@ void BattleCockatriceActor::update_skill_1()
             if (attack != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy00_text);
+                attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy00_text);
             }
 
             self->unk570++;

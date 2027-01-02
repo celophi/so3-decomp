@@ -432,7 +432,7 @@ void BattleCurrentFishActor::shoot_current_fish_flight(void* velocity, float yaw
             flight->func_slot70(&trail_settings);
             flight->unk2a8 = 30.0f;
             flight->unk2b9 = 1;
-            set_hit_flash((Battle3B4160Object*)flight->unkd0, 4, 0);
+            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(HIT_FLASH_CYAN, 0);
         }
     }
 }

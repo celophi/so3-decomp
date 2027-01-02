@@ -27,7 +27,7 @@
  */
 void BattleMaxExtensionEffect::hit_actor_with_max_extension(s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)point, (s32)hit_actor);
+    BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
     is_finished = 0;
 }
 
@@ -266,7 +266,7 @@ void BattleCliffActor::update_cliff_max_extension()
                         shot->hits_along_path = 1;
                         shot->hit_interval = 6.0f;
                         has_failed = 0;
-                        shot->hit_mode = 2;
+                        shot->hit_mode = HIT_EVERY_ACTOR;
                         shot->pool = 2;
                         shot->slot = slot;
                         shot->hit_override.knockback_resistance = 0x20;

@@ -21,6 +21,7 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/battle_spark_grid.h"
 #include "overlays/3454-00/battle_thunder_grid.h"
+#include "overlays/3253-00/characters/character_manager.h"
 
 /**
  * @brief Let the beam shrink away: a beam that still works skips to its end. Count the ticks since then.
@@ -50,7 +51,6 @@ class BattleActor;
 
 class BattleModelObject;
 
-struct Battle272A10Object;
 struct Battle37E2E0Object2;
 class Battle37E5E0Object2;
 struct Battle3AAC80Object2;
@@ -67,9 +67,6 @@ struct Battle37DC70Object6
 {
     u8 unk00[0x30];
 };
-
-s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s32 value5, s32 value6, s32 value7, void* value8, void* value9,
-                        void* value10, u8 value11, u8 value12);
 
 float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 value3, s32 value4, void* object5, s32 value6, s32 value7, s32 value8);
 
@@ -88,13 +85,13 @@ void hit_actors_with_thunder_flare(BattleThunderFlareEffect* self, s32 power)
 
     if (g_battle->status->phase <= 5)
     {
-        BattleActor* target_actor = (BattleActor*)self->target;
+        BattleActor* target_actor = self->target;
         Battle37DC70Object2* attacked_actor = (Battle37DC70Object2*)target_actor->owner;
 
         if (attacked_actor != 0)
         {
             u8 side = target_actor->is_enemy;
-            s32 hit_count = find_attack_targets((Battle272A10Object*)attacked_actor, 0, &self->shape, &hits, 4, (side + 1) & 0xFF, 0, 0, 0, 0, 0, 1);
+            s32 hit_count = find_attack_targets((BattleCharacterManager*)attacked_actor, 0, &self->shape, &hits, 4, (side + 1) & 0xFF, 0, 0, 0, 0, 0, 1);
             center = self->position;
             size = self->model_scale;
             center.y -= 300.0f * size.x;
@@ -1147,7 +1144,7 @@ s32 load_thunder_flare(BattleThunderFlareEffect* self, void* model_data, s32 ani
         battle_show_debug_text(new (184, g_thunder_flare_object_cpp_name) BattleDebugText, g_thunder_flare_light_text);
     }
 
-    self->hit_mode = 2;
+    self->hit_mode = HIT_EVERY_ACTOR;
     self->hit_interval = 14.0f;
     return 1;
 }

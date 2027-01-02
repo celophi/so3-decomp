@@ -31,7 +31,7 @@ void BattleGeneralAttack::place_uraouka_sakkou(s32 index)
 {
     FieldVec4A direction;
     FieldVec4A new_position;
-    BattleActor* caster = (BattleActor*)attacker;
+    BattleActor* caster = attacker;
     rotation = caster->rotation;
     ((FieldVec4B*)&rotation)->lib_quaternion_inverse_z_direction(&direction);
     this->direction = direction;
@@ -63,7 +63,7 @@ void BattleUraoukaSakkouEffect::update()
 
             break;
         case 1:
-            BattleActor* caster = (BattleActor*)attacker;
+            BattleActor* caster = attacker;
             FieldVec4A caster_position = caster->position;
             position = caster_position;
             FieldVec4A caster_rotation = caster->rotation;
@@ -253,7 +253,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
                         has_failed = 0;
                         effect->slot = effect_slot;
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy06_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy06_text);
                         effect->add_window(4, 67.0f, 77.0f);
                         effect->add_window(4, 88.0f, 97.0f);
                         s32 third_window = effect->add_window(4, 112.0f, 125.0f);

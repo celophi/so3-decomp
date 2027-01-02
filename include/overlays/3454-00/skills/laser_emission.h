@@ -29,7 +29,7 @@ public:
 
     virtual void fade_out();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief Fade out the beam and its three extra nodes. */
     void fade_out_laser_emission();

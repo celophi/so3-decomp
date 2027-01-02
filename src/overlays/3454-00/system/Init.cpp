@@ -94,7 +94,7 @@ void BattleSetup::set_up_next_party_member()
 
         if (finished_member_count >= member_count)
         {
-            if (!g_battle->unk2c_bits.is_versus)
+            if (!g_battle->flags.is_versus)
             {
                 BattleCharacterManager* characters = app->characters;
 
@@ -213,7 +213,7 @@ void BattleSetup::set_up_next_enemy()
             party_level = 0;
             enemy_level = 0;
 
-            if (!g_battle->unk2c_bits.is_versus)
+            if (!g_battle->flags.is_versus)
             {
                 can_start_transition = 1;
             }
@@ -236,7 +236,7 @@ void BattleSetup::set_up_next_enemy()
                 float x;
                 float z;
 
-                if (g_battle->unk2c_bits.is_versus)
+                if (g_battle->flags.is_versus)
                 {
                     const u8* grid_position;
 
@@ -518,7 +518,7 @@ void BattleSetup::load_common_file()
 
         if (common_sound_step == SOUND_START_UPLOAD)
         {
-            if (!g_battle->unk2c_bits.is_versus)
+            if (!g_battle->flags.is_versus)
             {
                 void* sound_file;
 
@@ -1042,7 +1042,7 @@ void BattleSetup::update_file_loading()
  */
 void BattleSetup::queue_battle_files()
 {
-    if (g_battle->unk2c_bits.is_versus && !is_announcer_requested)
+    if (g_battle->flags.is_versus && !is_announcer_requested)
     {
         queue_announcer_voice();
     }
@@ -1127,7 +1127,7 @@ void BattleSetup::queue_battle_files()
             {
                 file_states[file_index] = FILE_STATE_COMPLETE;
 
-                if (g_battle->unk2c_bits.is_versus && file_index == LibBattleSetup::FILE_ENEMIES)
+                if (g_battle->flags.is_versus && file_index == LibBattleSetup::FILE_ENEMIES)
                 {
                     are_enemy_files_ready = 1;
                     void* encounter_allocation = (void*)file_allocations[LibBattleSetup::FILE_ENEMIES];
@@ -1303,7 +1303,7 @@ void BattleSetup::read_battle_settings()
 
     if (status->setup_flags & BATTLE_SETUP_VERSUS)
     {
-        g_battle->unk2c_bits.is_versus = 1;
+        g_battle->flags.is_versus = 1;
         g_battle->unk2d_bits.player_count = files->buffer->player_count;
         g_battle->unk2d_bits.other_player_count = files->buffer->other_player_count;
         set_time_limit(g_battle, files->buffer->time_limit);
@@ -1396,7 +1396,7 @@ void BattleSetup::read_battle_settings()
 
     status->music_id = music_id;
 
-    if (g_battle->unk2c_bits.is_versus)
+    if (g_battle->flags.is_versus)
     {
         status->unk08_bits.has_bonus_gauge = 0;
     }
@@ -1405,7 +1405,7 @@ void BattleSetup::read_battle_settings()
         if (get_saved_field()->map_index == ARENA_MAP)
         {
             status->unk08_bits.is_escape_disabled = 0;
-            g_battle->unk2c_bits.is_arena_battle = 1;
+            g_battle->flags.is_arena_battle = 1;
         }
         else if (status->setup_flags & BATTLE_SETUP_NO_ESCAPE)
         {
@@ -1418,12 +1418,12 @@ void BattleSetup::read_battle_settings()
 
     is_tutorial_ready = 1;
 
-    if (files->buffer->tutorial_id >= 0 || g_battle->unk2c_bits.is_versus)
+    if (files->buffer->tutorial_id >= 0 || g_battle->flags.is_versus)
     {
         if (files->buffer->tutorial_id >= 0)
         {
             status->tutorial_id = files->buffer->tutorial_id;
-            g_battle->unk2c_bits.is_tutorial = 1;
+            g_battle->flags.is_tutorial = 1;
             app->tutorial = new (0) BattleTutorial;
             tutorial_step = TUTORIAL_QUEUE_FILE;
             status->unk08_bits.has_bonus_gauge = 1;
@@ -1529,7 +1529,7 @@ void BattleSetup::load_start_voices()
 {
     u8 is_requested[SPEAKER_COUNT];
 
-    if (g_battle->unk2c_bits.is_versus)
+    if (g_battle->flags.is_versus)
     {
         for (s32 index = 0; index < SPEAKER_COUNT; index++)
         {
@@ -1746,7 +1746,7 @@ void BattleSetup::update_battle_transition()
         camera->intro_duration_scale = intro_scale;
         s32 intro_kind;
 
-        if (!g_battle->unk2c_bits.is_versus)
+        if (!g_battle->flags.is_versus)
         {
             switch (g_battle->status->encounter_kind)
             {
@@ -1780,7 +1780,7 @@ void BattleSetup::update_battle_transition()
 
         camera->intro_kind = intro_kind;
 
-        if (g_battle->unk2c_bits.is_versus)
+        if (g_battle->flags.is_versus)
         {
             versus_banner = new (0) BattleVersusStart;
 
@@ -2040,7 +2040,7 @@ inline void BattleSetup::create_hud()
     s32 panel_count = 1;
     s32 first_player;
 
-    if (!battle->unk2c_bits.is_versus)
+    if (!battle->flags.is_versus)
     {
         first_player = -1;
     }
@@ -2269,7 +2269,7 @@ void BattleSetup::update()
         return;
     }
 
-    if (g_battle->unk2c_bits.is_versus && !can_start_transition && step >= STEP_SET_UP_PARTY && finished_member_count > 0 && is_announcer_ready)
+    if (g_battle->flags.is_versus && !can_start_transition && step >= STEP_SET_UP_PARTY && finished_member_count > 0 && is_announcer_ready)
     {
         can_start_transition = 1;
     }
@@ -2281,7 +2281,7 @@ void BattleSetup::update()
 
     update_battle_transition();
 
-    if (g_battle->unk2c_bits.is_versus && shows_fighters)
+    if (g_battle->flags.is_versus && shows_fighters)
     {
         update_versus_camera();
     }
@@ -2291,7 +2291,7 @@ void BattleSetup::update()
         load_battle_sound_bank();
         load_start_voices();
 
-        if (g_battle->unk2c_bits.is_versus && is_announcer_requested)
+        if (g_battle->flags.is_versus && is_announcer_requested)
         {
             load_announcer_voice();
         }

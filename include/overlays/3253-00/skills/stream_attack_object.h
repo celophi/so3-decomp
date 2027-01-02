@@ -20,7 +20,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /**
      * @brief Hit an actor with a strong push to the side, and keep it in the list of actors the shell can follow.
@@ -45,7 +45,7 @@ class BattleStreamAttackShell : public BattleGeneralFlightModel
 public:
     virtual ~BattleStreamAttackShell();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /**
      * @brief Show a burst where the shell hits, apply the hit and tell Roger that the shell has landed.

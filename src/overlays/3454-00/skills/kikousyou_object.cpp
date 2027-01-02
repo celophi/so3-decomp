@@ -49,7 +49,7 @@ static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
         palm->draw_flags = 1;
     }
 
-    stop_effect_emitters(&self->pool);
+    self->stop_effect_emitters();
     self->light = (LibLight*)self->model->lib_find_light_entry(g_light00_text);
     LibLight* light = self->light;
 
@@ -64,12 +64,12 @@ static inline void stop_kikousyou_shot(BattleKikousyouEffect* self)
 /** @brief Update the shot: move it, test it for hits, then show a burst of sparks and let it fade. */
 void BattleKikousyouEffect::update()
 {
-    void* hit_actor;
+    BattleActor* hit_actor;
     BattleSparkSettings params;
     FieldVec4A slow_position;
     FieldVec4A faded_color;
     FieldVec4A position;
-    Battle2B8E30Object8 hit_test;
+    BattleHitQuery hit_test;
 
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
@@ -191,15 +191,15 @@ void BattleKikousyouEffect::update()
                 if (time < 34.0f)
                 {
                     u8 one = 1;
-                    hit_test.unk0c = one;
-                    hit_test.unk0f = one;
-                    hit_test.unk11 = 4;
-                    hit_test.unk00 = (s32)&position;
-                    hit_test.unk04 = (s32)hit_point;
-                    hit_test.unk08 = (s32)&hit_actor;
-                    hit_test.unk0d = 0;
-                    hit_test.unk0e = 0;
-                    s32 hit_kind = find_effect_hit((BattleEffectOwner*)&pool, &hit_test);
+                    hit_test.hits_actors = one;
+                    hit_test.hits_target_side = one;
+                    hit_test.shape_mask = FIRST_HIT_SHAPE;
+                    hit_test.position = &position;
+                    hit_test.contact = (FieldVec4A*)hit_point;
+                    hit_test.actor = &hit_actor;
+                    hit_test.hits_objects = 0;
+                    hit_test.hits_ground = 0;
+                    s32 hit_kind = find_effect_hit(&hit_test);
 
                     if (hit_kind == 0)
                     {

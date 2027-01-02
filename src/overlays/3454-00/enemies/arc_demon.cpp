@@ -1255,7 +1255,7 @@ void BattleArcDemonActor::update_attack()
             if (is_other_object(target2, 0) != 0)
             {
                 target2->shape_follows_node = 1;
-                target2->shape_node = lib_find_named_entry((LibEntryManager*)target2->model, g_adummy01_text_3);
+                target2->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)target2->model, g_adummy01_text_3);
             }
 
             action_step++;

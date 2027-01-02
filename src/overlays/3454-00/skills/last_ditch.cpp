@@ -54,7 +54,7 @@ void BattleLastDitchEffect::update()
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleGeneralAttack::update();
-        LibTransform* head_joint = (LibTransform*)((LibTransform*)((BattleActor*)attacker)->head_joint);
+        LibTransform* head_joint = (LibTransform*)((LibTransform*)attacker->head_joint);
 
         if (!head_joint->matrix_ready)
         {
@@ -111,7 +111,7 @@ s32 BattleLastDitchEffect::load_last_ditch(void* model_data, s32 animation_data,
         return 0;
     }
 
-    hit_target_flags |= 0x80;
+    hit_target_flags |= HITS_GROUND_SHAPE;
     return 1;
 }
 
@@ -232,7 +232,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
         if (effect != 0)
         {
-            effect->set_actors((void*)target, this);
+            effect->set_actors(target, this);
             s32 index = ability;
             effect->set_attack(2, index);
             effect->position = position = this->position;

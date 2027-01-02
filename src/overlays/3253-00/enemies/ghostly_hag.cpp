@@ -154,7 +154,7 @@ void BattleGhostlyHagActor::update_skill_1()
                     Battle33DF60Effect* effect = self->unk2fa4[i].unk0c;
                     effect->unk4e8 = 30.0f;
                     effect->unk4f9 = 1;
-                    set_hit_flash((Battle3B4160Object*)self->unk2fa4[i].unk0c->unk290, 2, 0);
+                    ((BattleEffectOwner*)self->unk2fa4[i].unk0c->unk290)->set_hit_flash(HIT_FLASH_YELLOW, 0);
                 }
             }
 

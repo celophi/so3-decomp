@@ -316,7 +316,7 @@ void BattleNelActor::update_nel_dagger_throw()
                             {
                                 dagger->hit_line_radius = 20.0f;
                                 dagger->hits_along_path = 1;
-                                dagger->hit_mode = 2;
+                                dagger->hit_mode = HIT_EVERY_ACTOR;
                                 has_failed = 0;
                                 dagger->pool = 2;
                                 dagger->slot = effect_slot;
@@ -1021,7 +1021,7 @@ s32 BattleNelActor::start_nel_crowd_attack()
     if (near_count >= 3)
     {
         action = 5;
-        func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, 5);
+        func_00277C90((Battle277C90Object4*)this, target, 5);
         return 1;
     }
 

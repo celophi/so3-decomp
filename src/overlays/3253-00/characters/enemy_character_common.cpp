@@ -23,7 +23,6 @@ class BattleEnemyActor;
 class Battle27B490Object4;
 struct Battle27B490Object5;
 class Battle27B870Object4;
-struct Battle3B4160Object;
 class FieldVec4A;
 
 struct Battle3C7DA0Object;
@@ -175,7 +174,7 @@ s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* se
         s32 value561 = action;
         target->unk198 = 1;
         target->unk19c = value561;
-        set_hit_flash((Battle3B4160Object*)&target->unkd0, hit_kind, 0);
+        ((BattleEffectOwner*)&target->unkd0)->set_hit_flash(hit_kind, 0);
         target->unk248 = settings->unk00;
         s32 named26 = settings->unk04;
         target->unk260 = named26;
@@ -460,7 +459,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         flight->unk450 = *velocity;
         flight->unk298 = 1;
         flight->unk29c = hit_value;
-        set_hit_flash((Battle3B4160Object*)&flight->unk290, 2, 0);
+        ((BattleEffectOwner*)&flight->unk290)->set_hit_flash(HIT_FLASH_YELLOW, 0);
         s32 data_index = files->unk08;
         void* records = self->unkcd0;
 
@@ -757,7 +756,7 @@ s32 battle_enemy_create_flight_model(BattleEnemyActor* self, Battle27B870Object6
         flight->unk210 = *velocity;
         flight->unkd8 = 1;
         flight->unkdc = hit_value;
-        set_hit_flash((Battle3B4160Object*)&flight->unkd0, (s8)2, (FieldVec4A*)0);
+        ((BattleEffectOwner*)&flight->unkd0)->set_hit_flash(HIT_FLASH_YELLOW, 0);
         s32 data_index = files->unk04;
         void* records = (u8*)&self->effect_records;
 
@@ -875,7 +874,7 @@ void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, 
     if (target != 0)
     {
         state = 1;
-        target->target = (void*)((s32)this->target);
+        target->target = this->target;
         target->attacker = this;
         ((BattleEffectOwner*)&target->pool)->link_owner();
         target->emitter_count = records->unk08;

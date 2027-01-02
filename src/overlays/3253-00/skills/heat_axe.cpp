@@ -56,7 +56,7 @@ void BattleHeatAxeEffect::create_heat_axe_explosion(const FieldVec4A* position)
 
                     if (slot >= 0)
                     {
-                        explosion->hit_mode = 2;
+                        explosion->hit_mode = HIT_EVERY_ACTOR;
                         explosion->pool = 2;
                         explosion->slot = slot;
                         has_failed = 0;
@@ -141,7 +141,7 @@ void BattleHeatAxeEffect::update()
                             hit_position = position;
                         }
 
-                        test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 0xF, 4);
+                        test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
                     }
                 }
                 else
@@ -266,7 +266,7 @@ void BattleRogerActor::stop_heat_axe()
                     effect->is_canceled = 1;
                     effect->timer = 0;
                     effect->advances_motion = 0;
-                    stop_effect_emitters(&effect->pool);
+                    effect->stop_effect_emitters();
                     LibTransform* flame_shape = (LibTransform*)lib_find_renderable_entry(effect->model, g_axefx2_text);
 
                     if (flame_shape != 0)
@@ -392,7 +392,7 @@ void BattleRogerActor::update_heat_axe_skill()
                         effect->ability_record = ability_data;
                         effect->pool = 4;
                         effect->slot = effect_slot;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         has_failed = 0;
                         ability_effect.pool = 4;
                         ability_effect.slot = effect_slot;

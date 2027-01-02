@@ -895,7 +895,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             BattlePlayerActor* target = self->unk2e9c;
 
-            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !target->is_down() &&
+            if (target != 0 && target->is_enemy == 1 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && own_level < enemy_level && target->slow_timer == 0.0f && target->debuff_resistance <= 0x80)
             {
                 choose_skill(self, 0x18, target);
@@ -909,7 +909,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             BattlePlayerActor* target = self->unk2ea0;
 
-            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !target->is_down() &&
+            if (target != 0 && target->is_enemy == 1 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && !(character_flags(target->record) & 0x40) && target->debuff_resistance <= 0x80 &&
                 own_level + 5 < enemy_level)
             {
@@ -943,7 +943,7 @@ s32 plan_support_spell(Battle282A00Object8* self)
         {
             BattlePlayerActor* target = self->unk2ea4;
 
-            if (target != 0 && ((BattleActor*)target)->is_enemy == 1 && !target->is_down() &&
+            if (target != 0 && target->is_enemy == 1 && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target) && own_level + 5 < enemy_level && target->defense_down_timer == 0.0f)
             {
                 choose_skill(self, 0x1C, target);
@@ -2399,7 +2399,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
         {
             if (resident_random_below(100) < 50 && !(character_hp(self->unkb84) <= 50.0f))
             {
-                s32 dash_ability = select_dash_attack((BattlePlayerActor*)self, slot, (BattleActor*)target, 1, 0);
+                s32 dash_ability = select_dash_attack((BattlePlayerActor*)self, slot, target, 1, 0);
 
                 if (dash_ability == 0x6C)
                 {
@@ -2461,7 +2461,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
                 if (self->unkbf8[action] != 0)
                 {
                     elements |= self->unkbf8[action]->unk00;
-                    float damage_rate = get_element_damage_rate(self, (BattleActor*)target, elements);
+                    float damage_rate = get_element_damage_rate(self, target, elements);
 
                     if (slot_range == attack_kind && (!must_be_fast || is_fast_enough(self, action, index, gap) || resident_random_below(100) < 20))
                     {
@@ -2481,7 +2481,7 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
 
                 if (func_00408750(self->unkd8c[slot], 1, 1, get_record(self), &power, 0, 0, &element, 0, 0) != 0)
                 {
-                    float damage_rate = get_element_damage_rate(self, (BattleActor*)target, element);
+                    float damage_rate = get_element_damage_rate(self, target, element);
 
                     if (slot_range == attack_kind && (!must_be_fast || is_fast_enough(self, action, index, gap)))
                     {
@@ -2605,11 +2605,11 @@ s32 start_planned_attack(Battle285480Actor* self, s32 attack_kind, BattleActor* 
         }
 
         elements |= action->unk00;
-        float damage_rate = get_element_damage_rate(self, (BattleActor*)target, elements);
+        float damage_rate = get_element_damage_rate(self, target, elements);
 
         if (can_pay_attack_fury((Battle290590Object3*)self, i, 0, 0, 1.0f) != 0 && !(damage_rate <= 0.0f))
         {
-            func_0027F830((Battle277C90Object4*)self, (BattleActor*)target, i);
+            func_0027F830((Battle277C90Object4*)self, target, i);
             clear_waiting(self);
             return 1;
         }

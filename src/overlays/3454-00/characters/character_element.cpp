@@ -18,13 +18,13 @@
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/interface/technique_name.h"
 #include "overlays/3454-00/battle_script.h"
+#include "overlays/3454-00/characters/character_manager.h"
 
 class BattleActor;
 
 class BattleEnemyActor;
 class BattlePlayerActor;
 
-struct Battle272A10Object;
 struct Battle290590Object2;
 struct BattleMotionSection;
 
@@ -322,7 +322,7 @@ s32 BattleActor::try_instant_defeat(s32 force, float rate)
         return 0;
     }
 
-    if (g_battle->unk2c_bits.is_versus != 0)
+    if (g_battle->flags.is_versus != 0)
     {
         return 0;
     }
@@ -624,7 +624,7 @@ void BattleEnemyActor::update_actor_appearance()
     bool state = 0;
     scale = action_timer;
 
-    if (g_battle->unk2c_bits.is_versus != 0 || (is_enemy == 1 && g_battle->status->unk08_bits.has_boss != 0))
+    if (g_battle->flags.is_versus != 0 || (is_enemy == 1 && g_battle->status->unk08_bits.has_boss != 0))
     {
         scale = 1.0f;
     }
@@ -838,9 +838,6 @@ struct Battle2916B0Object4
     Battle2916B0Object5* unkbf8[36];
 };
 
-s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s32 value5, s32 value6, s32 value7, void* value8, void* value9,
-                        void* value10, u8 value11, u8 value12);
-
 void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const FieldVec4A* hit, s32 kind, s32 index, const FieldVec4A* origin, s32 power,
                              Battle298760Skill* skill, u8 value2);
 
@@ -909,7 +906,7 @@ bool test_attack_hits(Battle2916B0Object4* self)
     }
 
     Battle2916B0Object5* skill = self->unkbf8[slot];
-    s32 flags = 0;
+    u8 flags = 0;
 
     if (skill == 0)
     {
@@ -925,13 +922,13 @@ bool test_attack_hits(Battle2916B0Object4* self)
 
         if (window != 0 && window->unk02 <= time && window->unk04 >= time)
         {
-            flags = (flags | window->unk00) & 0xFF;
+            flags |= window->unk00;
             angle = (window->unk06 << 8) / 1024;
             self->unk58c = skill->unk52[i];
         }
     }
 
-    if ((flags & 0xFF) == 0)
+    if (flags == 0)
     {
         float* timers = self->unk62c;
 
@@ -947,7 +944,18 @@ bool test_attack_hits(Battle2916B0Object4* self)
     Battle2916B0Hit hits[11];
     Battle2916B0Object10 work;
     void* owner = self->unk10;
-    s32 found = find_attack_targets((Battle272A10Object*)owner, self, 0, targets, flags, self->unk559 == 1 ? 1 : 2, 1, hits, &work, 0, 0, 1);
+    u8 side;
+
+    if (self->unk559 == 1)
+    {
+        side = 1;
+    }
+    else
+    {
+        side = 2;
+    }
+
+    s32 found = find_attack_targets((BattleCharacterManager*)owner, self, 0, targets, flags, side, 1, hits, &work, 0, 0, 1);
     s32 count = 0;
 
     if (found > 0)
@@ -1409,7 +1417,7 @@ s32 update_skill_cast(BattleActor* self)
 
                 g_battle->app->magic->run_slot(self->cast_slot, self, count, targets);
 
-                if (g_battle->unk2c_bits.is_versus == 0 && self->battle_slot == g_battle->status->controlled_member)
+                if (g_battle->flags.is_versus == 0 && self->battle_slot == g_battle->status->controlled_member)
                 {
                     BattleCamera* camera = g_battle->app->camera;
                     camera->set_camera_mode(5, 0);

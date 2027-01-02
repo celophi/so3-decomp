@@ -16,8 +16,6 @@
 
 #define CHILD_APPEARS 0.9f
 #define CHILD_IS_DONE 1.9f
-#define FIRST_HIT_SHAPE 4
-#define HIT_ANYTHING 0xF
 #define LONGEST_PARTICLE_WAIT 180.0f
 #define PART_NAME_SIZE 16
 #define TICKS_PER_SECOND 60.0f
@@ -26,8 +24,6 @@ extern char g_bill_ctrl_format[];
 extern char g_emitter_format[];
 extern char g_filter_format[];
 extern char g_light_format_2[];
-
-void test_effect_hit(Battle3B5870Object* self, void* position, u8 target_flags, u8 shape_mask);
 
 /**
  * @brief Find the emitters of an effect in its model.
@@ -191,7 +187,7 @@ template <class Effect> static inline void follow_owner(Effect* self)
 template <class Effect> static inline void hit_at_position(Effect* self)
 {
     FieldVec4A hit_position = self->position;
-    test_effect_hit((Battle3B5870Object*)&self->pool, &hit_position, HIT_ANYTHING, FIRST_HIT_SHAPE);
+    self->test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 }
 
 /**
@@ -379,14 +375,14 @@ void BattleModelEffect::update()
             fade_out();
         }
 
-        bool can_hit = hit_mode != 0;
+        bool can_hit = hit_mode != HIT_NOTHING;
         count_hit_timers(hit_timers, can_hit);
 
         follow_owner(this);
 
         if (shape_follows_node)
         {
-            move_shape_to_node(shape, (LibTransform*)shape_node);
+            move_shape_to_node(shape, shape_node);
         }
 
         if (ends_itself)
@@ -823,14 +819,14 @@ void BattleEffect::update()
             }
         }
 
-        bool can_hit = hit_mode != 0;
+        bool can_hit = hit_mode != HIT_NOTHING;
         count_hit_timers(hit_timers, can_hit);
 
         follow_owner(this);
 
         if (shape_follows_node)
         {
-            move_shape_to_node(shape, (LibTransform*)shape_node);
+            move_shape_to_node(shape, shape_node);
         }
 
         if (ends_itself)

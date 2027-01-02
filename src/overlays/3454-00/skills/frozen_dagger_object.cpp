@@ -275,20 +275,6 @@ public:
     FieldVec4A unk9b0;
 };
 
-struct Battle2B8E30Object8
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
-
 class Battle2B8E30Object6
 {
 public:
@@ -475,8 +461,8 @@ void BattleFrozenDagger::update()
             else
             {
                 launch_position = position;
-                target_position = ((BattleActor*)target)->position;
-                float height = ((BattleActor*)target)->height;
+                target_position = target->position;
+                float height = target->height;
                 target_position.y -= 0.5f * height;
                 this->state = 2;
                 timer = 0.0f;
@@ -590,18 +576,18 @@ void BattleFrozenDagger::update()
             }
         }
 
-        void* hit;
-        Battle2B8E30Object8 test;
-        test.unk11 = 4;
-        test.unk0c = 1;
-        test.unk00 = (s32)&place;
-        test.unk0d = 1;
-        test.unk04 = (s32)&target_position;
-        test.unk0e = 1;
-        test.unk08 = (s32)&hit;
-        test.unk0f = 1;
+        BattleActor* hit;
+        BattleHitQuery test;
+        test.shape_mask = FIRST_HIT_SHAPE;
+        test.hits_actors = 1;
+        test.position = &place;
+        test.hits_objects = 1;
+        test.contact = &target_position;
+        test.hits_ground = 1;
+        test.actor = &hit;
+        test.hits_target_side = 1;
 
-        switch (find_effect_hit((BattleEffectOwner*)&pool, &test))
+        switch (find_effect_hit(&test))
         {
         case 0:
             g_battle->app->hit_marks->requests_light = 0;

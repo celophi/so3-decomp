@@ -41,7 +41,7 @@ void BattleIncapacitatorActor::update_skill_2()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
             BattleGeneralAttack* attack2 = this->attack.object;
             attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
         }
@@ -143,7 +143,7 @@ void BattleIncapacitatorActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
             }
