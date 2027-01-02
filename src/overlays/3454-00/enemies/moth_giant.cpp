@@ -258,7 +258,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
         pitch = 0.5235988f;
     }
 
-    func_004CDA40(&angles, self->get_unk90());
+    ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)self->get_unk90());
     forward.x = -pitch;
     forward.y = yaw_offset + angles.y;
     forward.z = 0.0f;

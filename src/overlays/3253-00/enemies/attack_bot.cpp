@@ -54,7 +54,7 @@ void BattleAttackBotActor::hit_actors_near_attack_bot_point(const FieldVec4A* ce
         {
             if (hit_delays[i] <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, member, radius))
+                if (battle_point_near_actor(&center_position, member, radius))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;

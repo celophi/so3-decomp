@@ -415,10 +415,10 @@ void scale_item_effect_to_actor(void* item_part, s32 links, void* target_actor)
                 case 0:
                     break;
                 case 3:
-                    func_0043AF60(emitter, &size, shape_value);
+                    set_sphere_shell_emission(emitter, &size, shape_value);
                     break;
                 case 7:
-                    func_0043AEE0(emitter, &size, shape_value);
+                    set_cylinder_emission(emitter, &size, shape_value);
                     break;
                 case 8:
                     func_0043AEC0(emitter, &size, shape_value);

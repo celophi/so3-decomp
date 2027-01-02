@@ -87,7 +87,7 @@ void BattleArcDemonActor::hit_actors_near_arc_demon(Battle367A10Object5* positio
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+                if (battle_point_near_actor(&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->position;
                     float height = ((BattleActor*)actor)->height;
@@ -224,7 +224,7 @@ static inline u8 move_arc_demon_beside_actor(BattleArcDemonActor* self, Battle36
     FieldVec4A offset;
     FieldVec4A angles;
     void* rotation = actor->unk90;
-    ((LibVector4*)&angles)->func_004CDA40((LibVector4*)rotation);
+    ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)rotation);
     float front = angles.y;
     lib_compute_sine_cosine_pair_degree9(angle + front, (LibVector4*)&offset);
     float actor_radius = actor->unk520;

@@ -221,7 +221,7 @@ u8 BattleArcDemonActor::move_arc_demon_beside_actor(BattleActor* actor, float an
     FieldVec4A offset;
     FieldVec4A angles;
     void* rotation = (unsigned char*)&actor->rotation;
-    ((LibVector4*)&angles)->func_004CDA40((LibVector4*)rotation);
+    ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)rotation);
     lib_compute_sine_cosine_pair_degree9(angle + angles.y, (LibVector4*)&offset);
     float actor_radius = actor->radius;
     float distance = 50.0f + (radius + actor_radius);

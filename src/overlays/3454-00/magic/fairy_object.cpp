@@ -331,7 +331,7 @@ void BattleFairyLightEffect::update()
         {
             void* matrix = (u8*)&self->rotation;
             FieldVec4A rotation;
-            func_004CDA40(&rotation, matrix);
+            ((LibVector4*)&rotation)->set_angles_from_quaternion((const LibVector4*)matrix);
             rotation.z = 0.5235988f;
             lib_quaternion_from_euler((FieldVec4B*)matrix, (const float*)&rotation);
 

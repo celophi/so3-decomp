@@ -259,10 +259,10 @@ void LibVector4::func_004CD8C0(const LibVector4* quaternion)
 }
 
 /**
- * @brief Extract rotation components from a quaternion.
- * @param quaternion Source quaternion.
+ * @brief Store the angles of a rotation, in radians about x, y and z.
+ * @param quaternion The rotation.
  */
-void LibVector4::func_004CDA40(const LibVector4* quaternion)
+void LibVector4::set_angles_from_quaternion(const LibVector4* quaternion)
 {
     LibVector4 result;
     FieldVec4B normalized(quaternion->x, quaternion->y, quaternion->z, quaternion->w);

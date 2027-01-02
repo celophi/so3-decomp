@@ -15,7 +15,6 @@ struct Battle3BBF90Object4;
 struct Battle3BBF90Object5;
 struct Battle3BC1D0Object7;
 struct Battle3BC5C0Object4;
-struct Battle3BCBE0Object2;
 class FieldVec4A;
 
 struct Battle3BD070Object2;
@@ -86,6 +85,14 @@ public:
 
     virtual void update();
 
+    /**
+     * @brief Queue a burst of dust around a position.
+     * @param position Center of the burst.
+     * @param size Zero for a large burst, one for a medium one, two for a small one.
+     * @param radius Radius of the burst.
+     */
+    void add_burst(const FieldVec4A* position, u8 size, float radius);
+
     Battle3BCE80Object5* bursts;
     u8 unk244[0xC];
 };
@@ -124,8 +131,6 @@ s32 start_paralysis_effect(void* effect, void* actor);
  * @param self Stun effect.
  */
 void end_stun_effect(Battle3BC5C0Object4* self);
-
-void func_003B7F70(Battle3BCBE0Object2* self, FieldVec4A* position, u8 size, float radius);
 
 /**
  * @brief Load the dust that is raised from the ground and set its color.

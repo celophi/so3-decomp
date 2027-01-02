@@ -49,7 +49,7 @@ void BattleMechaflyActor::hit_actors_near_mechafly_point(const FieldVec4A* cente
         {
             if (hit_delays[i] <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, (BattleActor*)member, radius))
+                if (battle_point_near_actor(&center_position, (BattleActor*)member, radius))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;

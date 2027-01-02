@@ -19,7 +19,6 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/quaternion.h"
 
-struct Battle3C6640Object;
 
 /**
  * @brief Read the actor that the attacks of an actor go to.
@@ -753,38 +752,6 @@ BattleTriFunnelBall::~BattleTriFunnelBall()
     first_bomb = 0;
 }
 
-class Battle2C2A70Object
-{
-    public:
-        virtual void func_slot08();
-
-        virtual void func_slot0C();
-
-        virtual void func_slot10();
-
-        virtual void func_slot14();
-
-        virtual void func_slot18();
-
-        virtual s32 func_slot1C();
-
-        u8 unk04[0x10];
-        s32 unk14;
-        s32 unk18;
-        u8 unk1c[0x14];
-        FieldVec4A unk30;
-        FieldVec4A unk40;
-        s32 unk50;
-        s32 unk54;
-        s32 unk58;
-        s32 unk5c;
-        float unk60;
-        u8 unk64[0xC];
-        u8 unk70[64];
-        u8 unkb0[68];
-        float unkf4;
-};
-
 struct Battle2C2A70Params
 {
     FieldVec4A unk00;
@@ -804,24 +771,19 @@ struct Battle2C2A70Params
  */
 void BattleTriFunnelFish::shoot_tri_funnel_wave(BattleActor* target)
 {
-    Battle2C2A70Object* shot = (Battle2C2A70Object*)operator new(0x110, 419, g_tri_funnel_object_cpp_name);
+    BattleWaveRings* shot = new (419, g_tri_funnel_object_cpp_name) BattleWaveRings;
 
     if (shot != 0)
     {
-        shot = (Battle2C2A70Object*)(s32)func_003C1F60((Battle3C6640Object*)shot);
-    }
-
-    if (shot != 0)
-    {
-        shot->unk54 = (s32)target;
-        shot->unk50 = (s32)attacker;
+        shot->target = target;
+        shot->attacker = attacker;
         s32 index = attack_index;
-        shot->unk58 = attack_kind;
-        shot->unk5c = index;
-        shot->unk60 = 20.0f;
-        shot->unk40 = direction;
+        shot->attack_kind = attack_kind;
+        shot->attack_index = index;
+        shot->hit_interval = 20.0f;
+        shot->facing = direction;
         FieldVec4A position;
-        shot->unk30 = position = this->position;
+        shot->position = position = this->position;
         FieldVec4A size;
         size.x = 50.0f;
         size.y = 50.0f;
@@ -844,26 +806,26 @@ void BattleTriFunnelFish::shoot_tri_funnel_wave(BattleActor* target)
         second.unk28 = 15.0f;
         second.unk2c = 0.0f;
         second.unk30 = 0x80808080;
-        copy_wave_layer((Battle2C2A70Params*)shot->unk70, &first);
-        copy_wave_layer((Battle2C2A70Params*)shot->unkb0, &second);
-        shot->unkf4 = 10.0f;
+        copy_wave_layer((Battle2C2A70Params*)&shot->circles[0], &first);
+        copy_wave_layer((Battle2C2A70Params*)&shot->circles[1], &second);
+        shot->interval = 10.0f;
         bool has_failed = 1;
 
-        if (shot->func_slot1C() != 0)
+        if (shot->create() != 0)
         {
             s32 slot = g_battle->app->effects->add(shot, 1, 2);
 
             if (slot >= 0)
             {
                 has_failed = 0;
-                shot->unk14 = 2;
-                shot->unk18 = slot;
+                shot->pool = 2;
+                shot->slot = slot;
             }
         }
 
         if (has_failed)
         {
-            shot->func_slot10();
+            shot->destroy();
             shot = 0;
             FlushCache(0);
         }
@@ -1075,7 +1037,7 @@ void BattleTriFunnelFish::update()
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
             static_cast<BattleEffectOwner&>(*this).release();
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)(&place), (s32)1, (float)5.0f);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)(&place), (s32)1, (float)5.0f);
             return;
         }
 

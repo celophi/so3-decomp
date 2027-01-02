@@ -76,7 +76,7 @@ void BattleBerserkerActor::update_skill_2()
         if (!(frame2 < end_time))
         {
             action_step++;
-            func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 0, 100.0f);
+            g_battle->app->dust_bursts->add_burst(&this->position, 0, 100.0f);
             resident_sound_play_at(g_sound, 0x15F, sound_emitter, 0, 0, 0x7F, -0x5DC);
         }
 

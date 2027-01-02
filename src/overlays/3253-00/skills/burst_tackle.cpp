@@ -370,7 +370,7 @@ u8 BattleCliffActor::hit_actors_with_cliff_burst_tackle(FieldVec4A* point)
             BattleActor* actor = characters->actors[index];
 
             if (actor != 0 && side == get_side(actor) && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)point, (BattleActor*)actor, 120.0f) != 0)
+                battle_point_near_actor(point, (BattleActor*)actor, 120.0f) != 0)
             {
                 position = actor->position;
                 vu0_subtract_xyz(&direction, &position, point);

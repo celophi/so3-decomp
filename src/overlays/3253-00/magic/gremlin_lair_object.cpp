@@ -30,7 +30,6 @@ struct BattleMotionPlayer;
 
 struct Battle38A980Object2;
 struct Battle38BBC0Object2;
-struct Battle3BCBE0Object2;
 class FieldVec4A;
 
 extern const char g_pos_text[];
@@ -176,7 +175,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             {
                 vector.y = value468;
                 self->unk36c = 1;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector, 1, 3.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector, 1, 3.0f);
                 s32 result = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
                 if (result >= 0)
@@ -270,7 +269,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
                 if (!(scale11 < 5.0f))
                 {
                     scale11 = 0.0f;
-                    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector4, 2, 3.0f);
+                    g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector4, 2, 3.0f);
                 }
 
                 self->unk488 += g_frame_ticks;
@@ -340,7 +339,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             if (!(vector8.y < scale3))
             {
                 vector8.y = scale3;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector8, 1, 3.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector8, 1, 3.0f);
                 self->unk36c = 5;
                 s32 result5 = ((BattleEffectOwner*)self->unk290)->find_free_sound_slot();
 
@@ -424,7 +423,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
             if (!(scale11 < 5.0f))
             {
                 scale11 = 0.0f;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector10, 2, 3.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector10, 2, 3.0f);
             }
 
             break;
@@ -719,7 +718,7 @@ void BattleGremlinHamster::update()
                 self->motion_player.set_repeat(0);
                 self->motion_player.set_frame(30.0f);
                 self->state = 1;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector, 1, 3.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector, 1, 3.0f);
                 s32 result3 = ((BattleEffectOwner*)&self->pool)->find_free_sound_slot();
 
                 if (result3 >= 0)
@@ -837,7 +836,7 @@ void BattleGremlinHamster::update()
                 if (!(scale9 < 5.0f))
                 {
                     scale9 = 0.0f;
-                    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector4, 2, 3.0f);
+                    g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector4, 2, 3.0f);
                 }
 
                 self->unk488 += g_frame_ticks;
@@ -907,7 +906,7 @@ void BattleGremlinHamster::update()
             if (!(vector9.y < scale3))
             {
                 vector9.y = scale3;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector9, 1, 3.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector9, 1, 3.0f);
                 self->state = 5;
                 s32 result7 = ((BattleEffectOwner*)&self->pool)->find_free_sound_slot();
 
@@ -1013,7 +1012,7 @@ void BattleGremlinHamster::update()
             if (!(scale9 < 5.0f))
             {
                 scale9 = 0.0f;
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&vector12, 2, 3.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&vector12, 2, 3.0f);
             }
 
             break;

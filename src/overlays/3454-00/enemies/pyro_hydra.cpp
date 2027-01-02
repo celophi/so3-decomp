@@ -481,7 +481,7 @@ static inline float get_scaled_distance(const FieldVec4A* start, const FieldVec4
 static inline FieldVec4A get_angles(void* rotation)
 {
     FieldVec4A angles;
-    func_004CDA40(&angles, rotation);
+    ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)rotation);
     return angles;
 }
 

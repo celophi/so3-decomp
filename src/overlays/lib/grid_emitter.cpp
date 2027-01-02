@@ -2400,7 +2400,7 @@ void func_0043AEC0(void* object, const unsigned __int128* vector, float amount)
     *(float*)(bytes + 0x3F8) = amount;
 }
 
-void func_0043AEE0(void* object, const unsigned __int128* vector, float amount)
+void set_cylinder_emission(void* object, const unsigned __int128* vector, float amount)
 {
     u8* bytes = (u8*)object;
     bytes[0x480] = 7;
@@ -2433,7 +2433,7 @@ void func_0043AF40(void* object, float x, float y, float z)
     receiver->z3F8 = z;
 }
 
-void func_0043AF60(void* object, const unsigned __int128* vector, float amount)
+void set_sphere_shell_emission(void* object, const unsigned __int128* vector, float amount)
 {
     u8* bytes = (u8*)object;
     bytes[0x480] = 3;
@@ -2441,7 +2441,7 @@ void func_0043AF60(void* object, const unsigned __int128* vector, float amount)
     *(float*)(bytes + 0x3F8) = amount;
 }
 
-void func_0043AF80(void* object, const unsigned __int128* vector, float amount)
+void set_sphere_emission(void* object, const unsigned __int128* vector, float amount)
 {
     u8* bytes = (u8*)object;
     bytes[0x480] = 2;
@@ -2545,7 +2545,7 @@ void LibParticleEmitter::update()
 
             LibVector4 angles;
             const float* camera_angles = camera->rotation_angles;
-            angles.func_004CDA40(&orientation);
+            angles.set_angles_from_quaternion(&orientation);
 
             if (draw_flags & LIB_DRAW_FACE_CAMERA_X)
             {

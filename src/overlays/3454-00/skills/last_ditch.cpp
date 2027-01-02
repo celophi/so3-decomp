@@ -531,7 +531,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
             if (!(frame < 270.0f))
             {
-                func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)((void*)&this->position), (s32)2, radius);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&this->position, (s32)2, radius);
 
                 if (!(frame < 295.0f))
                 {

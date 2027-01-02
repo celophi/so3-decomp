@@ -149,7 +149,7 @@ u8 BattleRogerActor::is_last_ditch_target_held(u8 uses_body)
             }
 
             vu0_move_along_xyz(&position, &position, &forward, 40.0f);
-            return battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)hit_actor, 40.0f);
+            return battle_point_near_actor(&position, (BattleActor*)hit_actor, 40.0f);
         }
 
         ability_effect.object = 0;
@@ -487,7 +487,7 @@ void BattleRogerActor::update_last_ditch_skill()
 
             if (!(frame < 270.0f))
             {
-                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)((void*)&this->position), 2, radius);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&this->position, 2, radius);
 
                 if (!(frame < 295.0f))
                 {

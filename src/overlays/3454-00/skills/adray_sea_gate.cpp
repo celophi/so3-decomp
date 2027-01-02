@@ -97,7 +97,7 @@ void BattleSeaGateEffect::update()
         break;
     case 1:
         void* wave_rotation = (void*)(wave_node + 0x30);
-        ((LibVector4*)&wave_angles)->func_004CDA40((LibVector4*)wave_rotation);
+        ((LibVector4*)&wave_angles)->set_angles_from_quaternion((LibVector4*)wave_rotation);
         wave_angles.y += turn_angle;
         lib_quaternion_from_euler((FieldVec4B*)wave_rotation, (float*)&wave_angles);
 

@@ -1050,7 +1050,7 @@ void update_magic_charge(Battle3A1D70Object16* self, s32 unused, s32 unused2)
             {
                 scaled_orb->func_slot44(&flicker_scale);
                 void* matrix = self->unk34->unk30;
-                ((LibVector4*)&angles)->func_004CDA40((const LibVector4*)matrix);
+                ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)matrix);
                 turned_angles = angles;
                 old_angles = angles;
                 turned_angles.x += 0.02617994f;

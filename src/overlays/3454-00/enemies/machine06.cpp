@@ -883,13 +883,13 @@ void BattleMachine06Actor::on_model_created()
 
     if (spinning_nodes[0] != 0)
     {
-        ((LibVector4*)&node_angles)->func_004CDA40(&spinning_nodes[0]->orientation);
+        ((LibVector4*)&node_angles)->set_angles_from_quaternion(&spinning_nodes[0]->orientation);
         spin_angles[0] = node_angles.y;
     }
 
     if (spinning_nodes[1] != 0)
     {
-        ((LibVector4*)&node_angles2)->func_004CDA40(&spinning_nodes[0]->orientation);
+        ((LibVector4*)&node_angles2)->set_angles_from_quaternion(&spinning_nodes[0]->orientation);
         spin_angles[1] = node_angles2.y;
     }
 

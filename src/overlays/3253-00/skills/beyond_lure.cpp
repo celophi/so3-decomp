@@ -321,7 +321,7 @@ s32 BattlePeppitaActor::is_lure_target_caught()
     tip_position.w = 1.0f;
     vu0_move_along_xyz(&tip_position, &tip_position, (u8*)&lure_direction, 80.0f);
 
-    if (!(battle_point_near_actor((Battle3ACC50Object*)&tip_position, (BattleActor*)lure_target, 80.0f) & 0xFF) ||
+    if (!(battle_point_near_actor(&tip_position, (BattleActor*)lure_target, 80.0f) & 0xFF) ||
         ((BattleActor*)lure_target)->is_down() || is_out_of_battle((const BattleObjectB84*)lure_target))
     {
         return 0;
@@ -822,7 +822,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
             end.w = 1.0f;
             vu0_move_along_xyz(&end, &end, &direction, 80.0f);
 
-            if (!(battle_point_near_actor((Battle3ACC50Object*)&end, (BattleActor*)target, 80.0f) & 0xFF))
+            if (!(battle_point_near_actor(&end, (BattleActor*)target, 80.0f) & 0xFF))
             {
                 visible = false;
             }
@@ -960,7 +960,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
 
                     float radius = this->radius;
 
-                    if (battle_point_near_actor((Battle3ACC50Object*)&place, target, 2.0f * radius) & 0xFF)
+                    if (battle_point_near_actor(&place, target, 2.0f * radius) & 0xFF)
                     {
                         FieldVec4A point;
                         action_counter4 = 1;

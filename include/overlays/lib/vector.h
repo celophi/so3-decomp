@@ -641,10 +641,10 @@ struct LibVector4
     void lib_light_get_direction(LibLight* light);
 
     /**
-     * @brief Extract rotation components from a quaternion.
-     * @param quaternion Source quaternion.
+     * @brief Store the angles of a rotation, in radians about x, y and z.
+     * @param quaternion The rotation.
      */
-    void func_004CDA40(const LibVector4* quaternion);
+    void set_angles_from_quaternion(const LibVector4* quaternion);
 
     /**
      * @brief Convert rotation angles to an orientation quaternion.

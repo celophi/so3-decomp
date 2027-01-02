@@ -89,7 +89,7 @@ void BattleDemonImpActor::update_skill_2()
         LibTransform* node = sound_emitter;
         float delta_x = unk2fb0 - get_translation(node, 0);
         float delta_z = unk2fb8 - get_translation(node, 2);
-        func_004CDA40(&angles, &this->rotation);
+        ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)&this->rotation);
         new_angles = angles;
         new_angles.y = 1.5707964f - atan2f(delta_z, delta_x);
         new_angles.w = 1.0f;

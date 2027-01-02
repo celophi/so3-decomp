@@ -47,7 +47,7 @@ void BattleRivingArmorActor::start_riving_armor_impact()
     amplitude.unk00 = 20.0f;
     amplitude.unk04 = 20.0f;
     start_battle_camera_shake_at(g_battle->app->camera, &amplitude, node, 30.0f, 0.0f);
-    func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&impact_x, 0, 150.0f);
+    g_battle->app->dust_bursts->add_burst((FieldVec4A*)&impact_x, 0, 150.0f);
 }
 
 /** @brief Run skill 1: hit the ground when the third hit window opens. */

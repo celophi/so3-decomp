@@ -872,7 +872,7 @@ void BattleMachine05Actor::update()
             FieldVec4A rotation;
             FieldVec4A rotation2;
             FieldVec4A angles;
-            func_004CDA40(&angles, &this->rotation);
+            ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)&this->rotation);
             rotation = angles;
             rotation.y = 1.5707964f - atan2f(z, x);
             rotation.w = 1.0f;

@@ -80,12 +80,12 @@ extern LibVector4 D_3E6D80;
 extern LibVector4 D_3E6DF0;
 extern LibVector4 D_3E6E60;
 extern LibVector4 D_3E70B0;
-extern LibVector4 D_3E9410;
-extern LibVector4 D_3E9420;
-extern LibVector4 D_3E9430;
-extern LibVector4 D_3E9440;
-extern LibVector4 D_3E9450;
-extern LibVector4 D_3E9460;
+extern LibVector4 g_fire_trail_size;
+extern LibVector4 g_fire_burst_size;
+extern LibVector4 g_thunder_trail_size;
+extern LibVector4 g_thunder_ground_size;
+extern LibVector4 g_ice_trail_size;
+extern LibVector4 g_ice_blast_size;
 
 /** @brief Register the module object and install its dispatch table. */
 void func_003EAB00()
@@ -248,10 +248,10 @@ void func_003EB920()
 /** @brief Fill the third group of size vectors. */
 void func_003EBF40()
 {
-    set_vector(&D_3E9410, 10.0f, 10.0f, 10.0f, 0.0f);
-    set_vector(&D_3E9420, 100.0f, 100.0f, 100.0f, 0.0f);
-    set_vector(&D_3E9430, 40.0f, 40.0f, 40.0f, 0.0f);
-    set_vector(&D_3E9440, 160.0f, 30.0f, 160.0f, 0.0f);
-    set_vector(&D_3E9450, 15.0f, 15.0f, 15.0f, 0.0f);
-    set_vector(&D_3E9460, 250.0f, 250.0f, 250.0f, 0.0f);
+    set_vector(&g_fire_trail_size, 10.0f, 10.0f, 10.0f, 0.0f);
+    set_vector(&g_fire_burst_size, 100.0f, 100.0f, 100.0f, 0.0f);
+    set_vector(&g_thunder_trail_size, 40.0f, 40.0f, 40.0f, 0.0f);
+    set_vector(&g_thunder_ground_size, 160.0f, 30.0f, 160.0f, 0.0f);
+    set_vector(&g_ice_trail_size, 15.0f, 15.0f, 15.0f, 0.0f);
+    set_vector(&g_ice_blast_size, 250.0f, 250.0f, 250.0f, 0.0f);
 }

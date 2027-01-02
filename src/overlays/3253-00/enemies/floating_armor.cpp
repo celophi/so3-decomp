@@ -56,7 +56,7 @@ void create_ground_slam(Battle33CFB0Object* self, FieldVec4A* position, s32 make
     Battle33CFB0Object3 shake_range;
     ground_position = *position;
     ground_position.y = ((BattleStage*)g_battle->app->stage_holder->stage)->ground_height_at((const FieldVec4B*)&ground_position, 0);
-    func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&ground_position, 0, dust_size);
+    g_battle->app->dust_bursts->add_burst((FieldVec4A*)&ground_position, 0, dust_size);
 
     if (makes_waves != 0)
     {

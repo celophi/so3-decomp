@@ -381,7 +381,7 @@ void LibCamera::write_vu_packet()
     ((unsigned __int128*)&packet->clip)[2] = ((const unsigned __int128*)&clip_matrix)[2];
     ((unsigned __int128*)&packet->clip)[3] = ((const unsigned __int128*)&clip_matrix)[3];
     const LibVector4* rotation = &orientation;
-    angles.func_004CDA40(rotation);
+    angles.set_angles_from_quaternion(rotation);
     float z = -angles.z;
     packet->roll = z;
     roll = z;

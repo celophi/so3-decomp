@@ -198,7 +198,7 @@ void BattleIronGolemActor::start_iron_golem_impact(const char* node_name, float 
     impact.w = 1.0f;
     (g_battle->app->stage_holder->stage)->sample_ground_height(&impact, (float*)&impact.y);
     impact_position = impact;
-    func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&impact, 0, dust_size);
+    g_battle->app->dust_bursts->add_burst((FieldVec4A*)&impact, 0, dust_size);
     resident_sound_play_at(g_sound, 0x19D, (LibTransform*)node, 0, 0, 0x7F, 0);
     FieldVec4A size;
     FieldVec4A end_size;

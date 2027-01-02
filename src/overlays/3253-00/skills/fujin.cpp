@@ -126,7 +126,7 @@ void BattleFujinEffect::update()
 
         if (node != 0)
         {
-            func_004CDA40(&node_angles, spin_rotation);
+            ((LibVector4*)&node_angles)->set_angles_from_quaternion((const LibVector4*)spin_rotation);
             float yaw = node_angles.y + g_frame_ticks * D_3E1E28[i];
             node_angles.y = yaw;
 

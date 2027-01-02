@@ -2343,7 +2343,7 @@ void update_actor_footsteps(Battle2A1520Object5* self, void* movement)
 
                                     if (!(dust_size <= 0.0f))
                                     {
-                                        func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&foot_position, dust_kind & 0xFF,
+                                        g_battle->app->dust_bursts->add_burst((FieldVec4A*)&foot_position, dust_kind & 0xFF,
                                                       7.0f + dust_size);
                                     }
                                 }
@@ -3175,7 +3175,7 @@ void update_ground_contact(Battle2A2610Object4* self)
 
                             if (g_battle->status->phase <= 8 && dust_kind != -1)
                             {
-                                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)self->unk60, dust_kind & 0xFF, self->unk520);
+                                g_battle->app->dust_bursts->add_burst((FieldVec4A*)self->unk60, dust_kind & 0xFF, self->unk520);
                             }
 
                             if (shake_strength > 0.0f)

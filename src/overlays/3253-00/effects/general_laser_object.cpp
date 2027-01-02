@@ -9,6 +9,7 @@ class BattleFaintLightModelEntry;
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_laser.h"
+#include "overlays/3454-00/battle_sounds.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -34,11 +35,105 @@ struct Battle3C6D60Object9;
 struct BattleIndexedData;
 struct BattleIndexedDataBlock;
 
-extern u8 D_169E50[];
 extern const char g_box01_text_2[];
 extern const char g_dummy_front_text[];
 extern const char g_dummy_rear_text[];
 extern const char g_light00_text_2[];
+
+/**
+ * @brief Find an empty place in a sound list. Sounds that have ended still count.
+ * @param sounds The list, or null.
+ * @param count Number of places.
+ * @return The place, or -1.
+ */
+static inline s32 find_empty_sound_slot(const s32* sounds, const s32& count)
+{
+    if (sounds != 0)
+    {
+        s32 slot_count = count;
+
+        for (s32 i = 0; i < slot_count; i++)
+        {
+            if (sounds[i] < 0)
+            {
+                return i;
+            }
+        }
+    }
+
+    return -1;
+}
+
+/** @brief Start a wave with a sound at every interval, and release the effect after the last one. */
+void BattleWaveRings::update()
+{
+    BattleStatus* status = g_battle->status;
+
+    if (status->pause_flags != 0 || status->phase >= BATTLE_PHASE_FADED_OUT)
+    {
+        return;
+    }
+
+    timer += g_frame_ticks;
+
+    if (timer >= interval)
+    {
+        timer -= interval;
+        BattleMultiWaveModel* waves = model;
+
+        if (waves != 0)
+        {
+            s32 wave = find_idle_wave(waves);
+
+            if (wave >= 0)
+            {
+                clear_wave(waves, wave);
+                BattleWaveRing* rings = waves->reset_wave_ring(wave);
+                rings[0].velocity = circles[0].velocity;
+                rings[0].acceleration = circles[0].acceleration;
+                rings[0].alpha_speed = circles[0].alpha_speed;
+                rings[0].alpha_acceleration = circles[0].alpha_acceleration;
+                rings[0].radius = circles[0].radius;
+                rings[0].height = circles[0].height;
+                rings[0].color = circles[0].color;
+                rings[1].velocity = circles[1].velocity;
+                rings[1].acceleration = circles[1].acceleration;
+                rings[1].alpha_speed = circles[1].alpha_speed;
+                rings[1].alpha_acceleration = circles[1].alpha_acceleration;
+                rings[1].radius = circles[1].radius;
+                rings[1].height = circles[1].height;
+                rings[1].color = circles[1].color;
+                run_wave(waves, wave);
+            }
+
+            s32 sound_index = find_empty_sound_slot(sound_handles, sound_count);
+
+            if (sound_index >= 0)
+            {
+                s32 sound = resident_sound_play_at(g_sound, SOUND_WAVE_RING, waves, 0, 0, 0x7F, 0);
+
+                if (sound_handles != 0)
+                {
+                    if (sound_index >= sound_count)
+                    {
+                        debug_report_error(81, g_base_effect_h_name_2, 0x18A9F, 0, 0, 0, 0);
+                    }
+
+                    sound_handles[sound_index] = sound;
+                }
+            }
+        }
+
+        started_count++;
+
+        if (started_count >= wave_count)
+        {
+            waves->ends_when_idle = 1;
+            model = 0;
+            release();
+        }
+    }
+}
 
 class Battle3C6240Object
 {
@@ -327,126 +422,19 @@ s32 start_wave_rings(Battle3C6240Object4* self)
     return 1;
 }
 
-struct Battle3C64F0Object
+/** @brief Stop the sounds and destroy the effect. */
+BattleWaveRings::~BattleWaveRings()
 {
-    s32 unk00;
-    u8 unk04[0x18];
-    s32* unk1c;
-    s32 unk20;
-};
-
-/**
- * @brief Stop the sounds of a wave ring emitter and destroy it.
- * @param self Wave ring emitter.
- * @param delete_flag Positive to free the memory too.
- * @return The emitter.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003C1E10(Battle3C64F0Object* self, s16 delete_flag)
-{
-    if (self != 0)
-    {
-        self->unk00 = (s32)D_169E50;
-
-        if (self != 0)
-        {
-            self->unk00 = (s32)D_15ED70;
-
-            if (self->unk1c != 0)
-            {
-                for (s32 i = 0; i < self->unk20; i++)
-                {
-                    s32 sound = self->unk1c[i];
-
-                    if (sound >= 0 && resident_sound_is_active(g_sound, sound) != 0)
-                    {
-                        resident_sound_stop(g_sound, sound, 0);
-                        self->unk1c[i] = -1;
-                    }
-                }
-
-                operator delete[](self->unk1c);
-                self->unk1c = 0;
-            }
-
-            if (self != 0)
-            {
-                self->unk00 = (s32)D_157610;
-                lib_object_detach_owner(self);
-
-                if (self != 0)
-                {
-                    self->unk00 = (s32)D_157600;
-
-                    if (self != 0)
-                    {
-                        self->unk00 = (s32)D_1575F0;
-                    }
-                }
-            }
-        }
-
-        if (delete_flag > 0)
-        {
-            operator delete(self);
-        }
-    }
-
-    return self;
 }
 
-struct Battle3C6640Object
+/** @brief Start with three waves of 16 segments and without a model. */
+BattleWaveRings::BattleWaveRings()
 {
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    u8 unk0c[0x2];
-    s8 unk0e;
-    s8 unk0f;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1c;
-    s32 unk20;
-    u8 unk24[0x1];
-    s8 unk25;
-    u8 unk26[0xCA];
-    s32 unkf0;
-    u8 unkf4[0x4];
-    s32 unkf8;
-    s32 unkfc;
-    s8 unk100;
-    s8 unk101;
-};
-
-/**
- * @brief Start a wave ring emitter with three rings and no model.
- * @param self Wave ring emitter.
- * @return The emitter.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003C1F60(Battle3C6640Object* self)
-{
-    self->unk00 = (s32)D_1575F0;
-    self->unk00 = (s32)D_157600;
-    self->unk04 = 0;
-    self->unk08 = 0;
-    self->unk00 = (s32)D_157610;
-    self->unk0e = 0;
-    self->unk0f = 0;
-    self->unk10 = 0;
-    self->unk00 = (s32)D_15ED70;
-    self->unk14 = -1;
-    self->unk18 = -1;
-    self->unk1c = 0;
-    self->unk20 = 0;
-    self->unk00 = (s32)D_169E50;
-    self->unkf0 = 0;
-    self->unkf8 = 0;
-    self->unkfc = 0;
-    self->unk100 = 0x10;
-    self->unk101 = 3;
-    return self;
+    model = 0;
+    timer = 0.0f;
+    started_count = 0;
+    segment_count = 16;
+    wave_count = 3;
 }
 
 /** @brief Begin to fade the laser out. */

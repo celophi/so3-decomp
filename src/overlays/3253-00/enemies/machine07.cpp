@@ -191,7 +191,7 @@ void func_0033C720(void* machine, void* position, float radius)
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+                if (battle_point_near_actor(&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->position;
                     float height = ((BattleActor*)actor)->height;

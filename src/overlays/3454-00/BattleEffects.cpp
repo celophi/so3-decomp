@@ -113,7 +113,7 @@
 #include "effects/tail_line_object.cpp"
 #include "effects/dash_effect.cpp"
 #include "effects/common_battle_skill_effect.cpp"
-#include "effects/item_effect.cpp"
+#include "effects/BtlItemEffect.cpp"
 #include "effects/general_laser_object.cpp"
 #include "effects/general_attack_object.cpp"
 #include "effects/general_flight_object.cpp"

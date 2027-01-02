@@ -56,7 +56,7 @@ void BattleMaxExtensionEffect::update()
 
         if (fire_node != 0)
         {
-            ((LibVector4*)&angles)->func_004CDA40((LibVector4*)node_rotation);
+            ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)node_rotation);
             float roll = angles.z + 0.3926991f * g_frame_ticks;
             angles.z = roll;
 
@@ -105,7 +105,7 @@ void BattleMaxExtensionEffect::update()
             dust_timer += 4.0f;
             dust_position = position;
             dust_position.y = get_ground_height(&dust_position);
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&dust_position, 0, 50.0f);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)&dust_position, 0, 50.0f);
         }
     }
 }

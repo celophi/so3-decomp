@@ -231,7 +231,7 @@ void BattleShadowSavantActor::hit_actors_near_shadow_savant()
             if (hit_delays[i] <= 0.0f)
             {
                 if (!member->is_down() && !is_out_of_battle((const BattleObjectB84*)member) &&
-                    battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)member, 150.0f))
+                    battle_point_near_actor(&position, (BattleActor*)member, 150.0f))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;

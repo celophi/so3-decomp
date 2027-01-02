@@ -212,7 +212,7 @@ void hit_actors_near_earth_dragon(Battle35C9F0Object4* self, FieldVec4A* positio
 
             if (time_left <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+                if (battle_point_near_actor(&center, (BattleActor*)actor, radius))
                 {
                     actor_center = actor->position;
                     actor_center.y -= 0.5f * ((BattleActor*)actor)->height;

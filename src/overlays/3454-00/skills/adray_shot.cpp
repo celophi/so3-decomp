@@ -118,7 +118,7 @@ void BattleAdrayShot::update()
 
         if (spun_cylinder != 0)
         {
-            ((LibVector4*)&node_angles)->func_004CDA40((LibVector4*)rotation_or_charge);
+            ((LibVector4*)&node_angles)->set_angles_from_quaternion((LibVector4*)rotation_or_charge);
             node_angles.x += spin_angles.x;
             node_angles.y += spin_angles.y;
             node_angles.z += spin_angles.z;

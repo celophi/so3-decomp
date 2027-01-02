@@ -47,7 +47,7 @@ void BattleSuccubusShot::update()
 
     if (node != 0)
     {
-        func_004CDA40(&angles, node_rotation);
+        ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)node_rotation);
         angles.x += 0.31415927f * g_frame_ticks;
         angles.w = 1.0f;
 

@@ -76,7 +76,7 @@ void BattleRamGuardianActor::hit_actors_in_ram_guardian_blast(const FieldVec4A* 
         {
             if (hit_delays[i] <= 0.0f)
             {
-                if (battle_point_near_actor((Battle3ACC50Object*)&center_position, member, radius))
+                if (battle_point_near_actor(&center_position, member, radius))
                 {
                     FieldVec4A direction;
                     FieldVec4A other_position = member->position;

@@ -19,6 +19,44 @@ enum
 #endif
 };
 
+/** Sound of every wave of BattleWaveRings. */
+enum
+{
+#ifdef SO3_BATTLE_3253
+    SOUND_WAVE_RING = 0x1E7
+#else
+    SOUND_WAVE_RING = 0x221
+#endif
+};
+
+/** Sounds of the attacks that item factors add. */
+enum
+{
+#ifdef SO3_BATTLE_3253
+    SOUND_ITEM_STAR = 0x18F,
+    SOUND_ITEM_FIRE = 0x19F,
+    SOUND_ITEM_FIRE_HIT = 0x181,
+    SOUND_ITEM_SHOCK_WAVE = 0x1D3,
+    SOUND_ITEM_LIGHT_BALL = 0x1D3,
+    SOUND_ITEM_THUNDER = 0x1CD,
+    SOUND_ITEM_THUNDER_LANDING = 0x1B4,
+    SOUND_ITEM_ICE_BULLET = 0x1A9,
+    SOUND_ITEM_ICE_BULLET_BLAST = 0x1A8,
+    SOUND_ITEM_SHOT_HIT = 0x153
+#else
+    SOUND_ITEM_STAR = 0x1C9,
+    SOUND_ITEM_FIRE = 0x1D9,
+    SOUND_ITEM_FIRE_HIT = 0x1BB,
+    SOUND_ITEM_SHOCK_WAVE = 0x20D,
+    SOUND_ITEM_LIGHT_BALL = 0x20D,
+    SOUND_ITEM_THUNDER = 0x207,
+    SOUND_ITEM_THUNDER_LANDING = 0x1EE,
+    SOUND_ITEM_ICE_BULLET = 0x1E3,
+    SOUND_ITEM_ICE_BULLET_BLAST = 0x1E2,
+    SOUND_ITEM_SHOT_HIT = 0x18D
+#endif
+};
+
 /**
  * @brief Play a sound effect from an object.
  * @param emitter Object the sound comes from.

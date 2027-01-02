@@ -473,7 +473,7 @@ void BattleFireCorpseActor::update_skill_1()
         BattleActor* opponent = this->target;
         own_position = position;
         target_position = opponent->position;
-        func_004CDA40(&angles, &this->rotation);
+        ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)&this->rotation);
         angles_copy = new_angles = angles;
         new_angles.y = 1.5707964f - atan2f(target_position.z - own_position.z, target_position.x - own_position.x);
         lib_quaternion_from_euler((FieldVec4B*)&rotation, (const float*)&new_angles);

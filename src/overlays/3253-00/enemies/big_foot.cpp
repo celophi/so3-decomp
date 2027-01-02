@@ -94,7 +94,7 @@ void BattleBigFootAttack::update()
     if (node != 0)
     {
         void* node_rotation = (void*)(node + 0x30);
-        ((LibVector4*)&angles)->func_004CDA40((LibVector4*)node_rotation);
+        ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)node_rotation);
         float yaw = angles.y + 0.2617994f * g_frame_ticks;
         angles.y = yaw;
 

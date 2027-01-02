@@ -211,7 +211,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
 
             break;
         default:
-            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&self->position, 2, self->radius);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)&self->position, 2, self->radius);
 
             if (!(self->motion_player.get_frame() < 355.0f))
             {
