@@ -610,9 +610,6 @@ struct Battle265BD0Object2
     s32 unk94;
 };
 
-u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibRenderer* object5, u8 value,
-                       s32 value2, u8 value3);
-
 /**
  * @brief Build the stage from its file: model, ground collision, height grid, motion, sounds and limits.
  * @param self Stage.
@@ -633,8 +630,8 @@ void build_stage(Battle265BD0Object5* self, s32 file, s32 display, s32 update_li
     u32 clear_color = get_indexed_entry_type(&entries, 0);
     g_battle->app->display->set_clear_color(clear_color & 0xFF, (clear_color >> 8) & 0xFF, (clear_color >> 0x10) & 0xFF, (clear_color >> 0x18) & 0xFF);
     self->unk1ac = clear_color;
-    load_model_data((BattleStage*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);
-    create_battle_model((BattleStage*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
+    load_model_data((BattleModelObject*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);
+    create_battle_model((BattleModelObject*)self, (LibDisplay*)display, (LibUpdateList*)update_list, (LibLightList*)lights, (LibDisplayManager*)display_manager,
                         (LibRenderer*)renderer, 0, 0, 0);
     g_battle->app->unk100 = ((s32)renderer->sentinel.previous);
     Battle265BD0Object2* pass = (Battle265BD0Object2*)operator new(0xB0, 0);

@@ -82,7 +82,7 @@ void create_follow_up_attack(Battle349F70Object3* self, FieldVec4A* position)
                 s32* copied_shape_data = (s32*)&self->unk00->unk08;
                 copied_shape_data = (s32*)battle_copy_aligned(
                     shape_data, battle_get_indexed_entry((BattleIndexedData*)records, *copied_shape_data + 1) - shape_data);
-                attack->unk458[1] = 1;
+                attack->animates_shape = 1;
                 has_failed++;
 
                 if (attack->load((void*)battle_get_indexed_entry((BattleIndexedData*)records, self->unk00->unk00),

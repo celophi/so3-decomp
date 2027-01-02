@@ -208,7 +208,7 @@ void* BattleBrassDragonActor::create_brass_dragon_effect(Battle35B6D0Object3* re
             effect->end_limit = duration;
         }
 
-        effect->unk458[0] = has_time_limit;
+        effect->loops_motion = has_time_limit;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->has_filters = 1;

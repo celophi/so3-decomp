@@ -92,27 +92,10 @@ public:
     u8 load_general_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
     /**
-     * @brief Load a motion into a slot of a body.
-     * @param data Motion data, or 0.
-     * @param slot Slot to fill.
-     * @param motion Motion number for the slot.
-     * @param replace Nonzero to free the old motion first.
-     * @return Nonzero if it was loaded.
-     */
-    u8 load_motion(s32 data, u32 slot, u8 motion, s32 replace);
-
-    /**
      * @brief Turn the attack like its owner and put it on the ground at one of the listed distances.
      * @param index Distance to use.
      */
     void place_uraouka_sakkou(s32 index);
-
-    /**
-     * @brief Start a sequence that belongs to the effect.
-     * @param data Sequence data.
-     * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
-     */
-    void start_effect_sequencer(void* data, s32 stays_in_place);
 
     /**
      * @brief Add a window of animation frames in which the attack can hit.

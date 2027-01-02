@@ -139,7 +139,7 @@ void BattleNelActor::update_fugasumi_skill()
             effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->position = start_position = position;
             effect->rotation = start_rotation = *(FieldVec4A*)&sound_emitter->orientation;
             s32 shape_source = battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);

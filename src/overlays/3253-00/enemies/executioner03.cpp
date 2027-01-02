@@ -16,7 +16,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
@@ -188,7 +187,7 @@ void BattleExecutioner03Actor::update_skill_2()
             this->dummy_nodes[0] = (LibTransform*)lib_find_named_entry(effect2->model, g_bill_dummy_r_text);
             this->dummy_nodes[1] = (LibTransform*)lib_find_named_entry(this->effect.object->model, g_bill_dummy_l_text);
             BattleEffect* effect = this->effect.object;
-            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
+            effect->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
         }
 
         action_step++;
@@ -328,7 +327,7 @@ void BattleExecutioner03Actor::update_skill_1()
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
+            ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x29), 0);
         }
 
         dummy_nodes[0] = 0;
@@ -417,7 +416,7 @@ void BattleExecutioner03Actor::update_enforcer_special_attack()
                 attack->add_window(8, start_time2, end_time);
                 this->attack.object->set_window_sound(1, action_data->unk54);
                 void* attack2 = this->attack.object;
-                ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 0);
+                ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 0);
             }
 
             action_step++;

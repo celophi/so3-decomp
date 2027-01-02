@@ -7,10 +7,14 @@
 #include "overlays/3454-00/battle_data.h"
 #include "overlays/3454-00/battle_sequencer_manager.h"
 
-struct Battle36F8B0Object;
 class BattleActor;
+class BattlePolygonFilter;
 class BattleSequencer;
+class BattleShapeLines;
+class LibClass174AC0;
+class LibLight;
 class LibParticleEmitter;
+class LibTrackRoot;
 
 class FieldVec4A;
 
@@ -24,6 +28,20 @@ enum BattleHitOverrideFlag
     HIT_OVERRIDES_DOWN_CHANCE = 0x10,
     HIT_IS_SILENT = 0x20
 };
+
+/** What ends an effect; the limit that goes with it is end_limit. Any other mode ends the effect at once. */
+enum BattleEffectEndMode
+{
+    EFFECT_ENDS_WHEN_TRANSPARENT = 0,
+    EFFECT_ENDS_AFTER_SECONDS = 1,
+    EFFECT_ENDS_WITH_MOTION = 3,
+    EFFECT_ENDS_AT_MARKER = 4
+};
+
+#define EFFECT_CHILD_COUNT 4
+#define EFFECT_FILTER_COUNT 4
+#define EFFECT_HIT_TIMER_COUNT 11
+#define EFFECT_LIGHT_COUNT 4
 
 /** What a hit of an effect uses in place of the values of its attacker. The override flags of the effect tell which ones count. */
 struct BattleHitOverride
@@ -143,11 +161,9 @@ public:
     FieldShapeResource shape;
     s32 shape_data;
     LibParticleEmitter** emitters;
-    Battle36F8B0Object* filters;
-    u8 unk2ec[0xC];
-    void* lights;
-    s32 unk2fc[3];
-    float hit_timers[11];
+    LibClass174AC0* filters[EFFECT_FILTER_COUNT];
+    LibLight* lights[EFFECT_LIGHT_COUNT];
+    float hit_timers[EFFECT_HIT_TIMER_COUNT];
     void* target;
     void* attacker;
     void* shape_node;
@@ -185,7 +201,7 @@ public:
     u8 ends_itself;
     u8 has_filters;
     u8 waits_for_particles;
-    s8 takes_rotation_direction;
+    u8 takes_rotation_direction;
     u8 has_fog;
     u8 owns_shape_data;
     u8 follows_owner_position;
@@ -200,7 +216,7 @@ public:
     u8 unk3ac;
 #ifdef SO3_BATTLE_3253
     u8 unk3ad[0x24];
-    void* shape_lines;
+    BattleShapeLines* shape_lines;
     u8 unk3d5[0x8];
 #else
     u8 unk3ad[0x3];
@@ -219,6 +235,22 @@ public:
 #endif
 };
 
+/**
+ * Effect that another effect shows at one of its control nodes. The track of the node rises to 1 where the child appears
+ * and to 2 when the node is done with it.
+ */
+struct BattleEffectChild
+{
+    BattlePolygonFilter* effect;
+    LibTransform* node;
+    LibTrackRoot* marker_track;
+    s32 model_data;
+    s32 animation_data;
+    s16 slot;
+    s16 pool;
+    s32 serial;
+};
+
 /** Battle effect made of a body and its owner, with vtable D_16F580 in main data. */
 class BattleEffect : public BattleEffectBody, public BattleEffectOwner
 {
@@ -229,14 +261,43 @@ public:
     {
     }
 
-    /** @brief Advance the effect. */
+    /** @brief Advance the effect and its child effects, test hits, and release the effect when its end is reached. */
     virtual void update();
 
-    virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
+    /**
+     * @brief Create the effect's model and find its emitters, filters and lights by name.
+     * @param model_data Model file.
+     * @param animation_data Animation file, or zero.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    virtual u8 load(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
+    /** @brief Fade out the model, the filters and the lights and stop the emitters. The effect is finished once nothing is visible. */
     virtual void fade_out();
 
     virtual void link_owner();
+
+    /**
+     * @brief Set up a child effect that is shown at one of the effect's control nodes.
+     * @param index Number of the child, which is also the number of its node.
+     * @param model_data Model file of the child.
+     * @param animation_data Animation file of the child.
+     */
+    void attach_child(s32 index, s32 model_data, s32 animation_data);
+
+    /**
+     * @brief Start a sequence that belongs to the effect.
+     * @param data Sequence data.
+     * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
+     */
+    void start_sequencer(void* data, s32 stays_in_place);
+
+#ifndef SO3_BATTLE_3253
+    /** @brief Let the child effects fade out where they are and release the effect. */
+    void release_with_children();
+#endif
 
     /** @brief Let the weapon of the combo fly away the first time this is called. */
     void fade_out_dream_combo();
@@ -276,29 +337,11 @@ public:
      */
     s32 start_timed_item_effect(void* model_data, void* actor);
 
-    FieldVec4A unk3e0;
-    FieldVec4A unk3f0;
-    FieldVec4A unk400;
-    FieldVec4A unk410;
-    void* unk420;
-    float unk424;
-    float unk428;
-    float unk42c;
-    float unk430;
-    u8 unk434;
-    u8 unk435;
-    u8 unk436;
-    u8 unk437;
-    u8 unk438;
-    u8 unk439;
-    u8 unk43a[0x6];
-    s32 unk440;
-    s32 unk444;
-    void* unk448;
-    s32 unk44c;
+    BattleEffectChild children[EFFECT_CHILD_COUNT];
     float hit_start_time;
     float hit_end_time;
-    s8 unk458[2];
+    u8 loops_motion;
+    u8 animates_shape;
     u8 has_child_effects;
     u8 unk45b[0x5];
 };
@@ -311,14 +354,29 @@ public:
     {
     }
 
-    /** @brief Advance the effect. */
+    /** @brief Advance the effect, test hits, and release the effect when its end is reached. */
     virtual void update();
 
-    virtual u8 load(void* value0, s32 value1, s32 value2);
+    /**
+     * @brief Create the effect's model and find its emitters, filters and lights by name.
+     * @param model_data Model file.
+     * @param shape_data Hit shape file, or zero.
+     * @param owns_shape_data Nonzero to free the shape file with the effect.
+     * @return Whether loading worked.
+     */
+    virtual u8 load(void* model_data, s32 shape_data, s32 owns_shape_data);
 
+    /** @brief Fade out the model, the filters and the lights and stop the emitters. The effect is finished once nothing is visible. */
     virtual void fade_out();
 
     virtual void link_owner();
+
+    /**
+     * @brief Start a sequence that belongs to the effect.
+     * @param data Sequence data.
+     * @param stays_in_place Zero to play from the effect, nonzero to play from the place where the effect is now.
+     */
+    void start_sequencer(void* data, s32 stays_in_place);
 };
 
 /** Scene with vtable D_16D440 in main data. */

@@ -107,7 +107,7 @@ void BattleMotionPlayer::start_motion_now()
         index = current_index ^ 1;
         motions[index] = motion;
         motion->animation.started = 0;
-        lib_animation_bind_channels(animation, model, slots);
+        lib_animation_bind_channels(animation, model, shape);
         lib_animation_bind_state(animation, &motion->target, (const char*)g_bip01_text);
         lib_animation_read_channel_pose(animation, &motion->target);
         motion->find_tracks();
@@ -127,7 +127,7 @@ void BattleMotionPlayer::start_motion_now()
     {
         LibEntryManager* model = motion->model;
         LibAnimation* animation = &motion->animation;
-        lib_animation_bind_channels(animation, model, slots);
+        lib_animation_bind_channels(animation, model, shape);
         lib_animation_bind_state(animation, &motion->target, (const char*)g_bip01_text);
         lib_animation_read_channel_pose(animation, &motion->target);
         motion->blend = new (181, g_animation_manager_cpp_name) FieldMotionBlend(animation, blend_frames, model);
@@ -152,7 +152,7 @@ void BattleMotionPlayer::start_motion_now()
 
     lib_animation_release_channels(old_animation);
     old_animation->lib_animation_clear_matching_target(&old_motion->target);
-    lib_animation_bind_channels(animation, model, slots);
+    lib_animation_bind_channels(animation, model, shape);
     lib_animation_bind_state(animation, &motion->target, (const char*)g_bip01_text);
     lib_animation_read_channel_pose(animation, &motion->target);
     motion->find_tracks();
@@ -207,7 +207,7 @@ void BattleMotionPlayer::start_motion(BattleMotion* motion, bool is_looping, s32
     start_motion_now();
 }
 
-/** @brief Release the current motion and clear the slots. */
+/** @brief Release the current motion and forget the hit shape. */
 void BattleMotionPlayer::release()
 {
     BattleMotion* motion = motions[index];
@@ -223,7 +223,7 @@ void BattleMotionPlayer::release()
 
     motions[0] = 0;
     motions[1] = 0;
-    slots = 0;
+    shape = 0;
     index = 0;
 }
 

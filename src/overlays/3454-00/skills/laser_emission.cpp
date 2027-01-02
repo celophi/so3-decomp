@@ -11,7 +11,6 @@ class LibScene;
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -33,7 +32,7 @@ void BattleLaserEmissionEffect::fade_out_laser_emission()
     Battle2D8420Object2* node;
     float opacity;
     float new_opacity;
-    fade_out_effect((BattleEffect*)this);
+    BattleEffect::fade_out();
 
     if (has_started_fading != 0)
     {
@@ -329,7 +328,7 @@ void BattleMariaActor::update_laser_emission_skill()
             effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->model->linked = (LibEntryManager*)model;
             effect->position = start_position = position;
             effect->rotation = start_rotation = rotation;

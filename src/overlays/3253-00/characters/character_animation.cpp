@@ -374,13 +374,12 @@ void BattleEffectBody::set_body_motion(s32 motion, float blend_frames, bool loop
 }
 
 /**
- * @brief Store one value of an effect body that its loaded data brings along.
- * @param body Body to change.
- * @param new_value Value to store.
+ * @brief Choose the hit shape that the motions of a body may change.
+ * @param shape Hit shape.
  */
-void func_002B3690(ObjAE810* body, void* new_value)
+void BattleEffectBody::set_motion_shape(FieldShapeResource* shape)
 {
-    body->unk1F8 = new_value;
+    motion_player.shape = shape;
 }
 
 struct Battle2AE820Object
@@ -444,10 +443,10 @@ extern Battle2AE820Object4 D_3DD140[];
  * @param data Motion data, or 0.
  * @param slot Slot to fill.
  * @param motion Motion number for the slot.
- * @param replace Nonzero to free the old motion first.
+ * @param uses_in_place Nonzero to use the data where it is instead of loading it.
  * @return Nonzero if it was loaded.
  */
-u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
+u8 BattleEffectBody::load_motion(s32 data, u32 slot, u8 motion, s32 uses_in_place)
 {
     u8 state3;
     s32 valued0 = (s32)parts;
@@ -472,7 +471,7 @@ u8 BattleGeneralAttack::load_motion(s32 data, u32 slot, u8 motion, s32 replace)
     }
     else
     {
-        if (replace != 0)
+        if (uses_in_place != 0)
         {
             if (target3->unkf0 != 0)
             {

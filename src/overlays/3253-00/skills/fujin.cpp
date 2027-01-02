@@ -329,7 +329,7 @@ void BattleNelActor::update_fujin_skill()
             effect->set_attack(2, ability);
             start_position = position;
             effect->position = start_position;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             s32 shape_source = battle_get_indexed_entry(ability_data, 2);
             s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(ability_data, 3) - shape_source);
             bool has_failed = 1;

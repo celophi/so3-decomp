@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_tail_line.h"
 #include "overlays/3454-00/characters/character_damage.h"
 #include "overlays/3454-00/characters/character_element.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/battle_field_modifier.h"
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
@@ -43,7 +42,7 @@ extern u8 D_16F8B0[];
  */
 s32 BattleFlightExplosion::func_003CA170(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

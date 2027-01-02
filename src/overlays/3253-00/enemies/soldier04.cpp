@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
@@ -11,7 +12,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -25,7 +25,6 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-class Battle3B31B0Object2;
 struct Battle3B5210Object;
 
 extern u8 D_3E6230[];
@@ -209,7 +208,7 @@ struct Battle32C3D0Object
  */
 s32 load_soldier04_effect(Battle32C3D0Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (((BattleEffect*)self)->BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

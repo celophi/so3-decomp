@@ -320,7 +320,7 @@ void BattleCrystalStatueActor::update_attack()
                 if (is_other_object(target3, 0) != 0)
                 {
                     kind3 = (s32)control_joint4;
-                    target3->unk458[0] = 1;
+                    target3->loops_motion = 1;
                     this->attack.object->sound_emitter->parent_transform = (LibTransform*)kind3;
                     sound_handles[0] = resident_sound_play_at(g_sound, 0x234, sound_emitter, 0, 0, 120, 0x1000);
                     sound_handles[1] = resident_sound_play_at(g_sound, 0x23, sound_emitter, 0, 0, 0x23, 0x1000);
@@ -448,7 +448,7 @@ void BattleCrystalStatueActor::update_attack()
                 if (is_other_object(target4, 0) != 0)
                 {
                     kind4 = (s32)control_joint4;
-                    target4->unk458[0] = 1;
+                    target4->loops_motion = 1;
                     this->attack.object->sound_emitter->parent_transform = (LibTransform*)kind4;
                     sound_handles[0] = resident_sound_play_at(g_sound, 0x234, sound_emitter, 0, 0, 0x7F, 0x1000);
                 }

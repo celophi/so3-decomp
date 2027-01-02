@@ -78,7 +78,7 @@ void BattleMagicScript::create_raze_dead_effect()
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->set_attack(0, 27);
-        effect->unk458[0] = 0;
+        effect->loops_motion = 0;
         bool has_failed = true;
         effect->position = position;
         effect->rotation = target_actor->rotation;

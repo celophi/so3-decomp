@@ -572,7 +572,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             start_rotation = *(FieldVec4A*)&sound_emitter->orientation;
             effect->rotation = start_rotation;
             effect->set_actors(this, this);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             bool has_failed = 1;
             u8 is_model_loaded = effect->load((void*)(battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)0)),
                                                      battle_get_indexed_entry((BattleIndexedData*)skill_data, (s32)1), 0, 0);

@@ -1,4 +1,3 @@
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -29,7 +28,7 @@ void BattleMagicScript::create_blood_scylla()
         has_failed++;
         effect->position = position = caster->position;
         effect->rotation = rotation = caster->rotation;
-        effect->unk458[0] = 0;
+        effect->loops_motion = 0;
 
         if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
         {
@@ -42,7 +41,7 @@ void BattleMagicScript::create_blood_scylla()
                     effect->power_rate = from_sixteenths(caster->get_chain_bonus());
                 }
 
-                attach_child_effect((Battle3B2F80Object*)effect, 0, battle_get_indexed_entry(&data, 2), battle_get_indexed_entry(&data, 3));
+                effect->attach_child(0, battle_get_indexed_entry(&data, 2), battle_get_indexed_entry(&data, 3));
                 s32 cure_animation_data = battle_get_indexed_entry(&data, 5);
                 effect->cure_model_data = battle_get_indexed_entry(&data, 4);
                 effect->cure_animation_data = cure_animation_data;

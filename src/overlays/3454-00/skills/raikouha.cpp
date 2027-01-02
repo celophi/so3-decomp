@@ -3,6 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -12,7 +13,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
@@ -322,7 +322,7 @@ void BattleNelActor::update_raikouha_skill()
                         effect->hit_mode = 2;
                         effect->pool = 2;
                         effect->slot = effect_slot;
-                        ((BattleFireBoltEffect*)effect)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)7),
+                        effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)7),
                                                      0);
                         raikouha_effect.pool = 2;
                         raikouha_effect.slot = effect_slot;

@@ -2,14 +2,15 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/skills/skill_checks.h"
+#include "overlays/lib/light.h"
 #include "overlays/lib/scene.h"
 
 /**
@@ -31,13 +32,6 @@ struct KuhazanTube
 {
     u8 unk00[0x6C];
     s16 is_hidden;
-};
-
-/** The members of a light that the blade fades. */
-struct KuhazanLight
-{
-    u8 unk00[0x22C];
-    float brightness;
 };
 
 /** The members of a model part that the blade fades. */
@@ -82,7 +76,7 @@ void BattleKuhazanEffect::update()
     case 2:
     {
         bool has_faded = 0;
-        KuhazanLight* light = (KuhazanLight*)lights;
+        LibLight* light = lights[0];
 
         if (light != 0)
         {
@@ -94,7 +88,7 @@ void BattleKuhazanEffect::update()
                 has_faded = 1;
             }
 
-            light->brightness = brightness;
+            light->color.w = brightness;
         }
         else
         {
@@ -123,11 +117,11 @@ void BattleKuhazanEffect::update()
         color.z = brightness;
         color.w = brightness;
         battle_effect_body_set_color((BattleModelObject*)this, &color);
-        KuhazanLight* light = (KuhazanLight*)lights;
+        LibLight* light = lights[0];
 
         if (light != 0)
         {
-            light->brightness = brightness;
+            light->color.w = brightness;
         }
 
         FieldVec4A new_position;
@@ -150,11 +144,11 @@ void BattleKuhazanEffect::update()
                 state = 3;
             }
 
-            KuhazanLight* light = (KuhazanLight*)lights;
+            LibLight* light = lights[0];
 
             if (light != 0)
             {
-                light->brightness = brightness;
+                light->color.w = brightness;
             }
 
             for (s32 i = 0; i < 3; i++)
@@ -252,7 +246,7 @@ void BattleKuhazanEffect::update()
  */
 s32 BattleKuhazanEffect::load_kuhazan_effect(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleModelEffect::load(model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

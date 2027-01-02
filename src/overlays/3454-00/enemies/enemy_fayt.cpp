@@ -15,7 +15,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/status_effect.h"
@@ -651,7 +650,7 @@ void BattleEnemyFaytActor::update_skill_2()
 
         if (attack != 0)
         {
-            attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(records, 0x24), battle_get_indexed_entry(records, 0x25));
+            attack->attach_child(0, battle_get_indexed_entry(records, 0x24), battle_get_indexed_entry(records, 0x25));
             attack->follows_owner_position = 0;
             attack->follows_owner_rotation = 1;
             attack->follows_owner_direction = 0;

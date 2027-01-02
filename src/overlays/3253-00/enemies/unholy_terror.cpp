@@ -20,7 +20,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/enemies/lesser_eye.h"
 #include "overlays/3253-00/interface/damage_draw.h"
@@ -142,7 +141,7 @@ void drain_unholy_terror_target(BattleUnholyTerrorActor* self, s32 kind)
         if (is_other_object(effect, 0) != 0)
         {
             void* files = (u8*)&self->effect_records;
-            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)files, kind == 0 ? 0x1B : 0x1C), 0);
+            ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)files, kind == 0 ? 0x1B : 0x1C), 0);
         }
 
         self->action_step++;

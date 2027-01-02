@@ -16,7 +16,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/enemies/enemy_inlines.h"
@@ -250,7 +249,7 @@ void BattleProclaimerActor::update_skill_1()
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x20), 0);
+            effect->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x20), 0);
         }
 
         second_position = this->position;
@@ -403,7 +402,7 @@ void BattleProclaimerActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
 
             action_step++;

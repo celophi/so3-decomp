@@ -14,7 +14,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -94,12 +93,6 @@ void BattleEnchantWeaponEffect::update_enchant_emission()
         emitter->unk384 = new_scale;
     }
 }
-
-struct Battle2B2C30Object
-{
-    u8 unk00[0x22C];
-    float unk22c;
-};
 
 /**
  * @brief Get the emitter number that belongs to a kind of enchantment.
@@ -197,12 +190,12 @@ void BattleEnchantWeaponEffect::update()
 
             if (enchant_kind == 2)
             {
-                Battle2B2C30Object* light = (Battle2B2C30Object*)lights;
+                LibLight* light = lights[0];
 
                 if (light != 0)
                 {
                     float time = this->timer;
-                    light->unk22c = 1.0f - 0.25f * (time - 4.0f * (s32)(0.25f * time));
+                    light->color.w = 1.0f - 0.25f * (time - 4.0f * (s32)(0.25f * time));
                 }
 
                 if (motion_player.is_held() != 0)
@@ -240,9 +233,9 @@ void BattleEnchantWeaponEffect::update()
  */
 s32 BattleEnchantWeaponEffect::load_enchant_weapon_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    unk458[0] = 0;
+    loops_motion = 0;
 
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
@@ -308,7 +301,7 @@ void BattleFaytActor::create_divine_weapon_angel()
         effect->set_actors(target, this);
         s32 ability = this->ability;
         effect->set_attack(2, ability);
-        effect->unk458[0] = 0;
+        effect->loops_motion = 0;
         effect->position = position = this->position;
         effect->rotation = rotation = *(FieldVec4A*)&((LibTransform*)sound_emitter)->orientation;
         void* record = (void*)((s32)this + find_ability_slot(this->ability) * 8 + 0xDA4);

@@ -16,7 +16,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
@@ -144,7 +143,7 @@ struct Battle336AA0Object
  */
 s32 load_lesser_demon_shot(Battle336AA0Object* self, void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    s32 has_loaded = load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
+    s32 has_loaded = ((BattleEffect*)self)->BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF;
 
     if (has_loaded != 0)
     {
@@ -687,7 +686,7 @@ void BattleLesserDemonActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x34), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x34), 0);
         }
 
         action_step++;
@@ -882,7 +881,7 @@ void BattleLesserDemonActor::update_skill_1()
 
         if (is_other_object(skill_effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)skill_effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, (s32)0x33), (s32)0);
+            skill_effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, (s32)0x33), (s32)0);
         }
 
         self->unk570++;
@@ -996,7 +995,7 @@ void BattleLesserDemonActor::update_special_attack_1()
             } while (i < 2);
 
             BattleGeneralAttack* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 50), 0);
+            attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 50), 0);
         }
 
         action_step++;

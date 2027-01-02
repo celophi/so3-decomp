@@ -1570,16 +1570,15 @@ __ct__15BattleActorBodyFv = 0x00270220; // type:func
 
 // characters/base_polygon.cpp
 update__17BattleModelObjectFv = 0x002703A0; // type:func
-set_model_fog__16BattleEffectBodyFi = 0x00270410; // type:func
+set_model_fog__17BattleModelObjectFi = 0x00270410; // type:func
 set_visible__16BattleEffectBodyFUi = 0x00270440; // type:func
 set_model_render_mode__17BattleModelObjectFUc = 0x00270480; // type:func
 set_model_color_factor__FP17BattleModelObjectPC10FieldVec4Ai = 0x002705C0; // type:func allow_duplicated:True
 battle_effect_body_set_color__FP17BattleModelObjectPC10FieldVec4A = 0x00270810; // type:func
 func_002709E0__16BattleEffectBodyFbi = 0x002709E0; // type:func
-create_battle_model__FP11BattleStagePvPvP12LibLightListPvP11LibRendererUciUc = 0x00270B40; // type:func allow_duplicated:True
-create_battle_model__FPvPvPvPvPvPviii = 0x00270B40; // absolute:True allow_duplicated:True
+create_battle_model__FP17BattleModelObjectP10LibDisplayP13LibUpdateListP12LibLightListP17LibDisplayManagerP11LibRendererUciUc = 0x00270B40; // type:func
 on_model_created__17BattleModelObjectFv = 0x00270F80; // type:func
-load_model_data__FP11BattleStagePvi = 0x00270F90; // type:func
+load_model_data__FP17BattleModelObjectPvi = 0x00270F90; // type:func
 release_battle_model__17BattleModelObjectFv = 0x00271050; // type:func
 release_model__17BattleModelObjectFv = 0x00271050; // type:func absolute:True allow_duplicated:True
 __dt__17BattleModelObjectFv = 0x002710B0; // type:func
@@ -1998,8 +1997,8 @@ loop_motion_section__11BattleActorFiiii = 0x002AE510; // type:func
 update__16BattleEffectBodyFv = 0x002AE610; // type:func
 advance_body_motion__FPviif = 0x002AE780; // type:func
 set_body_motion__16BattleEffectBodyFifbi = 0x002AE7A0; // type:func
-func_002AE810__FP8ObjAE810Pv = 0x002AE810; // type:func
-load_motion__19BattleGeneralAttackFiUiUci = 0x002AE820; // type:func
+set_motion_shape__16BattleEffectBodyFP18FieldShapeResource = 0x002AE810; // type:func
+load_motion__16BattleEffectBodyFiUiUci = 0x002AE820; // type:func
 allocate_motions__16BattleEffectBodyFi = 0x002AEAA0; // type:func
 __dt__16BattleEffectBodyFv = 0x002AEB40; // type:func allow_duplicated:True
 func_002AEB40__FP18Battle2AEB40Objects = 0x002AEB40; // type:func absolute:True allow_duplicated:True
@@ -5203,26 +5202,21 @@ offset_field_vertices__FP19Battle3B1FF0Object6P19Battle3B1FF0Object7i = 0x003B1F
 __dt__24BattleFieldModifierShapeFv = 0x003B2210; // type:func
 __ct__24BattleFieldModifierShapeFv = 0x003B22B0; // type:func
 
-// effects/base_polygon_object.cpp
+// effects/BasePolygonObject.cpp
 update__19BattlePolygonFilterFv = 0x003B2310; // type:func
-release_effect_with_children__23BattleBloodScyllaEffectFv = 0x003B23C0; // type:func
-fade_out_effect__FP12BattleEffect = 0x003B24E0; // type:func
-fade_out__12BattleEffectFv = 0x003B24E0; // absolute:True allow_duplicated:True
-update__12BattleEffectFv = 0x003B2750; // type:func allow_duplicated:True
-func_003B2750__FP19BattlePolygonFilter = 0x003B2750; // type:func absolute:True allow_duplicated:True
+release_with_children__12BattleEffectFv = 0x003B23C0; // type:func
+fade_out__12BattleEffectFv = 0x003B24E0; // type:func
+update__12BattleEffectFv = 0x003B2750; // type:func
 __dt__19BattlePolygonFilterFv = 0x003B2EE0; // type:func
-attach_child_effect__FP18Battle3B2F80Objectiii = 0x003B2F80; // type:func
-start_effect_sequencer__19BattleGeneralAttackFPvi = 0x003B3060; // type:func
-load_effect__FP19Battle3B31B0Object2Pviii = 0x003B31B0; // type:func
+attach_child__12BattleEffectFiii = 0x003B2F80; // type:func
+start_sequencer__12BattleEffectFPvi = 0x003B3060; // type:func
+load__12BattleEffectFPviii = 0x003B31B0; // type:func
 __ct__12BattleEffectFv = 0x003B3430; // type:func allow_duplicated:True
 func_003B3430__FPv = 0x003B3430; // absolute:True allow_duplicated:True
-fade_out_model_effect__FP19Battle3B34B0Object3 = 0x003B34B0; // type:func
-fade_out__17BattleModelEffectFv = 0x003B34B0; // type:func absolute:True allow_duplicated:True
-update__17BattleModelEffectFv = 0x003B3710; // type:func allow_duplicated:True
-func_003B3710__FP19Battle3B3710Object4 = 0x003B3710; // type:func absolute:True allow_duplicated:True
-start_model_effect_sequencer__20BattleFireBoltEffectFPvi = 0x003B3AB0; // type:func
-load_model_effect__FP19Battle3B3C00Object2Pvii = 0x003B3C00; // type:func
-load__17BattleModelEffectFPvii = 0x003B3C00; // type:func absolute:True allow_duplicated:True
+fade_out__17BattleModelEffectFv = 0x003B34B0; // type:func
+update__17BattleModelEffectFv = 0x003B3710; // type:func
+start_sequencer__17BattleModelEffectFPvi = 0x003B3AB0; // type:func
+load__17BattleModelEffectFPvii = 0x003B3C00; // type:func
 
 // effects/effect_owner.cpp
 show_hit_flash__17BattleEffectOwnerFPC10FieldVec4A = 0x003B3DF0; // type:func

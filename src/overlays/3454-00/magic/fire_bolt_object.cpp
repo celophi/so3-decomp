@@ -8,7 +8,6 @@
 #include "overlays/3454-00/battle_tail_line.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_element3.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/faint_light_object.h"
@@ -430,7 +429,7 @@ void BattleFireBoltEffect::update()
         }
 
         explosion = (void*)target14;
-        ((BattleFireBoltEffect*)this)->start_model_effect_sequencer((void*)explosion_sequence, 1);
+        this->start_sequencer((void*)explosion_sequence, 1);
         LibLight* target5 = light;
 
         if (target5 != 0)
@@ -512,7 +511,7 @@ s32 load_fire_bolt(BattleFireBoltEffect* self, void* model_data, s32 shape_data,
 {
     bool was_added;
 
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(((BattleModelEffect*)self)->BattleModelEffect::load(model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

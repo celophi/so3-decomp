@@ -3,7 +3,6 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
@@ -194,7 +193,7 @@ void BattleMagicScript::create_ice_needle()
                     needle->tail_line = (Battle387660Object3*)effects[11].effect;
                     set_slot(&effects[needle_index & 0xFF], slot, 2);
                     has_failed = false;
-                    ((BattleFireBoltEffect*)needle)->start_model_effect_sequencer((void*)battle_get_indexed_entry(files, 4), 1);
+                    needle->start_sequencer((void*)battle_get_indexed_entry(files, 4), 1);
                 }
             }
 

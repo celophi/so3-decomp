@@ -37,7 +37,7 @@ extern u8 D_16F640[];
  */
 void BattleEffectOwner::update_effect_shape_lines()
 {
-    battle_update_shape_lines((BattleShapeLines*)shape_lines);
+    battle_update_shape_lines(shape_lines);
 }
 
 class Battle3B3DF0Emitter
@@ -214,34 +214,10 @@ void set_hit_flash(Battle3B4160Object* self, u8 kind, FieldVec4A* color)
 
 class LibParticleEmitter;
 
-/**
- * @brief Push the particles of every emitter up, unless the effect is fading.
- * TODO: My guess is that the two values are a speed and an acceleration, because both are negative and up is negative.
- */
+/** @brief Let the particles of every emitter fade out, unless they already do. */
 void BattleEffectOwner::fade_out()
 {
-    BattleEffectOwner* self = this;
-    s32 emitter_count;
-
-    if (self->fade_timer == 0.0f)
-    {
-        LibParticleEmitter** emitters = (LibParticleEmitter**)self->emitters;
-        emitter_count = self->emitter_count;
-
-        if (emitters != 0)
-        {
-            for (s32 i = 0; i < emitter_count; i++)
-            {
-                LibParticleEmitter* emitter = emitters[i];
-
-                if (emitter != 0)
-                {
-                    emitter->unk290.w = -256.0f;
-                    emitters[i]->unk2b0.w = -128.0f;
-                }
-            }
-        }
-    }
+    start_emitter_fade(emitters, emitter_count, fade_timer);
 }
 
 struct Battle3B41F0Object
@@ -1752,10 +1728,10 @@ BattleEffectOwner::BattleEffectOwner()
         hit_timers[i] = 0.0f;
     }
 
-    lights = 0;
-    unk2fc[0] = 0;
-    unk2fc[1] = 0;
-    unk2fc[2] = 0;
+    lights[0] = 0;
+    lights[1] = 0;
+    lights[2] = 0;
+    lights[3] = 0;
     sounds = 0;
     sound_count = 0;
     sound_fade_time = 0;

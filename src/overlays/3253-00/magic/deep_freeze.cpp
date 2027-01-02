@@ -23,7 +23,7 @@ void BattleMagicScript::create_deep_freeze_attack()
         attack->attacker = caster;
         static_cast<BattleEffectOwner&>(*attack).link_owner();
         attack->set_attack(0, 9);
-        attack->unk458[0] = 0;
+        attack->loops_motion = 0;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
         attack->position = position;

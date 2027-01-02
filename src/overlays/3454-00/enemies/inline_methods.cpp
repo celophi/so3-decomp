@@ -14,7 +14,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
@@ -172,26 +171,18 @@ BattleSuccubusEffect::~BattleSuccubusEffect()
 {
 }
 
-struct Battle36F8B0Object
-{
-    u8 unk00[0x290];
-    s32 unk290;
-};
-
-/**
- * @brief Fade out the effect. If it has filters, the first one is switched to its last mode.
- */
+/** @brief Fade out the effect. The second color of its first filter turns transparent at once. */
 void BattleSouffleDanceEffect::fade_out_succubus_effect()
 {
-    fade_out_effect((BattleEffect*)this);
+    BattleEffect::fade_out();
 
-    if (has_filters != 0)
+    if (has_filters)
     {
-        Battle36F8B0Object* filter = filters;
+        LibClass174AC0* filter = filters[0];
 
         if (filter != 0)
         {
-            filter->unk290 &= 0xFFFFFF;
+            filter->second_color &= 0xFFFFFF;
         }
     }
 }
@@ -815,7 +806,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, F
 
             if (attack != 0)
             {
-                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x40), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x40), 0);
                 attack->target = (void*)opponent;
                 s32 window = attack->add_window(4, 10.0f, 50.0f);
                 attack->set_window_down_chance(window, 0xFF);

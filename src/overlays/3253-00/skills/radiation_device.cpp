@@ -507,7 +507,7 @@ void BattleMariaActor::update_radiation_device_skill()
             effect->position = position;
             FieldVec4A rotation = this->rotation;
             effect->rotation = rotation;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->ends_itself = 1;
             effect->waits_for_particles = 1;
             bool has_failed = 1;
@@ -630,7 +630,7 @@ void BattleMariaActor::update_radiation_device_skill()
                     bit->rotation = rotation;
                     bit->direction = direction;
                     bit->takes_rotation_direction = 0;
-                    bit->unk458[0] = 0;
+                    bit->loops_motion = 0;
                     bit->ability_data = data;
                     bit->bit_index = i;
                     bool has_failed = 1;

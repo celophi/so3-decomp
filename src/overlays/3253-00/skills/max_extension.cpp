@@ -229,7 +229,7 @@ void BattleCliffActor::update_cliff_max_extension()
             {
                 shot->set_actors(target, this);
                 shot->emitter_count = 6;
-                shot->unk458[0] = 0;
+                shot->loops_motion = 0;
                 shot->set_attack(2, ability);
                 shot->homing_mode = 0;
                 shot->homing_duration = 0;

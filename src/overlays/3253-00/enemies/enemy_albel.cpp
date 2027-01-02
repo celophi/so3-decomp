@@ -13,7 +13,6 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/dash_effect.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
@@ -305,7 +304,7 @@ void BattleEnemyAlbelActor::update_skill_1()
             {
                 smoke->position = start;
                 smoke->rotation = rotation;
-                smoke->unk458[0] = 0;
+                smoke->loops_motion = 0;
 
                 if (smoke->load((void*)battle_get_indexed_entry(records, 0x1B), battle_get_indexed_entry(records, 0x1C), 0, 0) & 0xFF)
                 {
@@ -313,7 +312,7 @@ void BattleEnemyAlbelActor::update_skill_1()
 
                     if (slot >= 0)
                     {
-                        ((BattleGeneralAttack*)smoke)->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1E), 0);
+                        smoke->start_sequencer((void*)battle_get_indexed_entry(records, 0x1E), 0);
                         smoke->ends_itself = 1;
                         smoke->set_range(3, 0.0f);
                         smoke->pool = 2;
@@ -365,7 +364,7 @@ void BattleEnemyAlbelActor::update_skill_1()
 
                     if (slot >= 0)
                     {
-                        ((BattleFireBoltEffect*)shot)->start_model_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1F), 0);
+                        shot->start_sequencer((void*)battle_get_indexed_entry(records, 0x1F), 0);
                         has_failed = 0;
                         shot->pool = 2;
                         shot->slot = slot;

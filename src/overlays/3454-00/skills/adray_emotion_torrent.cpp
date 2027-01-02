@@ -12,7 +12,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -497,7 +496,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
                     effect->slot = slot;
                     effect->hit_interval = 60.0f;
                     effect->add_window(4, 264.0f, 294.0f);
-                    ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, sequence_entry), 0);
+                    effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)skill_data, sequence_entry), 0);
                     self->element_effect.pool = 2;
                     self->element_effect.slot = slot;
                     self->element_effect.serial = effects->get_serial(2, slot);

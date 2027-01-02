@@ -95,8 +95,9 @@
 #include "effects/magic_charge_effect.cpp"
 #include "effects/light_map_object.cpp"
 #include "effects/laser_object.cpp"
-// The owner comes before its users, so the compiler knows that its constructor cannot throw.
+// The owner and the effect come before their users, so the compiler knows that their constructors cannot throw.
 #include "effects/effect_owner.cpp"
+#include "effects/BasePolygonObject.cpp"
 #include "effects/hit_mark_effect.cpp"
 #include "effects/GutsGuardObject.cpp"
 #include "effects/GutsGuardEffect.cpp"
@@ -108,7 +109,6 @@
 #include "effects/ring_object.cpp"
 #include "effects/change_clut_object.cpp"
 #include "effects/battle_field_modifier.cpp"
-#include "effects/base_polygon_object.cpp"
 #include "effects/breath_object.cpp"
 #include "effects/counter_aura_object.cpp"
 #include "effects/status_effect.cpp"

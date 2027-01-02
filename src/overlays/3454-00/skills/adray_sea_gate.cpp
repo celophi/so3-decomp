@@ -12,7 +12,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -92,7 +91,7 @@ void BattleSeaGateEffect::update()
             lib_direction_angles_xz((LibVector4*)&angles, (const LibVector4*)&direction, 0.0f);
             lib_quaternion_from_euler((FieldVec4B*)&rotation, (float*)&angles);
             third_step++;
-            start_effect_sequencer((void*)spin_sequence, 0);
+            start_sequencer((void*)spin_sequence, 0);
         }
 
         break;

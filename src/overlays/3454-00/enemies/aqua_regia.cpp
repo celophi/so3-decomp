@@ -369,7 +369,7 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
         s32 action = self->unk561;
         attack->set_attack(1, action);
         attack->emitter_count = record_data->unk0c;
-        attack->unk458[0] = 0;
+        attack->loops_motion = 0;
         attack->waits_for_particles = 1;
 
         if (position_data != 0)
@@ -397,7 +397,7 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk08);
         s32 copied_shape_data =
             battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk08 + 1) - shape_data);
-        attack->unk458[1] = 1;
+        attack->animates_shape = 1;
         bool has_failed = 1;
 
         if (attack->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records_table, record_data->unk00)), animation_data, copied_shape_data, 1) & 0xFF)

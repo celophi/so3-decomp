@@ -12,7 +12,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -276,7 +275,7 @@ void BattleHeatAxeEffect::update()
  */
 s32 BattleHeatAxeEffect::load_heat_axe(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

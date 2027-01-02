@@ -298,7 +298,7 @@ void update_dream_combo(s32 effect)
         return;
     }
 
-    func_003B2750((BattlePolygonFilter*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
     bool are_lights_gone = 1;
     s32 i = 0;
     float time = self->unk368;

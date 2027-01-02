@@ -76,7 +76,7 @@ void BattleRogerActor::update_cannon_shield_skill()
             effect->set_actors(target, this);
             bool has_failed = 1;
             set_origin(effect, 2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->model->linked = model;
             effect->caster = this;
 

@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_script.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_effect_body.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/magic_common.h"
@@ -140,7 +139,7 @@ void BattleMagicScript::update_ray_spell()
                     sky_circle->attacker = caster;
                     static_cast<BattleEffectOwner&>(*sky_circle).link_owner();
                     sky_circle->set_attack(0, SPELL_RAY);
-                    sky_circle->unk458[0] = 0;
+                    sky_circle->loops_motion = 0;
                     sky_circle->laser_texture = battle_get_indexed_entry(&data, 7);
                     s32 shape_data = battle_get_indexed_entry(&data, 1);
                     shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry(&data, 2) - shape_data);
@@ -157,7 +156,7 @@ void BattleMagicScript::update_ray_spell()
                             effects[0].pool = 2;
                             has_failed = false;
                             was_added = true;
-                            ((BattleGeneralAttack*)sky_circle)->start_effect_sequencer((void*)battle_get_indexed_entry(&data, 8), 0);
+                            sky_circle->start_sequencer((void*)battle_get_indexed_entry(&data, 8), 0);
                         }
                     }
 
@@ -187,7 +186,7 @@ void BattleMagicScript::update_ray_spell()
                         ground_circle->attacker = caster;
                         static_cast<BattleEffectOwner&>(*ground_circle).link_owner();
                         ground_circle->set_attack(0, SPELL_RAY);
-                        ground_circle->unk458[0] = 0;
+                        ground_circle->loops_motion = 0;
                         FieldVec4A place = target->position;
                         place.y = get_ground_height(&place) - 30.0f;
                         ground_circle->position = place;
@@ -206,7 +205,7 @@ void BattleMagicScript::update_ray_spell()
                                 ground_circle->pool = 2;
                                 ground_circle->slot = slot_index;
                                 has_failed = false;
-                                ((BattleGeneralAttack*)ground_circle)->start_effect_sequencer((void*)battle_get_indexed_entry(&data, 9), 0);
+                                ground_circle->start_sequencer((void*)battle_get_indexed_entry(&data, 9), 0);
                             }
                         }
 

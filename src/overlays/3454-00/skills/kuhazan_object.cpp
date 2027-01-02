@@ -1,10 +1,10 @@
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/skills/kuhazan.h"
@@ -27,7 +27,6 @@ struct Battle2E6550Object7;
 
 struct Battle2E6550Object6;
 struct Battle2E6550Object7;
-struct Battle3B3C00Object2;
 
 extern const char g_tube01_text[];
 
@@ -315,7 +314,7 @@ void BattleKuhazanEffect::update()
  */
 s32 BattleKuhazanEffect::load_kuhazan_effect(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleModelEffect::load(model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

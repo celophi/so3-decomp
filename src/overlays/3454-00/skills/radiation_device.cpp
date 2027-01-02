@@ -694,7 +694,7 @@ void BattleMariaActor::update_radiation_device_skill()
                     effect->direction = direction;
                     effect->takes_rotation_direction = 0;
                     has_failed = 1;
-                    effect->unk458[0] = 0;
+                    effect->loops_motion = 0;
                     effect->ability_data = (BattleIndexedData*)bit_data;
                     effect->bit_index = i;
 

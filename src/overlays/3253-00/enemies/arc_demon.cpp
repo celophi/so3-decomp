@@ -5,6 +5,7 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -21,7 +22,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
@@ -570,7 +570,7 @@ void* BattleArcDemonActor::create_arc_demon_effect(Battle368280Object3* records,
             effect->end_limit = duration;
         }
 
-        effect->unk458[0] = has_time_limit;
+        effect->loops_motion = has_time_limit;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->has_filters = 1;
@@ -852,7 +852,7 @@ void BattleArcDemonActor::update_skill_2()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x25), (s32)0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x25), (s32)0);
                 BattleGeneralAttack* attack2 = this->attack.object;
                 BattleSequencer* sequencer = attack2->sequencer;
 
@@ -973,7 +973,7 @@ void BattleArcDemonActor::update_skill_1()
             float end_time = (float)(u32)end_frame;
             attack->add_window(8, start_time, end_time);
             void* attack2 = (void*)(s32)this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
+            ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
         }
 
         action_step++;
@@ -1357,7 +1357,7 @@ void BattleArcDemonActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
             }
 
             action_step++;

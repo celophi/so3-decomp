@@ -724,7 +724,7 @@ void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, 
             target->end_limit = duration;
         }
 
-        target->unk458[0] = state3;
+        target->loops_motion = state3;
         target->ends_itself = 1;
         target->waits_for_particles = 1;
 
@@ -870,7 +870,7 @@ void* BattleEnemyActor::enemy_create_attack(Battle27BF90Object6* files, s32 hit_
 
         s32 data_start = battle_get_indexed_entry(records, files->unk08);
         s32 data = battle_copy_aligned(data_start, battle_get_indexed_entry(records, files->unk08 + 1) - data_start);
-        attack->unk458[1] = 1;
+        attack->animates_shape = 1;
         bool has_failed = 1;
 
         if (attack->load((void*)battle_get_indexed_entry(records, files->unk00), motion, data, 1) & 0xFF)

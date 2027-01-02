@@ -491,7 +491,7 @@ void BattleFaytActor::update_ethereal_blast_skill()
             effect->set_attack(2, index);
             effect->position = position;
             effect->rotation = rotation;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             s32 source = battle_get_indexed_entry(record, 4);
             s32 copy = battle_copy_aligned(source, battle_get_indexed_entry(record, 5) - source);
             bool has_failed = 1;

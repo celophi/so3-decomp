@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -48,7 +47,7 @@ s32 BattleProtectionEffect::load_protection(void* model_data, s32 animation_data
 {
     FieldVec4A scale;
 
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

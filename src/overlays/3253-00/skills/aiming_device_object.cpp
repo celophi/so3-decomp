@@ -4,7 +4,6 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/lib/scene.h"
 
@@ -90,7 +89,7 @@ void BattleAimingDeviceEffect::update()
  */
 s32 load_aiming_device(void* effect, s32 model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    return load_effect((Battle3B31B0Object2*)effect, (void*)model_data, animation_data, shape_data, owns_shape_data) != 0;
+    return ((BattleEffect*)effect)->BattleEffect::load((void*)model_data, animation_data, shape_data, owns_shape_data) != 0;
 }
 
 /** @brief Destroy the object. */

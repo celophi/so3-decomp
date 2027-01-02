@@ -26,7 +26,7 @@ public:
     /** @brief Fade out the cannon and stop firing. */
     void fade_out_cannon_shield();
 
-    /** @brief Fade out the effect. If it has filters, the first one is switched to its last mode. */
+    /** @brief Fade out the effect. The second color of its first filter turns transparent at once. */
     void fade_out_succubus_effect();
 
     /**

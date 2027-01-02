@@ -44,7 +44,7 @@ void BattleModelObject::update()
  * @brief Turn the fog on a model on or off.
  * @param is_enabled Nonzero to turn it on.
  */
-void BattleEffectBody::set_model_fog(s32 is_enabled)
+void BattleModelObject::set_model_fog(s32 is_enabled)
 {
     void* model = this->model;
 
@@ -728,20 +728,18 @@ struct Battle270B40Object8
 /**
  * @brief Create the model of an object from its loaded data and add it to the scene.
  * @param self Model object with loaded data.
- * @param textures Texture resources of the model.
- * @param resources Other resources of the model.
+ * @param display Display the model is drawn to.
+ * @param update_list Update list the model joins.
  * @param lights Lights of the scene.
- * @param shadow Shadow resources.
+ * @param display_manager Display manager.
  * @param render_list List the parts are added to.
  * @param keeps_ambient Nonzero to keep the ambient light as it is.
  * @param list_mode How the parts are sorted into the lists, 0 to 3.
- * @param flag Passed to the model loader.
+ * @param builds_packets Nonzero to build the model packets straight away.
  * @return 1 if the model was created, otherwise 0.
- *
- * TODO: My guess is that textures, resources and shadow hold what their names say.
  */
-u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, LibUpdateList* render_list,
-                       u8 keeps_ambient, s32 list_mode, u8 flag)
+u8 create_battle_model(BattleModelObject* self, LibDisplay* display, LibUpdateList* update_list, LibLightList* lights,
+                       LibDisplayManager* display_manager, LibUpdateList* render_list, u8 keeps_ambient, s32 list_mode, u8 builds_packets)
 {
     if (self->model == 0)
     {
@@ -767,14 +765,14 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
 
     if (list_mode == 0)
     {
-        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)render_list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, display, update_list, lights, display_manager, (LibRenderer*)render_list, builds_packets != 0);
         self->model->skip_static_model_updates(1);
         lib_scene_enable_box_cull(self->model, 1);
     }
     else if (list_mode == 2 || list_mode == 3)
     {
         LibListSentinel* list_head = render_list->sentinel.previous;
-        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)render_list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, display, update_list, lights, display_manager, (LibRenderer*)render_list, builds_packets != 0);
 
         self->model->skip_static_model_updates(1);
         lib_scene_enable_box_cull(self->model, 1);
@@ -815,7 +813,7 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
             return 0;
         }
 
-        loaded = lib_scene_build_objects(self->model, (LibDisplay*)textures, (LibUpdateList*)resources, lights, (LibDisplayManager*)shadow, (LibRenderer*)list, flag != 0);
+        loaded = lib_scene_build_objects(self->model, display, update_list, lights, display_manager, (LibRenderer*)list, builds_packets != 0);
 
         self->model->skip_static_model_updates(1);
         lib_scene_enable_box_cull(self->model, 1);
@@ -883,21 +881,10 @@ u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLi
     return 1;
 }
 
-u8 create_battle_model(BattleStage* self, void* textures, void* resources, LibLightList* lights, void* shadow, LibUpdateList* render_list,
-                       u8 keeps_ambient, s32 list_mode, u8 flag);
-
 /** @brief Nothing to do here. */
 void BattleModelObject::on_model_created()
 {
 }
-
-struct Battle270F90Object2
-{
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x34];
-    LibListObject* unk50;
-};
 
 /**
  * @brief Give a model object its model data.
@@ -905,25 +892,24 @@ struct Battle270F90Object2
  * @param data Model data.
  * @param uses_in_place Nonzero to use the data where it is instead of loading it.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void load_model_data(Battle270F90Object2* self, void* data, s32 uses_in_place)
+void load_model_data(BattleModelObject* self, void* data, s32 uses_in_place)
 {
-    if (self->unk50 == 0)
+    if (self->model == 0)
     {
-        LibListObject* model = (LibListObject*)new (134, g_base_polygon_cpp_name) BattleScene;
+        BattleScene* model = new (134, g_base_polygon_cpp_name) BattleScene;
 
-        self->unk50 = model;
+        self->model = model;
     }
 
     if (uses_in_place == 0)
     {
-        lib_scene_load_data((LibEntryManager*)self->unk50, (struct ResidentResourceHeader*)data);
-        self->unk18 = 0;
+        lib_scene_load_data((LibEntryManager*)self->model, (struct ResidentResourceHeader*)data);
+        self->scene_data = 0;
         return;
     }
 
-    lib_scene_use_data((LibEntryManager*)self->unk50, (u8*)data);
-    self->unk18 = (s32)data;
+    lib_scene_use_data((LibEntryManager*)self->model, (u8*)data);
+    self->scene_data = (s32)data;
 }
 
 /**

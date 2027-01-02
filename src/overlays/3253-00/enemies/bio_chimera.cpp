@@ -533,7 +533,7 @@ void* BattleBioChimeraActor::create_biochimera_effect(Battle316B20Object3* entri
             effect->end_limit = duration;
         }
 
-        effect->unk458[0] = is_timed;
+        effect->loops_motion = is_timed;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->has_filters = 1;

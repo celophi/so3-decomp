@@ -8,7 +8,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
@@ -202,7 +201,7 @@ s32 BattleAngelFeatherEffect::load_angel_feather(void* model_data, s32 animation
     bool was_added;
     s32 texture;
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

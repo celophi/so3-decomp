@@ -30,7 +30,7 @@ void BattleMagicScript::create_earth_grave_attack()
         vu0_begin_move_along_xyz(&position, &direction, caster->radius);
         attack->set_actors(targets[0], caster);
         attack->set_attack(0, 6);
-        attack->unk458[0] = 0;
+        attack->loops_motion = 0;
         // TODO: My guess is that the original kept the sum in a vector register type; the store comes this late.
         vu0_end_move_along_xyzw(&attack->position);
         s32 shape_data = battle_get_indexed_entry(&data, 0);

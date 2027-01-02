@@ -11,7 +11,6 @@
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
@@ -553,7 +552,7 @@ s32 start_added_blast_shots(BattleAddedRollingShot* self, BattleAddedAttackSetti
     self->mp_damage = params->mp_damage;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x3A), 0, 0) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x3A), 0, 0) == 0)
     {
         return 0;
     }
@@ -1282,7 +1281,7 @@ s32 start_added_scatter_shots(BattleAddedScatterShots* self, BattleAddedAttackSe
     self->mp_damage = params->mp_damage;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (!(load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x39), 0, 0) & 0xFF))
+    if (!(((BattleModelEffect*)self)->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x39), 0, 0) & 0xFF))
     {
         return 0;
     }
@@ -2091,7 +2090,7 @@ s32 start_added_ring_shots(BattleAddedRingShots* self, BattleAddedAttackSettings
     self->mp_damage = params->mp_damage;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x38), 0, 0) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x38), 0, 0) == 0)
     {
         return 0;
     }
@@ -2735,7 +2734,7 @@ s32 start_added_homing_shots(BattleAddedHomingShots* self, BattleAddedAttackSett
     self->mp_damage = params->mp_damage;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x36), 0, 0) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x36), 0, 0) == 0)
     {
         return 0;
     }
@@ -3143,7 +3142,7 @@ s32 BattleAddedDivingShot::start_added_diving_shot(BattleAddedAttackSettings* pa
     mp_damage = params->mp_damage;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry(&resources, 0x37), 0, 0) == 0)
+    if (BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x37), 0, 0) == 0)
     {
         return 0;
     }
@@ -3478,7 +3477,7 @@ s32 BattleAddedRollingShot::start_added_rolling_shot(BattleAddedAttackSettings* 
     spin_node = 0;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry(&resources, 0x35), 0, 0) == 0)
+    if (BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x35), 0, 0) == 0)
     {
         return 0;
     }

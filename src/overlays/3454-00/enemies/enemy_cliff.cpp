@@ -903,7 +903,7 @@ void BattleEnemyCliffActor::update_skill_3()
             effect2->target = this;
             effect2->attacker = this;
             ((BattleEffectOwner*)&effect2->pool)->link_owner();
-            effect2->unk458[0] = 0;
+            effect2->loops_motion = 0;
             bool has_failed = 1;
             u8 is_loaded = effect2->load((void*)(battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x20)),
                                                 battle_get_indexed_entry((BattleIndexedData*)records, (s32)0x21), 0, 0);

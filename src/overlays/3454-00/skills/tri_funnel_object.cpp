@@ -1120,7 +1120,7 @@ void BattleTriFunnelBall::update()
                             explosion->attacker = self->unk338;
                             static_cast<BattleEffectOwner&>(*explosion).link_owner();
                             set_origin(explosion, self->unk358, self->unk35c);
-                            explosion->unk458[0] = 0;
+                            explosion->loops_motion = 0;
 
                             if (explosion->load((void*)(battle_get_indexed_entry((BattleIndexedData*)record, (s32)6)),
                                                        battle_get_indexed_entry((BattleIndexedData*)record, (s32)7), source, 1) &

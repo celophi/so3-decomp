@@ -1,5 +1,4 @@
 #include "overlays/3253-00/enemies/machine03.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/system/Init.h"
 #include "overlays/3253-00/characters/enemy_character.h"
@@ -287,7 +286,7 @@ void BattleMachine03Actor::update_skill_2()
                 float end_time = (float)(u32)end_frame;
                 target->add_window(8, start_time, end_time);
                 BattleGeneralAttack* attack2 = this->attack.object;
-                attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
+                attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
 
             if (is_same_object(this->attack.get(), 0) != 0)
@@ -351,7 +350,7 @@ void BattleMachine03Actor::update_skill_1()
                 this->attack.object->set_window_down_chance(window, 0xFF);
                 this->attack.object->set_window_knockback(window, 15.0f, 25.0f);
                 void* attack2 = this->attack.object;
-                ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
+                ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
             }
 
             if (is_same_object(this->attack.get(), 0) != 0)

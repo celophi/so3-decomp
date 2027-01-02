@@ -106,7 +106,7 @@
 #include "effects/ring_object.cpp"
 #include "effects/change_clut_object.cpp"
 #include "effects/battle_field_modifier.cpp"
-#include "effects/base_polygon_object.cpp"
+#include "effects/BasePolygonObject.cpp"
 #include "effects/breath_object.cpp"
 #include "effects/counter_aura_object.cpp"
 #include "effects/status_effect.cpp"

@@ -204,8 +204,6 @@ public:
     s8 unk2eaa;
 };
 
-u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Find an entry in a table of offsets.
  * @param data Table, or null.
@@ -356,8 +354,8 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
         scale_enemy_for_difficulty((BattleActor*)actor);
     }
 
-    load_model_data((BattleStage*)actor, find_entry(file, entry_count, 1), 1);
-    create_battle_model(actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0);
+    load_model_data((BattleModelObject*)actor, find_entry(file, entry_count, 1), 1);
+    create_battle_model((BattleModelObject*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0);
     ((BattleEffectBody*)actor)->set_model_fog(app->camera->camera->fog_enabled);
 
     if (is_enemy == 0)
@@ -507,7 +505,7 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
 
         if ((type & 0xFF00) == 0x2100)
         {
-            ((BattleGeneralAttack*)actor)->load_motion((s32)find_entry(file, entry_count, i), (u32)motion_slot, type, 1);
+            ((BattleEffectBody*)actor)->load_motion((s32)find_entry(file, entry_count, i), (u32)motion_slot, type, 1);
             motion_slot++;
         }
     }
@@ -532,7 +530,7 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
                     {
                         u8 number = (u8)type;
                         number += (u8)(i * 8);
-                        ((BattleGeneralAttack*)actor)->load_motion((s32)find_entry(skill_data, count, j), (u32)motion_slot, number, 1);
+                        ((BattleEffectBody*)actor)->load_motion((s32)find_entry(skill_data, count, j), (u32)motion_slot, number, 1);
                         motion_slot++;
                     }
 

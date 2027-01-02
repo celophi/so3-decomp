@@ -131,7 +131,7 @@ void BattleRogerActor::update_stream_attack_skill()
             effect->follows_owner_position = 1;
             effect->follows_owner_rotation = 1;
             effect->follows_owner_direction = 0;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->laser_model_data = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)7);
             effect->burst_data = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)8);
             s32 shell_shape = battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)6);

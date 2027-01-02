@@ -1,6 +1,6 @@
 #include "overlays/3454-00/effects/change_clut_object.h"
 #include "overlays/3454-00/characters/base_polygon.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/outside_functions.h"
@@ -34,7 +34,7 @@ s32 BattlePolygonObject::load_effect_textures(Battle3AF290Object* model_data, s3
     FieldVec4A hidden_position;
     Battle3AF290Object3 color;
 
-    if (load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, binds_shape) == 0)
+    if (BattleModelEffect::load(model_data, shape_data, binds_shape) == 0)
     {
         return 0;
     }

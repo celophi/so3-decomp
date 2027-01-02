@@ -4,7 +4,6 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/souffle_dance_object.h"
 #include "overlays/3454-00/skills/burst_emission.h"
@@ -15,7 +14,7 @@
  */
 void BattleSouffleDanceEffect::fade_out_burst_emission()
 {
-    fade_out_effect((BattleEffect*)this);
+    BattleEffect::fade_out();
 
     if (has_started_fading != 0)
     {

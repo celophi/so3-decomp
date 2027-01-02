@@ -2,7 +2,6 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_item_effects.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 
@@ -13,9 +12,6 @@ struct Battle3772A0Object2;
 struct Battle377550Object2;
 struct Battle377630Object;
 struct Battle377630Object4;
-class Battle3B31B0Object2;
-class Battle3B3710Object4;
-struct Battle3B3C00Object2;
 
 extern u8 D_3DDD20[];
 
@@ -69,7 +65,7 @@ struct Battle376C90Object3
 void update_fading_item_effect(s32 self)
 {
     Battle376C90Object2* effect = (Battle376C90Object2*)self;
-    func_003B3710((Battle3B3710Object4*)effect);
+    ((BattleModelEffect*)effect)->BattleModelEffect::update();
 
     if (g_battle->status->pause_flags == 0 && effect->unk1e9 == 0)
     {
@@ -255,7 +251,7 @@ u8 start_item_effect_on_actor(Battle377190Object* self, void* model_data, s32 an
     self->unk3a6 = 0;
     self->unk3a7 = 0;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, 0, 0) == 0)
+    if (((BattleEffect*)self)->BattleEffect::load(model_data, animation_data, 0, 0) == 0)
     {
         return 0;
     }
@@ -332,7 +328,7 @@ u8 start_item_effect_model_on_actor(Battle3772A0Object* self, void* model_data, 
     self->unk1e6 = 0;
     self->unk1e7 = 0;
 
-    if (load_model_effect((Battle3B3C00Object2*)self, model_data, 0, 0) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load(model_data, 0, 0) == 0)
     {
         return 0;
     }

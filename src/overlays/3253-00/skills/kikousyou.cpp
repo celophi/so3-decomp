@@ -146,7 +146,7 @@ void BattleAlbelActor::update_albel_kikousyou()
                     BattleIndexedData* data = &ability_data[find_ability_slot(ability)];
                     s32 shape_source = battle_get_indexed_entry(data, 4);
                     s32 shape_data = battle_copy_aligned(shape_source, battle_get_indexed_entry(data, 5) - shape_source);
-                    shot->unk458[0] = 0;
+                    shot->loops_motion = 0;
                     bool has_failed = 1;
 
                     if (shape_data != 0 && shot->load((void*)battle_get_indexed_entry(data, 2), battle_get_indexed_entry(data, 3), shape_data, 1) & 0xFF)

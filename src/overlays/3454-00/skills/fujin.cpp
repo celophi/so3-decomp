@@ -412,7 +412,7 @@ void BattleNelActor::update_fujin_skill()
             effect->set_attack(2, ability);
             FieldVec4A start_position = position;
             effect->position = start_position;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             void* manager = (void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, 2);
             s32 shape_data = battle_copy_aligned((s32)manager, battle_get_indexed_entry((BattleIndexedData*)ability_data, 3) - (s32)manager);
             bool has_failed = 1;

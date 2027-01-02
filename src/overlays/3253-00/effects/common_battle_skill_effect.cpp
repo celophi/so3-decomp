@@ -3,6 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_spark_settings.h"
@@ -11,7 +12,6 @@
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element2.h"
 #include "overlays/3253-00/characters/character_element3.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -471,7 +471,7 @@ s32 BattleCommonSkillEffect::start_common_skill_effect(BattleActor* actor)
     position = start_position;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)this, (void*)battle_get_indexed_entry(&resources, 10), 0, 0) == 0)
+    if (BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 10), 0, 0) == 0)
     {
         return 0;
     }
@@ -609,7 +609,7 @@ s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* e
     self->toss_speed = toss_speed * (0.5f + 0.5f * resident_random_fraction());
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_effect((Battle3B31B0Object2*)self, (void*)battle_get_indexed_entry(&resources, 8),
+    if (self->BattleEffect::load((void*)battle_get_indexed_entry(&resources, 8),
                     battle_get_indexed_entry(&resources, 9), 0, 0) == 0)
     {
         return 0;

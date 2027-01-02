@@ -1,13 +1,13 @@
 #include "overlays/3253-00/skills/flash_chariot_object.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/skills/skill_checks.h"
 #include "overlays/lib/vector.h"
 
@@ -144,7 +144,7 @@ void BattleFlashChariotEffect::update()
         case 0:
             if (!(self->motion_player.get_frame() < 166.0f))
             {
-                self->start_effect_sequencer((void*)self->end_sequence, 1);
+                self->start_sequencer((void*)self->end_sequence, 1);
                 self->third_step++;
                 return;
             }

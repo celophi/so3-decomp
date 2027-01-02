@@ -4,8 +4,8 @@
 #include "types.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/characters/character_animation.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 
 class BattleGeneralAttack;
 class BattleNelActor;
@@ -21,7 +21,7 @@ public:
     /** @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run. */
     void start_strikes()
     {
-        start_effect_sequencer(strike_sequence, 0);
+        start_sequencer(strike_sequence, 0);
         motion_player.set_repeat(0);
         motion_player.set_frame(61.0f);
         hit_interval = 15.0f;

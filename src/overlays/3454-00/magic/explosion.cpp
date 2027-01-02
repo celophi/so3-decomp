@@ -80,7 +80,7 @@ void BattleMagicScript::create_explosion()
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->set_attack(0, 0xC);
-        effect->unk458[0] = 0;
+        effect->loops_motion = 0;
         FieldVec4A position = target_actor->position;
         position.y = get_ground_height(&position);
         effect->position = position;

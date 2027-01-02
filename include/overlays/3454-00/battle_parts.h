@@ -119,29 +119,31 @@ static inline void stop_each_emitter(LibParticleEmitter** const& list, const u8&
 }
 
 /**
- * @brief Move every part of a list out of sight, walking the list with a pointer.
- * @param list The parts, or null.
- * @param part_count Number of parts.
+ * @brief Let the particles that every emitter of an effect still sends out fade away quickly.
+ * @param list The emitters, or null.
+ * @param emitter_count Number of emitters.
+ * @param fade_timer Time the fade has lasted. Nothing happens once it has begun.
  */
-template <class List> static inline void hide_each_part(List* const& list, const u8& part_count)
+static inline void start_emitter_fade(LibParticleEmitter** const& list, const u8& emitter_count, float fade_timer)
 {
-    s32 count;
-    List* parts;
-    s32 i;
-    parts = list;
-    count = part_count;
-
-    if (parts != 0)
+    if (fade_timer == 0.0f)
     {
-        for (i = 0; i < count; i++)
-        {
-            if (parts->unk00[0] != 0)
-            {
-                parts->unk00[0]->unk29c = -256.0f;
-                parts->unk00[0]->unk2bc = -128.0f;
-            }
+        s32 count;
+        LibParticleEmitter** emitter = list;
+        count = emitter_count;
 
-            parts = (List*)((u8*)parts + 4);
+        if (emitter != 0)
+        {
+            for (s32 i = 0; i < count; i++)
+            {
+                if (*emitter != 0)
+                {
+                    (*emitter)->unk290.w = -256.0f;
+                    (*emitter)->unk2b0.w = -128.0f;
+                }
+
+                emitter++;
+            }
         }
     }
 }

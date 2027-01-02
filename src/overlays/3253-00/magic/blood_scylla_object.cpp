@@ -2,13 +2,13 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_damage.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/spark_object.h"
@@ -36,7 +36,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
         effect->position = position;
         rotation = *(FieldVec4A*)&caster->rotation;
         *(FieldVec4A*)&effect->rotation = rotation;
-        effect->unk458[0] = 0;
+        effect->loops_motion = 0;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->follows_owner_position = 1;
@@ -539,7 +539,7 @@ static inline s32 list_victims(BattleBloodScyllaEffect* self, bool is_enemy)
  */
 s32 BattleBloodScyllaEffect::load_blood_scylla(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
