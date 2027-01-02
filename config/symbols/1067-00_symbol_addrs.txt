@@ -3333,7 +3333,7 @@ bind_to_actor__16FieldLookAtStateFP18FieldAnimatedActor = 0x0028F690; // type:fu
 move_gaze__14FieldActorEyesFfffff = 0x0028F710; // type:func
 set_mode__14FieldActorEyesFffi = 0x0028F8F0; // type:func
 advance_frame__14FieldActorEyesFv = 0x0028F970; // type:func
-init_for_actor__14FieldActorEyesFP18FieldAnimatedActor = 0x0028FFD0; // type:func
+__ct__14FieldActorEyesFP18FieldAnimatedActor = 0x0028FFD0; // type:func
 
 // CharacterFace.cpp
 apply_mouth_cell__15FieldMouthCellsFv = 0x002900A0; // type:func

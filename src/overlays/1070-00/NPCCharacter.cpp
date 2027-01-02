@@ -1821,14 +1821,7 @@ void setup_actor_helpers(FieldCharacterActor* actor)
         actor->look_at->bind_to_actor(actor);
     }
 
-    FieldActorEyes* eyes = static_cast<FieldActorEyes*>(operator new(sizeof(FieldActorEyes), 985, g_npccharacter_cpp_name));
-
-    if (eyes)
-    {
-        eyes = eyes->init_for_actor(actor);
-    }
-
-    actor->eyes = eyes;
+    actor->eyes = new (985, g_npccharacter_cpp_name) FieldActorEyes(actor);
 
     if (!actor->eyes)
     {
@@ -2077,7 +2070,7 @@ void FieldLookAtState::reset_look_at()
     head = 0;
     spine = 0;
     target_id = 0;
-    mode = 1;
+    mode = LOOK_AT_TARGET;
     flags = 0;
     gesture_offset = 0.0f;
     gesture_time = 0.0f;

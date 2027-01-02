@@ -1,4 +1,3 @@
-#include "include_asm.h"
 #include "overlays/1067-00/actor_look_at.h"
 #include "overlays/lib/texture_scroll_channel.h"
 #include "overlays/1067-00/foot_placement.h"
@@ -46,6 +45,10 @@
 #define EYELID_SHUT_WEIGHT 100.0f
 #define BLINK_SHUT_TIME -100.0f
 #define BLINK_END_TIME -200.0f
+#define BLINK_WAIT_BASE 5
+#define BLINK_WAIT_STEP 10
+#define BLINK_WAIT_LIMIT_BASE 60
+#define BLINK_WAIT_LIMIT_STEP 200
 
 /**
  * @brief Measure the vector's xyz length.
@@ -98,7 +101,7 @@ static inline void find_look_target(const FieldLookAtState* look, u8 kind, Field
 {
     if (kind == LOOK_AT_OFF)
     {
-        active = 0;
+        active = false;
     }
     // TODO: I found nothing that sets target_object or this flag, so I think it is left over.
     else if ((look->flags & LOOK_AT_OBJECT) && look->target_object)
@@ -126,7 +129,7 @@ static inline void find_look_target(const FieldLookAtState* look, u8 kind, Field
 
         if (!object)
         {
-            active = 0;
+            active = false;
         }
         else if (object->type_flags & FIELD_TYPE_CHARACTER)
         {
@@ -134,13 +137,13 @@ static inline void find_look_target(const FieldLookAtState* look, u8 kind, Field
 
             if (!get_look_at_head(character))
             {
-                active = 0;
+                active = false;
             }
             else
             {
                 FieldExtraMatrixTransform* other = get_look_at_head(character);
 
-                // turn_head tests its own head the other way round.
+                // TODO: turn_head updates a head whose matrix isn't ready, this one a head whose matrix is; looks like an original bug.
                 if (other->matrix_ready)
                 {
                     other->update_transform_matrix();
@@ -282,7 +285,7 @@ void FieldLookAtState::turn_head()
         return;
     }
 
-    bool active = 1;
+    bool active = true;
     u8 kind = mode & LOOK_AT_KIND_MASK;
     u8 gesture = mode >> LOOK_GESTURE_SHIFT & 0xF;
     FieldVec4B target;
@@ -317,7 +320,7 @@ void FieldLookAtState::turn_head()
         target -= work;
         float distance = field_length(target);
 
-        if (!(distance <= max_distance) || distance < MIN_LOOK_DISTANCE)
+        if (distance > max_distance || distance < MIN_LOOK_DISTANCE)
         {
             goal.z += LOOK_AHEAD;
         }
@@ -525,7 +528,7 @@ void FieldActorEyes::move_gaze(float left_x, float left_y, float right_x, float 
         }
         else
         {
-            // The eyes are the wrong way round here; advance_frame corrects them a frame later.
+            // TODO: the eyes are the wrong way round here, looks like an original bug. advance_frame corrects them, except an eye that looks straight ahead.
             LibTextureScrollChannel* eye1 = eye1_scroll;
 
             if (eye1)
@@ -631,8 +634,9 @@ static inline void step_eyelid(FieldActorEyes* eyes)
         {
             lib_morph_target_set_weight(eyes->morph, 0.0f);
 
-            // The second sign is flipped compared with the picture eyelids below, so the waits differ.
-            eyes->blink_timer = resident_random_range((EYE_MODE_CLOSED - eyes->mode) * 10 + 5, (eyes->mode - EYE_MODE_CLOSED) * 200 + 60);
+            // TODO: the second sign is the other way round for the picture eyelids below, so the waits differ a little; looks like an original bug.
+            eyes->blink_timer = resident_random_range((EYE_MODE_CLOSED - eyes->mode) * BLINK_WAIT_STEP + BLINK_WAIT_BASE,
+                                                      (eyes->mode - EYE_MODE_CLOSED) * BLINK_WAIT_LIMIT_STEP + BLINK_WAIT_LIMIT_BASE);
         }
         else
         {
@@ -755,7 +759,8 @@ static inline void step_eye_cell(FieldActorEyes* eyes)
 
             if (eyes->blink_frame == 0)
             {
-                eyes->blink_timer = resident_random_range((EYE_MODE_CLOSED - eyes->mode) * 10 + 5, (EYE_MODE_CLOSED - eyes->mode) * 200 + 60);
+                eyes->blink_timer = resident_random_range((EYE_MODE_CLOSED - eyes->mode) * BLINK_WAIT_STEP + BLINK_WAIT_BASE,
+                                                          (EYE_MODE_CLOSED - eyes->mode) * BLINK_WAIT_LIMIT_STEP + BLINK_WAIT_LIMIT_BASE);
             }
         }
 
@@ -779,6 +784,7 @@ void FieldActorEyes::advance_frame()
     {
         step_gaze(gaze[i], gaze_rates[i]);
 
+        // TODO: this also skips the last step back to the middle, so the eyes stop just short of it; looks like an original bug.
         if (gaze[i].x == 0.0f && gaze[i].y == 0.0f)
         {
             continue;
@@ -831,9 +837,8 @@ void FieldActorEyes::advance_frame()
 /**
  * @brief Start with the eyes blinking and looking ahead.
  * @param actor Owning actor.
- * @return The constructed state.
  */
-FieldActorEyes* FieldActorEyes::init_for_actor(FieldAnimatedActor* actor)
+FieldActorEyes::FieldActorEyes(FieldAnimatedActor* actor)
 {
     this->actor = actor;
     morph = 0;
@@ -856,6 +861,4 @@ FieldActorEyes* FieldActorEyes::init_for_actor(FieldAnimatedActor* actor)
         gaze[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
         gaze_rates[i] = FieldVec4A(0.0f, 0.0f, 0.0f, 0.0f);
     }
-
-    return this;
 }

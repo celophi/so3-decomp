@@ -120,6 +120,12 @@ enum FieldEyeSides
 struct FieldActorEyes
 {
     /**
+     * @brief Start with the eyes blinking and looking ahead.
+     * @param actor Owning actor.
+     */
+    FieldActorEyes(FieldAnimatedActor* actor);
+
+    /**
      * @brief Move both eyes' gaze over a number of frames.
      * @param left_x Left eye's x goal.
      * @param left_y Left eye's y goal.
@@ -139,13 +145,6 @@ struct FieldActorEyes
 
     /** @brief Advance the gaze and the eyelids by a frame. */
     void advance_frame();
-
-    /**
-     * @brief Start with the eyes blinking and looking ahead.
-     * @param actor Owning actor.
-     * @return The constructed state.
-     */
-    FieldActorEyes* init_for_actor(FieldAnimatedActor* actor);
 
     FieldAnimatedActor* actor;
     LibMorphTarget* morph;

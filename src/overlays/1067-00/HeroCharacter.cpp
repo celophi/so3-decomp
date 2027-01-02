@@ -567,7 +567,7 @@ static inline void reset_look_at(FieldLookAtState* look)
     look->head = 0;
     look->spine = 0;
     look->target_id = 0;
-    look->mode = 1;
+    look->mode = LOOK_AT_TARGET;
     look->flags = 0;
     look->gesture_offset = 0.0f;
     look->gesture_time = 0.0f;
