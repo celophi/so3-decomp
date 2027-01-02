@@ -1,7 +1,6 @@
-# Discovered Bugs
+# Character Bugs
 
-These are bugs I've discovered in the original game while working on this
-project.
+These are bugs in how characters look and move.
 
 ## Hair That Covers the Screen
 
@@ -52,3 +51,32 @@ thought it was just the emulator. In a way, they'd be half right.
 
 If it bothers you, try changing the VU0 clamping mode to "Extra" in PCSX2. That
 should stop it.
+
+## Eyes That Don't Quite Center
+
+Scenes can move a character's eyes over a few frames. When they move back to the
+center, the game skips the very last step, so they stop a tiny bit short of it.
+
+This happens all the time, but it's only off by about a pixel of the eye
+texture. I don't think anyone would notice.
+
+## Swapped Eyes
+
+When a scene moves the eyes right away instead of over time, some models get the
+left eye's position on the right eye, and the other way around. The next frame
+usually fixes it.
+
+I don't think you can see this one either. The scenes only use tiny movements,
+and those models round most of them down to nothing.
+
+## Looking at Where a Head Was
+
+When a character looks at someone, the game first checks if it needs to update
+the position of the other person's head. That check is backwards. They might be
+looking at where the head was a moment ago.
+
+## Uneven Blinking
+
+Characters blink at random. The blink code exists twice, once for 3D eyelids and
+once for eyes that are just pictures. One of them has a flipped sign, so the
+waits are a little different. It's only about half a second for most characters.
