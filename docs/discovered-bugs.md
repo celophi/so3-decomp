@@ -1,0 +1,54 @@
+# Discovered Bugs
+
+These are bugs I've discovered in the original game while working on this
+project.
+
+## Hair That Covers the Screen
+
+I was recording a video of a battle in PCSX2 (a PS2 emulator) when huge blue
+shapes started flashing over the whole screen. They only lasted for a frame or
+two. I thought something was wrong with the camera, but it turned out to be
+Fayt's hair lol!
+
+I also thought it was my fault, because I was testing a mod at the time. It
+isn't. The same thing happens with the original disc.
+
+### Details
+
+Hair in this game moves with physics. Each strand is a chain of points, and
+things like gravity and wind push those points around. Some attacks create their
+own wind, so that hair moves when they go off.
+
+Every wind has a position, and the hair gets pushed away from it. The bug is
+that a new wind can start pushing before the game has set its position. Until
+then, the position is whatever was left in that part of memory by something else
+(this is called uninitialized memory).
+
+Most of the time, the leftover value is harmless. The wind ends up being so far
+away that it doesn't do anything. Once in a while, the value is one that breaks
+the math, and the hair gets thrown as far as a number can go.
+
+### PS2 Differences
+
+This is the part I find interesting. Most computers set aside some values to mean
+"not a number", or NaN. Any math that uses a NaN is ruined, because the result is
+usually NaN too.
+
+The PS2 doesn't have NaN. Those same values are just really big numbers. So the
+wind is really far away, the push is basically zero, and the hair looks normal.
+The bug is still there, but you can't see it.
+
+PCSX2 runs on a PC, which does have NaN. It tries to work around the difference,
+but with the default settings this one gets through.
+
+That means the developers probably had no way of seeing this.
+
+### Discovery
+
+I looked around online and couldn't find anyone talking about this...
+
+It's rare and over in a blink. My guess is that other people have seen it and
+thought it was just the emulator. In a way, they'd be half right.
+
+If it bothers you, try changing the VU0 clamping mode to "Extra" in PCSX2. That
+should stop it.
