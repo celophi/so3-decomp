@@ -97,7 +97,7 @@
 #include "overlays/lib/animation_channels.h"
 #include "overlays/lib/field_runtime.h"
 #include "overlays/1067-00/camera_motion.h"
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 #include "overlays/1070-00/debug_build.h"
 #include "types.h"
 

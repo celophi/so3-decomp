@@ -37,3 +37,9 @@ These are mistakes in the code that you probably won't ever notice.
 - When a script starts one of a map's animations, it also passes a second number.
   The game saves it, but never uses it. My guess is that it was going to be the
   speed. Every script passes 1, so nothing is missing.
+- Some characters have more than one set of eye pictures. When a scene holds
+  their eyelids in place, the game always uses the first set. I don't think any
+  scene does this to those characters.
+- When a scene opens a character's eyes, the game always starts from fully shut.
+  If they're already open, they'd snap shut first. Almost every scene closes them
+  before opening them anyway.

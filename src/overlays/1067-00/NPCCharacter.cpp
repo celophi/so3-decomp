@@ -37,7 +37,7 @@
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/character_stream_request.h"
 #include "overlays/1067-00/AnimationCharacter.h"
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 #include "overlays/1067-00/field_context.h"
 
 extern const char g_character_transform_name[];

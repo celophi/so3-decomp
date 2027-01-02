@@ -75,6 +75,16 @@ When a character looks at someone, the game first checks if it needs to update
 the position of the other person's head. That check is backwards. They might be
 looking at where the head was a moment ago.
 
+## Shaking Heads
+
+When a character is looking at something and it ends up almost exactly to their
+side, their head shakes back and forth and never stops. The game turns the head
+too far each time, then has to turn it back.
+
+I got this to happen in PCSX2 by turning the player myself. It's usually only
+about 6 degrees. Some scenes turn heads much faster, and at the fastest speed it
+jumped 54 degrees every frame. I haven't seen it happen in a real scene, though.
+
 ## Uneven Blinking
 
 Characters blink at random. The blink code exists twice, once for 3D eyelids and

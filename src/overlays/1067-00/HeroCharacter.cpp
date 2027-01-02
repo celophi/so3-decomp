@@ -32,7 +32,7 @@
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/FldScenario.h"
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 
 // TODO: The transitions inline all six Lib base destructors, and so does the unit's ~LibTransformOwner copy.
 #pragma inline_depth(6)

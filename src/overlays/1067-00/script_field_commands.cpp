@@ -35,7 +35,7 @@
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/menu_camera.h"
-#include "overlays/1067-00/actor_look_at.h"
+#include "overlays/1067-00/CharacterLookAt.h"
 #include "overlays/1067-00/occluder_manager.h"
 #include "overlays/1067-00/save_point.h"
 
