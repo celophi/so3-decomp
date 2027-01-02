@@ -33,4 +33,4 @@ These are mistakes in the code that you probably won't ever notice.
 - There's a limit on how many moving parts can blend at once, and the game never
   checks if it ran out. It'd probably crash. I don't think it can happen, though.
   If every character in the busiest map did their biggest blend at once, it'd use
-  756 of 2801, and the battles I tried in PCSX2 never used more than 39 of 645.
+  756 of 2801, and the battles I tried in PCSX2 never used more than 51 of 645.

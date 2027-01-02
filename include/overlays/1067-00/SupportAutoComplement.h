@@ -74,13 +74,24 @@ static inline void release_slerp_track(LibTrackRoot* track)
     track->release();
 }
 
+/** Tracks for rotations that turn straight from one key to the next. */
+extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
+
 /**
- * @brief Give a new slerp track one key: a rotation curve's first pose.
- * @param track Track to fill.
- * @param curve Rotation curve.
+ * @brief Take a free track from a pool.
+ * @param pool Pool to take from; may be null.
+ * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
-static inline void set_first_pose(LibPooledSlerpQuaternionTrack* track, LibTrackRoot* curve)
+LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
+
+/**
+ * @brief Take a slerp track from the pool and give it one key: a rotation curve's first pose.
+ * @param curve Rotation curve.
+ * @param track Receives the track.
+ */
+static inline void make_stand_in(LibTrackRoot* curve, LibPooledSlerpQuaternionTrack*& track)
 {
+    track = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
 #ifdef SO3_FIELD_1070
     track->allocate_keys(1);
 #else
@@ -91,15 +102,5 @@ static inline void set_first_pose(LibPooledSlerpQuaternionTrack* track, LibTrack
     curve->evaluate(0.0f, &pose);
     track->append_key(&pose, 0, 0, 0.0f);
 }
-
-/** Tracks for rotations that turn straight from one key to the next. */
-extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
-
-/**
- * @brief Take a free track from a pool.
- * @param pool Pool to take from; may be null.
- * @return The track with its state reset, or null when there is no pool or every slot is used.
- */
-LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
 
 #endif

@@ -615,6 +615,18 @@ public:
     virtual void update();
 
     /**
+     * @brief Virtual slot 0x1C; nothing calls or overrides it.
+     * @return Always zero.
+     */
+    virtual s32 func_slot1C();
+
+    /**
+     * @brief Virtual slot 0x20; nothing calls or overrides it.
+     * @return Always zero.
+     */
+    virtual s32 func_slot20();
+
+    /**
      * @brief Mark or clear the skip flag of every populated entry bound to a target.
      * @param target Bound target to match.
      * @param skip Nonzero to skip the target's entries, zero to apply them again.

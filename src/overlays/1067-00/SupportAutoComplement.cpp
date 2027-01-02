@@ -58,8 +58,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
         if (entry && entry->type == LIB_ANIMATION_TYPE_ROTATION_CURVE)
         {
             saved->save(index, entry, curve);
-            replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
-            set_first_pose(replacement, curve);
+            make_stand_in(curve, replacement);
             lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
             count++;
             saved++;

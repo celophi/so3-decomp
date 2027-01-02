@@ -40,12 +40,6 @@ s32 lib_animation_apply(LibAnimation* object, float frame, s32 mode);
  */
 s32 lib_animation_apply_target(LibAnimation* object, LibAnimationTarget* target, float frame, s32 mode);
 
-/** Return the fixed value 0. */
-s32 func_004B3D60(void* object);
-
-/** Return the fixed value 0. */
-s32 func_004B3D70(void* object);
-
     /**
      * @brief Set a morph target's weight, clamped to its shape's range, and mark its owner when it becomes active.
      * @param target Morph target.
