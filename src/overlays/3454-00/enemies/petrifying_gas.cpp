@@ -68,8 +68,8 @@ struct Battle315670Object6
 {
     u8 unk00[0x543];
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;
@@ -241,10 +241,10 @@ void update_petrifying_gas(Battle315670Object12* self)
                             hit_position.x += x * radius;
                             hit_position.z += z * radius;
                             Battle315670Object6* owner = self->unk98;
-                            owner->overrides_silent_hit = 1;
-                            owner->silent_hit = 1;
+                            owner->overrides_ranged_hit = 1;
+                            owner->ranged_hit = 1;
                             battle_apply_attack_hit(owner, actor, &hit_position, 1, 0x12, 0, 0x100, 0, 0);
-                            owner->overrides_silent_hit = 0;
+                            owner->overrides_ranged_hit = 0;
                             self->unk68[index2] = 45.0f;
                         }
 

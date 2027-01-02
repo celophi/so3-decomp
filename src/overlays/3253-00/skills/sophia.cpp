@@ -228,7 +228,7 @@ void BattleSophiaActor::update_sophia_strong_short_attack()
                     attack->pool = 4;
                     attack->slot = slot;
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text);
+                    attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy01_text);
                     attack->hit_interval = 15.0f;
                     attack->add_window(4, 119.0f, 162.0f);
                     attack_effect.pool = 4;

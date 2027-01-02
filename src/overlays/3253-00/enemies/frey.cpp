@@ -227,7 +227,7 @@ s32 shoot_freya_shot(Battle30BE20Object7* self, Battle30BE20Object8* ref)
         flight2->unk2b5 = 1;
         flight2->unkd8 = 1;
         flight2->unkdc = 0x461C3C00;
-        set_hit_flash((Battle3B4160Object*)&flight2->unkd0, 0x27, 0);
+        ((BattleEffectOwner*)&flight2->unkd0)->set_hit_flash(HIT_FLASH_WHITE | HIT_FLASH_LARGE, 0);
         LibTransform* body_node = self->unk28c;
 
         if (body_node == 0)

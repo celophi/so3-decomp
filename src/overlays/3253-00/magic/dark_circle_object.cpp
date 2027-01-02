@@ -395,7 +395,7 @@ void BattleDarkCircleEffect::update()
         case 1:
             FieldVec4A center = position;
             void* caster = attacker;
-            u8 target_side = ((BattleActor*)this->target)->is_enemy;
+            u8 target_side = this->target->is_enemy;
             s32 index = 0;
             BattleCharacterManager* actors = g_battle->app->characters;
 

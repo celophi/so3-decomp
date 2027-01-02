@@ -17,7 +17,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief Let the lightning look for its next target: a random other opponent within 750 units, or else the nearest one. */
     void find_next_raikouha_target();

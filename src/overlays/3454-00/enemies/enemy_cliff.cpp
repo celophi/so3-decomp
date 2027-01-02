@@ -491,8 +491,8 @@ void BattleEnemyCliffActor::update_skill_4()
 
         if (effect2 != 0)
         {
-            effect2->target = (void*)((s32)this->target);
-            effect2->attacker = (void*)this;
+            effect2->target = this->target;
+            effect2->attacker = this;
             ((BattleEffectOwner*)&effect2->pool)->link_owner();
             s32 action = this->action;
             effect2->set_attack(1, action);
@@ -522,7 +522,7 @@ void BattleEnemyCliffActor::update_skill_4()
                         effect2->slot = slot;
                         effect2->shape_follows_node = 1;
                         has_failed = 0;
-                        effect2->shape_node = (void*)lib_find_named_entry(effect2->model, g_adummy06_text_2);
+                        effect2->shape_node = (LibTransform*)lib_find_named_entry(effect2->model, g_adummy06_text_2);
                         effect2->hit_interval = 8.0f;
                         effect2->add_window(4, 18.0f, 165.0f);
                         effect2->add_window(4, 184.0f, 190.0f);
@@ -1143,7 +1143,7 @@ void BattleEnemyCliffActor::update_skill_2()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text_2);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy05_text_2);
             s32 window = attack->add_window((s32)4, (float)19.0f, (float)30.0f);
             s32 window2 = attack->add_window((s32)4, (float)44.0f, (float)52.0f);
             s32 window3 = attack->add_window((s32)4, (float)77.0f, (float)85.0f);
@@ -1292,7 +1292,7 @@ void BattleEnemyCliffActor::update_skill_1()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text_2);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy05_text_2);
             attack->add_window(4, 21.0f, 28.0f);
             s32 window = attack->add_window(4, 54.0f, 70.0f);
             s32 window2 = attack->add_window(4, 94.0f, 100.0f);

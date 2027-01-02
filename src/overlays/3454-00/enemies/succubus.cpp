@@ -444,7 +444,7 @@ void shoot_succubus_shot(BattleSuccubusActor* self, Battle36BA60Object6* record,
         shot->unkd8 = 1;
         shot->unkdc = range;
         shot->unk2b5 = 1;
-        set_hit_flash((BattleEffectOwner*)&shot->unkd0, 0x16, 0);
+        ((BattleEffectOwner*)&shot->unkd0)->set_hit_flash(HIT_FLASH_PURPLE | HIT_FLASH_MEDIUM, 0);
         shot->unk60 = (*position);
         shot->unk220 = D_3E1140[0];
         ((LibMatrix44Value*)turn)->set_identity();

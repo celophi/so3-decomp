@@ -147,7 +147,7 @@ void* create_big_foot_attack(BattleBigFootActor* self, Battle358E50Object6* reco
 
     if (attack != 0)
     {
-        attack->set_actors((void*)((s32)self->target), self);
+        attack->set_actors(self->target, self);
         s32 action = self->action;
         attack->set_attack(1, action);
         attack->emitter_count = records->unk0c;
@@ -318,7 +318,7 @@ void BattleBigFootActor::update_skill_5()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         action_step++;
@@ -389,7 +389,7 @@ void BattleBigFootActor::update_skill_3()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         action_step++;

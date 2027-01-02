@@ -96,7 +96,7 @@ void BattleMagicScript::create_thunder_flare()
 
     if (effect != 0)
     {
-        effect->target = (void*)((s32)(void*)targets[0]);
+        effect->target = targets[0];
         effect->attacker = caster;
         ((Battle37FE70Object2*)&effect->pool)->func_slot2C();
         effect->attack_kind = 0;

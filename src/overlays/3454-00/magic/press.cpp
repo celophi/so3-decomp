@@ -43,7 +43,7 @@ void BattleMagicScript::create_press_effect()
                 s32 smoke_data = battle_get_indexed_entry(&data, 4);
                 effect->smoke_model_data = battle_get_indexed_entry(&data, 3);
                 effect->smoke_animation_data = smoke_data;
-                effect->hit_mode = 2;
+                effect->hit_mode = HIT_EVERY_ACTOR;
                 has_failed = false;
                 effects[0].slot = slot;
                 effects[0].pool = 2;

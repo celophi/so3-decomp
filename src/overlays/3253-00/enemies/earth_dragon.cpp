@@ -309,7 +309,7 @@ void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* re
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
+        effect->target = target;
         effect->attacker = this;
         ((Battle35CC10Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = records->unk08;

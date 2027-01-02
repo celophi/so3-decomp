@@ -249,7 +249,7 @@ void refresh_party_item_effects(void* self)
     ((BattleState*)g_battle)->status->experience_rate = experience;
     ((BattleState*)g_battle)->status->money_rate = money;
 
-    if (((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+    if (((BattleState*)g_battle)->flags.is_versus == 0)
     {
         void* trophies = ((u8*)((BattleState*)g_battle)->settings) + 0xA8;
         s32 flags = ((BattleState*)g_battle)->status->party_effects;
@@ -4201,7 +4201,7 @@ void start_battle_trophies(BattleTrophies* self, s32 battle_id, s32 formation_ki
         return;
     }
 
-    if (g_battle != 0 && (g_battle->status->tutorial_id > 0 || g_battle->unk2c_bits.is_versus != 0))
+    if (g_battle != 0 && (g_battle->status->tutorial_id > 0 || g_battle->flags.is_versus != 0))
     {
         self->is_disabled = 1;
         return;

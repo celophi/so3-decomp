@@ -74,7 +74,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
 
         if (effect != 0)
         {
-            effect->set_actors((void*)target, this);
+            effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
             effect->model->linked = model;
@@ -103,7 +103,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy06_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy06_text);
                         effect->hit_interval = 8.0f;
                         effect->add_window(4, 18.0f, 165.0f);
                         effect->add_window(4, 184.0f, 190.0f);

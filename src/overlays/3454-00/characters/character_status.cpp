@@ -219,7 +219,7 @@ void BattleActor::cure_silence()
  */
 void BattleActor::silence_actor(s32 force, float duration_rate)
 {
-    if (!is_status_immune((const BattleObjectB84*)this) && g_battle->unk2c_bits.is_versus == 0)
+    if (!is_status_immune((const BattleObjectB84*)this) && g_battle->flags.is_versus == 0)
     {
         if (force == 0)
         {
@@ -288,7 +288,7 @@ void petrify_actor(BattleActor* self, s32 force)
 {
     float scale;
 
-    if (!is_status_immune((const BattleObjectB84*)self) && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+    if (!is_status_immune((const BattleObjectB84*)self) && ((BattleState*)g_battle)->flags.is_versus == 0)
     {
         if (force == 0)
         {
@@ -475,7 +475,7 @@ struct Battle293B60Object3LayoutMade : Battle293B60Object3LayoutInit
  */
 void BattleActor::freeze_actor(s32 force)
 {
-    if (!is_status_immune((const BattleObjectB84*)this) && (((BattleState*)g_battle)->unk2c_bits.is_versus == 0 || (u8)(s32)resident_next_random_word() > 0x80u))
+    if (!is_status_immune((const BattleObjectB84*)this) && (((BattleState*)g_battle)->flags.is_versus == 0 || (u8)(s32)resident_next_random_word() > 0x80u))
     {
         if (force == 0)
         {
@@ -708,7 +708,7 @@ void BattleActor::confuse_actor()
     {
         add_character_flags(record, 0x10);
 
-        if (g_battle->unk2c_bits.is_versus != 0)
+        if (g_battle->flags.is_versus != 0)
         {
             confusion_timer = 320.0f;
         }
@@ -828,7 +828,7 @@ void BattleActor::paralyze_actor(bool force)
         LibCharacterRecord* target2 = record;
         add_character_flags(target2, 2);
 
-        if (g_battle->unk2c_bits.is_versus != 0)
+        if (g_battle->flags.is_versus != 0)
         {
             paralysis_timer = 400.0f;
         }

@@ -51,7 +51,7 @@ void BattleAquaRegiaAttack::set_aqua_regia_attack_state(s32 state)
     switch (state & 0xFF)
     {
     case 1:
-        hit_mode = 0;
+        hit_mode = HIT_NOTHING;
 
         if (this->held_actor == 0)
         {
@@ -66,7 +66,7 @@ void BattleAquaRegiaAttack::set_aqua_regia_attack_state(s32 state)
     default:
         break;
     case 2:
-        hit_mode = 0;
+        hit_mode = HIT_NOTHING;
 
         if (motion_player.get_frame() < 356.0f)
         {
@@ -365,7 +365,7 @@ void* create_aqua_regia_attack(void* enemy, void* records, void* position, void*
 
     if (attack != 0)
     {
-        attack->set_actors((void*)self->unkb88, self);
+        attack->set_actors((BattleActor*)self->unkb88, (BattleActor*)self);
         s32 action = self->unk561;
         attack->set_attack(1, action);
         attack->emitter_count = record_data->unk0c;

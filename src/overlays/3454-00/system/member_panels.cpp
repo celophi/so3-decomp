@@ -1444,7 +1444,7 @@ void BattleMemberPanels::draw_portrait(s32 member, ResidentPacket* buffer, LibCh
 
     float level;
 
-    if (g_battle->unk2c_bits.is_versus == 0 && (g_battle->shown_target == actor || (g_battle->target_flags & TARGETS_WHOLE_PARTY) == TARGETS_WHOLE_PARTY))
+    if (g_battle->flags.is_versus == 0 && (g_battle->shown_target == actor || (g_battle->target_flags & TARGETS_WHOLE_PARTY) == TARGETS_WHOLE_PARTY))
     {
         level = 0.82f + 0.25f * lib_sine_degree9(target_glow_phase);
     }
@@ -1743,7 +1743,7 @@ void BattleMemberPanels::draw_panels()
     {
         BattleActor* controlled = members[i];
 
-        if (controlled != 0 && controlled->battle_slot == g_battle->status->controlled_member && g_battle->unk2c_bits.is_versus == 0)
+        if (controlled != 0 && controlled->battle_slot == g_battle->status->controlled_member && g_battle->flags.is_versus == 0)
         {
             draw_controlled_frame(i, buffer);
             break;
@@ -1776,12 +1776,12 @@ void BattleMemberPanels::draw_panels()
             {
                 draw_escape_sign(j, buffer);
             }
-            else if (g_battle->unk2c_bits.is_versus == 0)
+            else if (g_battle->flags.is_versus == 0)
             {
                 draw_manual_sign(j, buffer);
             }
 
-            if (g_battle->unk2c_bits.is_versus != 0)
+            if (g_battle->flags.is_versus != 0)
             {
                 draw_player_icon(j, buffer, members[j]);
             }
@@ -2195,7 +2195,7 @@ BattleMemberPanels::BattleMemberPanels()
     slide_speed = -28.0f;
     panels_y = MEMBER_PANELS_Y + slide_offset;
 
-    if (g_battle->unk2c_bits.is_versus != 0 && g_battle->unk2d_bits.player_count + g_battle->unk2d_bits.other_player_count < 3)
+    if (g_battle->flags.is_versus != 0 && g_battle->unk2d_bits.player_count + g_battle->unk2d_bits.other_player_count < 3)
     {
         column_spacing = MEMBER_VERSUS_COLUMN_SPACING;
         panels_x = MEMBER_VERSUS_PANELS_X;

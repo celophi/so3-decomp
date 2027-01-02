@@ -136,7 +136,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
 
         if (self->unk28 & 1 && ends_with_sequence(self, D_3DD310))
         {
-            if (((BattleState*)g_battle)->unk2c_bits.has_used_secret_command != 0)
+            if (((BattleState*)g_battle)->flags.has_used_secret_command != 0)
             {
                 resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
             }
@@ -144,7 +144,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
             {
                 ((BattleItemEffectPlayer*)((s32)((BattleState*)g_battle)->app->item_effects))->show_item_result(0x173, (BattleActor*)actor, (BattleActor*)actor,
                                  1, 1);
-                ((BattleState*)g_battle)->unk2c_bits.has_used_secret_command = 1;
+                ((BattleState*)g_battle)->flags.has_used_secret_command = 1;
             }
 
             self->unk20 = 0;
@@ -154,7 +154,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
 
         if (self->unk28 & 2 && ends_with_sequence(self, D_3DD330))
         {
-            if (((BattleState*)g_battle)->unk2c_bits.has_used_secret_command != 0)
+            if (((BattleState*)g_battle)->flags.has_used_secret_command != 0)
             {
                 resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
             }
@@ -162,7 +162,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
             {
                 ((BattleItemEffectPlayer*)((s32)((BattleState*)g_battle)->app->item_effects))->show_item_result(0x174, (BattleActor*)actor, (BattleActor*)actor,
                                  1, 1);
-                ((BattleState*)g_battle)->unk2c_bits.has_used_secret_command = 1;
+                ((BattleState*)g_battle)->flags.has_used_secret_command = 1;
             }
 
             self->unk20 = 0;
@@ -438,7 +438,7 @@ static inline s32 get_target_kind(BattlePlayerActor* self)
 
         if (target != 0)
         {
-            if (battle_get_side((BattleActor*)target, (void*)0) == 0)
+            if (battle_get_side(target, (void*)0) == 0)
             {
                 standing++;
             }
@@ -1627,7 +1627,7 @@ s32 select_dash_attack(Battle276030Object* self, s32 slot, BattleActor* target, 
         return 0;
     }
 
-    if ((character_flags(target->record) & 1) || battle_get_side((BattleActor*)target, self) == 0)
+    if ((character_flags(target->record) & 1) || battle_get_side(target, self) == 0)
     {
         return 0;
     }
@@ -1909,7 +1909,7 @@ s32 select_slot_ability(Battle2763F0Object* self, u8 buttons, BattleActor* targe
         return 0xFF;
     }
 
-    if (((BattleActor*)target)->is_down())
+    if (target->is_down())
     {
         return 0xFF;
     }
@@ -1942,7 +1942,7 @@ s32 select_slot_ability(Battle2763F0Object* self, u8 buttons, BattleActor* targe
 
     if (ability == 0x81 || ability == 130)
     {
-        if (select_dash_attack((Battle276030Object*)self, slot, (BattleActor*)target, false, play_sound) != 0)
+        if (select_dash_attack((Battle276030Object*)self, slot, target, false, play_sound) != 0)
         {
             return 0;
         }
@@ -2040,7 +2040,7 @@ void BattlePlayerActor::handle_action_buttons()
             {
                 if (can_pay_attack_fury((Battle290590Object3*)this, i, 0, 0, roll_attack_effects((BattlePlayerActor*)this, i, 1)) != 0)
                 {
-                    if (player_controlled != 0 && !func_00290C00() && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+                    if (player_controlled != 0 && !func_00290C00() && ((BattleState*)g_battle)->flags.is_versus == 0)
                     {
                         (((BattleState*)g_battle)->app->camera)->set_camera_mode(3, 0);
                     }
@@ -2058,7 +2058,7 @@ void BattlePlayerActor::handle_action_buttons()
 
     if (select_slot_ability((Battle2763F0Object*)this, buttons, (BattleActor*)(BattleActor*)selected_target, 1) == 0)
     {
-        if (player_controlled != 0 && !func_00290C00() && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+        if (player_controlled != 0 && !func_00290C00() && ((BattleState*)g_battle)->flags.is_versus == 0)
         {
             (((BattleState*)g_battle)->app->camera)->set_camera_mode(3, 0);
         }
@@ -2402,7 +2402,7 @@ void update_player_on_state_change(Battle276C80Actor* self, u8 new_state, s32 pr
         break;
     }
     case 0:
-        if (((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+        if (((BattleState*)g_battle)->flags.is_versus == 0)
         {
             if (self->unkcd2 != 0)
             {
@@ -2530,7 +2530,7 @@ void BattlePlayerActor::update_taunt()
         part_index = -1;
         set_motion(0x16, 0.0f, 0, 0);
 
-        if (player_controlled != 0 && g_battle->unk2c_bits.is_versus == 0)
+        if (player_controlled != 0 && g_battle->flags.is_versus == 0)
         {
             g_battle->app->camera->set_camera_mode(0xD, 0);
         }

@@ -33,7 +33,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 

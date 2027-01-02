@@ -129,7 +129,7 @@ void BattleSouffleDanceEffect::update()
 
                             if (member_effect2 != 0)
                             {
-                                Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter(member_effect2->unkd0, 0);
+                                Battle2B7510Object4* emitter = (Battle2B7510Object4*)((BattleEffectOwner*)member_effect2->unkd0)->get_effect_emitter(0);
 
                                 if (emitter != 0)
                                 {
@@ -146,7 +146,7 @@ void BattleSouffleDanceEffect::update()
                         if (timer <= 0.0f)
                         {
                             member->unk08 = interval;
-                            apply_dance_ability((BattleActor*)member->unk00, (BattleActor*)attacker, attack_index);
+                            apply_dance_ability((BattleActor*)member->unk00, attacker, attack_index);
                         }
                     }
                     else if (member->unk0c != 0)
@@ -155,7 +155,7 @@ void BattleSouffleDanceEffect::update()
 
                         if (member_effect3 != 0)
                         {
-                            stop_effect_emitters(member_effect3->unkd0);
+                            ((BattleEffectOwner*)member_effect3->unkd0)->stop_effect_emitters();
                         }
 
                         member->unk0c = 0;
@@ -168,7 +168,7 @@ void BattleSouffleDanceEffect::update()
 
                 if (member_effect4 != 0)
                 {
-                    stop_effect_emitters(member_effect4->unkd0);
+                    ((BattleEffectOwner*)member_effect4->unkd0)->stop_effect_emitters();
                 }
 
                 member->unk0c = 0;
@@ -303,7 +303,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     {
         actor2 = get_actor(manager, i);
 
-        if (actor2 != 0 && side == (battle_get_side(actor2, (BattleActor*)attacker) & 0xFF))
+        if (actor2 != 0 && side == (battle_get_side(actor2, attacker) & 0xFF))
         {
             entry->unk00 = (s32)actor2;
             entry->unk08 = 0;
@@ -319,7 +319,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
 
                     if (member_effect->load((void*)unk500, 0, 0))
                     {
-                        stop_effect_emitters(&member_effect->pool);
+                        member_effect->stop_effect_emitters();
                     }
                     else
                     {
@@ -348,7 +348,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     {
         position = this->position;
         height = position.y - 50.0f;
-        Battle2B7820Object5* emitter = (Battle2B7820Object5*)get_effect_emitter((u8*)&pool, 3);
+        Battle2B7820Object5* emitter = (Battle2B7820Object5*)get_effect_emitter(3);
 
         if (emitter != 0)
         {
@@ -360,7 +360,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
             }
         }
 
-        Battle2B7820Object7* emitter2 = (Battle2B7820Object7*)get_effect_emitter((u8*)&pool, 1);
+        Battle2B7820Object7* emitter2 = (Battle2B7820Object7*)get_effect_emitter(1);
 
         if (emitter2 != 0)
         {
@@ -375,7 +375,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
         }
     }
 
-    s32 level = ((BattleActor*)attacker)->get_ability_level(attack_index);
+    s32 level = attacker->get_ability_level(attack_index);
 
     if (level < 0)
     {
@@ -407,7 +407,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     interval *= interval_rate;
     this->interval = interval;
 
-    if (!get_emitter_position((BattleEffectOwner*)&pool, &center, 0))
+    if (!get_emitter_position(&center, 0))
     {
         center = this->position;
     }

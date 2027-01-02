@@ -120,8 +120,8 @@ public:
     u8 overrides_hit_sound : 1;
     u8 unk542[0x1];
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;
@@ -825,8 +825,8 @@ BattleActor::BattleActor()
     overrides_knockback_power = 0;
     overrides_knockback_resistance = 0;
     overrides_down_chance = 0;
-    overrides_silent_hit = 0;
-    silent_hit = 0;
+    overrides_ranged_hit = 0;
+    ranged_hit = 0;
     skips_push_turn = 0;
     suppresses_hits = 0;
     renews_disable_2 = 0;

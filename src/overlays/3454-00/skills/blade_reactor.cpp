@@ -287,7 +287,7 @@ void BattleFaytActor::update_sidestep_attack()
             {
                 attack->power_rate = from_sixteenths(get_chain_bonus());
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E05D0);
+                attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, (const char*)D_3E05D0);
                 attack->add_window((s32)4, (float)26.0f, (float)45.0f);
                 ability_effect.pool = settings.pool;
                 ability_effect.slot = settings.slot;
@@ -484,7 +484,7 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
         if (strike != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text);
         }
 
         attack->add_window((s8)4, start_frame, end_frame);

@@ -128,7 +128,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
         laser->stretches = 1;
         laser->max_length = 400.0f;
         laser->inverse_max_length = 0.0025f;
-        set_hit_flash((BattleEffectOwner*)&laser->pool, 1, 0);
+        laser->set_hit_flash(HIT_FLASH_RED, 0);
         laser->speed = 100.0f;
         laser->range = 800.0f;
         laser->ray_radius = 160.0f;
@@ -359,7 +359,7 @@ void BattleTriFunnelBee::update()
             {
                 BattleActor* target;
 
-                if (self->unk338->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
+                if (self->unk338->func_003AC860() != 0 && g_battle->flags.is_versus == 0)
                 {
                     target = g_battle->app->kernel->targets[0];
                 }
@@ -868,7 +868,7 @@ void BattleTriFunnelBall::update()
         switch (self->unk36c)
         {
         case 0:
-            if (self->unk338->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
+            if (self->unk338->func_003AC860() != 0 && g_battle->flags.is_versus == 0)
             {
                 target = g_battle->app->kernel->targets[0];
             }
@@ -1131,7 +1131,7 @@ void BattleTriFunnelBall::update()
                                 if (slot >= 0)
                                 {
                                     has_failed = 0;
-                                    explosion->hit_mode = 2;
+                                    explosion->hit_mode = HIT_EVERY_ACTOR;
                                     explosion->pool = 2;
                                     explosion->slot = slot;
                                 }
@@ -1349,7 +1349,7 @@ void BattleTriFunnelFish::update()
 
             if (is_chasing == 0)
             {
-                target = ((BattleActor*)attacker);
+                target = attacker;
                 speed = 5.0f * g_frame_ticks;
                 goal = target->position;
                 goal.x += 250.0f - 500.0f * battle_random_fraction();
@@ -1359,7 +1359,7 @@ void BattleTriFunnelFish::update()
 
                 if (attack_timer <= 0.0f)
                 {
-                    if (((BattleActor*)attacker)->state == 6 || ((BattleActor*)attacker)->state == 7 || ((BattleActor*)attacker)->state == 0x10)
+                    if (attacker->state == 6 || attacker->state == 7 || attacker->state == 0x10)
                     {
                         is_chasing = 1;
                     }
@@ -1367,13 +1367,13 @@ void BattleTriFunnelFish::update()
             }
             else
             {
-                if (((BattleActor*)attacker)->func_003AC860() != 0 && g_battle->unk2c_bits.is_versus == 0)
+                if (attacker->func_003AC860() != 0 && g_battle->flags.is_versus == 0)
                 {
                     target = g_battle->app->kernel->targets[0];
                 }
                 else
                 {
-                    target = ((BattleActor*)attacker)->target;
+                    target = attacker->target;
                 }
 
                 if (target != 0)
@@ -1386,7 +1386,7 @@ void BattleTriFunnelFish::update()
                 }
                 else
                 {
-                    BattleActor* owner = ((BattleActor*)attacker);
+                    BattleActor* owner = attacker;
                     BattleCharacterManager* party = (BattleCharacterManager*)owner->owner;
                     s32 side = battle_get_side(owner, owner) & 0xFF;
 
@@ -1395,7 +1395,7 @@ void BattleTriFunnelFish::update()
                         BattleActor* other = party->actors[i];
 
                         if (!other->is_down() && !is_out_of_battle((const BattleObjectB84*)other) &&
-                            differs(battle_get_side(other, ((BattleActor*)attacker)), side))
+                            differs(battle_get_side(other, attacker), side))
                         {
                             target = other;
                             break;
@@ -1404,7 +1404,7 @@ void BattleTriFunnelFish::update()
 
                     if (target == 0)
                     {
-                        target = ((BattleActor*)attacker);
+                        target = attacker;
                     }
 
                     speed = 5.0f * g_frame_ticks;

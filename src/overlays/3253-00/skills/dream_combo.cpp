@@ -87,7 +87,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
                     {
                         effect->pool = 4;
                         effect->slot = slot;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         ability_effect.pool = 4;
                         has_failed = 0;
                         ability_effect.slot = slot;

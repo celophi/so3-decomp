@@ -158,7 +158,7 @@ void BattleSetup::create_stage_and_party()
     }
 
     if ((party_ids[0] == party_ids[1] || party_ids[0] == party_ids[2] || party_ids[1] == party_ids[2]) &&
-        !g_battle->unk2c_bits.is_versus)
+        !g_battle->flags.is_versus)
     {
         is_halted = 1;
 

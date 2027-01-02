@@ -72,7 +72,7 @@ struct Battle273B70Object
     union
     {
         u8 unk2c;
-        Battle273B70ObjectBits2c unk2c_bits;
+        Battle273B70ObjectBits2c flags;
     };
 };
 
@@ -149,7 +149,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
 
         if (self->unk28 & 1 && ends_with_sequence(self, D_3DD950))
         {
-            if (((Battle273B70Object*)g_battle)->unk2c_bits.bit5 != 0)
+            if (((Battle273B70Object*)g_battle)->flags.bit5 != 0)
             {
                 resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
             }
@@ -157,7 +157,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
             {
                 ((BattleItemEffectPlayer*)((s32)((Battle273B70Object*)g_battle)->unk18->item_effects))->show_item_result(0x173, (BattleActor*)actor, (BattleActor*)actor,
                                  1, 1);
-                ((Battle273B70Object*)g_battle)->unk2c_bits.bit5 = 1;
+                ((Battle273B70Object*)g_battle)->flags.bit5 = 1;
             }
 
             self->unk20 = 0;
@@ -167,7 +167,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
 
         if (self->unk28 & 2 && ends_with_sequence(self, D_3DD970))
         {
-            if (((Battle273B70Object*)g_battle)->unk2c_bits.bit5 != 0)
+            if (((Battle273B70Object*)g_battle)->flags.bit5 != 0)
             {
                 resident_sound_play(g_sound, 3, 0, 0, 0x7F, 0x40, 0);
             }
@@ -175,7 +175,7 @@ void check_secret_commands(Battle273B70Object4* self, void* actor)
             {
                 ((BattleItemEffectPlayer*)((s32)((Battle273B70Object*)g_battle)->unk18->item_effects))->show_item_result(0x174, (BattleActor*)actor, (BattleActor*)actor,
                                  1, 1);
-                ((Battle273B70Object*)g_battle)->unk2c_bits.bit5 = 1;
+                ((Battle273B70Object*)g_battle)->flags.bit5 = 1;
             }
 
             self->unk20 = 0;
@@ -1813,7 +1813,7 @@ s32 select_slot_ability(BattlePlayerActor* self, u8 buttons, BattleActor* target
 
     if (ability == 0x6B || ability == 108)
     {
-        if (select_dash_attack((BattlePlayerActor*)self, slot, (BattleActor*)target, false, play_sound) != 0)
+        if (select_dash_attack((BattlePlayerActor*)self, slot, target, false, play_sound) != 0)
         {
             return 0;
         }

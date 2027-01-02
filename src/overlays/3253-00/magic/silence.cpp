@@ -59,7 +59,7 @@ void fade_out_silence(Battle381180Object2* self)
 
         if (opacity <= 0.5f)
         {
-            stop_effect_emitters(self->unk290);
+            ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
 
             if (opacity <= 0.0f)
             {
@@ -159,7 +159,7 @@ void BattleSilenceEffect::update()
         return;
     }
 
-    BattleActor* actor = (BattleActor*)this->target;
+    BattleActor* actor = this->target;
     Battle3812C0Object2* node = (Battle3812C0Object2*)actor->head_joint;
 
     if (node != 0)
@@ -178,7 +178,7 @@ void BattleSilenceEffect::update()
     else
     {
         fallback_position = actor->position;
-        fallback_position.y -= 0.85f * ((BattleActor*)this->target)->height;
+        fallback_position.y -= 0.85f * this->target->height;
         this->position = fallback_position;
     }
 
@@ -195,7 +195,7 @@ void BattleSilenceEffect::update()
 
         if (motion_player.is_finished())
         {
-            stop_effect_emitters(&pool);
+            stop_effect_emitters();
         }
     }
 
@@ -233,7 +233,7 @@ void BattleMagicScript::create_silence_effects()
 
         if (effect != 0)
         {
-            effect->target = target_actor;
+            effect->target = (BattleActor*)target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->set_attack(0, 0x19);

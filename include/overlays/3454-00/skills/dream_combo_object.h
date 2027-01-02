@@ -34,9 +34,9 @@ public:
 
     virtual void fade_out();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_no_hit();
+    virtual void on_no_hit(const FieldVec4A* origin);
 
     /**
      * @brief Create the impact of a strike. It can hit others too, but not the actor that was hit already.

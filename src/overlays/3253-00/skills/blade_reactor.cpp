@@ -569,7 +569,7 @@ void BattleFaytActor::create_blade_reactor_attack(s32 strike)
                     if (strike != 0)
                     {
                         attack->shape_follows_node = 1;
-                        attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy04_text);
+                        attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy04_text);
                     }
 
                     attack->hit_interval = hit_interval;

@@ -16,7 +16,7 @@ class BattleHugeSpiderStickyWave : public BattleGeneralAttack
 public:
     virtual ~BattleHugeSpiderStickyWave();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 };
 
 /** Battle object with vtable D_161D80 in main data. */
@@ -33,9 +33,9 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     float unk510;
     u8 has_landed;

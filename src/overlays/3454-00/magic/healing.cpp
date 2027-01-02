@@ -75,7 +75,7 @@ void BattleMagicScript::create_healing_effect()
                 effect->end_limit = 1.0f;
                 effect->pool = 2;
                 effect->slot = slot;
-                emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&effect->pool, 0);
+                emitter = (Battle3773A0Object*)effect->get_effect_emitter(0);
 
                 if (emitter != 0)
                 {

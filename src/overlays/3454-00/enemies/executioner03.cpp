@@ -91,13 +91,13 @@ s32 BattleExecutioner03Actor::shoot_enforcer_laser(s32 model_entry, Battle317E20
 
     if (laser2 != 0)
     {
-        laser2->target = (void*)((s32)target);
+        laser2->target = target;
         laser2->attacker = this;
         ((BattleEffectOwner*)&laser2->pool)->link_owner();
         s32 action = this->action;
         laser2->attack_kind = 1;
         laser2->attack_index = action;
-        set_hit_flash((BattleEffectOwner*)&laser2->pool, hit_flash, 0);
+        laser2->set_hit_flash(hit_flash, 0);
         laser2->speed = laser_settings->unk00;
         laser2->step_count = (s32)laser_settings->unk04;
         float max_length = laser_settings->unk08;
@@ -372,7 +372,7 @@ void BattleExecutioner03Actor::update_skill_1()
 
             if (is_other_object(destruction_flight, 0) != 0)
             {
-                set_hit_flash((BattleEffectOwner*)destruction_flight->unk290, 0x11, 0);
+                ((BattleEffectOwner*)destruction_flight->unk290)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_MEDIUM, 0);
                 ((Battle3185A0Object3*)this->destruction_flight.object)->unk4f6 = 0;
             }
 

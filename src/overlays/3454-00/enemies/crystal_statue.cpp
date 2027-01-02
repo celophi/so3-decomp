@@ -111,7 +111,7 @@ void BattleCrystalStatueActor::update_skill_2()
                 if (is_other_object(effect, 0) != 0)
                 {
                     ((BattleActor*)effect)->loop_motion_section((s32)6, (s32)1, (s32)1, (s32)0);
-                    self->unk2f98[i].unk0c->hit_mode = 2;
+                    self->unk2f98[i].unk0c->hit_mode = HIT_EVERY_ACTOR;
                 }
 
                 lib_quaternion_multiply_assign((FieldVec4B&)rotation, (const FieldVec4B&)rotation2);
@@ -216,7 +216,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
         overrides_knockback_resistance = 1;
         knockback_forward = 30.0f;
         knockback_up = 105.0f;
-        knockback_power = (void*)0x20;
+        knockback_power = 0x20;
         knockback_resistance = 0;
         action_step++;
         break;
@@ -230,7 +230,7 @@ void BattleCrystalStatueActor::update_special_attack_1()
         {
             knockback_forward = 100.0f;
             *(s32*)&knockback_up = 0;
-            knockback_power = (void*)0x20;
+            knockback_power = 0x20;
             knockback_resistance = 0;
             action_step++;
         }
@@ -393,7 +393,7 @@ void BattleCrystalStatueActor::update_attack()
             overrides_knockback_resistance = 1;
             knockback_forward = 35.0f;
             knockback_up = 105.0f;
-            knockback_power = (void*)0x20;
+            knockback_power = 0x20;
             knockback_resistance = 0;
             this->last_hit_actor = 0;
             action_step++;
@@ -405,7 +405,7 @@ void BattleCrystalStatueActor::update_attack()
             {
                 knockback_forward = 50.0f;
                 knockback_up = 30.0f;
-                knockback_power = (void*)0x20;
+                knockback_power = 0x20;
                 knockback_resistance = 0;
                 action_step++;
             }

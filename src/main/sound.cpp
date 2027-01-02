@@ -217,16 +217,16 @@ static inline void sound_drop_music_track(ResidentSound* sound, s32 index)
  * @brief Stop a queued music track and remove it from the queue.
  * @param sound Sound system.
  * @param index Queue position of the track.
- * @param mode Stop mode.
+ * @param fade_frames Frames until it is silent, or zero to stop at once.
  */
-static inline void sound_remove_music_track(ResidentSound* sound, s32 index, s32 mode)
+static inline void sound_remove_music_track(ResidentSound* sound, s32 index, s32 fade_frames)
 {
     if (sound->music_count == 0)
     {
         return;
     }
 
-    resident_stream_stop(sound->stream, 0, resident_sound_ignore_reply, 0, sound->music_handles[index], mode, 0);
+    resident_stream_stop(sound->stream, 0, resident_sound_ignore_reply, 0, sound->music_handles[index], fade_frames, 0);
     sound_drop_music_track(sound, index);
 }
 
@@ -1007,7 +1007,7 @@ void resident_sound_on_play_reply(void* reply, ResidentRequestSlot* slot)
         return;
     }
 
-    resident_stream_stop(g_resident_sound->stream, 0, resident_sound_ignore_reply, 0, slot->handle, slot->stop_mode, 0);
+    resident_stream_stop(g_resident_sound->stream, 0, resident_sound_ignore_reply, 0, slot->handle, slot->stop_fade_frames, 0);
 
     if (slot->unk03 == 0)
     {
@@ -1799,10 +1799,10 @@ extern "C" void resident_sound_iclear_target(ResidentSound* sound, ResidentSound
 /**
  * @brief Stop every sound, or mark each one to stop once the stream has started it.
  * @param sound Sound system.
- * @param mode Stop mode passed to the stream.
+ * @param fade_frames Frames until it is silent, or zero to stop at once.
  * @return Always true.
  */
-bool resident_sound_stop_all(ResidentSound* sound, s32 mode)
+bool resident_sound_stop_all(ResidentSound* sound, s32 fade_frames)
 {
     if (sound->effects_disabled)
     {
@@ -1818,12 +1818,12 @@ bool resident_sound_stop_all(ResidentSound* sound, s32 mode)
             if (sound->slots[i].unk03)
             {
                 sound->slots[i].stop_requested = 1;
-                sound->slots[i].stop_mode = mode;
+                sound->slots[i].stop_fade_frames = fade_frames;
             }
             else if (!sound->slots[i].started)
             {
                 sound->slots[i].stop_requested = 1;
-                sound->slots[i].stop_mode = mode;
+                sound->slots[i].stop_fade_frames = fade_frames;
             }
             else
             {
@@ -1842,7 +1842,7 @@ bool resident_sound_stop_all(ResidentSound* sound, s32 mode)
                 }
 
                 lock.unlock();
-                resident_stream_stop(sound->stream, 0, resident_sound_ignore_reply, 0, sound->slots[i].handle, mode, 0);
+                resident_stream_stop(sound->stream, 0, resident_sound_ignore_reply, 0, sound->slots[i].handle, fade_frames, 0);
                 lock.relock();
             }
         }
@@ -1855,10 +1855,10 @@ bool resident_sound_stop_all(ResidentSound* sound, s32 mode)
  * @brief Stop a sound, or mark it to stop once the stream has started it.
  * @param sound Sound system.
  * @param identifier Identifier resident_sound_play returned.
- * @param mode Stop mode passed to the stream.
+ * @param fade_frames Frames until it is silent, or zero to stop at once.
  * @return True when the sound was found (or effects are disabled), false when no slot holds it.
  */
-bool resident_sound_stop(ResidentSound* sound, s32 identifier, s32 mode)
+bool resident_sound_stop(ResidentSound* sound, s32 identifier, s32 fade_frames)
 {
     if (sound->effects_disabled)
     {
@@ -1874,14 +1874,14 @@ bool resident_sound_stop(ResidentSound* sound, s32 identifier, s32 mode)
             if (sound->slots[i].unk03)
             {
                 sound->slots[i].stop_requested = 1;
-                sound->slots[i].stop_mode = mode;
+                sound->slots[i].stop_fade_frames = fade_frames;
                 return true;
             }
 
             if (!sound->slots[i].started)
             {
                 sound->slots[i].stop_requested = 1;
-                sound->slots[i].stop_mode = mode;
+                sound->slots[i].stop_fade_frames = fade_frames;
                 return true;
             }
 
@@ -1899,7 +1899,7 @@ bool resident_sound_stop(ResidentSound* sound, s32 identifier, s32 mode)
             }
 
             lock.unlock();
-            resident_stream_stop(sound->stream, 0, resident_sound_ignore_reply, 0, handle, mode, 0);
+            resident_stream_stop(sound->stream, 0, resident_sound_ignore_reply, 0, handle, fade_frames, 0);
             lock.relock();
             return true;
         }

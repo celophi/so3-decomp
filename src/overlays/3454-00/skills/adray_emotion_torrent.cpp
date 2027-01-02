@@ -146,7 +146,7 @@ void BattleEmotionTorrentEffect::update()
 
             if (transform != 0)
             {
-                if (!get_emitter_position((BattleEffectOwner*)&pool, &position, 1))
+                if (!get_emitter_position(&position, 1))
                 {
                     position = this->position;
                 }
@@ -570,7 +570,7 @@ void update_adray_emotion_torrent(BattleAdrayActor* self)
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E05D0));
+                        effect->shape_node = (LibTransform*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E05D0));
                         effect->hit_interval = 25.0f;
                         effect->add_window(4, 115.0f, 130.0f);
                         effect->add_window(4, 295.0f, 310.0f);

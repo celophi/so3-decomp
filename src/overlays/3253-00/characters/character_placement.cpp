@@ -753,11 +753,11 @@ s32 BattleActor::test_movement(void* movement, s8 only_tests, s32 uses_scratchpa
     tested_movement = movement;
     only_tests_movement = only_tests;
 
-    if (uses_scratchpad != 0 && (state = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (uses_scratchpad != 0 && (state = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         test_movement_on_scratchpad((s32)this);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -906,11 +906,11 @@ u8 BattleActor::find_reachable_place(void* position, s32 use_scratchpad)
     u8 state;
     reachable_output = (FieldVec4A*)position;
 
-    if (use_scratchpad != 0 && (state = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (use_scratchpad != 0 && (state = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         find_reachable_place_on_scratchpad((s32)this);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -1132,11 +1132,11 @@ void BattleActor::find_free_place(void* position, s8 on_ground, s32 mode, s32 ce
 
     if (use_scratchpad != 0)
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+        if (g_battle->flags.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            g_battle->flags.is_scratchpad_in_use = 1;
             find_free_place_on_scratchpad(this);
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+            g_battle->flags.is_scratchpad_in_use = 0;
             return;
         }
     }

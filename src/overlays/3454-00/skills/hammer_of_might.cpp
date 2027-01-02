@@ -111,9 +111,9 @@ void BattleCliffActor::update_cliff_hammer_of_might()
         {
             bool is_loaded = skill_effect.is_registered();
 
-            if (is_loaded && get_effect_emitter((u8*)&emitters->pool, 2) != 0)
+            if (is_loaded && emitters->get_effect_emitter(2) != 0)
             {
-                LibTransform* node = (LibTransform*)get_effect_emitter((u8*)&emitters->pool, 2);
+                LibTransform* node = (LibTransform*)emitters->get_effect_emitter(2);
 
                 if (node->matrix_ready == 0)
                 {

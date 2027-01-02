@@ -64,7 +64,7 @@ void BattleSeaGateEffect::update()
         if (!(motion_player.get_frame() < 32.0f))
         {
             position = this->position;
-            direction = ((BattleActor*)target)->position;
+            direction = target->position;
             direction.y = 0.0f;
             direction.x -= position.x;
             float position_z = position.z;
@@ -117,7 +117,7 @@ void BattleSeaGateEffect::update()
             {
                 release_sequencer(30);
 
-                if (!get_emitter_position((BattleEffectOwner*)&pool, &node_position, 3))
+                if (!get_emitter_position(&node_position, 3))
                 {
                     node_position = this->position;
                 }
@@ -220,7 +220,7 @@ void update_adray_sea_gate(BattleAdrayActor* self)
                             effect->slot = slot;
                             effect->shape_follows_node = 1;
                             has_failed = 0;
-                            effect->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E05D0));
+                            effect->shape_node = (LibTransform*)((s32)lib_find_named_entry((LibEntryManager*)effect->model, (char*)D_3E05D0));
                             effect->hit_interval = 60.0f;
                             effect->add_window(4, 42.0f, 140.0f);
                             second_window = effect->add_window(8, 50.0f, 75.0f);

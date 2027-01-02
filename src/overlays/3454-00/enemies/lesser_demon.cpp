@@ -34,7 +34,7 @@ struct Battle3368F0Object;
  */
 void hit_actor_with_lesser_demon_shot(void* self, s32 origin, void* point, void* hit_actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)((u8*)self + 0x290), origin, (s32)point, (s32)hit_actor);
+    ((BattleEffectOwner*)((u8*)self + 0x290))->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
     ((u8*)self)[0x39D] = 0;
     ((u8*)self)[0x4FC] = 1;
 }
@@ -323,7 +323,7 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
 
     if (shot2 != 0)
     {
-        shot2->target = (void*)((s32)self->target);
+        shot2->target = self->target;
         shot2->attacker = self;
         ((Battle336D20Object2*)&shot2->pool)->func_slot2C();
         s32 action = self->action;
@@ -350,7 +350,7 @@ s32 shoot_lesser_demon_shot(void* actor, void* file_data, void* position_data, v
             {
                 shot2->pool = 2;
                 shot2->slot = slot;
-                shot2->hit_mode = 2;
+                shot2->hit_mode = HIT_EVERY_ACTOR;
                 shot2->hit_interval = 16.0f;
                 serial = effects->get_serial(2, slot);
                 has_failed = 0;
@@ -923,7 +923,7 @@ void BattleLesserDemonActor::update_attack()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2);
                 this->attack.object->hit_interval = 18.0f;
                 this->attack.object->add_window(4, 24.0f, 42.0f);
                 this->attack.object->add_window(8, 45.0f, 67.0f);
@@ -962,7 +962,7 @@ void BattleLesserDemonActor::update_attack()
                 overrides_down_chance = 1;
                 knockback_forward = 30.0f;
                 knockback_up = 30.0f;
-                knockback_power = (void*)0x20;
+                knockback_power = 0x20;
                 down_chance = 0xFF;
                 action_step++;
             }

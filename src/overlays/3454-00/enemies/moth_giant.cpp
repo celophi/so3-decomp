@@ -276,7 +276,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
         flight->unk1e2 = 0;
         flight->unk2a8 = 30.0f;
         flight->unk2b9 = 1;
-        set_hit_flash((BattleEffectOwner*)flight->unkd0, 7, 0);
+        ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(HIT_FLASH_WHITE, 0);
         trail_settings.unk0c = 96.0f;
         trail_settings.unk1c = 0;
         trail_settings.unk20 = 8.0f;

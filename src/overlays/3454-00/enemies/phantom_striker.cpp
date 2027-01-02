@@ -253,7 +253,7 @@ void BattlePhantomStrikerActor::update_skill_2()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             BattleGeneralAttack* attack2 = this->attack.object;
             attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x31), 0);
         }
@@ -445,7 +445,7 @@ void BattlePhantomStrikerActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = (void*)lib_find_named_entry(target->model, g_adummy03_text_2);
+                target->shape_node = (LibTransform*)lib_find_named_entry(target->model, g_adummy03_text_2);
                 Battle364290Object3* action_data = (Battle364290Object3*)this->action_data[action];
                 BattleActionTiming* timing = (BattleActionTiming*)action_data->unk28;
                 u16 start_frame = timing->start_frame;

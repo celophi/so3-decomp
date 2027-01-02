@@ -25,7 +25,7 @@ void BattleShisentouEffect::fade_out_shisentou()
     if (fade_timer == 0.0f)
     {
         is_ending = 1;
-        stop_effect_emitters(&pool);
+        stop_effect_emitters();
         advances_motion = 0;
     }
 
@@ -57,7 +57,7 @@ void BattleShisentouEffect::update()
     {
         float time = timer;
 
-        if (39.0f <= time && time <= 69.0f && ((BattleActor*)this->target)->owner != 0)
+        if (39.0f <= time && time <= 69.0f && this->target->owner != 0)
         {
             LibTransform* node = this->hit_node;
 
@@ -79,7 +79,7 @@ void BattleShisentouEffect::update()
                 hit_position = position;
             }
 
-            test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 0xF, 4);
+            test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
         }
 
         time += g_frame_ticks;
@@ -120,7 +120,7 @@ void BattleNelActor::stop_shisentou()
             if (is_loaded != 0)
             {
                 effect->is_ending = 1;
-                stop_effect_emitters(&effect->pool);
+                effect->stop_effect_emitters();
                 effect->advances_motion = 0;
             }
 
@@ -184,7 +184,7 @@ void BattleNelActor::update_shisentou_skill()
 
                     if (effect_slot >= 0)
                     {
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         has_failed = 0;

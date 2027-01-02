@@ -38,7 +38,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
         s32 near_count = 0;
         center = position;
         float nearest_distance = 500000.0f;
-        BattleActor* nearest = (BattleActor*)target;
+        BattleActor* nearest = target;
         s32 side = battle_get_side(nearest, attacker) & 0xFF;
         BattleCharacterManager* characters = g_battle->app->characters;
         s32 index = 0;
@@ -47,7 +47,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
         {
             BattleActor* actor = characters->actors[index];
 
-            if (actor != 0 && actor != (BattleActor*)target && (side & 0xFF) == (battle_get_side(actor, attacker) & 0xFF) && !actor->is_down() &&
+            if (actor != 0 && actor != target && (side & 0xFF) == (battle_get_side(actor, attacker) & 0xFF) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor))
             {
                 actor_center = actor->position;
@@ -88,7 +88,7 @@ void BattleRaikouhaEffect::find_next_raikouha_target()
  */
 void BattleRaikouhaEffect::hit_actor_with_raikouha(s32 origin, void* contact_point, s32 actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)contact_point, (s32)((void*)actor));
+    BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)contact_point, (BattleActor*)actor);
     is_finished = 0;
     has_ended = 1;
 
@@ -319,7 +319,7 @@ void BattleNelActor::update_raikouha_skill()
                         has_failed = 0;
                         effect->power_rate = chain_bonus;
                         effect->hit_interval = 12.0f;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)flight_data, (s32)7),

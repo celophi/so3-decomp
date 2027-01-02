@@ -202,7 +202,7 @@ void BattleCooldownIcons::update()
             slide_x = approach_over_time(this, 5.0f, slide_x, -298.0f);
         }
 
-        if (((BattleState*)g_battle)->unk2c_bits.is_target_selector_shown != 0)
+        if (((BattleState*)g_battle)->flags.is_target_selector_shown != 0)
         {
             slide_y = approach_over_time(this, 5.0f, slide_y, 25.0f);
         }

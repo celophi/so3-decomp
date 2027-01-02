@@ -45,7 +45,7 @@ public:
 // TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleCommonSkillEffect::burst_common_skill_sparks()
 {
-    BattleTimedSparkEmitter* task = create_task();
+    BattleTimedSparkEmitter* task = new (0) BattleTimedSparkEmitter;
 
     if (task != 0)
     {
@@ -312,7 +312,7 @@ void BattleCommonSkillEffect::update()
 
         if (ring != 0)
         {
-            FieldVec4A ring_position = ((BattleActor*)attacker)->position;
+            FieldVec4A ring_position = attacker->position;
             ring->func_slot20(&ring_position);
             ring->unk974 = 2;
             ring->unk964 = 5;
@@ -359,7 +359,7 @@ void BattleCommonSkillEffect::update()
         position.y += 25.0f * to_seconds(fall_time);
         position.z += direction.z * g_frame_ticks;
         bool has_ended = false;
-        u8 side = battle_get_side((BattleActor*)(BattleActor*)attacker, (BattleActor*)attacker);
+        u8 side = battle_get_side((BattleActor*)attacker, attacker);
         s32 i;
         BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
 
@@ -367,7 +367,7 @@ void BattleCommonSkillEffect::update()
         {
             BattleActor* actor = (BattleActor*)actor_list->actors[i];
 
-            if (actor != 0 && side == battle_get_side((BattleActor*)actor, (BattleActor*)attacker) && !actor->is_down() &&
+            if (actor != 0 && side == battle_get_side((BattleActor*)actor, attacker) && !actor->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)actor) && battle_point_near_actor((FieldVec4A*)&position, (BattleActor*)actor, 30.0f))
             {
                 BattleTrophies* trophies = g_battle->status->trophies;
@@ -594,8 +594,8 @@ s32 start_dropped_item_effect(BattleDroppedItemEffect* self, BattleEnemyActor* e
     FieldVec4A start_position;
     FieldVec4A direction;
     FieldVec4A angles;
-    self->target = (void*)enemy;
-    self->attacker = (void*)enemy;
+    self->target = enemy;
+    self->attacker = enemy;
     start_position = enemy->position;
     float height = enemy->height;
     start_position.y -= 0.5f * height;

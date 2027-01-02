@@ -269,7 +269,7 @@ void BattleIronGolemActor::update_iron_golem_smash()
             if (is_other_object(attack, 0) != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy06_text_2);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy06_text_2);
             }
         }
 

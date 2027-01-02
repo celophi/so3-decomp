@@ -156,7 +156,7 @@ void BattleMagicScript::update_ray_spell()
                                 sky_circle->power_rate = from_sixteenths(chain_bonus);
                             }
 
-                            sky_circle->hit_mode = 2;
+                            sky_circle->hit_mode = HIT_EVERY_ACTOR;
                             effects[0].slot = slot_index;
                             effects[0].pool = 2;
                             has_failed = 0;

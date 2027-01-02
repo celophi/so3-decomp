@@ -57,7 +57,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
         {
             attack->power_rate = from_sixteenths(self->get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy11_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy11_text);
             s32 first_window = attack->add_window((s8)4, (float)20.0f, (float)26.0f);
             s32 second_window = attack->add_window((s8)4, (float)38.0f, (float)46.0f);
             s32 third_window = attack->add_window((s8)4, (float)57.0f, (float)63.0f);
@@ -113,7 +113,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
             self->motion_player.resume();
             BattleGeneralAttack* checked_attack = self->skill_effect.object;
 
-            if (checked_attack == 0 || checked_attack->has_hit_target == 0 || ((BattleActor*)self->target)->is_down() ||
+            if (checked_attack == 0 || checked_attack->has_hit_target == 0 || self->target->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)self->target))
             {
                 goes_on = 0;
@@ -153,7 +153,7 @@ void update_mirage_avenger_charge(BattleMirageActor* self)
 
             if (!(self->motion_player.get_frame() < turn->unk00))
             {
-                ((BattleActor*)self)->turn_to_actor((BattleActor*)self->target, turn->unk04);
+                ((BattleActor*)self)->turn_to_actor(self->target, turn->unk04);
                 self->action_step++;
             }
         }

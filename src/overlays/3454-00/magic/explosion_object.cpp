@@ -109,7 +109,7 @@ public:
  */
 void fade_out_explosion(BattleExplosionEffect* self)
 {
-    stop_effect_emitters(&self->pool);
+    self->stop_effect_emitters();
     Battle38F8C0Object* emitter_node = (Battle38F8C0Object*)self->emitter_node;
 
     if (emitter_node != 0)
@@ -561,7 +561,7 @@ void BattleExplosionEffect::update()
         if (is_cut_short == 0)
         {
             FieldVec4A place = position;
-            test_effect_hit((BattleEffectOwner*)&pool, &place, 0xF, 4);
+            test_effect_hit(&place, HITS_ANYTHING, FIRST_HIT_SHAPE);
         }
 
         if (time >= 271.0f)
@@ -797,9 +797,9 @@ void BattleExplosionEffect::update()
 
             is_inner_hit = 1;
             FieldVec4A place = position;
-            test_effect_hit((BattleEffectOwner*)&pool, &place, 0xF, 8);
+            test_effect_hit(&place, HITS_ANYTHING, SECOND_HIT_SHAPE);
             is_inner_hit = 0;
-            test_effect_hit((BattleEffectOwner*)&pool, &place, 0xF, 0x10);
+            test_effect_hit(&place, HITS_ANYTHING, THIRD_HIT_SHAPE);
             ring_timer += g_frame_ticks;
 
             if (ring_timer >= 15.0f)

@@ -100,7 +100,7 @@ void BattleTurrellMine::update()
             this->position = place;
         }
 
-        s32 side = battle_get_side((BattleActor*)target, attacker) & 0xFF;
+        s32 side = battle_get_side(target, attacker) & 0xFF;
         BattleCharacterManager* party = (BattleCharacterManager*)g_battle->app->characters;
 
         for (s32 i = 0; i < 0xB; i++)
@@ -123,8 +123,8 @@ void BattleTurrellMine::update()
         settings.shape_entry = 5;
         FieldVec4A* position = &this->position;
         settings.position = position;
-        settings.attacker = (BattleActor*)attacker;
-        settings.target = (BattleActor*)target;
+        settings.attacker = attacker;
+        settings.target = target;
         settings.attack_kind = attack_kind;
         settings.attack_index = attack_index;
         settings.hit_interval = 16.0f;

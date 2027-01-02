@@ -1332,7 +1332,7 @@ extern "C" s32 resident_stream_query(ResidentSoundStream* stream, u32 arg1, u32 
  * @brief Send sound stream command 0x12 (stop); handles 1 and 2 are first checked against the stream thread.
  * @return Nonzero when the stop was sent.
  */
-extern "C" s32 resident_stream_stop(ResidentSoundStream* stream, u32 arg1, void (*callback)(void*), void* argument, u32 handle, s32 mode, u32 arg6)
+extern "C" s32 resident_stream_stop(ResidentSoundStream* stream, u32 arg1, void (*callback)(void*), void* argument, u32 handle, s32 fade_frames, u32 arg6)
 {
     if (handle == 1 || handle == 2)
     {
@@ -1351,7 +1351,7 @@ extern "C" s32 resident_stream_stop(ResidentSoundStream* stream, u32 arg1, void 
     }
 
     arguments[0] = handle;
-    arguments[1] = mode;
+    arguments[1] = fade_frames;
     arguments[2] = arg6;
     return resident_sif_request(&g_sif, 0x12, (void*)arg1, (s32)callback, (s32)argument, 0);
 }

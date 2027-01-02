@@ -203,7 +203,7 @@ void BattleGutsGuardModel::update()
     }
 
     FieldVec4A center;
-    FieldVec4A actor_position = ((BattleActor*)target)->position;
+    FieldVec4A actor_position = target->position;
     position = actor_position;
 
     if (fragments != 0)
@@ -404,7 +404,7 @@ inline void BattleGutsGuardModel::create_palettes(void* model_data)
     palette_memory = new (281, g_guts_guard_object_cpp_name) u8[PALETTES_SIZE + 0x80];
     s32 palette_data = align_128((u32)palette_memory);
     memcpy((void*)palette_data, (void*)((s32)model_data + PALETTES_OFFSET), PALETTES_SIZE);
-    s32 texture_id = ((BattleActor*)target)->battle_slot * SECTOR_COUNT + FIRST_TEXTURE_ID;
+    s32 texture_id = target->battle_slot * SECTOR_COUNT + FIRST_TEXTURE_ID;
 
     for (s32 i = 0; i < SECTOR_COUNT; i++)
     {
@@ -481,7 +481,7 @@ u8 BattleGutsGuardModel::load(void* model_data, s32 shape_data, s32 owns_shape_d
     cell_model = (BattleReplacedTextureModel*)lib_find_renderable_entry(&scene, g_gg01_text);
     create_palettes(model_data);
     lib_scene_set_hidden(&scene, true);
-    get_target_scale(&target_scale, 1);
+    get_target_scale(&target_scale, SCALE_TO_LARGER_SIDE_NARROW);
     scale = model_scale = target_scale;
     radius = 133.0f * scale.x;
     object_kind |= LIB_OBJECT_UPDATES_ON_SCRATCHPAD;

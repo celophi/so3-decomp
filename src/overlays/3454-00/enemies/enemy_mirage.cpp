@@ -448,7 +448,7 @@ void BattleEnemyMirageActor::update_skill_4()
                 if (attack != 0)
                 {
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy00_text);
+                    attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy00_text);
                     s32 window = attack->add_window((s8)4, (float)16.0f, (float)21.0f);
                     s32 window2 = attack->add_window((s8)4, (float)51.0f, (float)60.0f);
                     s32 window3 = attack->add_window((s8)4, (float)94.0f, (float)102.0f);
@@ -845,7 +845,7 @@ void BattleEnemyMirageActor::update_skill_3()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)attack->model, g_adummy11_text_2);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)attack->model, g_adummy11_text_2);
             s32 window = attack->add_window((s8)4, (float)20.0f, (float)26.0f);
             s32 window2 = attack->add_window((s8)4, (float)38.0f, (float)46.0f);
             s32 window3 = attack->add_window((s8)4, (float)57.0f, (float)63.0f);

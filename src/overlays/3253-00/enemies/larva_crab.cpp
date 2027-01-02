@@ -206,7 +206,7 @@ void* BattleLarvaCrabActor::shoot_larva_crab_shot(Battle320AB0Object4* files, Fi
         shot2->unk460 = *velocity;
         shot2->unk298 = 1;
         shot2->unk29c = duration;
-        set_hit_flash((Battle3B4160Object*)&shot2->unk290, 2, 0);
+        ((BattleEffectOwner*)&shot2->unk290)->set_hit_flash(HIT_FLASH_YELLOW, 0);
         s32 shape_index = files->unk08;
         void* records = &effect_records;
 

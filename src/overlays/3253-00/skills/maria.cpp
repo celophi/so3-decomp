@@ -141,7 +141,7 @@ void BattleMariaActor::create_muzzle_flash(const FieldVec4A* color)
 
                 for (s32 i = 0; i < 2; i++)
                 {
-                    Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&flash->pool, i);
+                    Battle2B7510Object4* emitter = (Battle2B7510Object4*)flash->get_effect_emitter(i);
 
                     if (emitter != 0)
                     {
@@ -182,7 +182,7 @@ void BattleMariaActor::create_laser_shot(s32 step_count, s32 attack_kind, float 
         laser->stretches = 1;
         laser->max_length = max_length;
         laser->inverse_max_length = 1.0f / max_length;
-        set_hit_flash((Battle3B4160Object*)&laser->pool, 20, 0);
+        laser->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
         laser->speed = speed;
         get_laser_aim(laser)->range = aim_range;
         get_laser_aim(laser)->unk4 = 0.2f * aim_range;
@@ -572,7 +572,7 @@ void BattleMariaActor::update_attack()
             if (!(own_position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_0027F830((Battle277C90Object4*)this, (BattleActor*)target, 3);
+                func_0027F830((Battle277C90Object4*)this, target, 3);
                 return;
             }
 

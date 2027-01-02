@@ -566,7 +566,7 @@ void BattleGeneralLaser::explode_laser_on_ground(FieldVec4A* point)
 {
     u32 color;
 
-    if (hit_flash_kind == 0 || explodes_on_ground == 0)
+    if (hit_flash_kind == HIT_FLASH_NONE || explodes_on_ground == 0)
     {
         return;
     }
@@ -649,14 +649,14 @@ void BattleGeneralLaser::explode_laser_on_ground(FieldVec4A* point)
         }
     }
 
-    u8 owner_side = battle_get_side((BattleActor*)attacker, (BattleActor*)attacker);
+    u8 owner_side = battle_get_side(attacker, attacker);
     BattleCharacterManager* actor_list = (BattleCharacterManager*)g_battle->app->characters;
 
     for (s32 i = 0; i < 11; i++)
     {
         Battle3C6770Object7* actor = (Battle3C6770Object7*)actor_list->actors[i];
 
-        if (actor != 0 && owner_side != battle_get_side((BattleActor*)actor, (BattleActor*)attacker) && !((BattleActor*)actor)->is_down() &&
+        if (actor != 0 && owner_side != battle_get_side((BattleActor*)actor, attacker) && !((BattleActor*)actor)->is_down() &&
             !is_out_of_battle((const BattleObjectB84*)actor) && !((BattleActor*)actor)->is_actor_invincible())
         {
             if (is_near(&actor->position(), &center, 350.0f, actor))
@@ -680,15 +680,15 @@ void BattleGeneralLaser::explode_laser_on_ground(FieldVec4A* point)
                 offset_z *= inverse;
                 hit_position.x += offset_x * reach;
                 hit_position.z += offset_z * reach;
-                ((BattleActor*)attacker)->overrides_down_chance = 1;
-                ((BattleActor*)attacker)->down_chance = 0xFF;
-                ((BattleActor*)attacker)->overrides_knockback = 1;
-                BattleActor* owner = (BattleActor*)attacker;
+                attacker->overrides_down_chance = 1;
+                attacker->down_chance = 0xFF;
+                attacker->overrides_knockback = 1;
+                BattleActor* owner = attacker;
                 owner->knockback_forward = 30.0f;
                 owner->knockback_up = 20.0f;
-                battle_apply_attack_hit((BattleActor*)attacker, actor, &hit_position, attack_kind, attack_index, &center, 0x9A, 0, 0);
-                ((BattleActor*)attacker)->overrides_down_chance = 0;
-                ((BattleActor*)attacker)->overrides_knockback = 0;
+                battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, &center, 0x9A, 0, 0);
+                attacker->overrides_down_chance = 0;
+                attacker->overrides_knockback = 0;
             }
         }
     }
@@ -999,19 +999,6 @@ public:
     position->z = unkbc;
     position->w = 1.0f;
     }
-};
-struct Battle3C6D60Object15
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
 };
 class Battle3C6D60Object18
 {
@@ -1373,16 +1360,16 @@ void BattleGeneralLaser::update()
                 }
                 else
                 {
-                    Battle3C6D60Object15 query;
-                    query.unk0c = 1;
-                    query.unk0f = 1;
-                    query.unk11 = 4;
-                    query.unk00 = (s32)&next;
-                    query.unk04 = (s32)&self->unk230;
-                    query.unk08 = (s32)&hit_object;
-                    query.unk0d = 0;
-                    query.unk0e = 0;
-                    hit = find_effect_hit((BattleEffectOwner*)self->unkd0, &query);
+                    BattleHitQuery query;
+                    query.hits_actors = 1;
+                    query.hits_target_side = 1;
+                    query.shape_mask = FIRST_HIT_SHAPE;
+                    query.position = &next;
+                    query.contact = &self->unk230;
+                    query.actor = &hit_object;
+                    query.hits_objects = 0;
+                    query.hits_ground = 0;
+                    hit = ((BattleEffectOwner*)self->unkd0)->find_effect_hit(&query);
                     position = self->unk230;
                 }
             }

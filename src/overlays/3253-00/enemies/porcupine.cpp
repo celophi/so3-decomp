@@ -175,7 +175,7 @@ void BattlePorcupineActor::shoot_porcupine_needle(s32 unused)
             flight->unk2a4 = 0x3DCCCCCD;
             flight->unk2a8 = 30.0f;
             flight->unk2b9 = 1;
-            set_hit_flash((Battle3B4160Object*)flight->unkd0, 0, 0);
+            ((BattleEffectOwner*)flight->unkd0)->set_hit_flash(HIT_FLASH_NONE, 0);
             s32 kind = is_needle_kind;
             s32 color_offset = kind * 0xC;
             Battle34EB00Object5* tail_color = (Battle34EB00Object5*)((s32)D_3E5540 + color_offset);

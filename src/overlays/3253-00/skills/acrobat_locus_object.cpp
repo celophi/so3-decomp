@@ -24,7 +24,7 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
     u8 late_window;
     position = *(const FieldVec4A*)point;
     window = window_index;
-    attacker = (BattleActor*)this->attacker;
+    attacker = this->attacker;
 
     switch (window)
     {
@@ -35,7 +35,7 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
         attacker->overrides_down_chance = 1;
         attacker->knockback_forward = 50.0f;
         attacker->knockback_up = 0.0f;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         attacker->down_chance = 0;
         break;
     case 1:
@@ -45,7 +45,7 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
         attacker->knockback_forward = 24.0f;
         attacker->knockback_up = 80.0f;
         attacker->hit_sound = 0x135;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         has_override = 1;
         break;
     case 5:
@@ -75,7 +75,7 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
 
         attacker->hit_sound = 0x136;
         has_override = 1;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         break;
     case 6:
         attacker->overrides_knockback = 1;
@@ -84,7 +84,7 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
         attacker->knockback_forward = 35.0f;
         attacker->knockback_up = 0.0f;
         attacker->hit_sound = 0x135;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         has_override = 1;
         break;
     case 7:
@@ -94,7 +94,7 @@ void BattleAcrobatLocusEffect::hit_actor_with_acrobat_locus(void* origin, const 
         attacker->knockback_forward = 30.0f;
         attacker->knockback_up = 40.0f;
         attacker->hit_sound = 0x135;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         has_override = 1;
         break;
     default:
@@ -136,7 +136,7 @@ void BattleAcrobatLocusEffect::update()
         case 0:
             if (!(motion_player.get_frame() < 41.0f))
             {
-                ((BattleActor*)((BattleActorBody*)attacker))->turn_to_actor((BattleActor*)target,
+                ((BattleActor*)((BattleActorBody*)attacker))->turn_to_actor(target,
                                            0.11666667f);
                 third_step++;
                 return;
@@ -159,7 +159,7 @@ void BattleAcrobatLocusEffect::update()
         case 2:
             if (!(motion_player.get_frame() < 70.0f))
             {
-                ((BattleActor*)((BattleActorBody*)attacker))->turn_to_actor((BattleActor*)target,
+                ((BattleActor*)((BattleActorBody*)attacker))->turn_to_actor(target,
                                            0.16666667f);
                 third_step++;
                 return;

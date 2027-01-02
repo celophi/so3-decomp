@@ -24,7 +24,6 @@
 
 class Battle2B60B0Object2;
 struct Battle2B60B0Object6;
-struct Battle3B5870Object;
 
 struct Battle2B5C60Object2
 {
@@ -57,7 +56,7 @@ void fade_out_ethereal_blast(Battle2B5C60Object2* self)
     if (self->unk364 == 0.0f)
     {
         self->unk468 = 1;
-        stop_effect_emitters(self->unk290);
+        ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
         self->unkeb = 0;
         self->unk460 = (Battle2B5C60Object*)((LibScene*)self->unk50)->lib_find_light_entry(g_light00_text);
         Battle2B5C60Object* light = self->unk460;
@@ -72,8 +71,6 @@ void fade_out_ethereal_blast(Battle2B5C60Object2* self)
 
     self->unk364 += g_frame_ticks;
 }
-
-void test_effect_hit(Battle3B5870Object* self, void* object, u8 value, s8 value2);
 
 /** @brief Update the beam. It hits between the times 52 and 80, and its light fades when it ends. */
 void BattleEtherealBlastEffect::update()
@@ -103,14 +100,14 @@ void BattleEtherealBlastEffect::update()
                     this->state = state + 1;
                 }
 
-                if (get_emitter_position((Battle3B5BE0Object3*)&pool, &position, 1) == 0)
+                if (get_emitter_position(&position, 1) == 0)
                 {
-                    position = ((BattleActor*)target)->position;
-                    float height = ((BattleActor*)target)->height;
+                    position = target->position;
+                    float height = target->height;
                     position.y -= 0.55f * height;
                 }
 
-                test_effect_hit((Battle3B5870Object*)&pool, &position, 0xF, 4);
+                test_effect_hit(&position, HITS_ANYTHING, FIRST_HIT_SHAPE);
             }
         }
         else if (((BattleEffectOwner*)(&pool))->has_live_particles() == 0)
@@ -176,7 +173,7 @@ void BattleFaytActor::stop_ethereal_blast()
             if (is_loaded != 0)
             {
                 effect->unk468 = 1;
-                stop_effect_emitters(effect->unk290);
+                ((BattleEffectOwner*)effect->unk290)->stop_effect_emitters();
                 effect->unkeb = 0;
                 effect->unk460 = (Battle2B5C60Object*)((LibScene*)effect->unk50)->lib_find_light_entry(g_light00_text);
                 Battle2B5C60Object* light = effect->unk460;

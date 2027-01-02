@@ -154,8 +154,8 @@ public:
     u8 is_updating_conditions : 1;
 
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;
@@ -280,8 +280,8 @@ public:
     s32 last_mp_damage;
     s32 unk5b8;
     s32 hit_sound;
-    void* knockback_power;
-    void* knockback_resistance;
+    s32 knockback_power;
+    s32 knockback_resistance;
     s32 down_chance;
     s32 disable_flags;
     s32 attack_bonus;

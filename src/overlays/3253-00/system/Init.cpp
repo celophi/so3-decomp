@@ -1170,7 +1170,7 @@ void BattleSetup::read_battle_settings()
     if (files->buffer->tutorial_id >= 0)
     {
         status->tutorial_id = files->buffer->tutorial_id;
-        g_battle->unk2c_bits.is_tutorial = 1;
+        g_battle->flags.is_tutorial = 1;
         app->tutorial = new (1032, g_init_cpp_name) BattleTutorial;
         tutorial_step = TUTORIAL_QUEUE_FILE;
         void* saved_values = operator new[](sizeof(LibProtectedRecord), 1035, g_init_cpp_name);
@@ -1192,7 +1192,7 @@ void BattleSetup::read_battle_settings()
     if (get_saved_field()->map_index == ARENA_MAP)
     {
         status->unk08_bits.is_escape_disabled = 1;
-        g_battle->unk2c_bits.is_arena_battle = 1;
+        g_battle->flags.is_arena_battle = 1;
     }
     else if (status->setup_flags & BATTLE_SETUP_NO_ESCAPE)
     {

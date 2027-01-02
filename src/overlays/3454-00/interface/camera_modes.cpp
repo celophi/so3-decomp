@@ -97,7 +97,7 @@ void BattleCamera::update_camera_mode()
         s32 final_mode = this->mode;
 
         if (final_mode == 0 || final_mode == 1 || final_mode == 3 || final_mode == 4 || final_mode == 5 || final_mode == 6 || final_mode == 7 ||
-            final_mode == 0xD || (final_mode == 2 && g_battle->unk2c_bits.is_versus != 0) || final_mode == 0x12)
+            final_mode == 0xD || (final_mode == 2 && g_battle->flags.is_versus != 0) || final_mode == 0x12)
         {
             avoid_camera_obstacles();
         }
@@ -543,7 +543,7 @@ void BattleCamera::update_intro_pull_back()
     switch (mode_step)
     {
     case 0:
-        u8 wide = ((BattleState*)g_battle)->unk2c_bits.is_versus;
+        u8 wide = ((BattleState*)g_battle)->flags.is_versus;
         display_scale = 0.4f;
         distance_scale = 0.75f;
         goal_distance_scale = 0.92f;
@@ -731,7 +731,7 @@ void BattleCamera::update_intro_camera()
             max_scale_speed = 0.0f;
             scale_acceleration = 0.0f;
 
-            if (g_battle->unk2c_bits.is_versus != 0)
+            if (g_battle->flags.is_versus != 0)
             {
                 move_delays[0] = 10.0f;
                 move_delays[1] = 10.0f;
@@ -824,7 +824,7 @@ void BattleCamera::update_closeup_camera()
         {
             float ratio;
 
-            if (g_battle->unk2c_bits.is_versus && kind == 7)
+            if (g_battle->flags.is_versus && kind == 7)
             {
                 if (character_id == 6 || character_id == 7)
                 {
@@ -1055,7 +1055,7 @@ void BattleCamera::update_closeup_camera()
 
         if (kind == 7)
         {
-            if (g_battle->unk2c_bits.is_versus)
+            if (g_battle->flags.is_versus)
             {
                 s32 side = ((BattlePlayerActor*)followed_actor)->battle_slot;
 
@@ -1231,7 +1231,7 @@ void BattleCamera::update_group_camera()
         distance = depth;
     }
 
-    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
+    if (((BattleState*)g_battle)->flags.is_versus != 0)
     {
         if (distance < 560.0f)
         {
@@ -1295,7 +1295,7 @@ void BattleCamera::update_group_camera()
     lib_compute_sine_cosine_pair_degree9(0.017453292f * yaw, (LibVector4*)&direction);
     float drop;
 
-    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
+    if (((BattleState*)g_battle)->flags.is_versus != 0)
     {
         if (width > depth)
         {
@@ -1343,7 +1343,7 @@ void BattleCamera::update_group_camera()
         }
     }
 
-    if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
+    if (((BattleState*)g_battle)->flags.is_versus != 0)
     {
         sight_point = goal_target;
         sight_point.y -= 62.9f;
@@ -1554,7 +1554,7 @@ void BattleCamera::update_follow_camera()
     BattleActor* actor = (BattleActor*)followed_actor;
     s32 kind = actor->action_counter4;
 
-    if (g_battle->unk2c_bits.is_versus == 0 && is_active_member(g_battle->status, actor->battle_slot) && actor->state == 0xB && kind >= 0 && kind <= 2)
+    if (g_battle->flags.is_versus == 0 && is_active_member(g_battle->status, actor->battle_slot) && actor->state == 0xB && kind >= 0 && kind <= 2)
     {
         goal_distance_scale = 0.8f;
         mode_substep = 0x18;

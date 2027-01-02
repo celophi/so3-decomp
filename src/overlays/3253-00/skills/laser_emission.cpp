@@ -169,7 +169,7 @@ void BattleLaserEmissionEffect::update()
         beam_end.y = end_node->unkac;
         beam_end.z = end_node->unkbc;
         beam_end.w = 1.0f;
-        test_effect_line_hit((Battle3B4C50Object*)&pool, &beam_start, &beam_start, &beam_end, 3, 12.0f);
+        test_effect_line_hit(&beam_start, &beam_start, &beam_end, HITS_TARGET_SIDE | HITS_ACTORS, 12.0f);
 
         if (!(motion_player.get_frame() < 35.0f))
         {
@@ -190,7 +190,7 @@ void BattleLaserEmissionEffect::update()
     case 3:
         blast_center = position;
         blast_center.y -= 80.0f;
-        test_effect_hit((Battle3B5870Object*)&pool, &blast_center, 0xF, 8);
+        test_effect_hit(&blast_center, HITS_ANYTHING, SECOND_HIT_SHAPE);
 
         if (!(motion_player.get_frame() < 84.0f))
         {
@@ -216,7 +216,7 @@ void BattleLaserEmissionEffect::update()
 
         break;
     case 6:
-        stop_effect_emitters(&pool);
+        stop_effect_emitters();
         float time = timer + g_frame_ticks;
         timer = time;
 
@@ -336,7 +336,7 @@ void BattleMariaActor::update_laser_emission_skill()
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    effect->hit_mode = 2;
+                    effect->hit_mode = HIT_EVERY_ACTOR;
                     effect->pool = 4;
                     effect->slot = slot;
                     ability_effect.pool = 4;

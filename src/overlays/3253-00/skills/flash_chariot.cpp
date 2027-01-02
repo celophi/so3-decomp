@@ -107,7 +107,7 @@ void BattleCliffActor::update_cliff_flash_chariot()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy06_text);
+                    effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy06_text);
                     effect->hit_interval = 8.0f;
                     effect->add_window(4, 18.0f, 165.0f);
                     effect->add_window(4, 184.0f, 190.0f);

@@ -119,9 +119,9 @@ void update_mirage_hammer_of_might(BattleMirageActor* self)
         {
             bool is_loaded = g_battle->app->effects->is_loaded((s32)self->skill_effect.pool, (s32)self->skill_effect.slot, self->skill_effect.serial);
 
-            if (is_loaded && get_effect_emitter((unsigned char*)&running_effect->pool, 2) != 0)
+            if (is_loaded && running_effect->get_effect_emitter(2) != 0)
             {
-                LibTransform* node = (LibTransform*)get_effect_emitter((unsigned char*)&running_effect->pool, 2);
+                LibTransform* node = (LibTransform*)running_effect->get_effect_emitter(2);
 
                 if (node->matrix_ready == 0)
                 {

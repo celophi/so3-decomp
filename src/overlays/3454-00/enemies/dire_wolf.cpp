@@ -263,7 +263,7 @@ void BattleDireWolfActor::update_special_attack_1()
             if (attack != 0)
             {
                 attack->shape_follows_node = 1;
-                attack->shape_node = lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+                attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
                 resident_sound_play_at(g_sound, 520, attack->sound_emitter, 0, 0, 100, 0x7D0);
             }
 

@@ -589,7 +589,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
             motion_player.resume();
 
             if (has_hit_target == 0 && !(distance <= 170.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.5707964f)
+                battle_get_angle_to((BattleEffectBody*)this, target) <= 1.5707964f)
             {
                 stops = 0;
                 motion_player.set_frame(72.0f);
@@ -632,7 +632,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_zigzag_attack()
             motion_player.resume();
 
             if (has_hit_target == 0 && !(distance2 <= 200.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.4835298f)
+                battle_get_angle_to((BattleEffectBody*)this, target) <= 1.4835298f)
             {
                 stops2 = 0;
                 motion_player.set_frame(46.0f);
@@ -791,7 +791,7 @@ u8 BattleEnemyAlbelActor::update_enemy_albel_double_attack()
                     has_failed = 0;
                     s32 window = new_attack->add_window(4, 24.0f, 48.0f);
                     new_attack->set_window_sound(0, 0x14D);
-                    new_attack->silence_window(window);
+                    new_attack->make_window_ranged(window);
                     this->attack.pool = 2;
                     this->attack.slot = slot;
                     this->attack.serial = effects->get_serial(2, slot);

@@ -416,11 +416,11 @@ float cast_battle_ray(void* self, void* direction, void* hit_point, s32 hits_act
     query.unk0c = (s32)ignored_actor;
     query.unk1c = hits_actors != 0;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         trace_battle_ray_on_scratchpad(&query);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -454,9 +454,9 @@ float battle_get_angle_to(BattleEffectBody* self, BattleActor* other)
  * @param distance Receives the distance to the point, or null.
  * @return Index of the point.
  */
-s32 find_nearest_point(void* self, void* points, s32 count, void* distance)
+s32 find_nearest_point(const void* self, const void* points, s32 count, void* distance)
 {
-    void* point = points;
+    const void* point = points;
 
     if (count <= 1)
     {
@@ -472,7 +472,7 @@ s32 find_nearest_point(void* self, void* points, s32 count, void* distance)
     {
         vu0_load_vf31(point);
         vu0_sub_xyz_vf31_vf31_vf30();
-        point = (u8*)point + 0x10;
+        point = (const u8*)point + 0x10;
         vu0_mul_xyz_vf31_vf31_vf31();
         vu0_link_ones_vf25();
         vu0_adday_x_acc_vf31_vf31y_maddz_x_vf31_vf25_vf31z_sqrt_q_vf31x();

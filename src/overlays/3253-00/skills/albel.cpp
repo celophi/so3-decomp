@@ -323,7 +323,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
             motion_player.resume();
 
             if (has_hit_target == 0 && !(left_distance <= 170.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.5707964f)
+                battle_get_angle_to((BattleEffectBody*)this, target) <= 1.5707964f)
             {
                 ends_left = 0;
                 motion_player.set_frame(72.0f);
@@ -365,7 +365,7 @@ u8 BattleAlbelActor::update_albel_zigzag_attack()
             motion_player.resume();
 
             if (has_hit_target == 0 && !(right_distance <= 200.0f) && action_counter2 <= 7 &&
-                battle_get_angle_to((BattleEffectBody*)this, (BattleActor*)target) <= 1.4835298f)
+                battle_get_angle_to((BattleEffectBody*)this, target) <= 1.4835298f)
             {
                 ends_right = 0;
                 motion_player.set_frame(46.0f);
@@ -434,7 +434,7 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 9;
-            func_0027F830((Battle277C90Object4*)this, (BattleActor*)target, 9);
+            func_0027F830((Battle277C90Object4*)this, target, 9);
             return 1;
         }
 

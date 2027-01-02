@@ -17,7 +17,6 @@ class BattleActor;
 
 struct Battle2AEB40Object;
 struct Battle3776F0Object2;
-struct Battle3B5F70Object;
 struct BattleObjectB84;
 
 extern u8 D_165850[];
@@ -88,7 +87,7 @@ void* func_00367F50(Battle374BB0Object* self, s16 flags)
             {
                 self->unk00 = (s32)D_16F580;
                 self->unk2a8 = (s32)D_169344;
-                func_003B0E50((Battle3B5F70Object*)self->unk290, 0);
+                destroy_effect_owner((BattleEffectOwner*)self->unk290, 0);
                 func_002B39A0((Battle2AEB40Object*)self, 0);
             }
         }
@@ -510,7 +509,7 @@ void* func_00368930(Battle375600Object* self, s16 flags)
             {
                 self->unk00 = (s32)D_16F580;
                 self->unk2a8 = (s32)D_169344;
-                func_003B0E50((Battle3B5F70Object*)self->unk290, 0);
+                destroy_effect_owner((BattleEffectOwner*)self->unk290, 0);
                 func_002B39A0((Battle2AEB40Object*)self, 0);
             }
         }
@@ -762,7 +761,7 @@ void* func_00368CB0(Battle375980Object* self, s16 flags)
                 {
                     self->unk00 = (s32)D_16F580;
                     self->unk2a8 = (s32)D_169344;
-                    func_003B0E50((Battle3B5F70Object*)self->unk290, 0);
+                    destroy_effect_owner((BattleEffectOwner*)self->unk290, 0);
                     func_002B39A0((Battle2AEB40Object*)self, 0);
                 }
             }

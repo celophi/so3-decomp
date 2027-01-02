@@ -19,7 +19,6 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/lib/quaternion.h"
 
-struct Battle3B4160Object;
 struct Battle3C6640Object;
 
 /**
@@ -64,7 +63,7 @@ void BattleTriFunnelBee::shoot_tri_funnel_laser(BattleActor* target)
         laser->stretches = 1;
         laser->max_length = 400.0f;
         laser->inverse_max_length = 0.0025f;
-        ::set_hit_flash((Battle3B4160Object*)&laser->pool, 1, 0);
+        laser->set_hit_flash(HIT_FLASH_RED, 0);
         laser->speed = 100.0f;
         laser->range = 800.0f;
         laser->ray_radius = 160.0f;
@@ -242,7 +241,7 @@ void BattleTriFunnelBee::update()
 
             if (this->attack_timer >= 75.0f || is_lucky(0.02f))
             {
-                BattleActor* target = get_attack_target((BattleActor*)attacker);
+                BattleActor* target = get_attack_target(attacker);
 
                 if (target != 0)
                 {
@@ -271,8 +270,8 @@ void BattleTriFunnelBee::update()
             {
                 FieldVec4A goal;
                 FieldVec4A origin = this->position;
-                goal = ((BattleActor*)attacker)->position;
-                float height = ((BattleActor*)attacker)->height;
+                goal = attacker->position;
+                float height = attacker->height;
                 goal.y -= 100.0f + height;
                 FieldVec4A away;
                 away.x = goal.x - origin.x;
@@ -481,12 +480,12 @@ void BattleTriFunnelBall::update()
         switch (this->state)
         {
         case 0:
-            BattleActor* target = get_attack_target((BattleActor*)attacker);
+            BattleActor* target = get_attack_target(attacker);
             bool has_target = 1;
 
             if (target == 0)
             {
-                target = (BattleActor*)attacker;
+                target = attacker;
                 has_target = 0;
             }
 
@@ -698,7 +697,7 @@ void BattleTriFunnelBall::update()
                                 if (slot >= 0)
                                 {
                                     has_failed = 0;
-                                    explosion->hit_mode = 2;
+                                    explosion->hit_mode = HIT_EVERY_ACTOR;
                                     explosion->pool = 2;
                                     explosion->slot = slot;
                                 }
@@ -947,7 +946,7 @@ void BattleTriFunnelFish::update()
 
             if (this->is_chasing == 0)
             {
-                target = (BattleActor*)attacker;
+                target = attacker;
                 speed = 5.0f * g_frame_ticks;
                 goal = target->position;
                 goal.x += 250.0f - 500.0f * battle_random_fraction();
@@ -957,7 +956,7 @@ void BattleTriFunnelFish::update()
 
                 if (this->attack_timer <= 0.0f)
                 {
-                    if (((BattleActor*)attacker)->state == 6 || ((BattleActor*)attacker)->state == 7 || ((BattleActor*)attacker)->state == 0x10)
+                    if (attacker->state == 6 || attacker->state == 7 || attacker->state == 0x10)
                     {
                         this->is_chasing = 1;
                     }
@@ -965,7 +964,7 @@ void BattleTriFunnelFish::update()
             }
             else
             {
-                target = get_attack_target((BattleActor*)attacker);
+                target = get_attack_target(attacker);
 
                 if (target != 0)
                 {
@@ -977,7 +976,7 @@ void BattleTriFunnelFish::update()
                 }
                 else
                 {
-                    target = (BattleActor*)attacker;
+                    target = attacker;
                     speed = 5.0f * g_frame_ticks;
                     goal = target->position;
                     goal.x += 250.0f - 500.0f * battle_random_fraction();

@@ -258,13 +258,13 @@ s32 BattleRogerActor::update_roger_light_chain()
             can_go_on = 1;
         }
     }
-    else if (!(motion_player.get_frame() < 80.0f) && !((BattleActor*)target)->is_down() &&
+    else if (!(motion_player.get_frame() < 80.0f) && !target->is_down() &&
              !is_out_of_battle((const BattleObjectB84*)target))
     {
         can_go_on = 1;
     }
 
-    if (can_go_on && !((BattleActor*)target)->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
+    if (can_go_on && !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
     {
         bool goes_on = 0;
 
@@ -287,7 +287,7 @@ s32 BattleRogerActor::update_roger_light_chain()
             action_counter4 = 0;
             action = next_action;
 
-            if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)target, next_action & 0xFF) != 0)
+            if (func_00277C90((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
             {
                 ((BattleActor*)((void*)this))->turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
 

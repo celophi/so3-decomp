@@ -133,7 +133,7 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, BattleActor* target)
     FieldVec4A sum_copy;
     FieldVec4A throw_copy;
 
-    if (battle_get_side((BattleActor*)target, 0) == 0)
+    if (battle_get_side(target, 0) == 0)
     {
         float distance;
         float push = 0.0f;
@@ -165,7 +165,7 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, BattleActor* target)
 
         if (self->unk4f0 <= 0.0f)
         {
-            if (((BattleActor*)target)->is_actor_invincible() == 0)
+            if (target->is_actor_invincible() == 0)
             {
                 play_sound(0x255, (s32)self->sound_emitter);
             }
@@ -234,9 +234,9 @@ s32 on_item_ball_hit_actor(BattleItemBall* self, BattleActor* target)
     }
 
     s32 damage = (self->unk4e4 - 1) * (s32)(0.5f + self->pad4e0) / 50 + 1;
-    apply_item_change((s32)self->unk00, (BattleActor*)target, (s32)damage, (s32)0, (void*)&direction, (s32)1, (void*)self->unk4fc);
+    apply_item_change((s32)self->unk00, target, (s32)damage, (s32)0, (void*)&direction, (s32)1, (void*)self->unk4fc);
 
-    if (((BattleActor*)target)->is_actor_invincible() == 0)
+    if (target->is_actor_invincible() == 0)
     {
         play_sound(360, (s32)self->sound_emitter);
     }
@@ -1141,11 +1141,11 @@ void BattleAttackBall::update()
                     self->unk490_bits.bit4 = 1;
                 }
 
-                if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+                if (g_battle->flags.is_scratchpad_in_use == 0)
                 {
-                    g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+                    g_battle->flags.is_scratchpad_in_use = 1;
                     step_ball_on_scratchpad(self);
-                    g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+                    g_battle->flags.is_scratchpad_in_use = 0;
                 }
                 else
                 {

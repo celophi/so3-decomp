@@ -385,7 +385,7 @@ void BattleDarkCircleEffect::update()
         case 1:
             FieldVec4A center = position;
             void* caster = attacker;
-            s32 target_side = battle_get_side((BattleActor*)this->target, caster) & 0xFF;
+            s32 target_side = battle_get_side(this->target, caster) & 0xFF;
             s32 index = 0;
             BattleCharacterManager* actors = g_battle->app->characters;
 

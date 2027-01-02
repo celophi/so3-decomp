@@ -32,9 +32,9 @@ class FieldVec4A;
 void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, FieldVec4A* point, void* hit_actor)
 {
     FieldVec4A position = *point;
-    BattleActor* attacker = (BattleActor*)this->attacker;
+    BattleActor* attacker = this->attacker;
     attacker->overrides_knockback_resistance = 1;
-    attacker->knockback_resistance = (void*)0x20;
+    attacker->knockback_resistance = 0x20;
     bool enabled = 1;
     float extra_lift = battle_random_scaled(6.0f);
 
@@ -86,8 +86,8 @@ void BattleBeenBuggerEffect::hit_actor_with_been_bugger(void* origin, FieldVec4A
  */
 s32 BattleGeneralAttack::load_been_bugger_effect(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    hit_mode = 2;
-    hit_target_flags = 3;
+    hit_mode = HIT_EVERY_ACTOR;
+    hit_target_flags = HITS_TARGET_SIDE | HITS_ACTORS;
     return (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
@@ -174,7 +174,7 @@ void BattleCliffActor::update_cliff_been_bugger()
 
         if (effect != 0)
         {
-            effect->set_actors((void*)target, this);
+            effect->set_actors(target, this);
             set_origin(effect, 2, ability);
             effect->model->linked = model;
             start_position = position;
@@ -202,7 +202,7 @@ void BattleCliffActor::update_cliff_been_bugger()
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->hit_interval = 8.0f;
                         effect->add_window((s8)4, (float)39.0f, (float)43.0f);
                         effect->add_window((s8)4, (float)104.0f, (float)109.0f);

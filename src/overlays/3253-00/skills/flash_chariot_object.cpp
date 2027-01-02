@@ -45,7 +45,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, const 
     Battle2B2050Object* node;
     FieldVec4A position = *(const FieldVec4A*)point;
     u8 window = window_index;
-    attacker = (BattleActor*)this->attacker;
+    attacker = this->attacker;
 
     switch (window)
     {
@@ -59,7 +59,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, const 
         attacker->knockback_forward = 30.0f;
         attacker->knockback_up = 50.0f;
         attacker->hit_sound = 0x135;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         attacker->down_chance = 0xFF;
         break;
     case 2:
@@ -71,7 +71,7 @@ void BattleFlashChariotEffect::hit_actor_with_flash_chariot(void* origin, const 
         attacker->knockback_forward = 70.0f;
         attacker->knockback_up = 10.0f;
         attacker->hit_sound = 0x135;
-        attacker->knockback_resistance = (void*)0x20;
+        attacker->knockback_resistance = 0x20;
         attacker->down_chance = 0xFF;
         break;
     default:
@@ -153,7 +153,7 @@ void BattleFlashChariotEffect::update()
         case 1:
             if (!(self->motion_player.get_frame() < 200.0f))
             {
-                ((BattleActor*)self->attacker)->turn_to_actor((BattleActor*)self->target, 0.16666667f);
+                self->attacker->turn_to_actor(self->target, 0.16666667f);
                 self->third_step++;
                 return;
             }

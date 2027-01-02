@@ -257,7 +257,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
         {
             BattleActor* target = party->actors[i];
 
-            if (target != 0 && !((BattleActor*)target)->is_enemy && !target->is_down() &&
+            if (target != 0 && !target->is_enemy && !target->is_down() &&
                 !is_out_of_battle((const BattleObjectB84*)target))
             {
                 s32 other = target->record->character_id;

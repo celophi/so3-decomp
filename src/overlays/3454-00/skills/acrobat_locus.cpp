@@ -74,7 +74,7 @@ void BattleCliffActor::update_cliff_acrobat_locus()
 
         if (effect != 0)
         {
-            effect->set_actors((void*)target, this);
+            effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
             effect->emitter_count = 7;
@@ -102,7 +102,7 @@ void BattleCliffActor::update_cliff_acrobat_locus()
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy05_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy05_text);
                         effect->hit_interval = 6.0f;
                         effect->add_window(8, 36.0f, 41.0f);
                         effect->add_window(4, 50.0f, 55.0f);

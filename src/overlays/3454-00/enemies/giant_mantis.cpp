@@ -292,7 +292,7 @@ void BattleGiantMantisActor::update_skill_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
             BattleActionData* action_data = this->action_data[action];
             s32 i = 0;
             this->attack.object->hit_interval = (float)(s32)action_data->hit_interval;

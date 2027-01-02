@@ -160,7 +160,7 @@ void BattleRogerActor::update_stream_attack_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->ends_itself = 1;
                         effect->waits_for_particles = 1;
                         effect->end_mode = 3;

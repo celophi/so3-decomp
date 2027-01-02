@@ -301,7 +301,7 @@ void BattleDragoonActor::update_skill_3()
             overrides_knockback_resistance = 1;
             *(s32*)&knockback_forward = 0;
             knockback_up = 150.0f;
-            knockback_power = (void*)0x20;
+            knockback_power = 0x20;
             knockback_resistance = 0;
             LibTransform* target_node = target->body_joint;
 
@@ -353,7 +353,7 @@ void BattleDragoonActor::update_skill_3()
 
                 knockback_forward = 30.0f;
                 knockback_up = 60.0f;
-                knockback_power = (void*)0x20;
+                knockback_power = 0x20;
                 knockback_resistance = 0;
                 action_step++;
             }
@@ -496,7 +496,7 @@ void BattleDragoonActor::update_skill_1()
             overrides_knockback_resistance = 1;
             *(s32*)&knockback_forward = 0;
             knockback_up = 97.0f;
-            knockback_power = (void*)0x20;
+            knockback_power = 0x20;
             knockback_resistance = 0;
             action_step++;
             break;
@@ -537,7 +537,7 @@ void BattleDragoonActor::update_skill_1()
 
                 knockback_forward = 80.0f;
                 *(s32*)&knockback_up = 0;
-                knockback_power = (void*)0x20;
+                knockback_power = 0x20;
                 knockback_resistance = 0;
                 action_step++;
             }

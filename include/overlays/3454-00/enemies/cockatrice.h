@@ -26,7 +26,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     /** @brief Note that the rock has reached the ground. */
     void land_rockfall();

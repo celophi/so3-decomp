@@ -15,7 +15,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_ground();
+    virtual void on_hit_ground(const FieldVec4A* origin, const FieldVec4A* point);
 
     u8 unk2d0[0x10];
     FieldVec4A swerve_angles;

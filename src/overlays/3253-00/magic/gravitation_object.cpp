@@ -236,7 +236,7 @@ s32 BattleGravitationEffect::load_gravitation(void* model_data, s32 animation_da
         return 0;
     }
 
-    s32 level = ((BattleActor*)attacker)->get_ability_mastery(0x18);
+    s32 level = attacker->get_ability_mastery(0x18);
 
     if (level < 0)
     {

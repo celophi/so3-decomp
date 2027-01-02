@@ -22,7 +22,7 @@ public:
 
     virtual void on_model_created();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     void* ground_node;
     float start_speed;

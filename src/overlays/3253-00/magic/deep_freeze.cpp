@@ -42,7 +42,7 @@ void BattleMagicScript::create_deep_freeze_attack()
                 attack->pool = 2;
                 attack->slot = slot;
                 attack->releases_at_end = 0;
-                attack->hit_mode = 2;
+                attack->hit_mode = HIT_EVERY_ACTOR;
                 attack->hit_interval = 45.0f;
                 attack->add_window(4, 95.0f, 314.0f);
                 has_failed = false;

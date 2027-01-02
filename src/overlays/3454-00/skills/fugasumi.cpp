@@ -43,10 +43,10 @@ void BattleFugasumiEffect::update()
 
         break;
     case 1:
-        if ((s32)((BattleActor*)this->target)->owner != 0)
+        if ((s32)this->target->owner != 0)
         {
             FieldVec4A center = position;
-            test_effect_hit((BattleEffectOwner*)&pool, &center, 0xF, 4);
+            test_effect_hit(&center, HITS_ANYTHING, FIRST_HIT_SHAPE);
         }
 
         if (!(time < 140.0f))
@@ -99,7 +99,7 @@ void BattleNelActor::stop_fugasumi()
             if (is_loaded && effect->state <= 1)
             {
                 effect->advances_motion = 0;
-                stop_effect_emitters(&effect->pool);
+                effect->stop_effect_emitters();
                 effect->state = 3;
             }
 
@@ -161,7 +161,7 @@ void BattleNelActor::update_fugasumi_skill()
                         float chain_bonus = from_sixteenths(get_chain_bonus());
                         has_failed = 0;
                         effect->power_rate = chain_bonus;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         ability_effect.pool = 2;

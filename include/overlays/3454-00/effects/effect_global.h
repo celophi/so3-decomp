@@ -170,7 +170,7 @@ float battle_get_angle_to(BattleEffectBody* self, BattleActor* other);
  * @param distance Receives the distance to the point, or null.
  * @return Index of the point.
  */
-s32 find_nearest_point(void* self, void* points, s32 count, void* distance);
+s32 find_nearest_point(const void* self, const void* points, s32 count, void* distance);
 
 /**
  * @brief Find out on which side of an actor there is more room.

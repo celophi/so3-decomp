@@ -548,11 +548,11 @@ void BattleSparkModel::update_emission()
 
     if (grid != 0 && grid->has_cells())
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+        if (g_battle->flags.is_scratchpad_in_use == 0)
         {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+            g_battle->flags.is_scratchpad_in_use = 1;
             emit_sparks_on_scratchpad();
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+            g_battle->flags.is_scratchpad_in_use = 0;
             return;
         }
 

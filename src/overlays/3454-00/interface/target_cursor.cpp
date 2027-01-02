@@ -769,7 +769,7 @@ BattleTargetCursor::BattleTargetCursor()
         difficulty = settings->difficulty;
     }
 
-    if ((difficulty & 0xFF) > 2 || g_battle->unk2c_bits.is_versus != 0)
+    if ((difficulty & 0xFF) > 2 || g_battle->flags.is_versus != 0)
     {
         hides_gauge = 1;
     }

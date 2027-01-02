@@ -18,7 +18,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     s8 is_mirage;
     u8 unk601[0xF];

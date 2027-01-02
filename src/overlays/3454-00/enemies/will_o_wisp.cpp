@@ -169,7 +169,7 @@ void BattleWillOWispActor::update_skill_1()
             if (is_other_object(effect, 0) != 0)
             {
                 ((BattleActor*)effect)->loop_motion_section(3, 1, 1, 0);
-                (attack.object)->hit_mode = 2;
+                (attack.object)->hit_mode = HIT_EVERY_ACTOR;
             }
 
             action_step++;
@@ -301,7 +301,7 @@ void BattleWillOWispActor::update_attack()
 
                 if (is_other_object(target2, 0) != 0)
                 {
-                    void* emitter_shape = (void*)get_effect_emitter((u8*)&target2->pool, 0);
+                    void* emitter_shape = (void*)target2->get_effect_emitter(0);
 
                     if (emitter_shape != 0)
                     {

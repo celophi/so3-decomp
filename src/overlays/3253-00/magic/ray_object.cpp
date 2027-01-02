@@ -21,7 +21,6 @@
 
 class BattleActor;
 
-struct Battle3B5870Object;
 
 extern u8 D_3E8120[];
 extern const char g_dark_light_text[];
@@ -218,7 +217,7 @@ s32 BattleRayBullet::load_ray_bullet(void* model_data, s32 animation_data, s32 s
     }
 
     position = this->position;
-    goal = ((BattleActor*)target)->position;
+    goal = target->position;
     goal.y = -1200.0f;
     speed = 0.02f * vector_distance(&position, &goal);
     return 1;
@@ -296,8 +295,6 @@ struct BattleRayWave
     u8 unk10[0x5];
     s8 unk15;
 };
-
-void test_effect_hit(Battle3B5870Object* self, void* object, u8 value, u8 value2);
 
 /**
  * @brief Let spheres burst on the ground below the circle, one for every tick that has passed, and start a wave with each.
@@ -451,7 +448,7 @@ void BattleRaySkyCircle::update()
         {
             FieldVec4A ground_position = position;
             ground_position.y = 0.0f;
-            test_effect_hit((Battle3B5870Object*)&pool, &ground_position, 0xF, 4);
+            test_effect_hit(&ground_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
             if (lasers != 0)
             {
@@ -587,7 +584,7 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
         return 0;
     }
 
-    position = ((BattleActor*)target)->position;
+    position = target->position;
     position.y = -1200.0f;
     this->position = position;
     BattleLaserEmitter* lasers = new (149, g_ray_object_cpp_name) BattleLaserEmitter;

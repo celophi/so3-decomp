@@ -1189,8 +1189,8 @@ struct Battle1E5B90Object
     u8 overrides_hit_sound : 1;
     u8 unk542[0x1];
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;

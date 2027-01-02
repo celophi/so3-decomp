@@ -68,7 +68,7 @@ u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
         return 0;
     }
 
-    if (g_battle->unk2c_bits.is_arena_battle)
+    if (g_battle->flags.is_arena_battle)
     {
         return 0;
     }
@@ -121,7 +121,7 @@ u8 BattleActor::try_dark_circle_defeat(BattleActor* attacker)
             return 0;
         }
 
-        g_battle->app->result_actor = (BattleActor*)attacker;
+        g_battle->app->result_actor = attacker;
 
         if (attacker->is_enemy == 0)
         {
@@ -185,7 +185,7 @@ u8 BattleActor::does_attack_land(BattleActor* target, FieldVec4A* origin)
     FieldVec4A direction;
     FieldVec4A source;
 
-    if (((BattleActor*)target)->is_actor_invincible() != 0)
+    if (target->is_actor_invincible() != 0)
     {
         return 1;
     }
@@ -321,7 +321,7 @@ void apply_effect_hit(BattleActor* self, BattleActor* target, s32 hp_damage, s32
 
     if (hp_damage > 0 || mp_damage > 0)
     {
-        float result = get_element_damage_rate(self, (BattleActor*)target, element);
+        float result = get_element_damage_rate(self, target, element);
 
         if (result == 10.0f && target->try_instant_defeat(0, 1.0f) != 0)
         {
@@ -934,7 +934,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
     }
 
     bool absorbed = false;
-    float rate = get_element_damage_rate(attacker, (BattleActor*)target, element);
+    float rate = get_element_damage_rate(attacker, target, element);
 
     if (rate == 10.0f)
     {
@@ -1060,7 +1060,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
                 amount = 0.5f;
             }
 
-            revive_actor((BattleActor*)target, amount, amount);
+            revive_actor(target, amount, amount);
             target->play_line_to_actor(attacker);
             break;
         }
@@ -1288,8 +1288,8 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         FieldVec4A heading;
         push = target->position;
         LibCharacterRecord* record = target->record;
-        s32 strength = attacker->overrides_knockback_power ? (s32)attacker->knockback_power : 0x10;
-        s32 resistance = attacker->overrides_knockback_resistance ? (s32)attacker->knockback_resistance : character_knockback_resistance(record);
+        s32 strength = attacker->overrides_knockback_power ? attacker->knockback_power : 0x10;
+        s32 resistance = attacker->overrides_knockback_resistance ? attacker->knockback_resistance : character_knockback_resistance(record);
         float scale = knockback_scale(strength, resistance);
         scale *= 0.5f;
         forward *= scale;
@@ -1326,7 +1326,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
             check_hit_trophies(g_battle->status->trophies, hits, target);
         }
 
-        g_battle->app->result_actor = (BattleActor*)attacker;
+        g_battle->app->result_actor = attacker;
     }
 
     if (power != 0 || damage != 0)
@@ -1540,7 +1540,7 @@ struct Battle298760Skill
     u16 unk52;
     u8 unk54[0x12];
     u16 mp_rate;
-    u8 silent;
+    u8 is_ranged;
     u8 shake;
     u8 unk6a;
     u8 unk6b;
@@ -2002,7 +2002,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
         bool knocks_down = false;
         bool critical = false;
-        u8 silent = false;
+        u8 is_ranged = false;
 
         if (power > 0x1000)
         {
@@ -2028,7 +2028,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             hit_chance = skill->hit_chance;
             sound = self->attack_hit_sound;
             recovery = (s32)skill->unk13;
-            silent = skill->silent;
+            is_ranged = skill->is_ranged;
             critical_chance *= 129;
             hit_chance *= 129;
             shake = skill->shake;
@@ -2047,9 +2047,9 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             extra = 0;
         }
 
-        if (self->overrides_silent_hit)
+        if (self->overrides_ranged_hit)
         {
-            silent = self->silent_hit;
+            is_ranged = self->ranged_hit;
         }
 
         if (target->is_actor_invincible() != 0)
@@ -2113,7 +2113,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
             knocks_down = true;
         }
 
-        u8 hits = self->does_attack_land((BattleActor*)target, (FieldVec4A*)((const void*)origin));
+        u8 hits = self->does_attack_land(target, (FieldVec4A*)((const void*)origin));
         s32 damage = 0;
         s32 mp_damage = 0;
         s32 result = 0;
@@ -2450,12 +2450,12 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     }
                 }
 
-                if (!silent && !freezes && !(element & 4) && !(element & 2))
+                if (!is_ranged && !freezes && !(element & 4) && !(element & 2))
                 {
                     target->end_freeze(1, 0);
                     bool shatters = true;
 
-                    if (g_battle->unk2c_bits.is_arena_battle)
+                    if (g_battle->flags.is_arena_battle)
                     {
                         if ((u8)(u32)resident_next_random_word() < 0x8C)
                         {
@@ -2499,7 +2499,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 mp_damage = 0;
                 reacts = false;
 
-                if (!silent)
+                if (!is_ranged)
                 {
                     self->attack_recovery_timer = recovery;
                 }
@@ -2607,7 +2607,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                                     if (effects & 4)
                                     {
-                                        petrify_actor((BattleActor*)target, 0);
+                                        petrify_actor(target, 0);
                                     }
 
                                     if (effects & 8)
@@ -2653,7 +2653,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
                         if (gifts & 0x2000000)
                         {
-                            petrify_actor((BattleActor*)target, 0);
+                            petrify_actor(target, 0);
                         }
 
                         if (gifts & 0x4000000)
@@ -2765,7 +2765,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     self->fill_bonus_gauge(4, type);
                 }
 
-                if (self->fury_recovery_delay < 15.0f && !silent)
+                if (self->fury_recovery_delay < 15.0f && !is_ranged)
                 {
                     self->fury_recovery_delay = 15.0f;
                 }
@@ -2852,8 +2852,8 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             LibCharacterRecord* record = self->record;
             LibCharacterRecord* target_record = target->record;
-            s32 strength = self->overrides_knockback_power ? (s32)self->knockback_power : character_knockback_power(record);
-            s32 resistance = self->overrides_knockback_resistance ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
+            s32 strength = self->overrides_knockback_power ? self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->overrides_knockback_resistance ? self->knockback_resistance : character_knockback_resistance(target_record);
             float scale = knockback_scale(strength, resistance);
             scale *= 0.5f;
             forward *= scale;
@@ -3057,7 +3057,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 target->item_thief = self;
             }
 
-            if (guarded && !silent)
+            if (guarded && !is_ranged)
             {
                 battle_actor_set_state((Battle2A0720Object4*)((void*)self), 6);
                 lib_normalize_vector3((float*)&push);
@@ -3175,8 +3175,8 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
 
             LibCharacterRecord* record = self->record;
             LibCharacterRecord* target_record = target->record;
-            s32 strength = self->overrides_knockback_power ? (s32)self->knockback_power : character_knockback_power(record);
-            s32 resistance = self->overrides_knockback_resistance ? (s32)self->knockback_resistance : character_knockback_resistance(target_record);
+            s32 strength = self->overrides_knockback_power ? self->knockback_power : character_knockback_power(record);
+            s32 resistance = self->overrides_knockback_resistance ? self->knockback_resistance : character_knockback_resistance(target_record);
             float scale = knockback_scale(strength, resistance);
             scale *= 0.25f;
             forward *= scale;

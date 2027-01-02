@@ -5,22 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/battle_debug.h"
-#include "overlays/3454-00/battle_effect_manager.h"
-
-class BattleEffectOwner;
-struct Battle3B4160Object;
-class FieldVec4A;
-
-class Battle3B46E0Object;
-struct Battle3B4C50Object;
-struct Battle3B4CF0Object2;
-struct Battle3B5210Object;
-class BattleEffectOwner;
-struct Battle3B5BE0Object3;
-class BattleEffectOwner;
-struct Battle3B5F70Object;
-struct BattleModelSettingsData;
-class FieldVec4A;
 
 extern const char g_base_polygon_object_h_name[];
 
@@ -39,162 +23,16 @@ static inline void set_effect_sound(BattleEffectOwner& effect, s32 index, s32 so
             debug_report_error(286, g_base_polygon_object_h_name, 0x18A9F, 0, 0, 0, 0);
         }
 
-        ((s32*)effect.sounds)[index] = sound;
+        effect.sounds[index] = sound;
     }
 }
 
 /**
- * @brief Choose the sparks that the effect shows on a hit.
+ * @brief Run the destructor of BattleEffectOwner, for the destructors of effects that are still written by hand.
  * @param self Effect to work on.
- * @param kind Color in the low digit and size in the high digit. Zero shows nothing.
- * @param color Color for the custom kind, or null to keep it.
+ * @param flags Above zero to free the memory too.
+ * @return The effect.
  */
-void set_hit_flash(Battle3B4160Object* self, u8 kind, FieldVec4A* color);
-
-/**
- * @brief Hit an actor with the effect. The overrides only last for this hit.
- * @param self Effect to work on.
- * @param origin Position the hit comes from.
- * @param point Position of the contact.
- * @param hit_actor Actor that was hit.
- */
-void hit_actor_with_effect(BattleEffectOwner* self, s32 origin, s32 point, s32 hit_actor);
-
-/**
- * @brief Test the line that an effect moved along. In mode 1 the first thing touched counts, in mode 2 every actor on the line can be hit.
- * @param self Effect that stored the line.
- */
-void trace_effect_line(Battle3B46E0Object* self);
-
-/**
- * @brief Test the line of an effect with the stack on the scratchpad.
- * @param self Effect that stored the line.
- */
-void trace_effect_line_on_scratchpad(void* self);
-
-/**
- * @brief Test a line for hits and tell the effect what it touched.
- * @param self Effect to work on.
- * @param position Current position of the effect.
- * @param start Start of the line.
- * @param end End of the line.
- * @param target_flags What can be hit: actors, objects or the ground.
- * @param radius Radius around the line.
- */
-void test_effect_line_hit(Battle3B4C50Object* self, void* position, void* start, void* end, u8 target_flags, float radius);
-
-/**
- * @brief Find the first thing that the shape of an effect touches: an actor, the field shape, the ground, or the border of the field.
- * @param self Effect that stored the request. It receives the kind of the hit.
- */
-void search_effect_hit(Battle3B4CF0Object2* self);
-
-/**
- * @brief Look for a hit of an effect with the stack on the scratchpad.
- * @param self Effect that stored the request.
- */
-void search_effect_hit_on_scratchpad(s32 self);
-
-/**
- * @brief Find the first thing that the effect's shape touches.
- * @param self Effect to work on.
- * @param query Position, targets and shapes to test. It receives what was hit.
- * @return Zero for an actor, one for an object, two for the ground, three outside the field, or minus one for nothing.
- */
-s32 find_effect_hit(Battle3B5210Object* self, void* query);
-
-/**
- * @brief Test the shape of an effect and report what it touches. In mode 1 the first thing touched counts, in mode 2 every actor whose hit timer has run out.
- * @param effect Effect that stored the hit test.
- */
-void apply_effect_hits(void* effect);
-
-/**
- * @brief Test the shape of an effect with the stack on the scratchpad.
- * @param self Effect that stored the hit test.
- */
-void apply_effect_hits_on_scratchpad(void* self);
-
-/**
- * @brief Get the position of one of the effect's emitters.
- * @param self Effect to work on.
- * @param position Receives the position.
- * @param index Emitter.
- * @return Whether the emitter exists.
- */
-u8 get_emitter_position(Battle3B5BE0Object3* self, FieldVec4A* position, u8 index);
-
-/**
- * @brief Get one of the effect's emitters.
- * @param owner Effect that owns the emitters.
- * @param index Emitter.
- * @return The emitter, or zero.
- */
-u32 get_effect_emitter(u8* owner, u8 index);
-
-/**
- * @brief Stop the effect's emitters. Particles that are alive stay.
- * @param owner Effect that owns the emitters.
- */
-void stop_effect_emitters(void* owner);
-
-struct Battle3B5E50Object
-{
-    u8 unk00[0x78];
-    float unk78[1];
-};
-
-/**
- * @brief Set how long an effect cannot hit an actor again.
- * @param self Effect to change.
- * @param actor Actor to protect.
- * @param time Time in ticks.
- */
-static inline void set_effect_hit_timer(Battle3B5E50Object* self, void* actor, float time)
-{
-    s32 slot = 0;
-    BattleCharacterManager* actor_slot = g_battle->app->characters;
-
-    if (actor_slot != 0)
-    {
-        do
-        {
-            if ((s32)actor == *(s32*)actor_slot->actors)
-            {
-                self->unk78[slot] = time;
-                return;
-            }
-
-            slot++;
-            actor_slot = (BattleCharacterManager*)((u8*)actor_slot + 4);
-        } while (slot < 0xB);
-    }
-}
-
-void* func_003B0E50(Battle3B5F70Object* self, s16 flags);
-
-/**
- * @brief Hand the effect back to the effect manager, or delete it if it was never added. Only the first call does something.
- * @param self Effect to work on.
- */
-static inline void release_effect(BattleModelSettingsData* self)
-{
-    if (self->is_released == 0)
-    {
-        s32 slot = self->slot;
-
-        if (slot >= 0)
-        {
-            g_battle->app->effects->remove(self->pool, slot);
-        }
-        else
-        {
-            operator delete(self);
-            FlushCache(0);
-        }
-
-        self->is_released = 1;
-    }
-}
+void* destroy_effect_owner(BattleEffectOwner* self, s16 flags);
 
 #endif

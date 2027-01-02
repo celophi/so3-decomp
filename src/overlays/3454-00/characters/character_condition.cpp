@@ -56,7 +56,7 @@ static inline u8 is_enemy_defeat_blocked()
 {
     BattleState* battle = g_battle;
 
-    if (battle->status->tutorial_id > 0 && battle->unk2c_bits.is_tutorial != 0 && battle->status->unk08_bits.are_enemies_undefeatable != 0)
+    if (battle->status->tutorial_id > 0 && battle->flags.is_tutorial != 0 && battle->status->unk08_bits.are_enemies_undefeatable != 0)
     {
         return 1;
     }
@@ -72,7 +72,7 @@ static inline u8 is_member_defeat_blocked()
 {
     BattleState* battle = g_battle;
 
-    if (battle->status->tutorial_id > 0 && battle->unk2c_bits.is_tutorial != 0 && battle->status->unk08_bits.are_members_undefeatable != 0)
+    if (battle->status->tutorial_id > 0 && battle->flags.is_tutorial != 0 && battle->status->unk08_bits.are_members_undefeatable != 0)
     {
         return 1;
     }
@@ -206,7 +206,7 @@ s32 BattleActor::try_survive_defeat()
         bonus += survive_chance;
         float chance = bonus + (0.0625f * record->scaled_fury - 35.0f);
 
-        if (g_battle->unk2c_bits.is_versus != 0)
+        if (g_battle->flags.is_versus != 0)
         {
             chance += 20.0f;
         }
@@ -781,8 +781,8 @@ public:
     u8 renews_disable_4 : 1;
     u8 is_updating_conditions : 1;
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;

@@ -462,7 +462,7 @@ s32 update_actor_launch(Battle29F140Object6* self)
                 self->unk533 = 1;
             }
 
-            if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
+            if (((BattleState*)g_battle)->flags.is_versus != 0)
             {
                 if (self->unk6b4 < 48.0f)
                 {

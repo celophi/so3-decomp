@@ -42,7 +42,7 @@ void BattleRazeDeadEffect::update()
     case 1:
         if (motion_player.is_finished())
         {
-            stop_effect_emitters(&pool);
+            stop_effect_emitters();
             state++;
             return;
         }
@@ -74,7 +74,7 @@ void BattleMagicScript::create_raze_dead_effect()
 
     if (effect != 0)
     {
-        effect->target = target_actor;
+        effect->target = (BattleActor*)target_actor;
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->set_attack(0, 27);

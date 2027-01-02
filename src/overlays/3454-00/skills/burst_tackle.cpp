@@ -705,7 +705,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
 
         if (has_hit == 0)
         {
-            if (!((BattleActor*)target)->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
+            if (!target->is_down() && !is_out_of_battle((const BattleObjectB84*)target))
             {
                 if (vector_distance(&center, &last_center) < 30.0f)
                 {

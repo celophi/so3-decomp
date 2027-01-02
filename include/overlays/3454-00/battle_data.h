@@ -991,7 +991,7 @@ struct BattleState
     s32 viewport_bottom;
     union
     {
-        u8 unk2c;
+        u8 flag_byte;
         struct
         {
             u8 is_tutorial_finished : 1;
@@ -1002,7 +1002,7 @@ struct BattleState
             u8 has_used_secret_command : 1;
             u8 is_arena_battle : 1;
             u8 is_versus : 1;
-        } unk2c_bits;
+        } flags;
     };
 #ifndef SO3_BATTLE_3253
     union

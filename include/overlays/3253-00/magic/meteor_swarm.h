@@ -15,7 +15,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     BattleIndexedData* file_index;
     u8 unk2d4[0xC];

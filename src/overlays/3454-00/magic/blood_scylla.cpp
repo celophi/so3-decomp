@@ -21,7 +21,7 @@ void BattleMagicScript::create_blood_scylla()
 
     if (effect != 0)
     {
-        effect->target = (void*)((s32)targets[0]);
+        effect->target = targets[0];
         effect->attacker = caster;
         ((BattleEffectOwner*)&effect->pool)->link_owner();
         effect->set_attack(0, 0xF);

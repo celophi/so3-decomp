@@ -174,7 +174,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
 
         if (effect != 0)
         {
-            effect->target = (void*)this->target;
+            effect->target = this->target;
             effect->attacker = this;
             ((Battle2FBAD0Object2*)&effect->pool)->func_slot2C();
             s32 action = this->action;
@@ -205,10 +205,10 @@ void BattleEnemyPeppitaActor::update_skill_4()
                     if (slot >= 0)
                     {
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text_3);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy01_text_3);
                         effect->pool = 4;
                         effect->slot = slot;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         this->skill_effect.pool = 4;
                         has_failed = 0;
                         this->skill_effect.slot = slot;
@@ -597,7 +597,7 @@ void BattleEnemyPeppitaActor::update_skill_1()
 
                     if (slot >= 0)
                     {
-                        memory->hit_mode = 2;
+                        memory->hit_mode = HIT_EVERY_ACTOR;
                         has_failed = 0;
                         memory->pool = 2;
                         memory->slot = slot;

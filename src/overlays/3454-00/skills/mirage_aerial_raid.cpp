@@ -89,7 +89,7 @@ void BattleMirageActor::update_aerial_raid()
 
         if (effect != 0)
         {
-            effect->set_actors((void*)target, this);
+            effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
             effect->emitter_count = 6;
@@ -118,7 +118,7 @@ void BattleMirageActor::update_aerial_raid()
                         effect->slot = slot;
                         effect->shape_follows_node = 1;
                         has_failed = 0;
-                        effect->shape_node = (void*)lib_find_named_entry((const LibEntryManager*)effect->model, g_adummy05_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry((const LibEntryManager*)effect->model, g_adummy05_text);
                         effect->hit_interval = 50.0f;
                         effect->add_window(4, 69.0f, 77.0f);
                         effect->add_window(4, 183.0f, 202.0f);

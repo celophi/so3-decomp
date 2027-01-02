@@ -530,7 +530,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
                 {
                     attack->power_rate = from_sixteenths(self->func_slotC8());
                     attack->shape_follows_node = 1;
-                    attack->shape_node = (void*)lib_find_named_entry(attack->model, (const char*)D_3E05D0);
+                    attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, (const char*)D_3E05D0);
                     s32 first_window = attack->add_window((s8)4, (float)16.0f, (float)21.0f);
                     s32 second_window = attack->add_window((s8)4, (float)51.0f, (float)60.0f);
                     s32 third_window = attack->add_window((s8)4, (float)94.0f, (float)102.0f);
@@ -696,7 +696,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
                 if (shot != 0)
                 {
-                    shot->set_actors(self->unk2ecc, self);
+                    shot->set_actors((BattleActor*)self->unk2ecc, (BattleActor*)self);
                     s32 ability = self->unkcdf;
                     shot->set_attack(2, ability);
                     FieldVec4A homing;
@@ -760,7 +760,7 @@ void update_mirage_blazing_cannon(Battle2EB470Object11* self)
 
                             if (shot_slot >= 0)
                             {
-                                shot->hit_mode = 1;
+                                shot->hit_mode = HIT_FIRST;
                                 shot->pool = 2;
                                 shot->slot = shot_slot;
                                 shot->motion_player.set_repeat((u8)1);

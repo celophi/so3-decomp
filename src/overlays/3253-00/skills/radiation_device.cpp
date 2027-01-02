@@ -44,7 +44,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(BattleActor* target)
         laser->stretches = 1;
         laser->max_length = 450.0f;
         laser->inverse_max_length = 1.0f / 450.0f;
-        ::set_hit_flash((Battle3B4160Object*)&laser->pool, 20, 0);
+        laser->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
         laser->speed = 150.0f;
         get_laser_aim(laser)->range = 1000.0f;
         get_laser_aim(laser)->unk4 = 1000.0f / 3.0f;
@@ -107,7 +107,7 @@ void BattleRadiationDeviceBit::shoot_radiation_bit_laser(BattleActor* target)
 
                 for (s32 i = 0; i < 2; i++)
                 {
-                    Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&flash->pool, i);
+                    Battle2B7510Object4* emitter = (Battle2B7510Object4*)flash->get_effect_emitter(i);
 
                     if (emitter != 0)
                     {
@@ -225,7 +225,7 @@ void BattleRadiationDeviceBit::update()
 
             break;
         case 1:
-            u8 caster_state = ((BattleActor*)attacker)->state;
+            u8 caster_state = attacker->state;
 
             if (caster_state == 5 || caster_state == 0xD)
             {
@@ -233,9 +233,9 @@ void BattleRadiationDeviceBit::update()
                 {
                     is_in_formation = 1;
                     is_shot_done = 0;
-                    ((FieldVec4B*)(&((BattleActor*)attacker)->rotation))->lib_quaternion_inverse_z_direction(&caster_direction);
-                    formation_point = ((BattleActor*)attacker)->position;
-                    formation_point.y -= 25.0f + get_height((BattleActor*)attacker);
+                    ((FieldVec4B*)(&attacker->rotation))->lib_quaternion_inverse_z_direction(&caster_direction);
+                    formation_point = attacker->position;
+                    formation_point.y -= 25.0f + get_height(attacker);
 
                     switch (bit_index)
                     {
@@ -309,7 +309,7 @@ void BattleRadiationDeviceBit::update()
                 else
                 {
                     goal_timer = 10.0f;
-                    BattleActor* followed_caster = (BattleActor*)attacker;
+                    BattleActor* followed_caster = attacker;
                     goal = followed_caster->position;
                     goal.x += 250.0f - 400.0f * battle_random_unit();
                     goal.y -= 100.0f + get_height(followed_caster) + 80.0f * battle_random_unit();
@@ -329,7 +329,7 @@ void BattleRadiationDeviceBit::update()
                         has_shot = 1;
                         shot_position = this->goal;
                         position = shot_position;
-                        BattleActor* caster = (BattleActor*)attacker;
+                        BattleActor* caster = attacker;
                         side = get_side(caster) & 0xFF;
                         characters = (BattleCharacterManager*)caster->owner;
                         index = 0;

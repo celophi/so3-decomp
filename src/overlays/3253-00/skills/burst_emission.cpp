@@ -20,7 +20,6 @@
 
 struct BattleIndexedData;
 
-struct Battle3B5870Object;
 
 /**
  * @brief Update the burst: it hits as long as Maria keeps firing, then plays the end of its motion and is released after its last particle.
@@ -60,7 +59,7 @@ void BattleBurstEmissionEffect::update()
         }
 
         center = position;
-        test_effect_hit((Battle3B5870Object*)&pool, &center, 0xF, 4);
+        test_effect_hit(&center, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
         if (is_looping == 0)
         {
@@ -200,7 +199,7 @@ void BattleMariaActor::update_burst_emission_skill()
                 if (slot >= 0)
                 {
                     has_failed = 0;
-                    effect->hit_mode = 2;
+                    effect->hit_mode = HIT_EVERY_ACTOR;
                     effect->pool = 2;
                     effect->slot = slot;
                     ability_effect.pool = 2;

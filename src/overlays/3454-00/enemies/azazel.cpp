@@ -280,7 +280,7 @@ void BattleAzazelActor::update_special_attack_1()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy01_text_3);
         }
 
         resident_sound_play_at(g_sound, 0x1EF, control_joint3, 0, 0, 0x7F, 0);
@@ -374,7 +374,7 @@ void BattleAzazelActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, g_adummy01_text_3);
+                target->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)target->model, g_adummy01_text_3);
             }
 
             resident_sound_play_at(g_sound, 0x1EF, (LibTransform*)self->get_unk268(), 0, 0, 0x7F, 0);
@@ -406,7 +406,7 @@ void BattleAzazelActor::update_attack()
             if (is_other_object(effect, 0) != 0)
             {
                 effect->shape_follows_node = 1;
-                effect->shape_node = lib_find_named_entry((LibEntryManager*)effect->model, g_adummy01_text_3);
+                effect->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)effect->model, g_adummy01_text_3);
                 BattleGeneralAttack* effect2 = self->unk2fa0;
                 Battle33C7F0Object2* timing = self->unkbf8[self->unk561];
                 BattleActionTiming* entry = (BattleActionTiming*)timing->unk28;

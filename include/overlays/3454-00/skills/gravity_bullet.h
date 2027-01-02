@@ -28,7 +28,7 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief Go to the end of the bullet's motion and stop the effect on the ground. */
     void fade_out_gravity_bullet();

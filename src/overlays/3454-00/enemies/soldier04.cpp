@@ -29,20 +29,6 @@ extern s32 D_3E2764[];
 extern s32 D_3E2768[];
 extern u8 D_3E2770[];
 
-struct Battle32C070Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
-
 class Battle32C070Object
 {
 public:
@@ -58,11 +44,11 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 /** @brief Move the effect, hit what it meets and fade it out at its end. */
 void BattleSoldier04Effect::update()
 {
-    void* hit_actor;
+    BattleActor* hit_actor;
     FieldVec4A color;
     FieldVec4A new_position;
     FieldVec4A ray_end;
-    Battle32C070Object3 hit_query;
+    BattleHitQuery hit_query;
     s32 hit_kind;
 
     if (has_missing_bits(g_battle->status->pause_flags, effect_pause_mask) || g_battle->status->phase >= 9)
@@ -114,15 +100,15 @@ void BattleSoldier04Effect::update()
         if (second_step == 0)
         {
             u8 one = 1;
-            hit_query.unk0c = one;
-            hit_query.unk0f = one;
-            hit_query.unk11 = 4;
-            hit_query.unk00 = (s32)&ray_end;
-            hit_query.unk04 = (s32)unk460;
-            hit_query.unk08 = (s32)&hit_actor;
-            hit_query.unk0d = 0;
-            hit_query.unk0e = 0;
-            hit_kind = find_effect_hit((BattleEffectOwner*)&pool, &hit_query);
+            hit_query.hits_actors = one;
+            hit_query.hits_target_side = one;
+            hit_query.shape_mask = FIRST_HIT_SHAPE;
+            hit_query.position = &ray_end;
+            hit_query.contact = (FieldVec4A*)unk460;
+            hit_query.actor = &hit_actor;
+            hit_query.hits_objects = 0;
+            hit_query.hits_ground = 0;
+            hit_kind = find_effect_hit(&hit_query);
         }
         else
         {
@@ -281,7 +267,7 @@ void BattleSoldier04Actor::update_skill_2()
 
             if (timing2 != 0)
             {
-                timing2->target = (void*)((s32)this->target);
+                timing2->target = this->target;
                 timing2->attacker = this;
                 ((Battle32C550Object3*)&timing2->pool)->func_slot2C();
                 timing2->attack_kind = 1;
@@ -305,7 +291,7 @@ void BattleSoldier04Actor::update_skill_2()
                         {
                             timing2->pool = 2;
                             timing2->slot = slot;
-                            timing2->hit_mode = 1;
+                            timing2->hit_mode = HIT_FIRST;
                             resident_sound_play_at(g_sound, 0x207, timing2->sound_emitter, 0, 0, 0x7F, 0);
                             has_failed = 0;
                         }

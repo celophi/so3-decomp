@@ -365,7 +365,7 @@ void BattleHugeSpiderActor::shoot_huge_spider_net(s32 plays_sound)
                 {
                     net->pool = 2;
                     net->slot = slot;
-                    net->hit_mode = 1;
+                    net->hit_mode = HIT_FIRST;
                     ((BattleEffectBody*)net)->motion_player.set_hold(1);
                     net->ends_at_hit = 0;
 

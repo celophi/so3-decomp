@@ -52,7 +52,7 @@ void BattleTougaKunai::update()
 
                     if (emitter != 0 && (opacity = emitter->unk270.w * this->color.w, emitter->unk270.w = opacity, opacity <= 24.0f))
                     {
-                        stop_effect_emitters(&pool);
+                        stop_effect_emitters();
                         stops_particles = 1;
                         is_finished = 1;
                         break;

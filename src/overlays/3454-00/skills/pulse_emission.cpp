@@ -286,7 +286,7 @@ void BattleMariaActor::update_maria_pulse_emission()
                 shot->unk25c = 0x44BB8000;
                 shot->unk260 = 300.0f;
                 shot->unk277 = 1;
-                set_hit_flash((BattleEffectOwner*)&shot->unkd0, 20, 0);
+                ((BattleEffectOwner*)&shot->unkd0)->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
                 BattleRootParticle* shared_particles = (BattleRootParticle*)ability_effect.object;
 
                 if (shared_particles != 0)

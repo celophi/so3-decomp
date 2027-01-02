@@ -61,7 +61,7 @@ void BattleMirageActor::update_mirage_triple_kick()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy040_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy040_text);
             s32 first_window = attack->add_window(4, 14.0f, 22.0f);
             s32 second_window = attack->add_window(4, 48.0f, 56.0f);
             s32 last_window = attack->add_window(4, 83.0f, 96.0f);

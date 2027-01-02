@@ -323,7 +323,7 @@ void BattleNelActor::update_nel_dagger_throw()
                             {
                                 dagger->hit_line_radius = 20.0f;
                                 dagger->hits_along_path = 1;
-                                dagger->hit_mode = 2;
+                                dagger->hit_mode = HIT_EVERY_ACTOR;
                                 has_dagger_failed = 0;
                                 dagger->pool = 2;
                                 dagger->slot = dagger_slot;

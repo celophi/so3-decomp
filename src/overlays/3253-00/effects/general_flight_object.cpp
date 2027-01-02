@@ -29,7 +29,6 @@ struct Battle3C9360Object2;
 struct Battle3C9480Object3;
 struct Battle3C9480Object5;
 class BattleFlightState;
-struct Battle3B5870Object;
 struct BattleGeneralFlightModel;
 struct BattleMotionPlayer;
 
@@ -113,11 +112,11 @@ void hit_actor_with_flight(BattleGeneralFlight* self, s32 origin, FieldVec4A* po
 {
     if (self->homing_mode == 0)
     {
-        self->unk3ac = 1;
+        self->hit_has_no_origin = 1;
     }
 
     self->end_position = *point;
-    hit_actor_with_effect((BattleEffectOwner*)&self->pool, origin, (s32)point, (s32)hit_actor);
+    self->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
 
     if (self->pierces == 0)
     {
@@ -255,7 +254,7 @@ void BattleGeneralFlight::update()
         else
         {
             LibTransform* node = goal_node;
-            node = node == 0 ? ((BattleActor*)target)->body_joint : node;
+            node = node == 0 ? target->body_joint : node;
 
             if (node->matrix_ready == 0)
             {
@@ -391,11 +390,11 @@ void BattleGeneralFlight::update()
         {
             if (g_battle->status->phase <= 4)
             {
-                test_effect_hit((Battle3B5870Object*)&pool, &new_position, hit_target_flags, 4);
+                test_effect_hit(&new_position, hit_target_flags, FIRST_HIT_SHAPE);
 
                 if (hits_along_path != 0 && can_hit != 0)
                 {
-                    test_effect_line_hit((Battle3B4C50Object*)&pool, &new_position, &new_position, &previous_position, hit_target_flags, hit_line_radius);
+                    test_effect_line_hit(&new_position, &new_position, &previous_position, hit_target_flags, hit_line_radius);
                 }
             }
 
@@ -431,7 +430,7 @@ void BattleGeneralFlight::update()
 }
 
 /**
- * @brief Load the flight and make its hits silent.
+ * @brief Load the flight and make its hits count as ranged.
  * @param model_data Model file.
  * @param animation_data Animation file, or zero.
  * @param shape_data Hit shape file, or zero.
@@ -440,7 +439,7 @@ void BattleGeneralFlight::update()
  */
 u8 BattleSophiaPachinkoShot::func_003C4680(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    hit_override_flags |= HIT_IS_SILENT;
+    hit_override_flags |= HIT_IS_RANGED;
     return BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data);
 }
 
@@ -522,11 +521,11 @@ void hit_actor_with_model_flight(BattleGeneralFlightModel* self, s32 origin, Fie
 {
     if (self->homing_mode == 0)
     {
-        self->unk3ac = 1;
+        self->hit_has_no_origin = 1;
     }
 
     self->end_position = (*point);
-    hit_actor_with_effect((BattleEffectOwner*)&self->pool, origin, (s32)point, (s32)hit_actor);
+    self->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
 
     if (self->pierces == 0)
     {
@@ -843,7 +842,7 @@ void BattleGeneralFlightModel::update()
         else
         {
             LibTransform* node = goal_node;
-            node = node == 0 ? ((BattleActor*)target)->body_joint : node;
+            node = node == 0 ? target->body_joint : node;
 
             if (node->matrix_ready == 0)
             {
@@ -977,11 +976,11 @@ void BattleGeneralFlightModel::update()
         {
             if (g_battle->status->phase <= 4)
             {
-                test_effect_hit((Battle3B5870Object*)&pool, &new_position, hit_target_flags, 4);
+                test_effect_hit(&new_position, hit_target_flags, FIRST_HIT_SHAPE);
 
                 if (hits_along_path != 0 && can_hit != 0)
                 {
-                    test_effect_line_hit((Battle3B4C50Object*)&pool, &new_position, &new_position, &previous_position, hit_target_flags, hit_line_radius);
+                    test_effect_line_hit(&new_position, &new_position, &previous_position, hit_target_flags, hit_line_radius);
                 }
             }
 
@@ -1017,7 +1016,7 @@ void BattleGeneralFlightModel::update()
 }
 
 /**
- * @brief Load the flight and make its hits silent.
+ * @brief Load the flight and make its hits count as ranged.
  * @param model_data Model file.
  * @param shape_data Hit shape file, or zero.
  * @param owns_shape_data Nonzero to free the shape file with the effect.
@@ -1025,7 +1024,7 @@ void BattleGeneralFlightModel::update()
  */
 u8 BattleSuccubusShot::func_003C5010(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    hit_override_flags |= HIT_IS_SILENT;
+    hit_override_flags |= HIT_IS_RANGED;
     return BattleModelEffect::load(model_data, shape_data, owns_shape_data);
 }
 
@@ -1212,7 +1211,7 @@ void BattleFlightExplosion::update()
             if (g_battle->status->phase <= 4)
             {
                 FieldVec4A hit_origin = self->position;
-                test_effect_hit((Battle3B5870Object*)&self->pool, &hit_origin, 3, 4);
+                self->test_effect_hit(&hit_origin, HITS_TARGET_SIDE | HITS_ACTORS, FIRST_HIT_SHAPE);
             }
         }
 

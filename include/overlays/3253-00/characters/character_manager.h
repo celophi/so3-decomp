@@ -5,14 +5,47 @@
 
 struct Battle272690Object8;
 struct Battle272D30Object;
-class BattleActor;
-
 struct Battle272EA0Object4;
 class Battle273350Object2;
-class BattleCharacterManager;
 class BattleActor;
 class BattleCharacterManager;
 class BattleEnemyActor;
+
+/**
+ * @brief Test whether an attack shape touches a certain actor.
+ * @param actors Character manager.
+ * @param attacker Actor that attacks, or null.
+ * @param shape Attack shape, or null for the body of the attacker.
+ * @param actor Actor to test.
+ * @param shape_mask Parts of the shape that count.
+ * @param finds_points Nonzero to also compute the places of the contact.
+ * @param contact_points Receives the places.
+ * @param center Center for a quick distance test, or null.
+ * @param uses_ground_shape Nonzero to test the ground shape of the actor instead of the body.
+ * @param uses_scratchpad Nonzero to run on the scratchpad.
+ * @return Number of contact points, 1 for a contact without points, or 0.
+ */
+s32 get_attack_contacts(BattleCharacterManager* actors, void* attacker, void* shape, BattleActor* actor, u8 shape_mask, u8 finds_points,
+                        void* contact_points, void* center, u8 uses_ground_shape, u8 uses_scratchpad);
+
+/**
+ * @brief Find the actors that an attack shape touches.
+ * @param actors Character manager.
+ * @param attacker Actor that attacks, or null.
+ * @param shape Attack shape, or null for the body of the attacker.
+ * @param targets Receives the actors.
+ * @param shape_mask Parts of the shape that count.
+ * @param side 0 for any side, or the side plus one.
+ * @param finds_points Nonzero to also compute the places of the hits.
+ * @param contact_points Receives up to two places for each actor.
+ * @param contact_counts Receives the number of places for each actor.
+ * @param center Center for a quick distance test, or null.
+ * @param uses_ground_shape Nonzero to test the ground shape of the actors instead of the body.
+ * @param uses_scratchpad Nonzero to run on the scratchpad.
+ * @return Number of actors found.
+ */
+s32 find_attack_targets(BattleCharacterManager* actors, void* attacker, void* shape, void* targets, u8 shape_mask, u8 side, u8 finds_points,
+                        void* contact_points, void* contact_counts, void* center, u8 uses_ground_shape, u8 uses_scratchpad);
 
 /**
  * @brief Test the attack shape of the current request against one actor.

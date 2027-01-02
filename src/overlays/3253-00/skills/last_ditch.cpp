@@ -55,7 +55,7 @@ void BattleLastDitchEffect::update()
     if (!has_missing_bits(g_battle->status->pause_flags, effect_pause_mask))
     {
         BattleGeneralAttack::update();
-        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)((BattleActor*)attacker)->head_joint);
+        LibTransform* head_joint = (LibTransform*)((Battle2B2050Object*)attacker->head_joint);
 
         if (!head_joint->matrix_ready)
         {
@@ -99,7 +99,7 @@ s32 BattleLastDitchEffect::load_last_ditch(void* model_data, s32 animation_data,
         return 0;
     }
 
-    hit_target_flags |= 0x80;
+    hit_target_flags |= HITS_GROUND_SHAPE;
     return 1;
 }
 

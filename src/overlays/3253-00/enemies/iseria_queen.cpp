@@ -660,7 +660,7 @@ s32 shoot_iseria_queen_laser(Battle31B480Object6* self, s32 from_star, s32 to_st
         s32 action = self->unk561;
         laser2->unk198 = 1;
         laser2->unk19c = action;
-        set_hit_flash((Battle3B4160Object*)&laser2->unkd0, 0x21, 0);
+        ((BattleEffectOwner*)&laser2->unkd0)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_LARGE, 0);
         laser2->unk288 = to_star;
         laser2->unk268 = 1;
         laser2->unk190 = 42.0f;
@@ -1830,7 +1830,7 @@ void BattleIseriaQueenActor::update_attack()
 
             if (!(motion_player.get_frame() < (float)(u32)timing2->start_frame - 20.0f))
             {
-                turn_to_actor((BattleActor*)this->target, 0.2f);
+                turn_to_actor(this->target, 0.2f);
                 action_step++;
             }
         }

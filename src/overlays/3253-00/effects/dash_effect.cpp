@@ -25,7 +25,7 @@ void BattleDashEffect::update()
     {
         if (is_stopped == 0)
         {
-            LibTransform* owner_node = (LibTransform*)((BattleActor*)attacker)->body_joint;
+            LibTransform* owner_node = (LibTransform*)attacker->body_joint;
 
             if (owner_node->matrix_ready == 0)
             {
@@ -79,7 +79,7 @@ void BattleDashEffect::update()
                     offset_z *= inverse;
                     hit_position.x += offset_x * actor_radius;
                     hit_position.z += offset_z * actor_radius;
-                    battle_apply_attack_hit((BattleActor*)attacker, actor, &hit_position, attack_kind, attack_index, 0, 0x100, 0, 0);
+                    battle_apply_attack_hit(attacker, actor, &hit_position, attack_kind, attack_index, 0, 0x100, 0, 0);
                     *hit_timer = hit_interval;
                 }
 
@@ -107,7 +107,7 @@ s32 BattleDashEffect::func_003B9E90(void* model_data, s32 animation_data, s32 sh
         return 0;
     }
 
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&shape_scale, 0);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&shape_scale, SCALE_TO_LARGER_SIDE);
     model_scale = shape_scale;
     hit_radius = 85.0f * *(float*)&model_scale;
     void* owner = (void*)(s32)attacker;

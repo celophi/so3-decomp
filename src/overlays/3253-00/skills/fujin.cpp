@@ -143,7 +143,7 @@ void BattleFujinEffect::update()
 
     if (step < 3)
     {
-        position = ((BattleActor*)attacker)->position;
+        position = attacker->position;
     }
 
     if ((step & 0xFF) >= 2)
@@ -181,9 +181,9 @@ void BattleFujinEffect::update()
         }
 
         hit_position = position;
-        float height = ((BattleActor*)attacker)->height;
+        float height = attacker->height;
         hit_position.y -= 0.5f * height;
-        test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 3, 4);
+        test_effect_hit(&hit_position, HITS_TARGET_SIDE | HITS_ACTORS, FIRST_HIT_SHAPE);
         float time = timer + g_frame_ticks;
         timer = time;
 
@@ -221,7 +221,7 @@ void BattleFujinEffect::update()
 
         if (opacity <= 0.0f)
         {
-            stop_effect_emitters(&pool);
+            stop_effect_emitters();
             state++;
             return;
         }
@@ -344,7 +344,7 @@ void BattleNelActor::update_fujin_skill()
                     if (effect_slot >= 0)
                     {
                         has_failed = 0;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         fujin_effect.pool = 2;

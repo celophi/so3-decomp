@@ -23,7 +23,7 @@ public:
 
     virtual void on_model_created();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /**
      * @brief Hit an actor with the current punch. The fast punches land at a random point near the fist, and the last two knock the target away.

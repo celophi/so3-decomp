@@ -144,7 +144,7 @@ void BattlePlayerActor::func_002AD1C0()
  */
 void BattleActor::play_line_to_actor(BattleActor* listener)
 {
-    if (!g_battle->unk2c_bits.is_versus && !is_down() && !is_out_of_battle((const BattleObjectB84*)this))
+    if (!g_battle->flags.is_versus && !is_down() && !is_out_of_battle((const BattleObjectB84*)this))
     {
         if (!record->stat_limit_type && (void*)this != (void*)listener && g_battle->settings->battle_voices != 0)
         {
@@ -185,7 +185,7 @@ void BattleActor::play_voice_set_line(s32 event, s32 allows_character_lines)
  */
 s32 BattleActor::play_defeat_reply_voice(BattleActor* defeated)
 {
-    if (!g_battle->unk2c_bits.is_versus)
+    if (!g_battle->flags.is_versus)
     {
         if (!(character_flags(record) & 7) && !is_out_of_battle((const BattleObjectB84*)this) && (void*)this != (void*)defeated &&
             g_battle->settings->battle_voices != 0)
@@ -209,7 +209,7 @@ s32 BattleActor::play_defeat_reply_voice(BattleActor* defeated)
  */
 void BattleActor::play_general_reply_voice()
 {
-    if (!g_battle->unk2c_bits.is_versus)
+    if (!g_battle->flags.is_versus)
     {
         if (!(character_flags(record) & 7) && !is_out_of_battle((const BattleObjectB84*)this) && g_battle->settings->battle_voices != 0)
         {
@@ -246,7 +246,7 @@ s32 BattleEnemyActor::play_defeat_voice(s32 dry_run)
             voice_index ^= 1;
         }
 
-        if (g_battle->unk2c_bits.is_versus != 0)
+        if (g_battle->flags.is_versus != 0)
         {
             return result;
         }

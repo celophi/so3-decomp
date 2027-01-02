@@ -13,206 +13,167 @@
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
+#include "overlays/3253-00/characters/character_manager.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
+#include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/shape_lines.h"
 #include "overlays/lib/shape.h"
 
-class Battle3B5BE0Object2;
-struct Battle3B41F0Object;
-class FieldVec4A;
+#define FIRST_HIT_SPARK_IMAGE 0x3C
+#define WHITE_SPARK_IMAGE 0x31
+#define FIELD_MARGIN 1200.0f
+#define FIELD_TOP -2000.0f
+#define MAX_CONTACTS 2
+#define ERROR_EFFECT_WITHOUT_ATTACKER 0x18A97
+#define ERROR_EFFECT_WITHOUT_ATTACK 0x18A98
+#define CONTACT_PROBE_LENGTH 50.0f
+#define STANDARD_HEIGHT 180.0f
+#define STANDARD_RADIUS 35.0f
 
-class LibParticleEmitter;
-
-class LibParticleEmitter;
-
-struct Battle3B5E00Object2;
-struct Battle3B5E00Object2;
-
-extern u8 D_16F640[];
-
-/**
- * @brief Show or hide the shape lines of an effect as the debug option says.
- */
+/** @brief Show or hide the shape lines of an effect as the debug option says. */
 void BattleEffectOwner::update_effect_shape_lines()
 {
     battle_update_shape_lines(shape_lines);
 }
 
-class Battle3B3DF0Emitter
-{
-public:
-    u8 unk00[0xC];
-
-    virtual void func_slot08();
-
-    virtual s32 func_slot0C(BattleSparkSettings* params);
-
-    virtual void func_slot10(BattleSparkSettings* params);
-};
-
-/**
- * @brief Create an empty task.
- * @return The task.
- */
-static inline BattleTimedSparkEmitter* create_task()
-{
-    return (BattleTimedSparkEmitter*)new (1117, g_base_polygon_object_cpp_name) BattleTimedSparkEmitter;
-}
-
 /**
  * @brief Show a burst of sparks where the effect hit something.
- * @param self Effect to work on.
  * @param position Position of the hit.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleEffectOwner::show_hit_flash(const FieldVec4A* position)
 {
-    if (hit_flash_kind == 0)
+    if (hit_flash_kind == HIT_FLASH_NONE)
     {
         return;
     }
 
-    BattleTimedSparkEmitter* task = create_task();
+    BattleTimedSparkEmitter* emitter = new (1117, g_base_polygon_object_cpp_name) BattleTimedSparkEmitter;
 
-    if (task != 0)
+    if (emitter != 0)
     {
-        BattleSparkSettings params;
-        ((Battle3B3DF0Emitter*)(s32*)&task->model)->func_slot10(&params);
-        u8 size = hit_flash_kind & 0xF0;
-        u8 kind = hit_flash_kind & 0xF;
-        s32 type;
+        BattleSparkSettings settings;
+        emitter->set_default_settings(&settings);
+        u8 size = hit_flash_kind & HIT_FLASH_SIZE_MASK;
+        u8 color = hit_flash_kind & HIT_FLASH_COLOR_MASK;
+        s32 image;
 
-        if (kind != 8)
+        if (color != HIT_FLASH_OWN_COLOR)
         {
-            type = kind + 0x3C;
+            image = color + FIRST_HIT_SPARK_IMAGE;
         }
         else
         {
-            type = 0x31;
-            params.color = hit_flash_color;
+            image = WHITE_SPARK_IMAGE;
+            settings.color = hit_flash_color;
         }
 
         switch (size)
         {
-        case 0:
-            params.emission_rate = 6.0f;
-            params.offscreen_emission_rate = 3.0f;
-            params.velocity.x = 400.0f;
-            params.velocity.y = 400.0f;
-            params.velocity.z = 400.0f;
-            params.acceleration.x = -300.0f;
-            params.acceleration.y = -300.0f;
-            params.acceleration.z = -300.0f;
-            params.width = 0.75f;
-            params.height = 0.75f;
-            params.size_spread = 0.45f;
-            params.spark_count = 30;
-            params.alpha_speed = -85.0f;
-            params.alpha_acceleration = -1100.0f;
+        case HIT_FLASH_SMALL:
+            settings.emission_rate = 6.0f;
+            settings.offscreen_emission_rate = 3.0f;
+            settings.velocity.x = 400.0f;
+            settings.velocity.y = 400.0f;
+            settings.velocity.z = 400.0f;
+            settings.acceleration.x = -300.0f;
+            settings.acceleration.y = -300.0f;
+            settings.acceleration.z = -300.0f;
+            settings.width = 0.75f;
+            settings.height = 0.75f;
+            settings.size_spread = 0.45f;
+            settings.spark_count = 30;
+            settings.alpha_speed = -85.0f;
+            settings.alpha_acceleration = -1100.0f;
             break;
-        case 0x10:
-            params.emission_rate = 10.0f;
-            params.offscreen_emission_rate = 5.0f;
-            params.velocity.x = 450.0f;
-            params.velocity.y = 450.0f;
-            params.velocity.z = 450.0f;
-            params.acceleration.x = -300.0f;
-            params.acceleration.y = -300.0f;
-            params.acceleration.z = -300.0f;
-            params.width = 1.0f;
-            params.height = 1.0f;
-            params.size_spread = 0.5f;
-            params.spark_count = 50;
-            params.alpha_speed = -50.0f;
-            params.alpha_acceleration = -750.0f;
+        case HIT_FLASH_MEDIUM:
+            settings.emission_rate = 10.0f;
+            settings.offscreen_emission_rate = 5.0f;
+            settings.velocity.x = 450.0f;
+            settings.velocity.y = 450.0f;
+            settings.velocity.z = 450.0f;
+            settings.acceleration.x = -300.0f;
+            settings.acceleration.y = -300.0f;
+            settings.acceleration.z = -300.0f;
+            settings.width = 1.0f;
+            settings.height = 1.0f;
+            settings.size_spread = 0.5f;
+            settings.spark_count = 50;
+            settings.alpha_speed = -50.0f;
+            settings.alpha_acceleration = -750.0f;
             break;
         default:
-            params.emission_rate = 16.0f;
-            params.offscreen_emission_rate = 8.0f;
-            params.velocity.x = 580.0f;
-            params.velocity.y = 580.0f;
-            params.velocity.z = 580.0f;
-            params.acceleration.x = -200.0f;
-            params.acceleration.y = -200.0f;
-            params.acceleration.z = -200.0f;
-            params.width = 1.3f;
-            params.height = 1.3f;
-            params.size_spread = 0.7f;
-            params.spark_count = 80;
-            params.alpha_speed = -40.0f;
-            params.alpha_acceleration = -600.0f;
+            settings.emission_rate = 16.0f;
+            settings.offscreen_emission_rate = 8.0f;
+            settings.velocity.x = 580.0f;
+            settings.velocity.y = 580.0f;
+            settings.velocity.z = 580.0f;
+            settings.acceleration.x = -200.0f;
+            settings.acceleration.y = -200.0f;
+            settings.acceleration.z = -200.0f;
+            settings.width = 1.3f;
+            settings.height = 1.3f;
+            settings.size_spread = 0.7f;
+            settings.spark_count = 80;
+            settings.alpha_speed = -40.0f;
+            settings.alpha_acceleration = -600.0f;
             break;
         }
 
-        params.position = *position;
-        params.emission_flags = 3;
-        params.primitive = 3;
-        params.start_radius = 10.0f;
-        params.image_file = g_battle->app->effect_textures->model->texture;
-        params.image_index = type;
-        params.velocity_spread = 0.2f;
-        params.trail_kind = 3;
-        params.trail_step = 1.0f;
-        params.trail_length = 1;
-        task->lifetime = 5.0f;
+        settings.position = *position;
+        settings.emission_flags = SPARK_RATE_PER_FRAME | SPARK_RATE_OFF_SCREEN;
+        settings.primitive = LIB_PRIMITIVE_SPRITES;
+        settings.start_radius = 10.0f;
+        settings.image_file = get_effect_texture();
+        settings.image_index = image;
+        settings.velocity_spread = 0.2f;
+        settings.trail_kind = SPARK_TRAIL_FRAMES;
+        settings.trail_step = 1.0f;
+        settings.trail_length = 1;
+        emitter->lifetime = 5.0f;
         bool failed = true;
 
-        if (((Battle3B3DF0Emitter*)(s32*)&task->model)->func_slot0C(&params) != 0)
+        if (emitter->create_model(&settings) != 0)
         {
-            s32 slot = g_battle->app->effects->add(task, (s32)1, (s32)2);
+            s32 slot = g_battle->app->effects->add(emitter, BattleEffectManager::LIST_UPDATE, BattleEffectManager::EFFECT_POOL);
 
             if (slot >= 0)
             {
                 failed = false;
-                task->pool = 2;
-                task->slot = slot;
+                emitter->pool = BattleEffectManager::EFFECT_POOL;
+                emitter->slot = slot;
             }
         }
 
         if (failed)
         {
-            task->destroy();
-            task = 0;
+            emitter->destroy();
+            emitter = 0;
             FlushCache(0);
         }
     }
 
-    if (task == 0)
+    if (emitter == 0)
     {
         battle_show_debug_text(new (1206, g_base_polygon_object_cpp_name) BattleDebugText, g_base_polygon_hit_particle_text);
     }
 }
 
-struct Battle3B4160Object
-{
-    u8 unk00[0x30];
-    FieldVec4A unk30;
-    u8 unk40[0xBF];
-    s8 unk10b;
-    u8 pad100[0x10];
-};
-
-class FieldVec4A;
-
 /**
  * @brief Choose the sparks that the effect shows on a hit.
- * @param self Effect to work on.
- * @param kind Color in the low digit and size in the high digit. Zero shows nothing.
- * @param color Color for the custom kind, or null to keep it.
+ * @param kind A BattleHitFlashColor and a BattleHitFlashSize together, or HIT_FLASH_NONE.
+ * @param color Color for HIT_FLASH_OWN_COLOR, or null to keep it.
  */
-void set_hit_flash(Battle3B4160Object* self, u8 kind, FieldVec4A* color)
+void BattleEffectOwner::set_hit_flash(u8 kind, const FieldVec4A* color)
 {
-    self->unk10b = kind;
+    hit_flash_kind = kind;
 
     if (color != 0)
     {
-        self->unk30 = *color;
+        hit_flash_color = *color;
     }
 }
-
-class LibParticleEmitter;
 
 /** @brief Let the particles of every emitter fade out, unless they already do. */
 void BattleEffectOwner::fade_out()
@@ -220,265 +181,171 @@ void BattleEffectOwner::fade_out()
     start_emitter_fade(emitters, emitter_count, fade_timer);
 }
 
-struct Battle3B41F0Object
-{
-    u8 unk00[0x541];
-    u8 has_played_escape_voice : 1;
-    u8 is_defeat_handled : 1;
-    u8 tracks_with_head : 1;
-    u8 has_experience_bonus : 1;
-    u8 has_aura : 1;
-    u8 unk541_5 : 1;
-    u8 overrides_knockback : 1;
-    u8 overrides_hit_sound : 1;
-    u8 overrides_knockback_power : 1;
-    u8 overrides_knockback_resistance : 1;
-    u8 unk542_2 : 1;
-    u8 suppresses_hits : 1;
-    u8 renews_disable_2 : 1;
-    u8 is_changing_equipment : 1;
-    u8 renews_disable_4 : 1;
-    u8 is_updating_conditions : 1;
-    u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
-    u8 skips_push_turn : 1;
-    u8 has_attack_connected : 1;
-    u8 is_countered : 1;
-    u8 has_neck_joint : 1;
-    u8 is_strengthened : 1;
-    u8 unk544[0x80];
-    s32 unk5bc;
-    s32 unk5c0;
-    s32 unk5c4;
-    s32 unk5c8;
-    u8 unk5cc[0x164];
-    float unk734;
-    float unk738;
-};
-
 /**
  * @brief Hit an actor with the effect. The overrides only last for this hit.
- * @param self Effect to work on.
  * @param origin Position the hit comes from.
  * @param point Position of the contact.
- * @param hit_actor Actor that was hit.
+ * @param actor Actor that was hit.
  */
-void hit_actor_with_effect(BattleEffectOwner* self, s32 origin, s32 point, s32 hit_actor)
+void BattleEffectOwner::on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor)
 {
-    ((BattleEffectOwner*)((void*)((s32)self)))->show_hit_flash((const FieldVec4A*)point);
-    void* hit_origin = (void*)origin;
-    s32 overrides = self->hit_override_flags;
-    Battle3B41F0Object* attacker = (Battle3B41F0Object*)self->attacker;
+    show_hit_flash(point);
+    s32 overrides = hit_override_flags;
+    BattleActor* source = attacker;
 
-    if (overrides & HIT_IS_SILENT)
+    if (overrides & HIT_IS_RANGED)
     {
-        attacker->overrides_silent_hit = 1;
-        attacker->silent_hit = 1;
+        source->overrides_ranged_hit = 1;
+        source->ranged_hit = 1;
     }
 
     if (overrides & HIT_OVERRIDES_KNOCKBACK)
     {
-        attacker->overrides_knockback = 1;
-        float up = self->hit_override.knockback_up;
-        attacker->unk734 = self->hit_override.knockback_forward;
-        attacker->unk738 = up;
+        source->overrides_knockback = 1;
+        float up = hit_override.knockback_up;
+        source->knockback_forward = hit_override.knockback_forward;
+        source->knockback_up = up;
     }
 
     if (overrides & HIT_OVERRIDES_SOUND)
     {
-        attacker->overrides_hit_sound = 1;
-        attacker->unk5bc = self->hit_override.sound;
+        source->overrides_hit_sound = 1;
+        source->hit_sound = hit_override.sound;
     }
 
     if (overrides & HIT_OVERRIDES_KNOCKBACK_POWER)
     {
-        attacker->overrides_knockback_power = 1;
-        attacker->unk5c0 = self->hit_override.knockback_power;
+        source->overrides_knockback_power = 1;
+        source->knockback_power = hit_override.knockback_power;
     }
 
     if (overrides & HIT_OVERRIDES_KNOCKBACK_RESISTANCE)
     {
-        attacker->overrides_knockback_resistance = 1;
-        attacker->unk5c4 = self->hit_override.knockback_resistance;
+        source->overrides_knockback_resistance = 1;
+        source->knockback_resistance = hit_override.knockback_resistance;
     }
 
     if (overrides & HIT_OVERRIDES_DOWN_CHANCE)
     {
-        attacker->unk542_2 = 1;
-        attacker->unk5c8 = self->hit_override.down_chance;
+        source->overrides_down_chance = 1;
+        source->down_chance = hit_override.down_chance;
     }
 
-    if (attacker == 0)
+    if (source == 0)
     {
-        debug_report_error(1032, g_base_polygon_object_cpp_name, 0x18A97, 0, 0, 0, 0);
+        debug_report_error(1032, g_base_polygon_object_cpp_name, ERROR_EFFECT_WITHOUT_ATTACKER, 0, 0, 0, 0);
     }
 
-    if (self->attack_kind == -1)
+    if (attack_kind == -1)
     {
-        debug_report_error(1033, g_base_polygon_object_cpp_name, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(1033, g_base_polygon_object_cpp_name, ERROR_EFFECT_WITHOUT_ATTACK, 0, 0, 0, 0);
     }
 
-    if (self->attack_index == -1)
+    if (attack_index == -1)
     {
-        debug_report_error(1034, g_base_polygon_object_cpp_name, 0x18A98, 0, 0, 0, 0);
+        debug_report_error(1034, g_base_polygon_object_cpp_name, ERROR_EFFECT_WITHOUT_ATTACK, 0, 0, 0, 0);
     }
 
-    battle_apply_attack_hit(attacker, (void*)hit_actor, (void*)point, self->attack_kind, self->attack_index, self->unk3ac != 0 ? 0 : hit_origin, self->power, 0, 0);
-    self->is_finished = 1;
-    attacker->overrides_silent_hit = 0;
-    attacker->overrides_knockback = 0;
-    attacker->overrides_hit_sound = 0;
-    attacker->overrides_knockback_power = 0;
-    attacker->overrides_knockback_resistance = 0;
-    attacker->unk542_2 = 0;
+    battle_apply_attack_hit(source, actor, (void*)point, attack_kind, attack_index, hit_has_no_origin ? 0 : (void*)origin, power, 0, 0);
+    is_finished = 1;
+    source->overrides_ranged_hit = 0;
+    source->overrides_knockback = 0;
+    source->overrides_hit_sound = 0;
+    source->overrides_knockback_power = 0;
+    source->overrides_knockback_resistance = 0;
+    source->overrides_down_chance = 0;
 }
 
-// TODO: this one only matches with changed optimizer settings; I haven't worked out what the original did.
-#pragma push
-#pragma inline_depth(6)
-
-struct Battle3B46E0Actor
-{
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x224];
-    u8 unk294[0x28C];
-    float unk520;
-};
-
-class Battle3B46E0Object
-{
-public:
-    u8 unk00[0x18];
-
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14(FieldVec4A* value0);
-
-    virtual void func_slot18(FieldVec4A* value0, FieldVec4A* value1, BattleActor* value2);
-
-    virtual void func_slot1C(FieldVec4A* value0, FieldVec4A* value1);
-
-    virtual void func_slot20(FieldVec4A* value0, FieldVec4A* value1);
-
-    u8 unk1c[0x5C];
-    float unk78[11];
-    BattleActor* unka4;
-    BattleActor* unka8;
-    u8 unkac[0x14];
-    float unkc0;
-    float unkc4;
-    u8 unkc8[0x36];
-    u8 unk10a;
-    u8 unk10b;
-    u8 unk10c;
-    u8 unk10d[0x1F];
-    FieldVec4A* unk130;
-    FieldVec4A* unk134;
-    FieldVec4A* unk138;
-    float unk13c;
-    u8 unk140;
-};
-
 /**
- * @brief Negate a flag.
- * @param value The flag.
- * @return 1 for 0, otherwise 0.
+ * @brief Get the side whose actors a hit test can hit.
+ * @param effect Effect that is tested.
+ * @param target_flags BattleHitTarget bits.
+ * @param side Receives the side.
  */
-static inline u8 is_not(u8 value)
+static inline void get_hit_side(const BattleEffectOwner* effect, u8 target_flags, u8& side)
 {
-    s32 result;
-
-    if (value == 0)
+    if (target_flags & HITS_TARGET_SIDE)
     {
-        result = 1;
+        side = get_actor_side(effect->target);
     }
     else
     {
-        result = 0;
+        side = get_actor_side(effect->target) == 0 ? 1 : 0;
     }
-
-    return result;
 }
 
 /**
- * @brief Check whether an object is within a distance on the ground, less its own radius.
+ * @brief Check whether an actor is within a distance on the ground, less its own radius.
  * @param center Point to measure from.
  * @param limit The distance.
- * @param object The object.
+ * @param actor The actor.
  * @return Whether it is.
  */
-static inline bool is_in_reach(const FieldVec4A* center, float limit, const Battle3B46E0Actor* object)
+static inline bool is_in_reach(const FieldVec4A* center, float limit, const BattleActor* actor)
 {
-    FieldVec4A offset = object->unk60;
+    FieldVec4A offset = actor->position;
     offset.x = offset.x - center->x;
     offset.z = offset.z - center->z;
     float distance = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    distance -= object->unk520;
-    return distance <= limit ? (u8) true : (u8) false;
+    distance -= actor->radius;
+    return distance <= limit ? true : false;
 }
 
 /**
- * @brief Test the line that an effect moved along. In mode 1 the first thing touched counts, in mode 2 every actor on the line can be hit.
- * @param self Effect that stored the line.
+ * @brief Find the contact of the last segment test that is nearest to the start of the segment.
+ * @param start Start of the segment.
+ * @param contacts Receives all contacts.
+ * @return The nearest of them.
  */
-void trace_effect_line(Battle3B46E0Object* self)
+static inline const FieldVec4A* find_nearest_contact(const FieldVec4A* start, FieldVec4A* contacts)
 {
-    if (g_battle->status->phase >= 6)
+    return &contacts[find_nearest_point(start, contacts, shape_hit_contact_points((LibVector4*)contacts), 0)];
+}
+
+/** @brief Test the line that test_effect_line_hit stored: HIT_FIRST stops at the first thing touched, HIT_EVERY_ACTOR hits every actor on it. */
+void BattleEffectOwner::trace_effect_line()
+{
+    if (g_battle->status->phase >= BATTLE_PHASE_END_SCREEN)
     {
-        self->func_slot14(self->unk130);
+        on_no_hit(line_position);
         return;
     }
 
-    FieldVec4A start = *self->unk134;
-    FieldVec4A end = *self->unk138;
-    g_ground_test_radius = self->unk13c;
+    FieldVec4A start = *line_start;
+    FieldVec4A end = *line_end;
+    g_ground_test_radius = line_radius;
     g_shape_test_mask = 1;
     g_second_shape_test_mask = 1;
     BattleCharacterManager* actors = g_battle->app->characters;
-    u8 target_flags = self->unk140;
+    u8 target_flags = line_targets;
 
-    switch (self->unk10a)
+    switch (hit_mode)
     {
-    case 1:
+    case HIT_FIRST:
     {
         bool hit = false;
 
-        if (target_flags & 2)
+        if (target_flags & HITS_ACTORS)
         {
             u8 side;
+            get_hit_side(this, target_flags, side);
 
-            if (target_flags & 1)
-            {
-                side = get_actor_side((BattleActor*)self->unka4);
-            }
-            else
-            {
-                side = is_not(get_actor_side((BattleActor*)self->unka4));
-            }
+            bool is_limited = hits_near_only != 0;
 
-            bool hits_near_only = self->unk10c != 0;
-
-            for (s32 i = 0; i < 11; i++)
+            for (s32 i = 0; i < BattleCharacterManager::ACTOR_COUNT; i++)
             {
                 BattleActor* actor = actors->actors[i];
 
-                if (actor != 0 && side == get_actor_side((BattleActor*)actor) && !actor->is_down() &&
-                    !is_out_of_battle((const BattleObjectB84*)actor))
+                if (actor != 0 && side == get_actor_side(actor) && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor))
                 {
-                    if (!hits_near_only || is_in_reach(self->unk130, self->unkc4, (Battle3B46E0Actor*)actor))
+                    if (!is_limited || is_in_reach(line_position, hit_reach, actor))
                     {
-                        FieldVec4A hits[2];
+                        FieldVec4A contacts[MAX_CONTACTS];
 
-                        if (collision_hits_segment(((Battle3B46E0Actor*)actor)->unk294, &start, &end))
+                        if (collision_hits_segment(&actor->ground_shape, &start, &end))
                         {
-                            s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
-                            self->func_slot18(self->unk130, &hits[index], actor);
+                            const FieldVec4A* nearest = find_nearest_contact(&start, contacts);
+                            on_hit_actor(line_position, nearest, actor);
                             hit = true;
                             break;
                         }
@@ -487,31 +354,31 @@ void trace_effect_line(Battle3B46E0Object* self)
             }
         }
 
-        if (!hit && target_flags & 4)
+        if (!hit && target_flags & HITS_OBJECTS)
         {
-            FieldVec4A hits[2];
+            FieldVec4A contacts[MAX_CONTACTS];
 
             if (collision_hits_segment(g_battle->app->stage_holder->stage->ground, &start, &end))
             {
-                s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
-                self->func_slot1C(self->unk130, &hits[index]);
+                const FieldVec4A* nearest = find_nearest_contact(&start, contacts);
+                on_hit_object(line_position, nearest);
                 hit = true;
             }
         }
 
-        if (!hit && target_flags & 8)
+        if (!hit && target_flags & HITS_GROUND)
         {
-            FieldVec4A position = *self->unk130;
+            FieldVec4A position = *line_position;
             BattleState* data = g_battle;
 
             if (data->ground_y <= position.y)
             {
                 float ground = get_ground_height(&position);
 
-                if (!(position.y < ground))
+                if (position.y >= ground)
                 {
                     position.y = ground;
-                    self->func_slot20(self->unk130, &position);
+                    on_hit_ground(line_position, &position);
                     hit = true;
                 }
             }
@@ -519,46 +386,38 @@ void trace_effect_line(Battle3B46E0Object* self)
 
         if (!hit)
         {
-            self->func_slot14(self->unk130);
+            on_no_hit(line_position);
         }
 
         break;
     }
-    case 2:
+    case HIT_EVERY_ACTOR:
     {
         u8 side;
+        get_hit_side(this, target_flags, side);
 
-        if (target_flags & 1)
-        {
-            side = get_actor_side((BattleActor*)self->unka4);
-        }
-        else
-        {
-            side = is_not(get_actor_side((BattleActor*)self->unka4));
-        }
-
-        float* timer = self->unk78;
+        float* timer = hit_timers;
         s32 count = 0;
 
-        for (s32 i = 0; i < 11; i++)
+        for (s32 i = 0; i < BattleCharacterManager::ACTOR_COUNT; i++)
         {
             BattleActor* actor = actors->actors[i];
 
-            if (actor == 0 || side != get_actor_side((BattleActor*)actor) || !(*timer <= 0.0f) || actor->is_down() ||
+            if (actor == 0 || side != get_actor_side(actor) || *timer > 0.0f || actor->is_down() ||
                 is_out_of_battle((const BattleObjectB84*)actor))
             {
                 timer++;
                 continue;
             }
 
-            FieldVec4A hits[2];
+            FieldVec4A contacts[MAX_CONTACTS];
 
-            if (collision_hits_segment(((Battle3B46E0Actor*)actor)->unk294, &start, &end))
+            if (collision_hits_segment(&actor->ground_shape, &start, &end))
             {
-                s32 index = find_nearest_point(&start, hits, shape_hit_contact_points((LibVector4*)hits), 0);
-                self->func_slot18(self->unk130, &hits[index], actor);
+                const FieldVec4A* nearest = find_nearest_contact(&start, contacts);
+                on_hit_actor(line_position, nearest, actor);
                 count++;
-                *timer = self->unkc0;
+                *timer = hit_interval;
             }
 
             timer++;
@@ -566,7 +425,7 @@ void trace_effect_line(Battle3B46E0Object* self)
 
         if (count == 0)
         {
-            self->func_slot14(self->unk130);
+            on_no_hit(line_position);
         }
 
         break;
@@ -575,275 +434,212 @@ void trace_effect_line(Battle3B46E0Object* self)
 
     g_ground_test_radius = 0.0f;
 }
-#pragma pop
 
-/**
- * @brief Test the line of an effect with the stack on the scratchpad.
- * @param self Effect that stored the line.
- */
-void trace_effect_line_on_scratchpad(void* self)
+/** @brief Run trace_effect_line with the stack on the scratchpad. */
+void BattleEffectOwner::trace_effect_line_on_scratchpad()
 {
     u32 stack;
     u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
     u64 mark = SCRATCHPAD_STACK_GUARD;
     set_scratchpad_guard(guard, mark);
     stack = ee_use_scratchpad_stack();
-    trace_effect_line((Battle3B46E0Object*)self);
+    trace_effect_line();
     ee_restore_stack(stack);
     check_scratchpad_guard(guard, mark, 851, g_base_polygon_object_cpp_name, 1003);
 }
 
-struct Battle3B4C50Object
-{
-    u8 unk00[0x10E];
-    u8 unk11b;
-    u8 unk11c[0x11];
-    s32 unk130;
-    s32 unk134;
-    s32 unk138;
-    float unk13c;
-    s8 unk140;
-};
-
 /**
  * @brief Test a line for hits and tell the effect what it touched.
- * @param self Effect to work on.
  * @param position Current position of the effect.
  * @param start Start of the line.
  * @param end End of the line.
- * @param target_flags What can be hit: actors, objects or the ground.
+ * @param target_flags BattleHitTarget bits.
  * @param radius Radius around the line.
  */
-void test_effect_line_hit(Battle3B4C50Object* self, void* position, void* start, void* end, u8 target_flags, float radius)
+void BattleEffectOwner::test_effect_line_hit(const FieldVec4A* position, const FieldVec4A* start, const FieldVec4A* end, u8 target_flags, float radius)
 {
-    self->unk130 = (s32)position;
-    self->unk134 = (s32)start;
-    self->unk138 = (s32)end;
-    self->unk13c = radius;
-    self->unk140 = target_flags;
+    line_position = position;
+    line_start = start;
+    line_end = end;
+    line_radius = radius;
+    line_targets = target_flags;
 
-    if (self->unk11b != 0)
+    if (runs_on_scratchpad != 0 && g_battle->flags.is_scratchpad_in_use == 0)
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+        g_battle->flags.is_scratchpad_in_use = 1;
+        trace_effect_line_on_scratchpad();
+        g_battle->flags.is_scratchpad_in_use = 0;
+    }
+    else
+    {
+        trace_effect_line();
+    }
+}
+
+/**
+ * @brief Place a hit just outside an actor's body, 1.2 to 1.4 times its radius towards where the hit came from.
+ * @param actor Actor that was hit.
+ * @param center Position of the actor.
+ * @param origin Position the hit comes from.
+ * @param contact Position of the contact. Its height is kept within the body.
+ * @param place Receives the place.
+ */
+static inline void place_hit(const BattleActor* actor, const FieldVec4A& center, const FieldVec4A& origin, const FieldVec4A& contact, FieldVec4A& place)
+{
+    float actor_height;
+    float y = contact.y;
+    float limit = center.y;
+
+    if (y > limit)
+    {
+        place.y = limit;
+    }
+    else
+    {
+        actor_height = actor->height;
+        limit -= actor_height;
+
+        if (y < limit)
         {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
-            trace_effect_line_on_scratchpad(self);
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
-            return;
+            place.y = limit;
+        }
+        else
+        {
+            place.y = y;
         }
     }
 
-    trace_effect_line((Battle3B46E0Object*)self);
+    float away_x = origin.x - center.x;
+    float away_z = origin.z - center.z;
+    float length = away_x * away_x + away_z * away_z;
+    float inverse = ee_rsqrt_separate(1.0f, length);
+    away_x *= inverse;
+    away_z *= inverse;
+    float random = battle_random_unit();
+    float radius = actor->radius;
+    float distance = radius * (1.2f + 0.2f * random);
+    place.x = center.x + away_x * distance;
+    place.z = center.z + away_z * distance;
 }
 
-struct Battle3B4CF0Object14
+/** @brief Find the first thing that the shape touches for the query that find_effect_hit stored, and store what it was. */
+void BattleEffectOwner::search_effect_hit()
 {
-    u8 unk00[0x60];
-    FieldVec4A unk60;
-    u8 unk70[0x4B0];
-    float unk520;
-    u8 unk524[0x17C];
-    float unk698;
-};
-
-struct Battle3B4CF0Object3
-{
-    FieldVec4A* unk00;
-    FieldVec4A* unk04;
-    Battle3B4CF0Object14** unk08;
-    u8 unk0c;
-    u8 unk0d;
-    u8 unk0e;
-    u8 unk0f;
-    u8 unk10;
-    u8 unk11;
-};
-
-struct Battle3B4CF0Object2
-{
-    u8 unk00[0x20];
-    u8 unk20[0x20];
-    u8 unk40[0x64];
-    BattleActor* unka4;
-    void* unka8;
-    u8 unkac[0x6C];
-    Battle3B4CF0Object3* unk128;
-    s32 unk12c;
-};
-
-struct Battle3B4CF0Point : FieldVec4A
-{
-    Battle3B4CF0Point()
+    if (g_battle->status->phase >= BATTLE_PHASE_END_SCREEN)
     {
-    }
-};
-
-s32 find_attack_targets(void* object0, void* object1, void* value2, void* object3, u8 value4, u8 value5, s8 value6, void* object7, void* object8, s32 value9,
-                        u8 value10, u8 value11);
-
-/**
- * @brief Find the first thing that the shape of an effect touches: an actor, the field shape, the ground, or the border of the field.
- * @param self Effect that stored the request. It receives the kind of the hit.
- */
-void search_effect_hit(Battle3B4CF0Object2* self)
-{
-    if (g_battle->status->phase >= 6)
-    {
-        self->unk12c = -1;
+        hit_result = HIT_RESULT_NOTHING;
         return;
     }
 
-    Battle3B4CF0Object3* request = self->unk128;
-    FieldVec4A position = *request->unk00;
-    BattleApp* managers = g_battle->app;
-    BattleStage* map = managers->stage_holder->stage;
-    float field_left;
+    const BattleHitQuery* query = hit_query;
+    FieldVec4A position = *query->position;
+    BattleApp* app = g_battle->app;
+    BattleStage* stage = app->stage_holder->stage;
+    float field_left = stage->min_x;
     float min_x;
-    float field_right;
+    float field_right = stage->max_x;
     float max_x;
-    float field_back;
+    float field_back = stage->min_z;
     float min_z;
-    float field_front;
+    float field_front = stage->max_z;
     float max_z;
-    field_left = map->min_x;
-    field_right = map->max_x;
-    field_back = map->min_z;
-    field_front = map->max_z;
-    min_x = field_left - 1200.0f;
-    max_x = 1200.0f + field_right;
-    min_z = field_back - 1200.0f;
-    max_z = 1200.0f + field_front;
+    min_x = field_left - FIELD_MARGIN;
+    max_x = FIELD_MARGIN + field_right;
+    min_z = field_back - FIELD_MARGIN;
+    max_z = FIELD_MARGIN + field_front;
 
-    if (min_x < position.x && position.x < max_x && !(position.y < -2000.0f) && min_z < position.z && position.z < max_z)
+    if (min_x < position.x && position.x < max_x && position.y >= FIELD_TOP && min_z < position.z && position.z < max_z)
     {
-        void* actors = managers->characters;
+        BattleCharacterManager* actors = app->characters;
 
         if (actors != 0)
         {
-            if (request->unk0c != 0)
+            if (query->hits_actors != 0)
             {
                 u8 side;
 
-                if (request->unk0f != 0)
+                if (query->hits_target_side != 0)
                 {
-                    side = get_actor_side(self->unka4) + 1;
+                    side = get_actor_side(target) + 1;
                 }
                 else
                 {
-                    side = get_actor_side(self->unka4) == 0 ? 2 : 1;
+                    side = get_actor_side(target) == 0 ? 2 : 1;
                 }
 
-                Battle3B4CF0Object14* touched_actors[12];
-                Battle3B4CF0Point points[22];
-                s32 hit_kinds[12];
+                BattleActor* touched_actors[BattleCharacterManager::ACTOR_COUNT];
+                FieldVec4A contacts[BattleCharacterManager::ACTOR_COUNT * MAX_CONTACTS];
+                s32 contact_counts[BattleCharacterManager::ACTOR_COUNT];
 
-                if (find_attack_targets(actors, 0, self->unk40, touched_actors, request->unk11, side, 1, points, hit_kinds, 0,
-                                        request->unk10 != 0, 1) > 0)
+                if (find_attack_targets(actors, 0, &shape, touched_actors, query->shape_mask, side, 1, contacts,
+                                        contact_counts, 0, query->uses_ground_shape != 0, 1) > 0)
                 {
-                    Battle3B4CF0Object14* hit = touched_actors[0];
-                    *request->unk08 = hit;
-                    FieldVec4A point;
+                    BattleActor* actor = touched_actors[0];
+                    *query->actor = actor;
+                    FieldVec4A contact;
 
-                    if (hit_kinds[0] == 2)
+                    if (contact_counts[0] == MAX_CONTACTS)
                     {
-                        s32 nearest = find_nearest_point(&position, points, 2, 0);
-                        point = points[nearest];
+                        s32 nearest = find_nearest_point(&position, contacts, MAX_CONTACTS, 0);
+                        contact = contacts[nearest];
                     }
                     else
                     {
-                        point = points[0];
+                        contact = contacts[0];
                     }
 
-                    FieldVec4A destination;
-                    FieldVec4A center = hit->unk60;
+                    FieldVec4A hit_place;
+                    FieldVec4A center = actor->position;
 
-                    float ground_height;
-                    float y = point.y;
-                    float target_height = center.y;
-
-                    if (!(y <= target_height))
-                    {
-                        destination.y = target_height;
-                    }
-                    else
-                    {
-                        ground_height = hit->unk698;
-                        target_height -= ground_height;
-
-                        if (y < target_height)
-                        {
-                            destination.y = target_height;
-                        }
-                        else
-                        {
-                            destination.y = y;
-                        }
-                    }
-
-                    float distance;
-                    float away_x;
-                    float away_z;
-                    float inverse;
-                    float random;
-                    float radius;
-                    away_x = position.x - center.x;
-                    away_z = position.z - center.z;
-                    inverse = ee_rsqrt_separate(1.0f, away_x * away_x + away_z * away_z);
-                    away_x *= inverse;
-                    random = battle_random_unit();
-                    radius = hit->unk520;
-                    distance = radius * (1.2f + 0.2f * random);
-                    away_z *= inverse;
-                    destination.x = center.x + away_x * distance;
-                    destination.z = center.z + away_z * distance;
-                    destination.w = 1.0f;
-                    *request->unk04 = destination;
-                    self->unk12c = 0;
+                    place_hit(actor, center, position, contact, hit_place);
+                    hit_place.w = 1.0f;
+                    *query->contact = hit_place;
+                    hit_result = HIT_RESULT_ACTOR;
                     return;
                 }
             }
 
-            if (request->unk0d != 0)
+            if (query->hits_objects != 0)
             {
-                g_shape_test_mask = request->unk11;
+                g_shape_test_mask = query->shape_mask;
                 g_second_shape_test_mask = 1;
 
-                if (collisions_touch(self->unk40, map->ground) != 0)
+                if (collisions_touch(&shape, stage->ground) != 0)
                 {
                     FieldVec4A start;
                     FieldVec4A end;
-                    FieldVec4A contacts[2];
-                    const FieldVec4A* hit_center = &position;
-                    vu0_load_direction_length_point(self->unk20, 50.0f, hit_center);
+                    FieldVec4A contacts[MAX_CONTACTS];
+                    const FieldVec4A* center = &position;
+                    vu0_load_direction_length_point(&direction, CONTACT_PROBE_LENGTH, center);
                     g_shape_test_mask = 1;
                     g_second_shape_test_mask = 1;
                     vu0_store_ends_around_vf1_vf2_vf3(&start, &end);
-                    collision_hits_segment(map->ground, &start, &end);
+                    collision_hits_segment(stage->ground, &start, &end);
 
                     if (shape_hit_contact_points((LibVector4*)contacts) > 1)
                     {
-                        s32 nearest = find_nearest_point(&position, contacts, 2, 0);
-                        *request->unk04 = contacts[nearest];
+                        s32 nearest = find_nearest_point(&position, contacts, MAX_CONTACTS, 0);
+                        *query->contact = contacts[nearest];
                     }
                     else
                     {
-                        *request->unk04 = contacts[0];
+                        *query->contact = contacts[0];
                     }
 
-                    self->unk12c = 1;
+                    hit_result = HIT_RESULT_OBJECT;
                     return;
                 }
             }
 
-            if (request->unk0e != 0 && g_battle->ground_y <= position.y)
+            if (query->hits_ground != 0 && g_battle->ground_y <= position.y)
             {
                 float ground_height = get_ground_height(&position);
 
-                if (!(position.y < ground_height))
+                if (position.y >= ground_height)
                 {
                     position.y = ground_height;
-                    *request->unk04 = position;
-                    self->unk12c = 2;
+                    *query->contact = position;
+                    hit_result = HIT_RESULT_GROUND;
                     return;
                 }
             }
@@ -851,289 +647,147 @@ void search_effect_hit(Battle3B4CF0Object2* self)
     }
     else
     {
-        self->unk12c = 3;
+        hit_result = HIT_RESULT_LEFT_FIELD;
         return;
     }
 
-    self->unk12c = -1;
+    hit_result = HIT_RESULT_NOTHING;
 }
 
-/**
- * @brief Look for a hit of an effect with the stack on the scratchpad.
- * @param self Effect that stored the request.
- */
-void search_effect_hit_on_scratchpad(s32 self)
+/** @brief Run search_effect_hit with the stack on the scratchpad. */
+void BattleEffectOwner::search_effect_hit_on_scratchpad()
 {
     u32 stack;
     u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
     u64 mark = SCRATCHPAD_STACK_GUARD;
     set_scratchpad_guard(guard, mark);
     stack = ee_use_scratchpad_stack();
-    search_effect_hit((Battle3B4CF0Object2*)self);
+    search_effect_hit();
     ee_restore_stack(stack);
     check_scratchpad_guard(guard, mark, 657, g_base_polygon_object_cpp_name, 1002);
 }
 
-struct Battle3B5210Object
-{
-    u8 unk00[0x10E];
-    u8 unk11b;
-    u8 unk11c[0x9];
-    s32 unk128;
-    s32 unk12c;
-};
-
 /**
  * @brief Find the first thing that the effect's shape touches.
- * @param self Effect to work on.
- * @param query Position, targets and shapes to test. It receives what was hit.
- * @return Zero for an actor, one for an object, two for the ground, three outside the field, or minus one for nothing.
+ * @param query What to test, and where to store what was hit.
+ * @return A BattleHitResult.
  */
-s32 find_effect_hit(Battle3B5210Object* self, void* query)
+s32 BattleEffectOwner::find_effect_hit(const BattleHitQuery* query)
 {
-    u8 flags;
-    self->unk128 = (s32)query;
+    hit_query = query;
 
-    if (self->unk11b != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (runs_on_scratchpad != 0 && g_battle->flags.is_scratchpad_in_use == 0)
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
-        search_effect_hit_on_scratchpad((s32)self);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 1;
+        search_effect_hit_on_scratchpad();
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
-        search_effect_hit((Battle3B4CF0Object2*)self);
+        search_effect_hit();
     }
 
-    return self->unk12c;
+    return hit_result;
 }
 
-class Battle3B52A0Object6
+/** @brief Run the test that test_effect_hit stored: HIT_FIRST stops at the first thing touched, HIT_EVERY_ACTOR hits every actor whose timer ran out. */
+void BattleEffectOwner::apply_effect_hits()
 {
-public:
-    u8 unk00[0x18];
+    const FieldVec4A* origin = tested_position;
+    u8 target_flags = tested_targets;
+    u8 shape_mask = tested_shapes;
 
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14(void* value0);
-
-    virtual void func_slot18(void* value0, void* value1, void* value2);
-
-    virtual void func_slot1C(void* value0, void* value1);
-
-    virtual void func_slot20(void* value0, void* value1);
-
-    virtual void func_slot24(void* value0);
-
-    u8 unk1c[0x24];
-    FieldVec4A unk40;
-    u8 unk50[40];
-    float unk78[11];
-    BattleActor* unka4;
-    void* unka8;
-    u8 unkac[0x14];
-    float unkc0;
-    float unkc4;
-    u8 unkc8[0x36];
-    u8 unk10a;
-    u8 unk10b[0x1];
-    u8 unk10c;
-    u8 unk10d[0xF];
-    FieldVec4A* unk120;
-    u8 unk124;
-    u8 unk125;
-};
-class FieldVec4A;
-
-struct Battle3B52A0Object8
-{
-    FieldVec4A* unk00;
-    FieldVec4A* unk04;
-    BattleActor** unk08;
-    u8 unk0c;
-    u8 unk0d;
-    u8 unk0e;
-    u8 unk0f;
-    u8 unk10;
-    u8 unk11;
-    u8 unk12[0xE];
-};
-
-s32 get_attack_contacts(void* object0, void* value1, void* value2, void* value3, u8 value4, s32 value5, void* value6, s32 value7, u8 value8, u8 value9);
-
-/**
- * @brief Check whether an object is within a distance on the ground, less its own radius.
- * @param center Point to measure from.
- * @param limit The distance.
- * @param object The object.
- * @return Whether it is.
- */
-static inline s32 is_in_reach(const FieldVec4A* center, float limit, const BattleActor* object)
-{
-    FieldVec4A offset = object->position;
-    offset.x = offset.x - center->x;
-    offset.z = offset.z - center->z;
-    float distance = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
-    distance -= object->radius;
-    return distance <= limit ? (u8) true : (u8) false;
-}
-
-/**
- * @brief Test the shape of an effect and report what it touches. In mode 1 the first thing touched counts, in mode 2 every actor whose hit timer has run out.
- * @param effect Effect that stored the hit test.
- */
-void apply_effect_hits(void* effect)
-{
-    Battle3B52A0Object6* self = (Battle3B52A0Object6*)effect;
-    FieldVec4A* origin = self->unk120;
-    u8 target_flags = self->unk124;
-    u8 shape_mask = self->unk125;
-
-    if (g_battle->status->phase >= 6)
+    if (g_battle->status->phase >= BATTLE_PHASE_END_SCREEN)
     {
-        self->func_slot14(origin);
+        on_no_hit(origin);
         return;
     }
 
-    switch (self->unk10a)
+    switch (hit_mode)
     {
-    case 1:
+    case HIT_FIRST:
     {
         BattleActor* found;
         FieldVec4A point;
-        Battle3B52A0Object8 request;
-        request.unk04 = &point;
-        request.unk08 = &found;
-        request.unk0c = target_flags & 2;
-        request.unk0d = target_flags & 4;
-        request.unk0e = target_flags & 8;
-        request.unk0f = target_flags & 1;
-        request.unk10 = target_flags & 0x80;
-        request.unk11 = shape_mask;
-        request.unk00 = origin;
+        BattleHitQuery query;
+        query.contact = &point;
+        query.actor = &found;
+        query.hits_actors = target_flags & HITS_ACTORS;
+        query.hits_objects = target_flags & HITS_OBJECTS;
+        query.hits_ground = target_flags & HITS_GROUND;
+        query.hits_target_side = target_flags & HITS_TARGET_SIDE;
+        query.uses_ground_shape = target_flags & HITS_GROUND_SHAPE;
+        query.shape_mask = shape_mask;
+        query.position = origin;
 
-        switch (find_effect_hit((Battle3B5210Object*)self, &request))
+        switch (find_effect_hit(&query))
         {
-        case 0:
-            self->func_slot18(origin, &point, found);
+        case HIT_RESULT_ACTOR:
+            on_hit_actor(origin, &point, found);
             break;
-        case 1:
-            self->func_slot1C(origin, &point);
+        case HIT_RESULT_OBJECT:
+            on_hit_object(origin, &point);
             break;
-        case 2:
-            self->func_slot20(origin, &point);
+        case HIT_RESULT_GROUND:
+            on_hit_ground(origin, &point);
             break;
-        case 3:
-            self->func_slot24(origin);
+        case HIT_RESULT_LEFT_FIELD:
+            on_leave_field(origin);
             break;
         default:
-            self->func_slot14(origin);
+            on_no_hit(origin);
             break;
         }
 
         break;
     }
-    case 2:
+    case HIT_EVERY_ACTOR:
     {
         BattleCharacterManager* actors = g_battle->app->characters;
 
         if (actors != 0)
         {
             u8 side;
-
-            if (target_flags & 1)
-            {
-                side = get_actor_side((BattleActor*)self->unka4);
-            }
-            else
-            {
-                side = is_not(get_actor_side((BattleActor*)self->unka4));
-            }
+            get_hit_side(this, target_flags, side);
 
             FieldVec4A center = *origin;
-            float* timer = self->unk78;
+            float* timer = hit_timers;
             s32 count = 0;
-            bool hits_near_only;
-            bool tests_all_shapes;
-            tests_all_shapes = (target_flags & 0x80) != 0;
-            hits_near_only = self->unk10c != 0;
+            bool is_limited;
+            bool uses_ground_shape;
+            uses_ground_shape = (target_flags & HITS_GROUND_SHAPE) != 0;
+            is_limited = hits_near_only != 0;
 
-            for (s32 i = 0; i < 11; i++)
+            for (s32 i = 0; i < BattleCharacterManager::ACTOR_COUNT; i++)
             {
                 BattleActor* actor = actors->actors[i];
 
-                if (actor == 0 || side != get_actor_side((BattleActor*)actor) || !(*timer <= 0.0f) || actor->is_down() ||
+                if (actor == 0 || side != get_actor_side(actor) || *timer > 0.0f || actor->is_down() ||
                     is_out_of_battle((const BattleObjectB84*)actor))
                 {
                     timer++;
                     continue;
                 }
 
-                if (hits_near_only && !is_in_reach(origin, self->unkc4, actor))
+                if (is_limited && is_in_reach(origin, hit_reach, actor) == false)
                 {
                     timer++;
                     continue;
                 }
 
-                FieldVec4A points[2];
-                s32 hit_count = get_attack_contacts(actors, 0, &self->unk40, actor, shape_mask, 1, points, 0, tests_all_shapes, 1);
+                FieldVec4A contacts[MAX_CONTACTS];
+                s32 contact_count = get_attack_contacts(actors, 0, &shape, actor, shape_mask, 1, contacts, 0, uses_ground_shape, 1);
 
-                if (hit_count > 0)
+                if (contact_count > 0)
                 {
-                    s32 nearest_hit = find_nearest_point(origin, points, hit_count, 0);
-                    FieldVec4A contact = points[nearest_hit];
-                    FieldVec4A position;
+                    s32 nearest = find_nearest_point(origin, contacts, contact_count, 0);
+                    FieldVec4A contact = contacts[nearest];
+                    FieldVec4A hit_place;
                     FieldVec4A actor_position = actor->position;
-                    float actor_height;
-                    float height;
-                    float offset_x;
-                    float distance;
-                    float factor;
-                    float offset_z;
-                    float length;
-                    float actor_edge;
-                    float radius;
-                    float inverse;
-                    height = contact.y;
-                    actor_edge = actor_position.y;
-
-                    if (!(height <= actor_edge))
-                    {
-                        position.y = actor_edge;
-                    }
-                    else
-                    {
-                        actor_height = actor->height;
-                        actor_edge -= actor_height;
-
-                        if (height < actor_edge)
-                        {
-                            position.y = actor_edge;
-                        }
-                        else
-                        {
-                            position.y = height;
-                        }
-                    }
-
-                    offset_x = (*origin).x - actor_position.x;
-                    offset_z = (*origin).z - actor_position.z;
-                    length = offset_x * offset_x + offset_z * offset_z;
-                    inverse = ee_rsqrt_in_place(1.0f, length);
-                    offset_x *= inverse;
-                    offset_z *= inverse;
-                    factor = 1.2f + 0.2f * battle_random_unit();
-                    radius = actor->radius;
-                    distance = radius * factor;
-                    position.x = actor_position.x + offset_x * distance;
-                    position.z = actor_position.z + offset_z * distance;
-                    self->func_slot18(origin, &position, actor);
+                    place_hit(actor, actor_position, *origin, contact, hit_place);
+                    on_hit_actor(origin, &hit_place, actor);
                     count++;
-                    *timer = self->unkc0;
+                    *timer = hit_interval;
                 }
 
                 timer++;
@@ -1141,7 +795,7 @@ void apply_effect_hits(void* effect)
 
             if (count == 0)
             {
-                self->func_slot14(origin);
+                on_no_hit(origin);
             }
         }
 
@@ -1150,90 +804,81 @@ void apply_effect_hits(void* effect)
     }
 }
 
-/**
- * @brief Test the shape of an effect with the stack on the scratchpad.
- * @param self Effect that stored the hit test.
- */
-void apply_effect_hits_on_scratchpad(void* self)
+/** @brief Run apply_effect_hits with the stack on the scratchpad. */
+void BattleEffectOwner::apply_effect_hits_on_scratchpad()
 {
     u32 stack;
     u64* guard = (u64*)SCRATCHPAD_STACK_GUARD_ADDRESS;
     u64 mark = SCRATCHPAD_STACK_GUARD;
     set_scratchpad_guard(guard, mark);
     stack = ee_use_scratchpad_stack();
-    apply_effect_hits(self);
+    apply_effect_hits();
     ee_restore_stack(stack);
     check_scratchpad_guard(guard, mark, 474, g_base_polygon_object_cpp_name, 1001);
 }
 
-struct Battle3B5870Object
-{
-    u8 unk00[0x10E];
-    u8 unk11b;
-    s32 unk120;
-    s8 unk124;
-    s8 unk125;
-};
-
 /**
  * @brief Test the effect's shape for hits and tell the effect what it touched.
- * @param self Effect to work on.
  * @param position Current position of the effect.
- * @param target_flags What can be hit: actors, objects or the ground.
+ * @param target_flags BattleHitTarget bits.
  * @param shape_mask Shapes to test, one bit each.
  */
-void test_effect_hit(Battle3B5870Object* self, void* position, u8 target_flags, u8 shape_mask)
+void BattleEffectOwner::test_effect_hit(const FieldVec4A* position, u8 target_flags, u8 shape_mask)
 {
-    self->unk120 = (s32)position;
-    self->unk124 = target_flags;
-    self->unk125 = shape_mask;
+    tested_position = position;
+    tested_targets = target_flags;
+    tested_shapes = shape_mask;
 
-    if (self->unk11b != 0)
+    if (runs_on_scratchpad != 0 && g_battle->flags.is_scratchpad_in_use == 0)
     {
-        if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
-        {
-            g_battle->unk2c_bits.is_scratchpad_in_use = 1;
-            apply_effect_hits_on_scratchpad(self);
-            g_battle->unk2c_bits.is_scratchpad_in_use = 0;
-            return;
-        }
+        g_battle->flags.is_scratchpad_in_use = 1;
+        apply_effect_hits_on_scratchpad();
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
-
-    apply_effect_hits(self);
+    else
+    {
+        apply_effect_hits();
+    }
 }
 
 /**
  * @brief Get the scale that makes an effect fit its target.
  * @param scale Receives the scale.
- * @param mode Zero to fit the larger of width and height, one to do the same with a smaller width, two to scale both on their own.
+ * @param mode How to fit it.
  */
 void BattleEffectOwner::get_target_scale(FieldVec4A* scale, s32 mode)
 {
     switch (mode)
     {
-    case 0:
-        float height1 = 0.0055555557f * ((BattleActorBody*)target)->get_height();
-        float width1 = 0.028571429f * ((BattleActorBody*)target)->get_radius();
-        float size = ee_max(width1, height1);
+    case SCALE_TO_LARGER_SIDE:
+    {
+        float height = target->get_height() * (1.0f / STANDARD_HEIGHT);
+        float width = target->get_radius() * (1.0f / STANDARD_RADIUS);
+        float size = ee_max(width, height);
         scale->x = size;
         scale->y = size;
         scale->z = size;
         break;
-    case 1:
-        float height2 = 0.0055555557f * ((BattleActorBody*)target)->get_height();
-        float width2 = 0.01904762f * ((BattleActorBody*)target)->get_radius();
-        float size2 = ee_max(width2, height2);
-        scale->x = size2;
-        scale->y = size2;
-        scale->z = size2;
+    }
+    case SCALE_TO_LARGER_SIDE_NARROW:
+    {
+        float height = target->get_height() * (1.0f / STANDARD_HEIGHT);
+        float width = target->get_radius() * (1.0f / (1.5f * STANDARD_RADIUS));
+        float size = ee_max(width, height);
+        scale->x = size;
+        scale->y = size;
+        scale->z = size;
         break;
+    }
     default:
-        float height = 0.0055555557f * ((BattleActorBody*)target)->get_height();
-        float width = 0.028571429f * ((BattleActorBody*)target)->get_radius();
+    {
+        float height = target->get_height() * (1.0f / STANDARD_HEIGHT);
+        float width = target->get_radius() * (1.0f / STANDARD_RADIUS);
         scale->x = width;
         scale->y = height;
         scale->z = width;
         break;
+    }
     }
 }
 
@@ -1243,29 +888,22 @@ void BattleEffectOwner::get_target_scale(FieldVec4A* scale, s32 mode)
  */
 s32 BattleEffectOwner::find_free_sound_slot()
 {
-    if ((s32*)sounds != 0)
+    if (sounds != 0)
     {
-        if (0 < sound_count)
+        for (s32 i = 0; i < sound_count; i++)
         {
-            s32 index = 0;
+            s32 sound = sounds[i];
 
-            do
+            if (sound < 0)
             {
-                s32 sound = ((s32*)sounds)[index];
+                return i;
+            }
 
-                if (sound < 0)
-                {
-                    return index;
-                }
-
-                if (resident_sound_is_active(g_sound, sound) == 0)
-                {
-                    ((s32*)sounds)[index] = -1;
-                    return index;
-                }
-
-                index++;
-            } while (index < sound_count);
+            if (resident_sound_is_active(g_sound, sound) == 0)
+            {
+                sounds[i] = -1;
+                return i;
+            }
         }
     }
 
@@ -1281,14 +919,11 @@ s32 BattleEffectOwner::allocate_sound_slots(s32 count)
 {
     sounds = new (299, g_base_polygon_object_cpp_name) s32[count];
 
-    if ((s32*)sounds != 0)
+    if (sounds != 0)
     {
-        s32 index = 0;
-
-        while (index < count)
+        for (s32 i = 0; i < count; i++)
         {
-            ((s32*)sounds)[index] = -1;
-            index++;
+            sounds[i] = -1;
         }
 
         sound_count = count;
@@ -1298,90 +933,20 @@ s32 BattleEffectOwner::allocate_sound_slots(s32 count)
     return 0;
 }
 
-struct Battle3B5BE0Object3
-{
-    u8 unk00[0x54];
-    LibParticleEmitter** unk54;
-};
-
-class LibParticleEmitter;
-
-class Battle3B5BE0Object2
-{
-public:
-    virtual void func_slot08();
-
-    virtual void func_slot0C();
-
-    virtual void func_slot10();
-
-    virtual void func_slot14();
-
-    virtual void func_slot18();
-
-    virtual void func_slot1C();
-
-    virtual void func_slot20();
-
-    virtual void func_slot24();
-
-    virtual void func_slot28();
-
-    virtual void func_slot2C();
-
-    virtual void func_slot30();
-
-    virtual void func_slot34();
-
-    virtual void func_slot38();
-
-    virtual void func_slot3C();
-
-    virtual void func_slot40();
-
-    virtual void func_slot44();
-
-    virtual void func_slot48();
-
-    virtual void func_slot4C();
-
-    virtual void func_slot50();
-
-    virtual void func_slot54();
-
-    virtual void func_slot58();
-
-    virtual void func_slot5C();
-
-    virtual void func_slot60();
-
-    u8 unk04[0x5D];
-    u8 unk61;
-    u8 unk62[0x3A];
-    float unk9c;
-    u8 unka0[0xC];
-    float unkac;
-    u8 unkb0[0xC];
-    float unkbc;
-};
-
 /**
  * @brief Get the position of one of the effect's emitters.
- * @param self Effect to work on.
  * @param position Receives the position.
  * @param index Emitter.
  * @return Whether the emitter exists.
  */
-u8 get_emitter_position(Battle3B5BE0Object3* self, FieldVec4A* position, u8 index)
+u8 BattleEffectOwner::get_emitter_position(FieldVec4A* position, u8 index)
 {
-    LibParticleEmitter** emitters = self->unk54;
-
     if (emitters == 0)
     {
         return 0;
     }
 
-    LibTransform* emitter = (LibTransform*)emitters[index];
+    LibTransform* emitter = emitters[index];
 
     if (emitter != 0)
     {
@@ -1402,41 +967,36 @@ u8 get_emitter_position(Battle3B5BE0Object3* self, FieldVec4A* position, u8 inde
 
 /**
  * @brief Get one of the effect's emitters.
- * @param owner Effect that owns the emitters.
  * @param index Emitter.
- * @return The emitter, or zero.
+ * @return The emitter, or null.
  */
-u32 get_effect_emitter(u8* owner, u8 index)
+LibParticleEmitter* BattleEffectOwner::get_effect_emitter(u8 index)
 {
-    u32* entries = *(u32**)(owner + 0x54);
-
-    if (entries != 0)
+    if (emitters != 0)
     {
-        return entries[index];
+        return emitters[index];
     }
 
     return 0;
 }
 
-class LibParticleEmitter;
-
 /**
- * @brief Report whether any emitter of the effect still shows particles.
+ * @brief Report whether any emitter of the effect still shows particles. Emitters whose particles never move or never end don't count.
  * @return One if a particle is alive, zero otherwise.
  */
 u8 BattleEffectOwner::has_live_particles()
 {
-    s32 emitter_count;
-    LibParticleEmitter** entry = (LibParticleEmitter**)emitters;
+    s32 count;
+    LibParticleEmitter** entry = emitters;
 
     if (entry == 0)
     {
         return 0;
     }
 
-    emitter_count = this->emitter_count;
+    count = emitter_count;
 
-    for (s32 index = 0; index < emitter_count; index++)
+    for (s32 index = 0; index < count; index++)
     {
         LibParticleEmitter* emitter = *entry;
 
@@ -1444,30 +1004,32 @@ u8 BattleEffectOwner::has_live_particles()
         {
             LibImageModel* particles = emitter->source;
 
-            s32 kind = particles->reference->feature_mask();
-
-            if (kind == 1 || kind == 0x21)
             {
-                entry++;
-                continue;
-            }
+                s32 features = particles->reference->feature_mask();
 
-            LibGrid* grid = particles->reference;
-
-            if (static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition != LIB_PARTICLE_END_NEVER)
-            {
-                LibGridBitset* cells = grid->get_live_cells();
-
-                if (cells != 0)
+                if (features == LIB_CELL_POSITION || features == (LIB_CELL_POSITION | LIB_CELL_SPRITE))
                 {
-                    s32 count = cells->words;
-                    const u64* bits = cells->bits;
+                    entry++;
+                    continue;
+                }
 
-                    for (s32 i = 0; i < count; i++)
+                LibGrid* grid = particles->reference;
+
+                if (static_cast<LibGridEmitter<LibMovingCell>*>(grid)->end_condition != LIB_PARTICLE_END_NEVER)
+                {
+                    LibGridBitset* cells = grid->get_live_cells();
+
+                    if (cells != 0)
                     {
-                        if (bits[i] != 0)
+                        s32 word_count = cells->words;
+                        const u64* bits = cells->bits;
+
+                        for (s32 i = 0; i < word_count; i++)
                         {
-                            return 1;
+                            if (bits[i] != 0)
+                            {
+                                return 1;
+                            }
                         }
                     }
                 }
@@ -1480,236 +1042,64 @@ u8 BattleEffectOwner::has_live_particles()
     return 0;
 }
 
-struct Battle3B5E00Object3
+/** @brief Stop the effect's emitters. Particles that are alive stay. */
+void BattleEffectOwner::stop_effect_emitters()
 {
-    u8 unk00[0x54];
-    Battle3B5E00Object2** unk54;
-    u8 unk58[0xA5];
-    u8 unk109;
-};
-
-struct Battle3B5E00Object2;
-
-struct Battle3B5E00Object2
-{
-    u8 unk00[0x3EC];
-    s32 unk3ec;
-};
-
-/**
- * @brief Stop the effect's emitters. Particles that are alive stay.
- * @param owner Effect that owns the emitters.
- */
-void stop_effect_emitters(void* owner)
-{
-    s32 emitter_count;
-    Battle3B5E00Object3* self = (Battle3B5E00Object3*)owner;
-    Battle3B5E00Object2** emitters = self->unk54;
-
-    if (emitters != 0)
-    {
-        emitter_count = self->unk109;
-
-        for (s32 i = 0; i < emitter_count; i++)
-        {
-            Battle3B5E00Object2* emitter = emitters[i];
-
-            if (emitter != 0)
-            {
-                emitter->unk3ec = 0;
-            }
-        }
-    }
+    stop_emitters(emitters, emitter_count);
 }
 
 /**
- * @brief Stop the sequencer and all sounds of an effect.
+ * @brief Stop the sounds of an effect and free their list.
+ * @param effect The effect.
  */
-void BattleEffectOwner::stop_effect_sounds()
+static inline void stop_sound_slots(BattleEffectOwner* effect)
 {
-    release_sequencer(0);
-
-    if ((s32*)sounds != 0)
+    if (effect->sounds != 0)
     {
-        for (s32 i = 0; i < sound_count; i++)
+        for (s32 i = 0; i < effect->sound_count; i++)
         {
-            s32 sound = ((s32*)sounds)[i];
+            s32 sound = effect->sounds[i];
 
             if (sound >= 0)
             {
-                resident_sound_stop(g_sound, sound, sound_fade_time);
-                ((s32*)sounds)[i] = -1;
+                resident_sound_stop(g_sound, sound, effect->sound_fade_time);
+                effect->sounds[i] = -1;
             }
         }
 
-        operator delete[]((s32*)sounds);
-        sounds = 0;
+        delete[] effect->sounds;
+        effect->sounds = 0;
     }
 }
 
-struct Battle3B5F70Object
+/** @brief Stop the sequencer and all sounds of an effect. */
+void BattleEffectOwner::stop_effect_sounds()
 {
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1c[0x24];
-    u8 unk40[4];
-    void* unk44;
-    u8 unk48;
-    u8 unk49[0x3];
-    s32 unk4c;
-    void* unk50;
-    void* unk54;
-    u8 unk58[0x58];
-    s32 unkb0;
-    s32* unkb4;
-    s32 unkb8;
-    s32 unkbc;
-    u8 unkc0[0x48];
-    u8 unk114;
-    u8 unk115[0x2B];
-    BattleShapeLines* shape_lines;
-};
+    release_sequencer(0);
+    stop_sound_slots(this);
+}
 
-/**
- * @brief Free the emitters, sounds, sequencer and shape of the effect.
- * @param self Effect to work on.
- * @param flags Above zero to free the memory too.
- */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void* func_003B0E50(Battle3B5F70Object* self, s16 flags)
+/** @brief Free the shape file, the emitter list and the shape lines, and stop the sequencer and the sounds. */
+BattleEffectOwner::~BattleEffectOwner()
 {
-    if (self != 0)
+    if (owns_shape_data != 0)
     {
-        self->unk18 = (s32)D_16F640;
-
-        if (self->unk114 != 0)
-        {
-            operator delete[](self->unk50);
-            self->unk50 = 0;
-        }
-
-        operator delete[](self->unk54);
-        self->unk54 = 0;
-        FlushCache(0);
-
-        if (self->shape_lines != 0)
-        {
-            battle_destroy_shape_lines(self->shape_lines);
-        }
-
-        BattleSequencer* valueb0 = (BattleSequencer*)self->unkb0;
-
-        if (valueb0 != 0)
-        {
-            g_battle->app->sequencers->schedule_release(valueb0, 0);
-            self->unkb0 = 0;
-        }
-
-        if (self->unkb4 != 0)
-        {
-            for (s32 i = 0; i < self->unkb8; i++)
-            {
-                s32 state = self->unkb4[i];
-
-                if (state >= 0)
-                {
-                    resident_sound_stop(g_sound, state, self->unkbc);
-                    self->unkb4[i] = -1;
-                }
-            }
-
-            operator delete[](self->unkb4);
-            self->unkb4 = 0;
-        }
-
-        if (self->unk40 != 0)
-        {
-            self->unk4c = (s32)D_15A5A0;
-
-            if (self->unk48 == 0)
-            {
-                operator delete(self->unk44);
-            }
-        }
-
-        if (flags > 0)
-        {
-            operator delete(self);
-        }
+        operator delete[]((void*)shape_data);
+        shape_data = 0;
     }
 
-    return self;
-}
+    delete[] emitters;
+    emitters = 0;
+    FlushCache(0);
 
-struct Battle3B60D0Object2
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0c;
-    float unk10;
-    s8 unk14;
-    s8 unk15;
-    u8 unk16[0x2];
-    s32 unk18;
-    u8 unk1c[0x24];
-    s32 unk40;
-    s32 unk44;
-    s8 unk48;
-    u8 unk49[0x3];
-    s32 unk4c;
-    u8 unk50[0x4];
-    s32 unk54;
-    u8 unk58[0x10];
-    s32 unk68;
-    s32 unk6c;
-    s32 unk70;
-    s32 unk74;
-    float unk78[11];
-    s32 unka4;
-    s32 unka8;
-    u8 unkac[0x4];
-    s32 unkb0;
-    s32 unkb4;
-    s32 unkb8;
-    s32 unkbc;
-    float unkc0;
-    u8 unkc4[0x4];
-    s32 unkc8;
-    s32 unkcc;
-    s32 unkd0;
-    float unkd4;
-    float unkd8;
-    s8 unkdc;
-    s8 unkdd;
-    s8 unkde;
-    s8 unkdf;
-    s32 unke0;
-    u8 unke4[0x1C];
-    s32 unk100;
-    float unk104;
-    s8 unk108;
-    s8 unk109;
-    s8 unk10a;
-    s8 unk10b;
-    s8 unk10c;
-    s8 unk10d;
-    s8 unk10e;
-    s8 unk10f;
-    s8 unk110;
-    s8 unk111;
-    s8 unk112;
-    s8 unk113;
-    s8 unk114;
-    s8 unk115;
-    s8 unk116;
-    u8 unk117[0x1];
-    s8 unk118;
-    s8 unk119;
-    s8 unk11a;
-    s8 unk11b;
-    s8 unk11c;
-};
+    if (shape_lines != 0)
+    {
+        battle_destroy_shape_lines(shape_lines);
+    }
+
+    release_sequencer(0);
+    stop_sound_slots(this);
+}
 
 /** @brief Set the defaults shared by all effects. */
 BattleEffectOwner::BattleEffectOwner()
@@ -1720,18 +1110,19 @@ BattleEffectOwner::BattleEffectOwner()
     sequencer = 0;
     state = 0;
     second_step = 0;
-    unk36e = 0;
+    extra_step = 0;
     third_step = 0;
 
-    for (s32 i = 0; i < 11; i++)
+    for (s32 i = 0; i < EFFECT_HIT_TIMER_COUNT; i++)
     {
         hit_timers[i] = 0.0f;
     }
 
-    lights[0] = 0;
-    lights[1] = 0;
-    lights[2] = 0;
-    lights[3] = 0;
+    for (s32 i = 0; i < EFFECT_LIGHT_COUNT; i++)
+    {
+        lights[i] = 0;
+    }
+
     sounds = 0;
     sound_count = 0;
     sound_fade_time = 0;
@@ -1741,12 +1132,12 @@ BattleEffectOwner::BattleEffectOwner()
     attack_kind = -1;
     attack_index = -1;
     power = 0x100;
-    fade_rate = 0.035714287f;
+    fade_rate = 1.0f / 28.0f;
     hit_override_flags = 0;
-    hit_mode = 0;
+    hit_mode = HIT_NOTHING;
     emitter_count = 5;
-    hit_flash_kind = 0;
-    unk39c = 0;
+    hit_flash_kind = HIT_FLASH_NONE;
+    hits_near_only = 0;
     has_fog = 0;
     is_finished = 0;
     has_started_fading = 0;
@@ -1760,7 +1151,7 @@ BattleEffectOwner::BattleEffectOwner()
     stops_emitters_at_end = 0;
     is_fading = 0;
     shape_follows_node = 0;
-    unk3ab = 1;
-    unk3ac = 0;
+    runs_on_scratchpad = 1;
+    hit_has_no_origin = 0;
     shape_lines = 0;
 }

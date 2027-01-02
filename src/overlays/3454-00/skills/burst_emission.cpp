@@ -57,7 +57,7 @@ void BattleBurstEmissionEffect::update()
         }
 
         center = position;
-        test_effect_hit((BattleEffectOwner*)&pool, &center, 0xF, 4);
+        test_effect_hit(&center, HITS_ANYTHING, FIRST_HIT_SHAPE);
 
         if (is_looping == 0)
         {
@@ -199,7 +199,7 @@ void BattleMariaActor::update_burst_emission_skill()
                         float chain_bonus = from_sixteenths(get_chain_bonus());
                         has_failed = 0;
                         effect->power_rate = chain_bonus;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         ability_effect.pool = 2;

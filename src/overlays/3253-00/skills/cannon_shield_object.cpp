@@ -159,7 +159,7 @@ BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(const
             landing_point.y = get_ground_height(&landing_point);
             missile->has_fixed_goal = 1;
             missile->fixed_goal = landing_point;
-            missile->hit_target_flags = 8;
+            missile->hit_target_flags = HITS_GROUND;
         }
 
         lib_normalize_vector3((float*)&direction);
@@ -199,7 +199,7 @@ BattleCannonShieldMissile* BattleCannonShieldEffect::create_cannon_missile(const
 
             if (slot >= 0)
             {
-                missile->hit_mode = 1;
+                missile->hit_mode = HIT_FIRST;
                 has_failed = 0;
                 missile->pool = 2;
                 missile->slot = slot;
@@ -428,11 +428,11 @@ void BattleCannonShieldEffect::update()
             LibTransform* shield_node = (LibTransform*)lib_find_named_entry(model, g_dummy_shield_text);
             shield_node->parent_transform = (LibTransform*)sound_emitter;
             advances_motion = 0;
-            stop_effect_emitters(&pool);
+            stop_effect_emitters();
             second_step = 1;
         }
 
-        if (second_step != 0 && unk36e != 0 && !((BattleEffectOwner*)(&pool))->has_live_particles())
+        if (second_step != 0 && extra_step != 0 && !((BattleEffectOwner*)(&pool))->has_live_particles())
         {
             static_cast<BattleEffectOwner&>(*this).release();
         }
@@ -440,7 +440,7 @@ void BattleCannonShieldEffect::update()
         break;
     }
 
-    if (unk36e == 0)
+    if (extra_step == 0)
     {
         if (g_battle->status->phase <= 5)
         {
@@ -508,7 +508,7 @@ void BattleCannonShieldEffect::update()
 
                                 if (explosion_slot >= 0)
                                 {
-                                    explosion->hit_mode = 2;
+                                    explosion->hit_mode = HIT_EVERY_ACTOR;
                                     explosion->pool = 2;
                                     explosion->slot = explosion_slot;
                                     has_explosion_failed = 0;
@@ -545,7 +545,7 @@ void BattleCannonShieldEffect::update()
 
             if (are_missiles_done && state >= 4)
             {
-                unk36e = 1;
+                extra_step = 1;
 
                 if (burst_effect != 0)
                 {
@@ -588,7 +588,7 @@ void BattleCannonShieldEffect::update()
                 }
             }
 
-            unk36e = 1;
+            extra_step = 1;
 
             if (trail_particles != 0)
             {

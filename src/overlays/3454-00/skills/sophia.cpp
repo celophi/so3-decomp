@@ -237,7 +237,7 @@ void BattleSophiaActor::func_002E92E0()
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy01_text);
             attack->add_window(4, 119.0f, 162.0f);
             attack_effect.pool = settings.pool;
             attack_effect.slot = settings.slot;

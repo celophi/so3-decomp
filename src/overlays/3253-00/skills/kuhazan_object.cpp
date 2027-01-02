@@ -56,7 +56,7 @@ static inline void stop_kuhazan_blade(BattleKuhazanEffect* self)
         tube->is_hidden = 1;
     }
 
-    stop_effect_emitters(&self->pool);
+    self->stop_effect_emitters();
 }
 
 /** @brief Update the blade of air: move it, test it for hits and let it fade. */
@@ -173,22 +173,22 @@ void BattleKuhazanEffect::update()
         const void* point = &position;
         const void* flight = &direction;
         vu0_move_along_xyz_scale_first(&new_position, point, flight, 50.0f * g_frame_ticks);
-        void* hit_actor;
+        BattleActor* hit_actor;
         s32 hit_kind;
 
         if (second_step == 0)
         {
-            Battle2B8E30Object8 hit_test;
+            BattleHitQuery hit_test;
             u8 one = 1;
-            hit_test.unk0c = one;
-            hit_test.unk0f = one;
-            hit_test.unk11 = 4;
-            hit_test.unk00 = (s32)&new_position;
-            hit_test.unk04 = (s32)&hit_point;
-            hit_test.unk08 = (s32)&hit_actor;
-            hit_test.unk0d = 0;
-            hit_test.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&pool, &hit_test);
+            hit_test.hits_actors = one;
+            hit_test.hits_target_side = one;
+            hit_test.shape_mask = FIRST_HIT_SHAPE;
+            hit_test.position = &new_position;
+            hit_test.contact = &hit_point;
+            hit_test.actor = &hit_actor;
+            hit_test.hits_objects = 0;
+            hit_test.hits_ground = 0;
+            hit_kind = find_effect_hit(&hit_test);
         }
         else
         {

@@ -115,7 +115,7 @@ void BattleFirstLutherActor::update_first_luther_attack(s32 unused)
             {
                 BattleGeneralAttack* attack2 = this->attack.object;
                 attack2->shape_follows_node = 1;
-                attack2->shape_node = (void*)(s32)lib_find_named_entry((LibEntryManager*)attack2->model, g_adummy00_text);
+                attack2->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)attack2->model, g_adummy00_text);
             }
         }
 

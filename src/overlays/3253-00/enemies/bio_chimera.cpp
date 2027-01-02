@@ -53,8 +53,8 @@ void BattleMudmanActor::create_biochimera_shot_explosion(void* position, s32 act
             attack->window_count = 0;
             attack->add_window(4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
             attack->set_window_sound(0, action_data->unk54);
-            attack->target = (void*)target;
-            attack->hit_mode = 2;
+            attack->target = (BattleActor*)target;
+            attack->hit_mode = HIT_EVERY_ACTOR;
             resident_sound_play_at(g_sound, 382, attack->sound_emitter, 0, 0, 100, 0);
         }
 
@@ -289,7 +289,7 @@ void shoot_biochimera_shot(void* receiver, void* homing_settings, float homing_t
             flight->unk2b5 = 1;
             flight->unkd8 = 1;
             flight->unkdc = 0x44BB8000;
-            set_hit_flash((Battle3B4160Object*)&flight->unkd0, 0x21, 0);
+            ((BattleEffectOwner*)&flight->unkd0)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_LARGE, 0);
             void* records = self->unkcc0;
             flight->unk60 = node_position;
             flight->unk90 = facing;
@@ -501,7 +501,7 @@ void* BattleBioChimeraActor::create_biochimera_effect(Battle316B20Object3* entri
     if (effect != 0)
     {
         has_failed = 1;
-        effect->target = (void*)((s32)target);
+        effect->target = target;
         effect->attacker = this;
         ((Battle316B20Object2*)&effect->pool)->func_slot2C();
         effect->emitter_count = entries->unk08;
@@ -743,7 +743,7 @@ void BattleBioChimeraActor::update_skill_2()
                 if (is_other_object(vortex, 0) != 0)
                 {
                     vortex->ends_at_hit = 0;
-                    ((BattleGeneralFlight*)vortices[i].object)->hit_mode = 2;
+                    ((BattleGeneralFlight*)vortices[i].object)->hit_mode = HIT_EVERY_ACTOR;
                     vortices[i].object->allocate_sound_slots(1);
                     s32 sound = resident_sound_play_at(g_sound, 0x1C1, ((BattleGeneralFlight*)vortices[i].object)->sound_emitter, 0, 0, 40, 0);
                     set_effect_sound(*vortices[i].object, 0, sound);

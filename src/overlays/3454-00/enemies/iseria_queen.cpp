@@ -640,7 +640,7 @@ s32 shoot_iseria_queen_laser(Battle31B480Object6* self, s32 from_star, s32 to_st
         s32 action = self->unk561;
         laser2->unk198 = 1;
         laser2->unk19c = action;
-        set_hit_flash((BattleEffectOwner*)&laser2->unkd0, 0x21, 0);
+        ((BattleEffectOwner*)&laser2->unkd0)->set_hit_flash(HIT_FLASH_RED | HIT_FLASH_LARGE, 0);
         laser2->unk288 = to_star;
         laser2->unk278 = 1;
         laser2->unk190 = 42.0f;
@@ -1089,7 +1089,7 @@ void BattleIseriaQueenActor::update_skill_3()
         if (is_other_object(attack, 0) != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text_3);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy01_text_3);
             Battle31BBD0Names node_names = D_3DDA70;
             BattleMotionPlayer* slots = (BattleMotionPlayer*)this->attack.object->motion_player.motions;
             s32 animation_file = (int)slots->motions[slots->index];

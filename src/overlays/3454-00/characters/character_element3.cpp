@@ -121,7 +121,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_179 != 0)
                         {
-                            effect_179->unk23c = action;
+                            effect_179->source_attack_number = action;
                         }
 
                         if (effect_179 != 0 && effect_179->start_added_rolling_shot(&request) == 0)
@@ -144,7 +144,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_17a != 0)
                         {
-                            effect_17a->unk23c = action;
+                            effect_17a->source_attack_number = action;
                         }
 
                         if (effect_17a != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_17a, &request, 1) == 0)
@@ -162,7 +162,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_17b != 0)
                         {
-                            effect_17b->unk23c = action;
+                            effect_17b->source_attack_number = action;
                         }
 
                         if (effect_17b != 0 && effect_17b->start_added_diving_shot(&request) == 0)
@@ -185,7 +185,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_1a8 != 0)
                         {
-                            effect_1a8->unk23c = action;
+                            effect_1a8->source_attack_number = action;
                         }
 
                         if (effect_1a8 != 0 && start_added_ring_shots((BattleAddedRingShots*)effect_1a8, &request, 6, 0) == 0)
@@ -208,7 +208,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_1a9 != 0)
                         {
-                            effect_1a9->unk23c = action;
+                            effect_1a9->source_attack_number = action;
                         }
 
                         if (effect_1a9 != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_1a9, &request, 3) == 0)
@@ -231,7 +231,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_1aa != 0)
                         {
-                            effect_1aa->unk23c = action;
+                            effect_1aa->source_attack_number = action;
                         }
 
                         if (effect_1aa != 0 && start_added_scatter_shots((BattleAddedScatterShots*)effect_1aa, &request) == 0)
@@ -254,7 +254,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_1ab != 0)
                         {
-                            effect_1ab->unk23c = action;
+                            effect_1ab->source_attack_number = action;
                         }
 
                         if (effect_1ab != 0 && start_added_blast_shots((BattleAddedRollingShot*)effect_1ab, &request) == 0)
@@ -277,7 +277,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_28e != 0)
                         {
-                            effect_28e->unk23c = action;
+                            effect_28e->source_attack_number = action;
                         }
 
                         if (effect_28e != 0 && start_added_ring_shots((BattleAddedRingShots*)effect_28e, &request, 6, 0) == 0)
@@ -300,7 +300,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_28f != 0)
                         {
-                            effect_28f->unk23c = action;
+                            effect_28f->source_attack_number = action;
                         }
 
                         if (effect_28f != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_28f, &request, 3) == 0)
@@ -323,7 +323,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_290 != 0)
                         {
-                            effect_290->unk23c = action;
+                            effect_290->source_attack_number = action;
                         }
 
                         if (effect_290 != 0 && start_added_scatter_shots((BattleAddedScatterShots*)effect_290, &request) == 0)
@@ -346,7 +346,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
 
                         if (effect_291 != 0)
                         {
-                            effect_291->unk23c = action;
+                            effect_291->source_attack_number = action;
                         }
 
                         if (effect_291 != 0 && start_added_blast_shots((BattleAddedRollingShot*)effect_291, &request) == 0)
@@ -458,7 +458,7 @@ float get_element_damage_rate(void* self, BattleActor* target, u32 elements)
  */
 u8 battle_get_side(BattleActor* self, void* viewer)
 {
-    if (g_battle->unk2c_bits.is_versus == 0 || viewer == 0)
+    if (g_battle->flags.is_versus == 0 || viewer == 0)
     {
         return self->is_enemy;
     }

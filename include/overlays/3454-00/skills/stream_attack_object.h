@@ -16,7 +16,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     s32 laser_model_data;
     s32 shell_model_data;
@@ -37,7 +37,7 @@ class BattleStreamAttackShell : public BattleGeneralFlightModel
 public:
     virtual ~BattleStreamAttackShell();
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     void hit_actor_with_stream_shell(s32 origin, FieldVec4A* contact_point, s32 actor);
 

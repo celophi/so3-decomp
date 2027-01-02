@@ -142,9 +142,9 @@ void BattleCliffActor::update_cliff_hammer_of_might()
             {
                 bool is_loaded = skill_effect.is_registered();
 
-                if (is_loaded && get_effect_emitter((u8*)&emitters->pool, 2) != 0)
+                if (is_loaded && emitters->get_effect_emitter(2) != 0)
                 {
-                    Battle2B2050Object* node = (Battle2B2050Object*)get_effect_emitter((u8*)&emitters->pool, 2);
+                    Battle2B2050Object* node = (Battle2B2050Object*)emitters->get_effect_emitter(2);
 
                     if (node->unk61 == 0)
                     {

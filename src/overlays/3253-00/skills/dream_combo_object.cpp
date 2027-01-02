@@ -32,7 +32,6 @@ void BattleEffect::fade_out_dream_combo()
     fade_timer += g_frame_ticks;
 }
 
-struct Battle3B5870Object;
 
 extern float D_3E1E90[][2];
 extern const char g_dummy_box02_text[];
@@ -155,7 +154,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
         else
         {
             self->is_finished = 1;
-            stop_effect_emitters(&self->pool);
+            self->stop_effect_emitters();
             return;
         }
 
@@ -164,7 +163,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
         self->holder = 0;
         self->advances_motion = 0;
         self->set_model_render_mode((bool)1);
-        Battle2B7510Object4* emitter = (Battle2B7510Object4*)get_effect_emitter((u8*)&self->pool, 0);
+        Battle2B7510Object4* emitter = (Battle2B7510Object4*)self->get_effect_emitter(0);
 
         if (emitter != 0)
         {
@@ -174,7 +173,7 @@ void attach_dream_combo(Battle2BDF60Object4* object)
     else
     {
         self->is_finished = 1;
-        stop_effect_emitters(&self->pool);
+        self->stop_effect_emitters();
     }
 }
 
@@ -408,7 +407,7 @@ void BattleDreamComboEffect::update()
                             hit_position = this->position;
                         }
 
-                        test_effect_hit((Battle3B5870Object*)&pool, &hit_position, 0xF, 4);
+                        test_effect_hit(&hit_position, HITS_ANYTHING, FIRST_HIT_SHAPE);
                         has_tested_hit = 1;
                     }
                 }
@@ -417,7 +416,7 @@ void BattleDreamComboEffect::update()
             if (motion_player.is_finished())
             {
                 is_finished = 1;
-                stop_effect_emitters(&pool);
+                stop_effect_emitters();
             }
         }
         else
@@ -454,7 +453,7 @@ void BattleDreamComboEffect::update()
             if (fade == 1.0f)
             {
                 is_finished = 1;
-                stop_effect_emitters(&pool);
+                stop_effect_emitters();
             }
         }
 
@@ -463,7 +462,7 @@ void BattleDreamComboEffect::update()
         return;
     }
 
-    stop_effect_emitters(&pool);
+    stop_effect_emitters();
 
     if (!((BattleEffectOwner*)(&pool))->has_live_particles() && are_lights_gone)
     {

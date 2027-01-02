@@ -87,7 +87,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy05_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy05_text);
             s32 first_window = attack->add_window(4, 19.0f, 30.0f);
             s32 second_window = attack->add_window(4, 44.0f, 52.0f);
             s32 last_window = attack->add_window(4, 77.0f, 85.0f);

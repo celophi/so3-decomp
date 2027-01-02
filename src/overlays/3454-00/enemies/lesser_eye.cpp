@@ -372,7 +372,7 @@ void BattleLesserEyeActor::update_skill_1()
             shadow2->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, (s32)0x27), 0);
             BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
             self->unk2fe0->add_window((s8)4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
-            self->unk2fe0->target = (void*)self->unkb88;
+            self->unk2fe0->target = (BattleActor*)self->unkb88;
             self->unk2fe0->set_attack(1, self->unk561);
             self->unk2fe0->hit_interval = 60.0f;
         }

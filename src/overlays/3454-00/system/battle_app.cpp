@@ -436,7 +436,7 @@ void BattleApp::end()
 
     bool keeps_party_changes = true;
 
-    if (g_battle->unk2c_bits.is_tutorial || g_battle->unk2c_bits.is_versus)
+    if (g_battle->flags.is_tutorial || g_battle->flags.is_versus)
     {
         LibProtectedValues* bonus_values = g_battle->get_bonus_values();
         memcpy(bonus_values->record(), saved_bonus_values, sizeof(LibProtectedRecord));
@@ -577,7 +577,7 @@ void BattleApp::end()
     release_packed_quaternion_track_pool(g_quaternion_track_pool);
     u8 outcome = status->unk07_bits.outcome;
 
-    if (g_battle->unk2c_bits.is_arena_battle && outcome == BATTLE_OUTCOME_ESCAPED)
+    if (g_battle->flags.is_arena_battle && outcome == BATTLE_OUTCOME_ESCAPED)
     {
         outcome = BATTLE_OUTCOME_LOST;
     }
@@ -690,7 +690,7 @@ void BattleApp::run_frames()
             float range_step;
             unk1e4_bits.has_reduced_sound_range = 1;
 
-            if (g_battle->unk2c_bits.is_versus)
+            if (g_battle->flags.is_versus)
             {
                 lowest_range = 1200.0f;
                 range_step = 300.0f;
@@ -714,7 +714,7 @@ void BattleApp::run_frames()
             float range_step;
             unk1e4_bits.has_reduced_sound_range = 0;
 
-            if (g_battle->unk2c_bits.is_versus)
+            if (g_battle->flags.is_versus)
             {
                 highest_range = 6500.0f;
                 range_step = 900.0f;

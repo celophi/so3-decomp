@@ -257,8 +257,8 @@ void BattleMakousenEffect::update()
                                 }
                                 else
                                 {
-                                    lose_hp((BattleActor*)attacker, hp_gain, 1);
-                                    lose_mp((BattleActor*)attacker, mp_gain, 1);
+                                    lose_hp(attacker, hp_gain, 1);
+                                    lose_mp(attacker, mp_gain, 1);
                                 }
                             }
                         }
@@ -320,7 +320,7 @@ s32 BattleMakousenEffect::load_makousen_effect(void* model_data, s32 animation_d
         return 0;
     }
 
-    bool side = get_side((BattleActor*)attacker) == 0;
+    bool side = get_side(attacker) == 0;
     MakousenVictim* victim = victims;
     s32 count = 0;
     s32 i;

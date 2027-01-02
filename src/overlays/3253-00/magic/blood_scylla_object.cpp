@@ -31,7 +31,7 @@ void BattleBloodScyllaEffect::create_blood_scylla_cure()
     if (effect != 0)
     {
         BattleActorBody* caster = (BattleActorBody*)attacker;
-        effect->set_actors(caster, caster);
+        effect->set_actors((BattleActor*)caster, (BattleActor*)caster);
         position = caster->position;
         effect->position = position;
         rotation = *(FieldVec4A*)&caster->rotation;
@@ -544,7 +544,7 @@ s32 BattleBloodScyllaEffect::load_blood_scylla(void* model_data, s32 animation_d
         return 0;
     }
 
-    victim_count = list_victims(this, ((BattleActor*)attacker)->is_enemy == 0);
+    victim_count = list_victims(this, attacker->is_enemy == 0);
     return 1;
 }
 

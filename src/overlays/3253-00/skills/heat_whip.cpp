@@ -176,7 +176,7 @@ void BattleHeatWhipEffect::update()
 
         for (s32 j = 0; j < 4; j++)
         {
-            test_effect_line_hit((Battle3B4C50Object*)&pool, segment, segment, segment + 1, 3, 10.0f);
+            test_effect_line_hit(segment, segment, segment + 1, HITS_TARGET_SIDE | HITS_ACTORS, 10.0f);
             segment++;
         }
 
@@ -189,7 +189,7 @@ void BattleHeatWhipEffect::update()
     case 2:
         if (g_battle->status->phase < 5)
         {
-            vu0_load_vf1(&((BattleActor*)attacker)->position);
+            vu0_load_vf1(&attacker->position);
 
             for (s32 i = 0; i < hit_actor_count; i++)
             {
@@ -322,7 +322,7 @@ void BattleRogerActor::update_heat_whip_skill()
                     has_failed = 0;
                     effect->pool = 4;
                     effect->slot = slot;
-                    effect->hit_mode = 2;
+                    effect->hit_mode = HIT_EVERY_ACTOR;
                     ability_effect.pool = 4;
                     ability_effect.slot = slot;
                     ability_effect.serial = effects->get_serial(4, slot);

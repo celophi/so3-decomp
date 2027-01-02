@@ -40,7 +40,7 @@ void BattleMagicScript::create_acid_rain()
 
     if (effect != 0)
     {
-        effect->target = target_actor;
+        effect->target = (BattleActor*)target_actor;
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->set_attack(0, SPELL_ACID_RAIN);

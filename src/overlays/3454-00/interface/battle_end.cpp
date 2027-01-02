@@ -1852,7 +1852,7 @@ void update_victory_voices(Battle2550F0Object7* self)
         {
             s32 frame_count = ((BattleState*)g_battle)->status->battle_frames;
 
-            if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0 && ((s32)resident_next_random_word() & 0xFFFF) <= 0x6F53)
+            if (((BattleState*)g_battle)->flags.is_versus != 0 && ((s32)resident_next_random_word() & 0xFFFF) <= 0x6F53)
             {
                 frame_count = frame_count * 0x10U / 10;
             }
@@ -2121,7 +2121,7 @@ void BattleEnd::update()
 
     pressed_buttons = g_battle->pads->pads[0].pressed & g_battle->pads->pads[0].button_mask;
 
-    if (g_battle->unk2c_bits.is_versus && g_battle->unk2d_bits.player_count >= 2)
+    if (g_battle->flags.is_versus && g_battle->unk2d_bits.player_count >= 2)
     {
         pressed_buttons |= g_battle->pads->pads[1].pressed & g_battle->pads->pads[1].button_mask;
     }
@@ -2260,7 +2260,7 @@ void BattleEnd::update()
 
             wait_time = 0.0f;
             s32 kind = ((BattleStatus*)g_battle->status)->unk07_bits.outcome;
-            u8 split = g_battle->unk2c_bits.is_versus;
+            u8 split = g_battle->flags.is_versus;
 
             if (kind == BATTLE_OUTCOME_WON)
             {
@@ -2386,7 +2386,7 @@ void BattleEnd::update()
                 }
                 else
                 {
-                    if (!g_battle->unk2c_bits.is_versus || g_battle->unk2d_bits.is_versus_quit)
+                    if (!g_battle->flags.is_versus || g_battle->unk2d_bits.is_versus_quit)
                     {
                         report_step = 4;
                     }
@@ -2689,7 +2689,7 @@ void BattleEnd::update()
                     }
                 }
 
-                if (g_battle->unk2c_bits.is_versus)
+                if (g_battle->flags.is_versus)
                 {
                     if (g_battle->unk2d_bits.is_versus_quit)
                     {
@@ -2846,7 +2846,7 @@ BattleEnd::BattleEnd()
     s32 outcome = ((BattleState*)g_battle)->status->unk07 & 7;
     unk101_bits.bit1 = 1;
 
-    if (!(status->setup_flags & BATTLE_SETUP_NO_REWARDS) && outcome == BATTLE_OUTCOME_WON && ((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+    if (!(status->setup_flags & BATTLE_SETUP_NO_REWARDS) && outcome == BATTLE_OUTCOME_WON && ((BattleState*)g_battle)->flags.is_versus == 0)
     {
         unk101_bits.bit1 = 0;
     }
@@ -2873,7 +2873,7 @@ BattleEnd::BattleEnd()
 
     if (outcome == BATTLE_OUTCOME_ESCAPED || outcome == BATTLE_OUTCOME_NO_WINNER)
     {
-        if (((BattleState*)g_battle)->unk2c_bits.is_versus != 0)
+        if (((BattleState*)g_battle)->flags.is_versus != 0)
         {
             added_exit_frames = 0xF;
         }
@@ -3055,7 +3055,7 @@ BattleEnd::BattleEnd()
     {
         music_fade_frames = 15.0f;
 
-        if (((BattleState*)g_battle)->unk2c_bits.is_versus == 0)
+        if (((BattleState*)g_battle)->flags.is_versus == 0)
         {
             music_fade_frames += 20.0f;
         }

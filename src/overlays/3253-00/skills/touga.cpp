@@ -231,7 +231,7 @@ void BattleNelActor::update_touga_skill()
 
                             kunai->hit_line_radius = 20.0f;
                             kunai->hits_along_path = 1;
-                            kunai->hit_mode = 1;
+                            kunai->hit_mode = HIT_FIRST;
                             kunai->pool = 2;
                             kunai->slot = slot;
                             has_failed = 0;

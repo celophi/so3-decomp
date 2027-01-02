@@ -103,7 +103,7 @@ void BattleCliffActor::update_cliff_current_knuckle()
                     effect->slot = slot;
                     has_failed = 0;
                     effect->shape_follows_node = 1;
-                    effect->shape_node = lib_find_named_entry(effect->model, g_adummy05_text);
+                    effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy05_text);
                     effect->hit_interval = 15.0f;
                     s32 first_window = effect->add_window(4, 19.0f, 30.0f);
                     s32 second_window = effect->add_window(4, 44.0f, 52.0f);

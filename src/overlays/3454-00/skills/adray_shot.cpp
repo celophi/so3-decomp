@@ -173,7 +173,7 @@ void BattleAdrayShot::update()
         if (starts_flight)
         {
             previous_position = position;
-            ((FieldVec4B*)&((BattleActor*)attacker)->rotation)->lib_quaternion_inverse_z_direction(&this->direction);
+            ((FieldVec4B*)&attacker->rotation)->lib_quaternion_inverse_z_direction(&this->direction);
             motion_player.set_frame(77.0f);
             motion_player.set_repeat(1);
             can_hit = 1;
@@ -182,9 +182,9 @@ void BattleAdrayShot::update()
             velocity.y = 0.0f;
             velocity.w = 0.0f;
             speed = velocity;
-            target_position = ((BattleActor*)target)->position;
-            target_position.y -= 0.5f * ((BattleActor*)target)->height;
-            ((FieldVec4B*)&((BattleActor*)attacker)->rotation)->lib_quaternion_inverse_z_direction(&direction);
+            target_position = target->position;
+            target_position.y -= 0.5f * target->height;
+            ((FieldVec4B*)&attacker->rotation)->lib_quaternion_inverse_z_direction(&direction);
             turn_direction_by_yaw_pitch(&position, &target_position, (FieldVec4A*)&direction, 0.0f, 0.34906584f);
             this->direction = direction;
             third_step++;

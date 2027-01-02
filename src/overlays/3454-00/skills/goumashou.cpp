@@ -56,7 +56,7 @@ void BattleAlbelActor::update_albel_goumashou()
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)lib_find_named_entry(attack->model, g_adummy01_text);
+            attack->shape_node = (LibTransform*)lib_find_named_entry(attack->model, g_adummy01_text);
             s32 first_window = attack->add_window(4, 52.0f, 58.0f);
             s32 second_window = attack->add_window(4, 69.0f, 75.0f);
             s32 third_window = attack->add_window(8, 92.0f, 101.0f);

@@ -384,7 +384,7 @@ void create_enemy_fayt_blade_attack(BattleEnemyFaytActor* self, s32 stage)
         if (stage != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2));
+            attack->shape_node = (LibTransform*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy04_text_2));
         }
 
         attack->add_window(4, window_start, window_end);
@@ -959,8 +959,8 @@ public:
     u8 unk90[352];
     u8 unk1f0[851];
     u8 unk543_0 : 1;
-    u8 overrides_silent_hit : 1;
-    u8 silent_hit : 1;
+    u8 overrides_ranged_hit : 1;
+    u8 ranged_hit : 1;
     u8 skips_push_turn : 1;
     u8 has_attack_connected : 1;
     u8 is_countered : 1;
@@ -1028,7 +1028,7 @@ s32 update_enemy_fayt_aerial_attack(Battle30A880Object3* self)
         if (attack != 0)
         {
             attack->shape_follows_node = 1;
-            attack->shape_node = (void*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text));
+            attack->shape_node = (LibTransform*)((s32)lib_find_named_entry((LibEntryManager*)attack->model, g_adummy00_text));
             attack->add_window(4, 15.0f, 24.0f);
             self->unk2fe6 = settings.pool;
             self->unk2fe4 = settings.slot;

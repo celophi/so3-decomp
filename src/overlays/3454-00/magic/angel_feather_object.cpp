@@ -27,7 +27,7 @@ struct Battle393750Object
  */
 void fade_out_angel_feather(BattleAngelFeatherEffect* self)
 {
-    stop_effect_emitters(&self->pool);
+    self->stop_effect_emitters();
 
     if (self->fade_timer == 0.0f)
     {
@@ -70,7 +70,7 @@ void BattleAngelFeatherEffect::start_angel_feather_wave()
             BattleWaveRing* inner_ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(wave_index);
             BattleWaveRing* outer_ring = inner_ring;
             outer_ring = (BattleWaveRing*)((u8*)outer_ring + 0x50);
-            float radius = ((BattleActor*)target)->radius - 50.0f;
+            float radius = target->radius - 50.0f;
             radius = ee_max(radius, 1.0f);
             inner_ring->alpha_speed = -100.0f;
             inner_ring->alpha_acceleration = -30.0f;
@@ -137,8 +137,8 @@ void BattleAngelFeatherEffect::update()
 
             if (!motion_player.is_finished())
             {
-                FieldVec4A position = ((BattleActor*)this->target)->position;
-                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&pool, 0);
+                FieldVec4A position = this->target->position;
+                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter(0);
 
                 if (emitter != 0)
                 {
@@ -149,7 +149,7 @@ void BattleAngelFeatherEffect::update()
             }
             else
             {
-                stop_effect_emitters(&pool);
+                stop_effect_emitters();
                 state++;
                 Battle393910Object2* waves = (Battle393910Object2*)this->waves;
 
@@ -207,7 +207,7 @@ s32 BattleAngelFeatherEffect::load_angel_feather(void* model_data, s32 animation
     }
 
     advances_motion = 0;
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 2);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, SCALE_EACH_SIDE);
     model_scale = scale;
     BattleBufferedModel* waves = (BattleBufferedModel*)operator new(0xA60, 0);
 
@@ -227,8 +227,8 @@ s32 BattleAngelFeatherEffect::load_angel_feather(void* model_data, s32 animation
             (&image_table)->func_00456D60((LibResourceChunkHeader*)battle_get_indexed_entry(&common_files, 3));
             waves->set_effect_texture(texture, ((Battle393AA0Object6*)image_table.data)->unk1e0,
                                ((Battle393AA0Object6*)image_table.data)->unk1e4, 4);
-            center = ((BattleActor*)target)->position;
-            center.y -= 0.5f * ((BattleActor*)target)->height;
+            center = target->position;
+            center.y -= 0.5f * target->height;
             waves->set_translation_vector((const LibVector4*)&center);
             waves->unk949 = 1;
             waves->end_mode = 0;

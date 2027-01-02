@@ -346,7 +346,7 @@ void update_tri_funnel(void* actor)
 
             if (fish != 0)
             {
-                fish->set_actors(self, self);
+                fish->set_actors((BattleActor*)self, (BattleActor*)self);
                 has_failed = 1;
                 s32 index = self->unkcdf;
                 fish->set_attack(2, index);
@@ -389,7 +389,7 @@ void update_tri_funnel(void* actor)
 
             if (ball != 0)
             {
-                ball->set_actors(self, self);
+                ball->set_actors((BattleActor*)self, (BattleActor*)self);
                 has_failed2 = 1;
                 s32 index = self->unkcdf;
                 ball->set_attack(2, index);
@@ -435,7 +435,7 @@ void update_tri_funnel(void* actor)
 
             if (bee != 0)
             {
-                bee->set_actors(self, self);
+                bee->set_actors((BattleActor*)self, (BattleActor*)self);
                 has_failed3 = 1;
                 s32 index = self->unkcdf;
                 bee->set_attack(2, index);

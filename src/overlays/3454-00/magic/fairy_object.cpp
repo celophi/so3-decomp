@@ -31,7 +31,7 @@ void fade_out_fairy_light(BattleFairyLightEffect* self)
 
         if (particles != 0)
         {
-            stop_effect_emitters((void*)(particles + 0xD0));
+            ((BattleEffectOwner*)(particles + 0xD0))->stop_effect_emitters();
         }
     }
 
@@ -204,7 +204,7 @@ inline void BattleFairyLightEffect::create_fairy_light_particles()
         {
             effect->sound_emitter->set_translation_vector((LibVector4*)&((BattleActorBody*)target)->position);
             FieldVec4A scale;
-            ((BattleEffectOwner*)(&effect->pool))->get_target_scale(&scale, 2);
+            ((BattleEffectOwner*)(&effect->pool))->get_target_scale(&scale, SCALE_EACH_SIDE);
             effect->model_scale = scale;
             hit_effect = effect;
         }
@@ -386,7 +386,7 @@ void BattleFairyLightEffect::update()
 
             if (self->hit_effect != 0)
             {
-                stop_effect_emitters(&self->hit_effect->pool);
+                self->hit_effect->stop_effect_emitters();
             }
         }
         else
@@ -460,7 +460,7 @@ void BattleFairyLightEffect::update()
         {
             ((BattleModelObject*)self)->set_model_render_mode((u8)2);
             self->second_step = 1;
-            stop_effect_emitters(&self->pool);
+            self->stop_effect_emitters();
         }
 
         break;

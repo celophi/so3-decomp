@@ -171,7 +171,7 @@ s32 on_item_ball_hit_actor(Battle26A940Object* self, BattleActorBody* target)
     FieldVec4A offset;
     FieldVec4A direction;
 
-    if (((BattleActor*)target)->is_enemy == 0)
+    if (target->is_enemy == 0)
     {
         offset = self->unk60;
         const FieldVec4A& position = target->position;
@@ -1147,11 +1147,11 @@ void BattleAttackBall::update()
                     self->unk490_bits.bit4 = 1;
                 }
 
-                if (g_battle->unk2c_bits.is_scratchpad_in_use == 0)
+                if (g_battle->flags.is_scratchpad_in_use == 0)
                 {
-                    g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+                    g_battle->flags.is_scratchpad_in_use = 1;
                     step_ball_on_scratchpad(self);
-                    g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+                    g_battle->flags.is_scratchpad_in_use = 0;
                 }
                 else
                 {

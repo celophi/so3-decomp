@@ -373,7 +373,7 @@ void BattleBloodScyllaEffect::update()
                 settings.animation_entry = cure_animation_data;
                 settings.position = (FieldVec4A*)effect_position;
                 settings.rotation = (FieldVec4A*)rotation;
-                settings.attacker = (BattleActor*)attacker;
+                settings.attacker = attacker;
                 settings.target = (BattleActor*)((s32)this->target);
                 BattleEffect* cure_effect = create_effect_from_settings(&settings);
 
@@ -461,7 +461,7 @@ s32 BattleBloodScyllaEffect::load_blood_scylla(void* model_data, s32 animation_d
         return 0;
     }
 
-    victim_count = collect_side(this, (battle_get_side((BattleActor*)attacker, attacker) & 0xFF) == 0);
+    victim_count = collect_side(this, (battle_get_side(attacker, attacker) & 0xFF) == 0);
     return 1;
 }
 

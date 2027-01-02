@@ -215,7 +215,7 @@ struct Battle2725E0Object
 
 /**
  * @brief Test whether an attack shape touches a certain actor.
- * @param manager Character manager.
+ * @param actors Character manager.
  * @param attacker Actor that attacks, or null.
  * @param shape Attack shape, or null for the body of the attacker.
  * @param actor Actor to test.
@@ -227,24 +227,25 @@ struct Battle2725E0Object
  * @param uses_scratchpad Nonzero to run on the scratchpad.
  * @return Number of contact points, 1 for a contact without points, or 0.
  */
-s32 get_attack_contacts(Battle2725E0Object* manager, s32 attacker, s32 shape, s32 actor, s8 shape_mask, s8 finds_points, s32 contact_points, s32 center,
-                        u8 uses_ground_shape, u8 uses_scratchpad)
+s32 get_attack_contacts(BattleCharacterManager* actors, void* attacker, void* shape, BattleActor* actor, u8 shape_mask, u8 finds_points,
+                        void* contact_points, void* center, u8 uses_ground_shape, u8 uses_scratchpad)
 {
+    Battle2725E0Object* manager = (Battle2725E0Object*)actors;
     u8 flags;
-    manager->unkfc = attacker;
-    manager->unk120 = shape;
-    manager->unk100 = actor;
+    manager->unkfc = (s32)attacker;
+    manager->unk120 = (s32)shape;
+    manager->unk100 = (s32)actor;
     manager->unk128 = shape_mask;
     manager->unk12a = finds_points;
-    manager->unk118 = contact_points;
-    manager->unk11c = center;
+    manager->unk118 = (s32)contact_points;
+    manager->unk11c = (s32)center;
     manager->unk12b = uses_ground_shape;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         test_attack_on_actor_on_scratchpad((s32)manager);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -470,7 +471,7 @@ struct Battle272A10Object
 
 /**
  * @brief Find the actors that an attack shape touches.
- * @param manager Actor manager.
+ * @param actors Character manager.
  * @param attacker Actor that attacks, or null.
  * @param shape Attack shape, or null for the body of the attacker.
  * @param targets Receives the actors.
@@ -484,9 +485,10 @@ struct Battle272A10Object
  * @param uses_scratchpad Nonzero to run on the scratchpad.
  * @return Number of actors found.
  */
-s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape, void* targets, s32 shape_mask, s32 side, s32 finds_points,
+s32 find_attack_targets(BattleCharacterManager* actors, void* attacker, void* shape, void* targets, u8 shape_mask, u8 side, u8 finds_points,
                         void* contact_points, void* contact_counts, void* center, u8 uses_ground_shape, u8 uses_scratchpad)
 {
+    Battle272A10Object* manager = (Battle272A10Object*)actors;
     u8 flags;
     manager->unkfc = attacker;
     manager->unk120 = (s32)shape;
@@ -499,11 +501,11 @@ s32 find_attack_targets(Battle272A10Object* manager, void* attacker, void* shape
     manager->unk11c = (s32)center;
     manager->unk12b = uses_ground_shape;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         collect_attack_targets_on_scratchpad(manager);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -591,11 +593,11 @@ u8 find_actor_on_segment(BattleCharacterManager* manager, void* source, void* st
     manager->searches_ground_shapes = uses_ground_shape;
     manager->search_side = side;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         search_actor_on_segment_on_scratchpad(manager);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {
@@ -783,11 +785,11 @@ s32 find_touching_actors(void* owner, void* actor, void* results, s32 finds_all,
     manager->unk104 = (s32)results;
     manager->unk108 = finds_all;
 
-    if (uses_scratchpad != 0 && (flags = g_battle->unk2c, g_battle->unk2c_bits.is_scratchpad_in_use == 0))
+    if (uses_scratchpad != 0 && (flags = g_battle->flag_byte, g_battle->flags.is_scratchpad_in_use == 0))
     {
-        g_battle->unk2c_bits.is_scratchpad_in_use = 1;
+        g_battle->flags.is_scratchpad_in_use = 1;
         collect_touching_actors_on_scratchpad(manager);
-        g_battle->unk2c_bits.is_scratchpad_in_use = 0;
+        g_battle->flags.is_scratchpad_in_use = 0;
     }
     else
     {

@@ -19,7 +19,7 @@ void fade_out_antidote(BattleAntidoteEffect* self)
 {
     if (self->fade_timer == 0.0f)
     {
-        stop_effect_emitters(&self->pool);
+        self->stop_effect_emitters();
         ((BattleEffectOwner*)&self->pool)->BattleEffectOwner::fade_out();
     }
 
@@ -39,7 +39,7 @@ void BattleAntidoteEffect::update()
         return;
     }
 
-    position = ((BattleActor*)this->target)->position;
+    position = this->target->position;
 
     if (!motion_player.is_finished())
     {
@@ -47,7 +47,7 @@ void BattleAntidoteEffect::update()
 
         if (!!motion_player.is_finished())
         {
-            stop_effect_emitters(((u8*)&pool));
+            stop_effect_emitters();
         }
     }
     else if (!((BattleEffectOwner*)(&pool))->has_live_particles())
@@ -75,7 +75,7 @@ s32 BattleAntidoteEffect::load_antidote(void* model_data, s32 animation_data, s3
         return 0;
     }
 
-    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, 2);
+    ((BattleEffectOwner*)(&pool))->get_target_scale(&scale, SCALE_EACH_SIDE);
     model_scale = scale;
     return 1;
 }
@@ -97,7 +97,7 @@ void BattleMagicScript::create_antidote_effects()
 
         if (effect != 0)
         {
-            effect->target = target_actor;
+            effect->target = (BattleActor*)target_actor;
             effect->attacker = caster;
             static_cast<BattleEffectOwner&>(*effect).link_owner();
             effect->set_attack(0, 0x13);

@@ -149,7 +149,7 @@ s32 BattleEnemyActor::shoot_enemy_projectile(s32 record, Battle27B1F0Object3* se
         s32 value561 = action;
         target->unk198 = 1;
         target->unk19c = value561;
-        set_hit_flash((BattleEffectOwner*)&target->unkd0, hit_kind, 0);
+        ((BattleEffectOwner*)&target->unkd0)->set_hit_flash(hit_kind, 0);
         target->unk258 = settings->unk00;
         s32 named26 = settings->unk04;
         target->unk270 = named26;
@@ -395,7 +395,7 @@ s32 battle_enemy_create_flight(Battle27B490Object5* self, Battle27B490Object6* f
         flight->unk460 = *velocity;
         flight->unk298 = 1;
         flight->unk29c = hit_value;
-        set_hit_flash((BattleEffectOwner*)&flight->unk290, 2, 0);
+        ((BattleEffectOwner*)&flight->unk290)->set_hit_flash(HIT_FLASH_YELLOW, 0);
         s32 data_index = files->unk08;
         void* records = self->unkcc0;
 
@@ -550,7 +550,7 @@ BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* sel
         flight->attack_kind = 1;
         flight->attack_index = action;
         flight->deletes_itself = 1;
-        flight->hit_mode = 1;
+        flight->hit_mode = HIT_FIRST;
         flight->set_homing(BattleFlightState::HOMING_NONE, 0, 0.0f);
         flight->position = *position;
 
@@ -562,7 +562,7 @@ BattleGeneralFlightModel* battle_enemy_create_flight_model(BattleEnemyActor* sel
         flight->speed = *speed;
         flight->end_mode = 1;
         flight->end_limit = hit_value;
-        set_hit_flash((BattleEffectOwner*)&flight->pool, (s8)2, (FieldVec4A*)0);
+        flight->set_hit_flash(HIT_FLASH_YELLOW, 0);
         s32 data_index = files->unk04;
         void* records = (unsigned char*)&self->effect_records;
 
@@ -692,7 +692,7 @@ void* BattleEnemyActor::create_enemy_model_effect(Battle27BD10Object3* records, 
     if (target != 0)
     {
         state = 1;
-        target->target = (void*)((s32)this->target);
+        target->target = this->target;
         target->attacker = this;
         ((BattleEffectOwner*)&target->pool)->link_owner();
         target->emitter_count = records->unk08;

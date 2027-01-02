@@ -313,10 +313,10 @@ void resident_sound_free_read_ahead(ResidentSound* sound);
 /**
  * @brief Stop every sound, or mark each one to stop once the stream has started it.
  * @param sound Sound system.
- * @param mode Stop mode passed to the stream.
+ * @param fade_frames Frames until it is silent, or zero to stop at once.
  * @return Always true.
  */
-bool resident_sound_stop_all(ResidentSound* sound, s32 mode);
+bool resident_sound_stop_all(ResidentSound* sound, s32 fade_frames);
 #endif
 
 #ifdef __cplusplus
@@ -374,10 +374,10 @@ extern "C" {
      * @brief Stop a sound, or mark it to stop once the stream has started it.
      * @param sound Sound system.
      * @param identifier Identifier resident_sound_play returned.
-     * @param mode Stop mode passed to the stream.
+     * @param fade_frames Frames until it is silent, or zero to stop at once.
      * @return True when the sound was found (or effects are disabled), false when no slot holds it.
      */
-    bool resident_sound_stop(ResidentSound* sound, s32 identifier, s32 mode);
+    bool resident_sound_stop(ResidentSound* sound, s32 identifier, s32 fade_frames);
 
     /**
      * @brief Read a playing voice's level at a time.

@@ -28,7 +28,7 @@ public:
 
     virtual void update();
 
-    virtual void on_hit_object();
+    virtual void on_hit_object(const FieldVec4A* origin, const FieldVec4A* point);
 
     float unk510;
     u8 unk514[0xC];

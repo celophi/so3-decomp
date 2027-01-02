@@ -25,27 +25,12 @@ class LibTransform;
 class BattleEnemyActor;
 struct BattleMotionPlayer;
 
-struct Battle3B5210Object;
 
 extern u8 D_3E6230[];
 extern s32 D_3E6240[];
 extern s32 D_3E6244[];
 extern s32 D_3E6248[];
 extern u8 D_3E6250[];
-
-struct Battle32C070Object3
-{
-    s32 unk00;
-    s32 unk04;
-    s32 unk08;
-    s8 unk0c;
-    s8 unk0d;
-    s8 unk0e;
-    s8 unk0f;
-    u8 unk10[0x1];
-    s8 unk11;
-    u8 unk12[0xE];
-};
 
 class Battle32C070Object
 {
@@ -63,11 +48,11 @@ float battle_apply_attack_hit(void* object0, void* object1, void* object2, s32 v
 void BattleSoldier04Effect::update()
 {
     BattleSoldier04Effect* self = (BattleSoldier04Effect*)this;
-    void* hit_actor;
+    BattleActor* hit_actor;
     FieldVec4A color;
     FieldVec4A new_position;
     FieldVec4A ray_end;
-    Battle32C070Object3 hit_query;
+    BattleHitQuery hit_query;
     s32 hit_kind;
 
     if (has_missing_bits(g_battle->status->pause_flags, self->effect_pause_mask) || g_battle->status->phase >= 9)
@@ -120,15 +105,15 @@ void BattleSoldier04Effect::update()
         if (self->second_step == 0)
         {
             u8 one = 1;
-            hit_query.unk0c = one;
-            hit_query.unk0f = one;
-            hit_query.unk11 = 4;
-            hit_query.unk00 = (s32)&ray_end;
-            hit_query.unk04 = (s32)self->unk460;
-            hit_query.unk08 = (s32)&hit_actor;
-            hit_query.unk0d = 0;
-            hit_query.unk0e = 0;
-            hit_kind = find_effect_hit((Battle3B5210Object*)&self->pool, &hit_query);
+            hit_query.hits_actors = one;
+            hit_query.hits_target_side = one;
+            hit_query.shape_mask = FIRST_HIT_SHAPE;
+            hit_query.position = &ray_end;
+            hit_query.contact = (FieldVec4A*)self->unk460;
+            hit_query.actor = &hit_actor;
+            hit_query.hits_objects = 0;
+            hit_query.hits_ground = 0;
+            hit_kind = self->find_effect_hit(&hit_query);
         }
         else
         {

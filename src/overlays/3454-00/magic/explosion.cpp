@@ -76,7 +76,7 @@ void BattleMagicScript::create_explosion()
     if (effect != 0)
     {
         BattleModelObject* target_actor = targets[0];
-        effect->target = target_actor;
+        effect->target = (BattleActor*)target_actor;
         effect->attacker = caster;
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->set_attack(0, 0xC);
@@ -99,7 +99,7 @@ void BattleMagicScript::create_explosion()
                     effect->power_rate = from_sixteenths(caster->get_chain_bonus());
                 }
 
-                effect->hit_mode = 2;
+                effect->hit_mode = HIT_EVERY_ACTOR;
                 has_failed = 0;
                 effects[0].slot = slot;
                 effects[0].pool = 2;

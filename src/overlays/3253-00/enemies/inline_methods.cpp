@@ -207,8 +207,8 @@ void hit_ground_with_novas_blaze_shot(Battle36F900Object2* self, s32 origin, voi
 
         if (attack != 0)
         {
-            attack->target = (void*)opponent;
-            attack->hit_mode = 2;
+            attack->target = (BattleActor*)opponent;
+            attack->hit_mode = HIT_EVERY_ACTOR;
             attack->model_scale.x = 1.5f;
             attack->model_scale.y = 1.5f;
             attack->model_scale.z = 1.5f;
@@ -229,7 +229,7 @@ void BattleNovasBlazeShot::hit_actor_with_novas_blaze_shot(s32 origin, void* poi
 {
     if (unk514 == 0)
     {
-        hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)point, (s32)hit_actor);
+        BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
 
         is_finished = 0;
         unk514++;
@@ -352,8 +352,8 @@ void hit_ground_with_executioner03_laser(Battle36FCC0Object2* self, s32 origin, 
 
         if (attack != 0)
         {
-            attack->target = (void*)opponent;
-            attack->hit_mode = 2;
+            attack->target = (BattleActor*)opponent;
+            attack->hit_mode = HIT_EVERY_ACTOR;
             resident_sound_play_at(g_sound, 382, attack->sound_emitter, 0, 0, 80, 0);
         }
     }
@@ -410,8 +410,8 @@ void hit_ground_with_frey_shot(Battle36FDD0Object2* self, s32 origin, void* posi
 
         if (attack != 0)
         {
-            attack->hit_mode = 2;
-            attack->target = (void*)opponent;
+            attack->hit_mode = HIT_EVERY_ACTOR;
+            attack->target = (BattleActor*)opponent;
             resident_sound_play_at(g_sound, 0x17D, attack->sound_emitter, 0, 0, 80, 0);
         }
     }
@@ -441,7 +441,7 @@ void hit_actor_with_frey_shot(Battle36FEC0Object* self, s32 origin, void* point,
 {
     if (self->unk2d4 == 0)
     {
-        hit_actor_with_effect((BattleEffectOwner*)self->unkd0, origin, (s32)point, (s32)hit_actor);
+        ((BattleEffectOwner*)self->unkd0)->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
 
         self->unk1dd = 0;
         self->unk2d4++;
@@ -529,7 +529,7 @@ void hit_ground_with_lucifer_after_shot(Battle3704C0Object3* self, s32 origin, F
             if (attack != 0)
             {
                 attack->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)owner->unkcc0, 0x3F), 0);
-                attack->target = (void*)opponent;
+                attack->target = (BattleActor*)opponent;
             }
         }
 
@@ -574,7 +574,7 @@ void BattleLuciferAfterShot::hit_actor_with_lucifer_after_shot(s32 origin, s32 p
 
     if (timer_owner->unk2fe4 <= 0.0f)
     {
-        hit_actor_with_effect((BattleEffectOwner*)&pool, origin, (s32)((void*)point), (s32)hit_actor);
+        BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
         is_finished = 0;
 
         if (kind == 0)
@@ -738,7 +738,7 @@ void hit_actor_with_iseria_queen_laser(void* self, s32 origin, void* point, void
 
     if (*(u32*)(bytes + 0x274) == 0)
     {
-        hit_actor_with_effect((BattleEffectOwner*)(bytes + 0xD0), origin, (s32)point, (s32)hit_actor);
+        ((BattleEffectOwner*)(bytes + 0xD0))->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
         bytes[0x1D1] = 0;
         (*(u32*)(bytes + 0x274))++;
     }
@@ -1324,7 +1324,7 @@ public:
  */
 void hit_actor_with_love_witch_attack(Battle372460Object* self, s32 origin, s32 point, void* hit_actor)
 {
-    hit_actor_with_effect((BattleEffectOwner*)self->unk290, origin, (s32)((void*)point), (s32)hit_actor);
+    ((BattleEffectOwner*)self->unk290)->BattleEffectOwner::on_hit_actor((const FieldVec4A*)origin, (const FieldVec4A*)point, (BattleActor*)hit_actor);
     self->func_slot80(origin, point);
 }
 

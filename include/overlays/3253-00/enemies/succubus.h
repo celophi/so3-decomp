@@ -47,7 +47,7 @@ public:
     virtual u8 load(void* value0, s32 value1, s32 value2);
 
     /**
-     * @brief Load the flight and make its hits silent.
+     * @brief Load the flight and make its hits count as ranged.
      * @param model_data Model file.
      * @param shape_data Hit shape file, or zero.
      * @param owns_shape_data Nonzero to free the shape file with the effect.

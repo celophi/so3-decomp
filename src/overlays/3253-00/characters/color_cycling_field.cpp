@@ -46,7 +46,7 @@ s32 BattleContactEffect::func_0026FF40(void* model, s32 motion, s32 shape, s32 e
     pool = 2;
     slot = handle;
     radius = 1.1f * ((Battle2686C0Object2*)this->shape.data)->unk30->unk1c;
-    hit_mode = 1;
+    hit_mode = HIT_FIRST;
     hit_interval = 30.0f;
     ends_itself = 0;
     return 1;

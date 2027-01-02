@@ -210,7 +210,7 @@ void BattleMariaActor::update_maria_pulse_emission()
                 get_laser_aim(shot)->range = 1500.0f;
                 get_laser_aim(shot)->unk4 = 300.0f;
                 shot->has_fixed_start = 1;
-                set_hit_flash((Battle3B4160Object*)&shot->pool, 20, 0);
+                shot->set_hit_flash(HIT_FLASH_CYAN | HIT_FLASH_MEDIUM, 0);
                 BattleRootParticle* particles = (BattleRootParticle*)ability_effect.object;
 
                 if (particles != 0)

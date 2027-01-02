@@ -15,7 +15,7 @@ struct BattleAttackWindow
         OVERRIDES_KNOCKBACK_POWER = 0x04,
         OVERRIDES_KNOCKBACK_RESISTANCE = 0x08,
         OVERRIDES_DOWN_CHANCE = 0x10,
-        HITS_SILENTLY = 0x20
+        HITS_FROM_RANGE = 0x20
     };
 
     float knockback_forward;
@@ -53,7 +53,7 @@ public:
 
     virtual u8 load(void* value0, s32 value1, s32 value2, s32 value3);
 
-    virtual void on_hit_actor();
+    virtual void on_hit_actor(const FieldVec4A* origin, const FieldVec4A* point, BattleActor* actor);
 
     /** @brief End the hit test of the cord when it touches the ground. It counts as a hit without an actor. */
     void end_beyond_lure_on_ground();
@@ -166,10 +166,10 @@ public:
     void set_window_knockback(s32 index, float forward, float up);
 
     /**
-     * @brief Make the hits of one window silent.
+     * @brief Make the hits of one window count as ranged.
      * @param index Hit window.
      */
-    void silence_window(s32 index);
+    void make_window_ranged(s32 index);
 
     /**
      * @brief Turn all ten hit windows on or off.

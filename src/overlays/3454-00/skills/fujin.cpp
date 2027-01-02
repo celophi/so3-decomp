@@ -263,7 +263,7 @@ void BattleFujinEffect::update()
         hit_position = self->unk60;
         float height = self->unk338->height;
         hit_position.y -= 0.5f * height;
-        test_effect_hit((BattleEffectOwner*)self->unk290, &hit_position, 3, 4);
+        ((BattleEffectOwner*)self->unk290)->test_effect_hit(&hit_position, HITS_TARGET_SIDE | HITS_ACTORS, FIRST_HIT_SHAPE);
         float time = self->unk368 + g_frame_ticks;
         self->unk368 = time;
 
@@ -308,7 +308,7 @@ void BattleFujinEffect::update()
 
         if (opacity <= 0.0f)
         {
-            stop_effect_emitters(self->unk290);
+            ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
             self->unk36c++;
             return;
         }
@@ -432,7 +432,7 @@ void BattleNelActor::update_fujin_skill()
                         float chain_bonus = from_sixteenths(get_chain_bonus());
                         has_failed = 0;
                         effect->power_rate = chain_bonus;
-                        effect->hit_mode = 2;
+                        effect->hit_mode = HIT_EVERY_ACTOR;
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         fujin_effect.pool = 2;

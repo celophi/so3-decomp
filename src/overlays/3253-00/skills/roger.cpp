@@ -316,7 +316,7 @@ s32 BattleRogerActor::update_roger_light_chain()
             action_counter4 = 0;
             action = next_action;
 
-            if (func_0027F830((Battle277C90Object4*)this, (BattleActor*)target, next_action & 0xFF) != 0)
+            if (func_0027F830((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
             {
                 turn_to_actor(target, (float)0.1f);
 

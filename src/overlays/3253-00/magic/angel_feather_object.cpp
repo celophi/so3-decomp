@@ -38,7 +38,7 @@ struct Battle393750Object
  */
 void fade_out_angel_feather(Battle393750Object2* self)
 {
-    stop_effect_emitters(self->unk290);
+    ((BattleEffectOwner*)self->unk290)->stop_effect_emitters();
 
     if (self->unk364 == 0.0f)
     {
@@ -83,7 +83,7 @@ void BattleAngelFeatherEffect::start_angel_feather_wave()
             BattleWaveRing* inner_ring = ((BattleMultiWaveModel*)waves)->reset_wave_ring(wave_index);
             BattleWaveRing* outer_ring = inner_ring;
             outer_ring = (BattleWaveRing*)((u8*)outer_ring + 0x50);
-            float radius = ((BattleActor*)target)->radius - 50.0f;
+            float radius = target->radius - 50.0f;
             radius = ee_max(radius, 1.0f);
             inner_ring->alpha_speed = -100.0f;
             inner_ring->alpha_acceleration = -30.0f;
@@ -150,8 +150,8 @@ void BattleAngelFeatherEffect::update()
 
             if (!motion_player.is_finished())
             {
-                FieldVec4A position = ((BattleActor*)this->target)->position;
-                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter((u8*)&pool, 0);
+                FieldVec4A position = this->target->position;
+                Battle3773A0Object* emitter = (Battle3773A0Object*)get_effect_emitter(0);
 
                 if (emitter != 0)
                 {
@@ -162,7 +162,7 @@ void BattleAngelFeatherEffect::update()
             }
             else
             {
-                stop_effect_emitters(&pool);
+                stop_effect_emitters();
                 state++;
                 Battle393910Object2* waves = (Battle393910Object2*)this->waves;
 
@@ -240,7 +240,7 @@ s32 load_angel_feather(Battle393AA0Object2* self, void* model_data, s32 animatio
     }
 
     self->unkeb = 0;
-    ((BattleEffectOwner*)self->unk290)->get_target_scale(&scale, 2);
+    ((BattleEffectOwner*)self->unk290)->get_target_scale(&scale, SCALE_EACH_SIDE);
     self->unk70 = scale;
     BattleBufferedModel* waves = (BattleBufferedModel*)operator new(0xA60, 91, g_angel_feather_object_cpp_name);
 

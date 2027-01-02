@@ -790,7 +790,7 @@ void BattleShadowSavantActor::update_attack()
                 if (is_other_object(flight, 0) != 0)
                 {
                     flight->unk39a = 0;
-                    set_hit_flash((BattleEffectOwner*)self->unk3004->unk290, 6, 0);
+                    ((BattleEffectOwner*)self->unk3004->unk290)->set_hit_flash(HIT_FLASH_PURPLE, 0);
                     no_scale.x = 0.0f;
                     no_scale.y = 0.0f;
                     no_scale.z = 0.0f;

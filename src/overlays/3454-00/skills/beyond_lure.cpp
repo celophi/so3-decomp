@@ -26,7 +26,6 @@
 #include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/skills/skill_inlines.h"
 
-struct Battle272A10Object;
 class Battle2BADB0Object;
 
 struct Battle2BABD0Object2
@@ -212,7 +211,7 @@ void stop_beyond_lure(BattlePeppitaActor* self)
         if (is_loaded)
         {
             effect->set_windows_enabled(0);
-            stop_effect_emitters(&effect->pool);
+            effect->stop_effect_emitters();
             effect->advances_motion = 0;
             effect->is_finished = 1;
             effect->stops_emitters_at_end = 1;
@@ -314,9 +313,6 @@ struct Battle2BB1B0Shape
     u8 unk00[0x634];
     Battle2BB1B0Block* unk634;
 };
-
-s32 find_attack_targets(Battle272A10Object* value, void* value2, void* value3, void* value4, s8 value5, u8 value6, s8 value7, void* value8, void* value9,
-                        s32 value10, u8 value11, u8 value12);
 
 /**
  * @brief Get the record of a shape that starts after its header.
@@ -452,7 +448,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                     {
                         effect->power_rate = from_sixteenths(get_chain_bonus());
                         effect->shape_follows_node = 1;
-                        effect->shape_node = (void*)lib_find_named_entry(effect->model, g_adummy01_text);
+                        effect->shape_node = (LibTransform*)lib_find_named_entry(effect->model, g_adummy01_text);
                         effect->pool = 4;
                         effect->slot = slot;
                         failed = false;
@@ -603,7 +599,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
             s32 kinds[12];
             s32 group = (s32)body_shape;
 
-            if (find_attack_targets((Battle272A10Object*)list, this, (void*)group, targets, 4, (u8)(battle_get_side(this->target, this) + 1), 1, hits, kinds, 0,
+            if (find_attack_targets((BattleCharacterManager*)list, this, (void*)group, targets, 4, (u8)(battle_get_side(this->target, this) + 1), 1, hits, kinds, 0,
                                     0, 1) > 0)
             {
                 hit = 1;
@@ -933,7 +929,7 @@ void BattlePeppitaActor::update_beyond_lure_skill()
                         overrides_down_chance = 1;
                         knockback_forward = 25.0f;
                         knockback_up = 20.0f;
-                        knockback_resistance = (void*)0x20;
+                        knockback_resistance = 0x20;
                         down_chance = 0xFF;
                         place = *position_of(this);
                         float power = get_chain_bonus();
@@ -1115,7 +1111,7 @@ void BattleBeyondLureEffect::update()
                 if (!(motion_player.is_held() == 0) || motion_player.is_finished())
                 {
                     is_finished = 1;
-                    stop_effect_emitters(&pool);
+                    stop_effect_emitters();
                     advances_motion = 0;
                 }
             }
@@ -1142,7 +1138,7 @@ s32 BattleGeneralAttack::load_beyond_lure(void* model_data, s32 animation_data, 
         return 0;
     }
 
-    hit_mode = 1;
+    hit_mode = HIT_FIRST;
     hit_target_flags = 0xF;
     return 1;
 }

@@ -497,7 +497,7 @@ void BattleProclaimerActor::update_attack()
             if (is_other_object(target, 0) != 0)
             {
                 target->shape_follows_node = 1;
-                target->shape_node = lib_find_named_entry((LibEntryManager*)target->model, g_adummy01_text_3);
+                target->shape_node = (LibTransform*)lib_find_named_entry((LibEntryManager*)target->model, g_adummy01_text_3);
             }
 
             action_step++;
