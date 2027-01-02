@@ -393,14 +393,14 @@ lib_init_character__FP18LibCharacterRecordP21LibCharacterEquipmenti = 0x004076D0
 func_00407FC0__18LibCharacterRecordCFi = 0x00407FC0; // type:func size:0xD0
 lib_update_party_auras__Fv = 0x00408090; // type:func size:0x134
 func_004081D0__Fi = 0x004081D0; // type:func size:0x30
-func_00408200__FiiiPC18LibCharacterRecordPiPiPiPUiPfPiPi = 0x00408200; // type:func
+lib_get_spell_power__FiiiPC18LibCharacterRecordPiPiPiPUiPfPiPi = 0x00408200; // type:func
 lib_get_formation_place__FiiPfPf = 0x00408600; // type:func size:0xC8
 func_004086D0__FPvii = 0x004086D0; // type:func size:0xC8
 func_004087A0__Fii = 0x004087A0; // type:func size:0xB0
 lib_resolve_detail_entry__FPviiPiPiPiPi = 0x00408850; // type:func
 func_00408E20__FPUci = 0x00408E20; // type:func size:0x80
 get_skill_mastery__21LibCharacterEquipmentFiiPiPiPiPii = 0x00408EA0; // type:func
-func_004095C0__FiP18LibCharacterRecordPvPiPiPiPiPiPiPiPi = 0x004095C0; // type:func
+lib_get_ability_costs__FiP18LibCharacterRecordPvPiPiPiPiPiPiPiPi = 0x004095C0; // type:func
 func_00409A10__21LibCharacterEquipmentFv = 0x00409A10; // type:func
 func_00409DA0__21LibCharacterEquipmentFiiii = 0x00409DA0; // type:func
 lib_learn_new_symbology__FP21LibCharacterEquipmentiii = 0x0040A370; // type:func
@@ -409,8 +409,8 @@ lib_learn_symbology__FP21LibCharacterEquipmentiii = 0x0040A5C0; // type:func
 func_0040A970__Fi = 0x0040A970; // type:func
 func_0040A9B0__Fi = 0x0040A9B0; // type:func
 func_0040A9F0__21LibCharacterEquipmentFiiiii = 0x0040A9F0; // type:func
-func_0040AE00__Fii = 0x0040AE00; // type:func
-func_0040AF10__Fii = 0x0040AF10; // type:func
+lib_find_battle_skill__Fii = 0x0040AE00; // type:func
+lib_find_symbology__Fii = 0x0040AF10; // type:func
 lib_free_game_tables__Fv = 0x0040AF80; // type:func
 
 // game_state.cpp

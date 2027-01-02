@@ -261,7 +261,7 @@ void update_versus_pause(BattleVersusPause* self)
     case 0:
     {
         self->player = -1;
-        s32 count = g_battle->unk2d_bits.player_count >= 2 ? 2 : 1;
+        s32 count = g_battle->versus_bits.player_count >= 2 ? 2 : 1;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -416,7 +416,7 @@ void update_versus_pause(BattleVersusPause* self)
 
             if (quit != 0)
             {
-                g_battle->unk2d_bits.is_versus_quit = 1;
+                g_battle->versus_bits.is_versus_quit = 1;
                 g_battle->status->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
                 g_battle->status->phase = 6;
                 resident_sound_play(g_sound, 2, 0, 0, 0x7F, 0x40, 0);
@@ -1026,7 +1026,7 @@ bool battle_check_outcome(BattleKernel* self)
             {
                 state6 = 1;
                 target6->unk07_bits.outcome = BATTLE_OUTCOME_NO_WINNER;
-                g_battle->unk2d_bits.is_time_over = 1;
+                g_battle->versus_bits.is_time_over = 1;
             }
         }
     }
@@ -1603,7 +1603,7 @@ void update_attack_target_selection(BattleKernel* self, s32 player, BattlePlayer
                 return;
             }
 
-            if (!member->func_00290C00())
+            if (!member->is_attack_banned())
             {
                 ((BattleCamera*)self->camera)->set_camera_mode(3, 1);
                 BattleCamera* camera = self->camera;
@@ -1694,7 +1694,7 @@ void update_battle_control(BattleKernel* self)
         s32 count;
         u8 multiplayer = g_battle->flags.is_versus;
 
-        if (multiplayer != 0 && g_battle->unk2d_bits.player_count >= 2)
+        if (multiplayer != 0 && g_battle->versus_bits.player_count >= 2)
         {
             count = 2;
         }
@@ -2145,7 +2145,7 @@ void create_battle_interface(void* kernel)
     }
     else
     {
-        count = g_battle->unk2d_bits.player_count;
+        count = g_battle->versus_bits.player_count;
 
         for (s32 i = 0; i < count; i++)
         {
@@ -2248,7 +2248,7 @@ void create_battle_interface(void* kernel)
     s32 is_versus = (u8)g_battle->flags.is_versus;
     s32 players;
 
-    if (is_versus != 0 && g_battle->unk2d_bits.player_count >= 2)
+    if (is_versus != 0 && g_battle->versus_bits.player_count >= 2)
     {
         players = 2;
     }
@@ -2322,13 +2322,13 @@ void update_battle_ending(void* kernel)
             self->is_interface_closed = 1;
         }
 
-        if (is_versus != 0 && g_battle->unk2d_bits.is_versus_quit == 0 && g_battle->app->versus_result == 0)
+        if (is_versus != 0 && g_battle->versus_bits.is_versus_quit == 0 && g_battle->app->versus_result == 0)
         {
             BattleVersusResult* versus_result = new (0) BattleVersusResult;
 
             if (versus_result != 0 && versus_result->set_up() != 0)
             {
-                if (g_battle->unk2d_bits.is_time_over)
+                if (g_battle->versus_bits.is_time_over)
                 {
                     versus_result->start(BattleVersusResult::ENDING_TIME_OVER);
                 }
@@ -2346,7 +2346,7 @@ void update_battle_ending(void* kernel)
             }
         }
 
-        if (is_versus != 0 && g_battle->app->versus_result == 0 && g_battle->unk2d_bits.is_versus_quit == 0)
+        if (is_versus != 0 && g_battle->app->versus_result == 0 && g_battle->versus_bits.is_versus_quit == 0)
         {
             return;
         }

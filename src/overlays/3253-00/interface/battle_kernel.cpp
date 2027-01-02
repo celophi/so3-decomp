@@ -1252,7 +1252,7 @@ void update_battle_control(BattleKernel* self)
             {
                 member = (BattlePlayerActor*)self->characters->actors[g_battle->status->controlled_member];
 
-                if (!member->func_00297650())
+                if (!member->is_attack_banned())
                 {
                     ((BattleCamera*)self->camera)->set_camera_mode(3, 1);
                     BattleCamera* camera = self->camera;

@@ -1,12 +1,12 @@
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_actor_path.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
-#include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
@@ -26,8 +26,6 @@ class LibTransform;
 class BattlePlayerActor;
 
 class Battle278710Object2;
-class Battle287720Object11;
-struct Battle2884C0Actor;
 struct Battle2916B0Object4;
 class Battle291A40Object13;
 
@@ -267,7 +265,7 @@ static inline s32 can_use_slot(Battle277C90Object4* self, s32 slot, s32* reason)
         return 0;
     }
 
-    if (func_004095C0(ability, self->unkd58, 0, 0, 0, &cost, 0, &cost2, 0, 0) != 0)
+    if (lib_get_ability_costs(ability, self->unkd58, 0, 0, 0, &cost, 0, &cost2, 0, 0))
     {
         if (slot == 2 || slot == 3)
         {
@@ -350,10 +348,10 @@ static inline u8 read_setting(LibSystemSettings* settings)
  * @brief Start a skill on a target, or walk up to the target first when it is out of reach.
  * @param self Character that attacks.
  * @param target Target of the skill.
- * @param action Skill; 0xC, 0xD and everything from 0x12 use the ability of the current slot.
+ * @param action Action; ACTION_CHARGE, ACTION_AERIAL and those from ACTION_FIRST_ABILITY use the ability of the current slot.
  * @return Nonzero if the skill or the walk was started.
  */
-s32 func_0027F830(Battle277C90Object4* self, BattleActor* target, s32 action)
+s32 start_action_on_target(Battle277C90Object4* self, BattleActor* target, s32 action)
 {
     if (target == 0)
     {
@@ -915,7 +913,7 @@ bool check_ability_cancel(BattlePlayerActor* self, u8 buttons)
 
             if (action >= 0x1A)
             {
-                if (func_0027F830((Battle277C90Object4*)self, self->target, action - 8) != 0)
+                if (start_action_on_target((Battle277C90Object4*)self, self->target, action - 8) != 0)
                 {
                     reset_timers(self);
 
@@ -935,7 +933,7 @@ bool check_ability_cancel(BattlePlayerActor* self, u8 buttons)
                 {
                     if (ability == 108)
                     {
-                        if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 13) != 0)
+                        if (start_action_on_target((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 13) != 0)
                         {
                             reset_timers(self);
 
@@ -947,7 +945,7 @@ bool check_ability_cancel(BattlePlayerActor* self, u8 buttons)
                             return 1;
                         }
                     }
-                    else if (func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 12) != 0)
+                    else if (start_action_on_target((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 12) != 0)
                     {
                         reset_timers(self);
 
@@ -1137,7 +1135,7 @@ class FieldVec4A;
 
 /**
  * @brief Start a dodge, slower when the character moves slowly.
- * @param motion Motion of the dodge; 0xC jumps back.
+ * @param motion DODGE_MOTION_ value.
  * @param velocity Velocity of a full dodge, or null.
  * @return 1 if the dodge started, 0 without a velocity.
  */
@@ -1275,7 +1273,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot, float* time)
         return 0;
     }
 
-    if (func_004095C0(ability, self->equipment, (void*)0, (void*)0, (void*)0, (void*)&cost, (void*)0, (void*)&cost2, (void*)0, (void*)0))
+    if (lib_get_ability_costs(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0))
     {
         if (slot == 2 || slot == 3)
         {
@@ -1404,7 +1402,7 @@ void BattlePlayerActor::begin_ability()
         self->add_ability_use(self->ability);
     }
 
-    if (self->player_controlled != 0 && !self->func_00297650())
+    if (self->player_controlled != 0 && !self->is_attack_banned())
     {
         bool usual;
         s32 ability = self->ability;
@@ -1500,7 +1498,7 @@ static inline s32 can_pay_slot(BattlePlayerActor* self, s32 slot, float* scale)
         return 0;
     }
 
-    if (func_004095C0(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0) != 0)
+    if (lib_get_ability_costs(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0))
     {
         if (slot == 2 || slot == 3)
         {
@@ -1587,7 +1585,7 @@ void BattlePlayerActor::begin_attack()
         create_skill_start_effect();
         add_ability_use(used_ability);
 
-        if (player_controlled != 0 && !func_00297650())
+        if (player_controlled != 0 && !is_attack_banned())
         {
             g_battle->app->camera->set_camera_mode(4, 0);
         }
@@ -1641,7 +1639,7 @@ void BattlePlayerActor::begin_attack()
         set_motion(action * 8 + 40, 0.0f, 0, 0);
         next_state = 0;
 
-        if (player_controlled != 0 && !func_00297650())
+        if (player_controlled != 0 && !is_attack_banned())
         {
             g_battle->app->camera->set_camera_mode(4, 0);
         }
@@ -1784,7 +1782,7 @@ void BattlePlayerActor::update()
 
             if (g_battle->status->phase == 4)
             {
-                plan_ally_action((Battle2884C0Actor*)self);
+                self->plan_ally_action();
 
                 if (self->player_controlled != 0)
                 {
@@ -1846,20 +1844,13 @@ void BattlePlayerActor::update()
                     {
                         if ((u32)((s32)resident_next_random_word() & 0xFFFF) <= 0xBB7 && ((BattleActor*)self)->choose_random_destination(50.0f) != 0)
                         {
-                            vu0_difference_xyz(&vector, &self->path_target, &self->path_start);
-                            self->unkaac = 0.0f;
-                            self->path_angle = atan2f(vector.z, vector.x);
-                            self->unkab4 = self->unkab8;
-                            self->unkac0 = 0.0f;
-                            self->path_radius = self->radius - 4.0f;
-                            self->path_state = 0;
-                            battle_actor_set_state((Battle2A0720Object4*)self, (u8)1);
+                            start_moving((BattleActor*)self);
                             self->next_state = 0;
                         }
                     }
                     else if (self->player_controlled == 0 && self->equipment->battle_strategy != 5)
                     {
-                        start_ally_plan((Battle287720Object11*)self);
+                        self->start_ally_plan();
                     }
                     else
                     {
@@ -1972,8 +1963,6 @@ void BattlePlayerActor::update_ability()
 
 class BattlePlayerActor;
 
-struct Battle28AA20Object2;
-
 /** @brief Destroy a character and free the files of its abilities, each file once. */
 BattlePlayerActor::~BattlePlayerActor()
 {
@@ -2060,8 +2049,8 @@ BattlePlayerActor::BattlePlayerActor()
     selected_target = 0;
     equipment = 0;
     motion_file = 0;
-    reset_ally_plan((Battle28AA20Object2*)this);
-    unk2e1b[0] = 0;
+    reset_ally_plan();
+    unk2e1b = 0;
     has_placed_object = 0;
     dash_effect.object = 0;
     input_index = 0;

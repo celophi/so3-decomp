@@ -458,7 +458,7 @@ public:
     u8 unkf19[0x3];
     BattleBossDyingProcess* dying_process;
     BattleThreatMemory threats[36][11];
-    s8 seen_states[11];
+    u8 seen_states[11];
     u8 unk2e1b[0x1];
     float state_times[11];
     float action_times[36];
@@ -471,7 +471,7 @@ public:
     u8 is_plan_running;
     u8 is_plan_ready;
     u8 is_evading;
-    u8 prefers_side_dodge;
+    u8 follow_up;
     u8 is_following_up;
     u8 is_waiting;
     u8 uses_spells;
@@ -485,7 +485,7 @@ public:
     BattleActor* active_plan_target;
     u8 unk2f28[0x8];
     FieldVec4A last_position;
-    float approach_check_timer;
+    float fast_attack_check_timer;
     float attack_check_timer;
     float support_check_timer;
     float wait_check_timer;
@@ -497,8 +497,8 @@ public:
     s16 hesitation_chance;
     s16 heavy_dodge_chance;
     s16 light_dodge_chance;
-    s16 guard_skill_chance;
-    s16 approach_chance;
+    s16 special_counter_chance;
+    s16 fast_attack_chance;
     s16 follow_up_chance;
     s16 second_follow_up_chance;
     s16 attack_chance;

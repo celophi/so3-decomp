@@ -263,7 +263,26 @@ struct LibCharacterRecord
     s32 unkc0;
 };
 
-#define BATTLE_STRATEGY_MANUAL 5
+/** Strategies of the characters that fight with weapons. */
+enum BattleStrategy
+{
+    BATTLE_STRATEGY_FULL_ATTACK,
+    BATTLE_STRATEGY_BALANCED,
+    BATTLE_STRATEGY_CONSERVE_FURY,
+    BATTLE_STRATEGY_FOCUS_ATTACK,
+    BATTLE_STRATEGY_NO_SKILLS,
+    BATTLE_STRATEGY_MANUAL
+};
+
+/** Strategies of Sophia and Adray, who fight with symbology. */
+enum BattleSymbologyStrategy
+{
+    BATTLE_STRATEGY_BALANCED_SYMBOLOGY,
+    BATTLE_STRATEGY_HEAL,
+    BATTLE_STRATEGY_ATTACK_SYMBOLOGY,
+    BATTLE_STRATEGY_SUPPORT,
+    BATTLE_STRATEGY_NO_SYMBOLOGY
+};
 
 /** Checksum-protected 0x114-byte character equipment and skill record. */
 struct LibCharacterEquipment
@@ -781,23 +800,46 @@ extern ItemCreationCategoryDefinition* g_item_catalog;
 u16 lib_allocation_factor(const ItemCreationAllocationRecord* record, u32 index);
 
 /**
- * @brief Read a code's record from the table at D_001B64B8, replacing it with random values when its checksum fails,
- * and scale two of its values by the character's maximum MP and HP (as percentages, at least the record's minimums).
- * @param code One-based record code, 1 through 154.
- * @param record Character record, or null not to scale.
- * @param detail Nonzero to keep the first two values (randomized too) when the checksum fails; otherwise they become 0.
- * @param first Receives value 0x00, or null.
- * @param second Receives value 0x02, or null.
- * @param third Receives value 0x10, or null.
- * @param fourth Receives value 0x11, or null.
- * @param fifth Receives value 0x08, or null.
- * @param sixth Receives value 0x12, or null.
- * @param seventh Receives value 0x04 scaled by the maximum MP, or null.
- * @param eighth Receives value 0x06 scaled by the maximum HP, or null.
- * @return Nonzero when the code is in range.
+ * @brief Return the data of a spell, with its power for a character.
+ *
+ * A record whose checksum fails gives a much smaller power and a long cast time.
+ *
+ * @param spell Spell; see BattleSpell.
+ * @param mode 1 in battle, 0 for the weaker use in the menu.
+ * @param level Level of the spell, limited to one through ten.
+ * @param record Character that casts it, or null.
+ * @param power Receives the HP damage or the healing, or null.
+ * @param shape Receives 0 for one target, 1 for a whole side and another number for the area around the character, or null.
+ * @param side Receives 0 if it is for the own side and another number if it is for the enemies, or null.
+ * @param elements Receives the element flags, or null.
+ * @param range Receives the range, or null.
+ * @param cast_time Receives the time it takes to cast, or null.
+ * @param mp_damage Receives the MP damage, or null.
+ * @return 1 when the spell can be used in this mode, otherwise 0.
  */
-u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first, s32* second, s32* third, s32* fourth, s32* fifth, s32* sixth,
-                 s32* seventh, s32* eighth);
+s32 lib_get_spell_power(s32 spell, s32 mode, s32 level, const LibCharacterRecord* record, s32* power, s32* shape, s32* side, u32* elements, float* range,
+                        s32* cast_time, s32* mp_damage);
+
+/**
+ * @brief Return the costs of an ability, which depend on whether it is used as a minor or a major attack.
+ *
+ * A record whose checksum fails gives random costs.
+ *
+ * @param ability Ability, 1 through 154.
+ * @param record Character whose maximum HP and MP the major costs depend on, or null.
+ * @param detail Nonzero to get random HP and MP costs too when the checksum fails.
+ * @param minor_mp_cost Receives the MP cost of the minor attack, or null.
+ * @param minor_hp_cost Receives the HP cost of the minor attack, or null.
+ * @param cp_cost Receives the CP that equipping it takes, or null.
+ * @param minor_fury_cost Receives the fury cost of the minor attack, or null.
+ * @param major_damage_scale Receives the damage of the major attack times 1024, less one, or null.
+ * @param major_fury_cost Receives the fury cost of the major attack, or null.
+ * @param major_mp_cost Receives the MP cost of the major attack, or null.
+ * @param major_hp_cost Receives the HP cost of the major attack, or null.
+ * @return Whether the ability exists.
+ */
+bool lib_get_ability_costs(s32 ability, LibCharacterRecord* record, void* detail, s32* minor_mp_cost, s32* minor_hp_cost, s32* cp_cost,
+                           s32* minor_fury_cost, s32* major_damage_scale, s32* major_fury_cost, s32* major_mp_cost, s32* major_hp_cost);
 
 /**
  * @brief Check whether a code is one of the three codes at D_001B619C.
@@ -824,21 +866,20 @@ s32 func_0040A9B0(s32 code);
 void func_0040A520(LibCharacterEquipment* equipment, s32 list_id, s32 code, s32 first, s32 second);
 
 /**
- * @brief Find a code in one of the ten code tables at D_001B64D0.
- * @param id One-based code table ID.
- * @param code Code to look for: 129 through 154 in the high codes, 30 through 128 (or 1 through 29 for tables 2 and 9) in
- * the low codes.
- * @return The code's position, counting the 26 high codes first, or -1 when it isn't found.
+ * @brief Find an ability in the list of battle skills a character can have.
+ * @param character_id Character number.
+ * @param ability Ability; Sophia's and Adray's lists hold spells too.
+ * @return Place in the list, where the 26 support skills come first, or -1 if the character can't have it.
  */
-s32 func_0040AE00(s32 id, s32 code);
+s32 lib_find_battle_skill(s32 character_id, s32 ability);
 
 /**
- * @brief Find a code in one of the ten code lists at D_001B64CC.
- * @param id One-based code list ID.
- * @param code Code to look for.
- * @return Index of the code's entry in the list, or -1 for an invalid ID or a code that isn't listed.
+ * @brief Find a spell in the list of symbology a character can learn.
+ * @param character_id Character number.
+ * @param spell Spell.
+ * @return Place in the list, or -1 if the character can't learn it.
  */
-s32 func_0040AF10(s32 id, s32 code);
+s32 lib_find_symbology(s32 character_id, s32 spell);
 
 /** @brief Free the allocation lib_load_game_tables made. */
 void lib_free_game_tables(void);

@@ -151,7 +151,7 @@ void BattlePeppitaActor::start_peppita_counter()
             if (action == 0)
             {
                 action = 3;
-                func_0027F830((Battle277C90Object4*)this, this->target, 3);
+                start_action_on_target((Battle277C90Object4*)this, this->target, 3);
 
                 if (brief_invincibility_timer < 60.0f)
                 {
@@ -161,7 +161,7 @@ void BattlePeppitaActor::start_peppita_counter()
             else
             {
                 action = 9;
-                func_0027F830((Battle277C90Object4*)this, this->target, 9);
+                start_action_on_target((Battle277C90Object4*)this, this->target, 9);
 
                 if (brief_invincibility_timer < 120.0f)
                 {

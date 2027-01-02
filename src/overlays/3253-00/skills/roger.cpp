@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_player_actor.h"
-#include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -108,7 +107,7 @@ void BattleRogerActor::record_roger_damage_dealt(void* target, s32 unused, s32 u
         }
     }
 
-    record_failed_player_hit((BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_player_damage_dealt((BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /**
@@ -316,7 +315,7 @@ s32 BattleRogerActor::update_roger_light_chain()
             action_counter4 = 0;
             action = next_action;
 
-            if (func_0027F830((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
+            if (start_action_on_target((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
             {
                 turn_to_actor(target, (float)0.1f);
 

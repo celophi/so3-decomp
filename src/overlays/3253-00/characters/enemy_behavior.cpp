@@ -3,6 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor_distance.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_actor_path.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -431,32 +432,6 @@ static inline float get_gap(BattleEnemyActor* self, BattleActor* other)
 }
 
 /**
- * @brief Point an actor at its destination.
- * @param self Actor.
- */
-static inline void set_heading(BattleEnemyActor* self)
-{
-    FieldVec4A direction;
-    vu0_difference_xyz(&direction, &self->path_target, &self->path_start);
-    self->unkaac = 0.0f;
-    self->path_angle = atan2f(direction.z, direction.x);
-}
-
-/**
- * @brief Point an actor at its destination and start its movement.
- * @param self Actor.
- */
-static inline void start_moving(BattleEnemyActor* self)
-{
-    set_heading(self);
-    self->unkab4 = self->unkab8;
-    self->unkac0 = 0.0f;
-    self->path_radius = self->radius - 4.0f;
-    self->path_state = 0;
-    battle_actor_set_state((Battle2A0720Object4*)self, 1);
-}
-
-/**
  * @brief Start a skill of an enemy, or walk up to the target first when it is out of reach.
  * @param self Enemy that attacks.
  * @param action Skill from 0x12 to 0x23.
@@ -480,7 +455,7 @@ void start_enemy_skill(BattleEnemyActor* self, s32 action, BattleActor* opponent
     {
         clear_vector((LibVector4*)&self->destination);
         self->target = target;
-        self->unkabc = 8.0f + ee_abs(3.0f) * resident_random_fraction();
+        self->path_time_limit = 8.0f + ee_abs(3.0f) * resident_random_fraction();
 
         float gap = get_gap(self, target);
         BattleActionData* target2 = self->action_data[action];
@@ -1909,13 +1884,13 @@ BattleEnemyActor::BattleEnemyActor()
     uses_special_attack = 0;
     reset_enemy_plan((Battle28F080Object2*)this);
     light_dodge_chance = 0x19;
-    guard_skill_chance = 50;
+    special_counter_chance = 50;
     attack_chance = 10;
     forced_heavy_chance = 0;
     heavy_attack_chance = 70;
     heavy_first_chance = 50;
     heavy_dodge_chance = 50;
-    approach_chance = 100;
+    fast_attack_chance = 100;
     sight_range = 2000.0f;
     follow_up_chance = 80;
     second_follow_up_chance = 30;

@@ -1,7 +1,6 @@
 #include "overlays/3454-00/system/member_panels.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/system/packet_helpers.h"
-#include "overlays/3454-00/characters/ally_plan.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_symbols.h"
@@ -2195,7 +2194,7 @@ BattleMemberPanels::BattleMemberPanels()
     slide_speed = -28.0f;
     panels_y = MEMBER_PANELS_Y + slide_offset;
 
-    if (g_battle->flags.is_versus != 0 && g_battle->unk2d_bits.player_count + g_battle->unk2d_bits.other_player_count < 3)
+    if (g_battle->flags.is_versus != 0 && g_battle->versus_bits.player_count + g_battle->versus_bits.other_player_count < 3)
     {
         column_spacing = MEMBER_VERSUS_COLUMN_SPACING;
         panels_x = MEMBER_VERSUS_PANELS_X;

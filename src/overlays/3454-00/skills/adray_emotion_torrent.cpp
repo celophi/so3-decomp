@@ -514,7 +514,7 @@ void create_emotion_torrent_element(BattleAdrayActor* self)
 
     self->element_effect.object = (BattleEffect*)effect;
     set_emotion_torrent_element((BattleEmotionTorrentElement*)self->emotion_torrent_effect.object, element);
-    ((BattleActionData*)self->action_data[22])->unk00 = element_mask;
+    self->action_data[22]->elements = element_mask;
 }
 
 /**

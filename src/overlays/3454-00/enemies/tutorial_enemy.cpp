@@ -26,7 +26,7 @@ void BattleTutorialEnemyActor::choose_behavior()
             {
                 clear_vector((LibVector4*)&destination);
                 this->target = (BattleActor*)player;
-                unkabc = 10.0f;
+                path_time_limit = 10.0f;
                 set_action(0);
                 start_path_to_destination();
                 battle_actor_set_state((Battle2A0720Object4*)this, 1);
@@ -38,7 +38,7 @@ void BattleTutorialEnemyActor::choose_behavior()
             {
                 clear_vector((LibVector4*)&destination);
                 this->target = (BattleActor*)player;
-                unkabc = 10.0f;
+                path_time_limit = 10.0f;
                 set_action(6);
                 start_path_to_destination();
                 battle_actor_set_state((Battle2A0720Object4*)this, 1);

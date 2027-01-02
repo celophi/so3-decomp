@@ -1651,8 +1651,8 @@ s32 func_4C6A40(void* item);
  * @param major_hp_cost Major attack HP cost.
  * @return Nonzero for a valid skill ID.
  */
-u8 func_4095C0(s32 code, LibCharacterRecord* entry, SkillCharacterEquipment* detail, s32* minor_mp_cost, s32* minor_hp_cost,
-                         s32* cp_cost, s32* minor_fury_cost, s32* major_damage_scale, s32* major_fury_cost,
+bool lib_get_ability_costs(s32 code, LibCharacterRecord* entry, SkillCharacterEquipment* detail, s32* minor_mp_cost, s32* minor_hp_cost,
+                           s32* cp_cost, s32* minor_fury_cost, s32* major_damage_scale, s32* major_fury_cost,
                          s32* major_mp_cost, s32* major_hp_cost);
 
 /**
@@ -2149,11 +2149,11 @@ static inline void append_available_aura(SkillTacticalDetailWindow* object, u8 a
     }
 }
 
-s32 func_40AE00(s32 character, s32 code);
+s32 lib_find_battle_skill(s32 character, s32 code);
 
 s32 func_4087A0(s32 skill, s32 level, SkillCharacterEquipment* record);
 
-s32 func_408200(s32 skill, s32 unused, s32 level, SkillCharacterStats* caster, s32* power, s32* second, s32* third,
+s32 lib_get_spell_power(s32 skill, s32 unused, s32 level, SkillCharacterStats* caster, s32* power, s32* second, s32* third,
                            s32* fourth, s32* fifth, s32* sixth, s32* seventh);
 
 s32 func_4086D0(SkillCharacterEquipment* record, s32 level, s32 kind);
@@ -3221,7 +3221,7 @@ void skill_refresh_costs(FieldMenuWindow* receiver)
 
     cost_labels(object, 1);
 
-    if (func_4095C0(code, entry, detail, &minor_mp_cost, &minor_hp_cost, &cp_cost, &minor_fury_cost, &major_damage_scale, &major_fury_cost, &major_mp_cost,
+    if (lib_get_ability_costs(code, entry, detail, &minor_mp_cost, &minor_hp_cost, &cp_cost, &minor_fury_cost, &major_damage_scale, &major_fury_cost, &major_mp_cost,
                     &major_hp_cost) != 0)
     {
         major_damage_scale++;
@@ -4239,7 +4239,7 @@ void func_0034BD30(SkillModeSelection* object, s32 index)
     s32 value = -1;
     s32 mastery = -1;
     s32 remainder = -1;
-    s32 entry = func_40AE00(character, *key - SKILL_MSG_NAME_BASE);
+    s32 entry = lib_find_battle_skill(character, *key - SKILL_MSG_NAME_BASE);
 
     if (lib_resolve_detail_entry(detail, character, entry, &kind, &value, &mastery, &remainder) == 0)
     {
@@ -4736,7 +4736,7 @@ u8 SkillModeSelection::on_confirm()
 
     if (skill >= 0)
     {
-        s32 mapped = func_40AE00(character, skill);
+        s32 mapped = lib_find_battle_skill(character, skill);
 
         if (mapped == -1)
         {
@@ -4806,7 +4806,7 @@ u8 SkillModeSelection::on_confirm()
 
     if (character == 2)
     {
-        func_40AE00(2, 0x94);
+        lib_find_battle_skill(2, 0x94);
         FieldRecordSelection* selection = this->record_selection;
         s8 index = selection->current;
         lib_character_recalculate_stats(reinterpret_cast<LibCharacterRecord*>(&selection->records[index]),
@@ -5187,7 +5187,7 @@ static inline u8 skill_not_assigned(SkillModeSelection* object, s32 mode, s32 co
             slot = 5;
         }
 
-        if (func_40AE00(mode, code) == battle_skill_index(record, slot) - 1)
+        if (lib_find_battle_skill(mode, code) == battle_skill_index(record, slot) - 1)
         {
             return 0;
         }
@@ -5755,7 +5755,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
             continue;
         }
 
-        func_4095C0(skill_id, entry, detail, &minor_mp, &minor_hp, &cp_cost, &minor_fury, &major_damage_scale, 0, 0, 0);
+        lib_get_ability_costs(skill_id, entry, detail, &minor_mp, &minor_hp, &cp_cost, &minor_fury, &major_damage_scale, 0, 0, 0);
         label = static_cast<LibTextWidget*>(func_0035CAE0(reinterpret_cast<SkillList*>(&object->texts), count)->value);
         row_cost = static_cast<LibNumberWidget*>(func_0035C890(reinterpret_cast<SkillList*>(&object->cp_rows), count)->value);
         label->visible = object->visible;
@@ -5782,7 +5782,7 @@ s32 func_00350890(SkillModeSelection* object, s16 mode)
         scale = ee_min(scale, 1.0f);
         label->draw_scale = 0.9f * scale;
         label->needs_redraw = 1;
-        s32 code = func_40AE00(character, skill_id);
+        s32 code = lib_find_battle_skill(character, skill_id);
         s32 equipped = battle_skill_index(record, mode);
 
         if (equipped != 0 && equipped - 1 == code)
@@ -7246,7 +7246,7 @@ s32 skill_refresh_battle_skill_rows(SkillBattleSetupWindow* object)
         }
         else
         {
-            func_4095C0(skill_id, entry, record, &minor_mp, &minor_hp, &cp_cost, &minor_fury, &major_damage_scale, 0, 0, 0);
+            lib_get_ability_costs(skill_id, entry, record, &minor_mp, &minor_hp, &cp_cost, &minor_fury, &major_damage_scale, 0, 0, 0);
             object->skill_name_keys[i] = skill_id + SKILL_MSG_NAME_BASE;
 
             switch (i)
@@ -10852,7 +10852,7 @@ u8 SkillOptionsWindow::on_confirm()
     SkillCharacterStats* caster = selected_stats(this->records);
     SkillCharacterEquipment* equipment = selected_equipment(this->records);
     s32 mp_cost = 0;
-    func_4095C0(this->selected_kind, reinterpret_cast<LibCharacterRecord*>(caster), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+    lib_get_ability_costs(this->selected_kind, reinterpret_cast<LibCharacterRecord*>(caster), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
 
     if ((s32)character_mp(caster) <= mp_cost)
     {
@@ -10873,7 +10873,7 @@ u8 SkillOptionsWindow::on_confirm()
         {
             s32 power;
 
-            if (func_408200(this->selected_kind, 0, this->selected_index, caster, &power, 0, 0, 0, 0, 0, 0) == 0)
+            if (lib_get_spell_power(this->selected_kind, 0, this->selected_index, caster, &power, 0, 0, 0, 0, 0, 0) == 0)
             {
                 break;
             }
@@ -11500,7 +11500,7 @@ void SkillSymbologyWindow::update()
             if (skill_id == 3 || skill_id == 18 || skill_id == 19 || skill_id == 20 || skill_id == 27)
             {
                 s32 mp_cost = 0;
-                func_4095C0(skill_id, reinterpret_cast<LibCharacterRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+                lib_get_ability_costs(skill_id, reinterpret_cast<LibCharacterRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
 
                 if ((s32)character_mp(stats) <= mp_cost)
                 {
@@ -12002,7 +12002,7 @@ u8 SkillSymbologyWindow::on_confirm()
     }
 
     s32 mp_cost = 0;
-    func_4095C0(skill_id, reinterpret_cast<LibCharacterRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+    lib_get_ability_costs(skill_id, reinterpret_cast<LibCharacterRecord*>(stats), equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
     s32 available_mp = (s32)character_mp(stats);
 
     if (available_mp <= mp_cost)
@@ -12165,7 +12165,7 @@ void skill_refresh_symbology_help(SkillSymbologyHelpWindow* object, s32 selected
     mastery_display->numeric_value = mastery_value - 1;
     mastery_display->needs_redraw = 1;
     s32 mp_cost = 0;
-    func_4095C0(skill_id, record, equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
+    lib_get_ability_costs(skill_id, record, equipment, &mp_cost, 0, 0, 0, 0, 0, 0, 0);
     LibNumberWidget* cost_display = object->mp_cost_value;
     cost_display->numeric_value = mp_cost;
     cost_display->needs_redraw = 1;

@@ -1392,11 +1392,11 @@ s32 lib_character_recalculate_stats(LibCharacterRecord* record, LibCharacterEqui
 
         if (id == 2)
         {
-            skill = func_0040AE00(2, 0x94);
+            skill = lib_find_battle_skill(2, 0x94);
         }
         else
         {
-            skill = func_0040AE00(9, 0x94);
+            skill = lib_find_battle_skill(9, 0x94);
         }
 
         s32 first = lib_battle_skill_index(equipment, 4);
@@ -4486,56 +4486,56 @@ u8 func_004081D0(s32 id)
     return D_001B64E0[id - 1];
 }
 
-/** Twenty-byte power record of the table at D_001B64BC, indexed by ID minus one. */
+/** Data of one spell in the table at D_001B64BC. */
 struct LibPowerEntry
 {
-    u32 unk00;
-    u16 unk04;
+    u32 elements;
+    u16 range;
     u16 base;
     u16 intelligence_scale;
     u16 level_scale;
     u8 unk0c;
-    u8 unk0d;
+    u8 cast_time;
     u16 checksum;
-    u8 unk10;
+    u8 side;
     u8 flags;
-    u16 unk12;
+    u16 mp_damage_rate;
 };
 
 extern LibPowerEntry* D_001B64BC;
 
 /**
- * @brief Look up a power, scale it by level and intelligence and limit it to -99999 through 99999.
+ * @brief Return the data of a spell, with its power for a character.
  *
- * A record whose checksum fails gives a much smaller power and 0xF3 for unk0d.
- * IDs 3 and 18 scale by level only.
- * @param id One-based power ID, from one through 29.
- * @param mode Zero or one, picking the scale and the flag bit tested.
- * @param level Level, limited to one through ten.
- * @param record Character record supplying intelligence, or null.
- * @param power Receives the power, or null.
- * @param kind Receives the low six flag bits, or null.
- * @param unk10 Receives unk10, or null.
- * @param unk00 Receives unk00, or null.
- * @param unk04 Receives unk04 as a float, or null.
- * @param unk0d Receives unk0d, or 0xF3 for a failed checksum, or null.
- * @param scaled Receives the power scaled by unk12 / 2048, or null.
- * @return 1 when the flag bit for the mode is set, otherwise 0.
+ * A record whose checksum fails gives a much smaller power and a long cast time.
+ *
+ * @param spell Spell; see BattleSpell.
+ * @param mode 1 in battle, 0 for the weaker use in the menu.
+ * @param level Level of the spell, limited to one through ten.
+ * @param record Character that casts it, or null.
+ * @param power Receives the HP damage or the healing, or null.
+ * @param shape Receives 0 for one target, 1 for a whole side and another number for the area around the character, or null.
+ * @param side Receives 0 if it is for the own side and another number if it is for the enemies, or null.
+ * @param elements Receives the element flags, or null.
+ * @param range_output Receives the range, or null.
+ * @param cast_time_output Receives the time it takes to cast, or null.
+ * @param mp_damage Receives the MP damage, or null.
+ * @return 1 when the spell can be used in this mode, otherwise 0.
  */
-s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record, s32* power, s32* kind, s32* unk10, u32* unk00, float* unk04,
-                             s32* unk0d, s32* scaled)
+s32 lib_get_spell_power(s32 spell, s32 mode, s32 level, const LibCharacterRecord* record, s32* power, s32* shape, s32* side, u32* elements, float* range_output,
+                        s32* cast_time_output, s32* mp_damage)
 {
     LibPowerEntry* entry;
     s32 value;
     s32 intelligence_scale;
     s32 level_scale;
-    s32 extra;
-    s32 weight;
-    s32 scale;
+    s32 cast_time;
+    s32 range;
+    s32 mp_damage_rate;
     u16 checksum;
     u8 flags;
 
-    if (id <= 0 || id > 29)
+    if (spell <= 0 || spell > 29)
     {
         return 0;
     }
@@ -4549,26 +4549,26 @@ s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record,
         level = 10;
     }
 
-    entry = &D_001B64BC[id - 1];
+    entry = &D_001B64BC[spell - 1];
 
-    if (unk00 != 0)
+    if (elements != 0)
     {
-        *unk00 = entry->unk00;
+        *elements = entry->elements;
     }
 
-    weight = entry->unk04;
+    range = entry->range;
 
-    if (unk04 != 0)
+    if (range_output != 0)
     {
-        *unk04 = weight;
+        *range_output = range;
     }
 
     value = entry->base;
     intelligence_scale = entry->intelligence_scale;
     level_scale = entry->level_scale;
-    extra = entry->unk0d;
+    cast_time = entry->cast_time;
 
-    checksum = extra + ((value - 500 + weight * 3) + (level_scale - intelligence_scale * 5) - id * 493);
+    checksum = cast_time + ((value - 500 + range * 3) + (level_scale - intelligence_scale * 5) - spell * 493);
 
     if (checksum != entry->checksum)
     {
@@ -4580,9 +4580,9 @@ s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record,
         }
 
         value /= 256;
-        extra = 0xF3;
+        cast_time = 0xF3;
     }
-    else if (id == 3 || id == 18)
+    else if (spell == 3 || spell == 18)
     {
         value += (level * level_scale) / 128;
 
@@ -4613,13 +4613,13 @@ s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record,
         }
     }
 
-    if (unk10 != 0)
+    if (side != 0)
     {
-        *unk10 = entry->unk10;
+        *side = entry->side;
     }
 
     flags = entry->flags;
-    scale = entry->unk12;
+    mp_damage_rate = entry->mp_damage_rate;
     value += 773;
 
     if (value > 100772)
@@ -4637,19 +4637,19 @@ s32 func_00408200(s32 id, s32 mode, s32 level, const LibCharacterRecord* record,
         *power = value - 773;
     }
 
-    if (scaled != 0)
+    if (mp_damage != 0)
     {
-        *scaled = ((value - 773) * scale) / 2048;
+        *mp_damage = ((value - 773) * mp_damage_rate) / 2048;
     }
 
-    if (kind != 0)
+    if (shape != 0)
     {
-        *kind = flags & 0x3F;
+        *shape = flags & 0x3F;
     }
 
-    if (unk0d != 0)
+    if (cast_time_output != 0)
     {
-        *unk0d = extra;
+        *cast_time_output = cast_time;
     }
 
     if (((flags & 0x40) && mode == 0) || ((flags & 0x80) && mode == 1))
@@ -4808,7 +4808,7 @@ s32 lib_resolve_detail_entry(void* detail, s32 code, s32 index, s32* kind, s32* 
 
         if (entry > 0 && entry < 30)
         {
-            s32 position = func_0040AF10(code, entry);
+            s32 position = lib_find_symbology(code, entry);
             mastery = lib_equipment_symbology_mastery(equipment, position);
             steps = D_001B64C4 + (entry - 1) * 10;
         }
@@ -5121,7 +5121,7 @@ s32 LibCharacterEquipment::get_skill_mastery(s32 code, s32 index, s32* kind, s32
                     continue;
                 }
 
-                if (lib_equipment_battle_skill_mastery(this, func_0040AE00(code, combined)) == 0)
+                if (lib_equipment_battle_skill_mastery(this, lib_find_battle_skill(code, combined)) == 0)
                 {
                     sign = 0;
                     continue;
@@ -5174,30 +5174,32 @@ extern u8 D_001B619C[3];
 extern LibProtectedStatEntry* D_001B64B8;
 
 /**
- * @brief Read a code's record from the table at D_001B64B8, replacing it with random values when its checksum fails,
- * and scale two of its values by the character's maximum MP and HP (as percentages, at least the record's minimums).
- * @param code One-based record code, 1 through 154.
- * @param record Character record, or null not to scale.
- * @param detail Nonzero to keep the first two values (randomized too) when the checksum fails; otherwise they become 0.
- * @param first Receives value 0x00, or null.
- * @param second Receives value 0x02, or null.
- * @param third Receives value 0x10, or null.
- * @param fourth Receives value 0x11, or null.
- * @param fifth Receives value 0x08, or null.
- * @param sixth Receives value 0x12, or null.
- * @param seventh Receives value 0x04 scaled by the maximum MP, or null.
- * @param eighth Receives value 0x06 scaled by the maximum HP, or null.
- * @return Nonzero when the code is in range.
+ * @brief Return the costs of an ability, which depend on whether it is used as a minor or a major attack.
+ *
+ * A record whose checksum fails gives random costs.
+ *
+ * @param ability Ability, 1 through 154.
+ * @param record Character whose maximum HP and MP the major costs depend on, or null.
+ * @param detail Nonzero to get random HP and MP costs too when the checksum fails.
+ * @param minor_mp_cost Receives the MP cost of the minor attack, or null.
+ * @param minor_hp_cost Receives the HP cost of the minor attack, or null.
+ * @param cp_cost Receives the CP that equipping it takes, or null.
+ * @param minor_fury_cost Receives the fury cost of the minor attack, or null.
+ * @param major_damage_scale Receives the damage of the major attack times 1024, less one, or null.
+ * @param major_fury_cost Receives the fury cost of the major attack, or null.
+ * @param major_mp_cost Receives the MP cost of the major attack, or null.
+ * @param major_hp_cost Receives the HP cost of the major attack, or null.
+ * @return Whether the ability exists.
  */
-u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first, s32* second, s32* third, s32* fourth, s32* fifth,
-                 s32* sixth, s32* seventh, s32* eighth)
+bool lib_get_ability_costs(s32 ability, LibCharacterRecord* record, void* detail, s32* minor_mp_cost, s32* minor_hp_cost, s32* cp_cost,
+                           s32* minor_fury_cost, s32* major_damage_scale, s32* major_fury_cost, s32* major_mp_cost, s32* major_hp_cost)
 {
-    if (code - 1 < 0 || code - 1 >= 0x9A)
+    if (ability - 1 < 0 || ability - 1 >= 0x9A)
     {
-        return 0;
+        return false;
     }
 
-    LibProtectedStatEntry* stat = &D_001B64B8[code - 1];
+    LibProtectedStatEntry* stat = &D_001B64B8[ability - 1];
     s32 value00 = stat->unk00;
     s32 value02 = stat->unk02;
     s32 value04 = stat->unk04;
@@ -5217,7 +5219,7 @@ u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first,
     bool tampered;
 
     u16 sum = (value00 + value02 + value06 + value04 + min_hp + min_mp) * 18 + 0x1E99 - (value10 + value11 + value12) -
-              code * 0xC1;
+              ability * 0xC1;
 
     if (sum == stat->checksum)
     {
@@ -5238,7 +5240,7 @@ u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first,
         if (detail != 0)
         {
             value00 = resident_random_range(0x51, 0x61) + 0x7D;
-            value02 = (code - 1) * 2 + 0x3C8;
+            value02 = (ability - 1) * 2 + 0x3C8;
             value04 = resident_random_range(0x51, 0x62) + 0x292;
             value06 = resident_random_range(0x4F, 0x5D) + 0x103;
         }
@@ -5277,47 +5279,47 @@ u8 func_004095C0(s32 code, LibCharacterRecord* record, void* detail, s32* first,
         }
     }
 
-    if (first != 0)
+    if (minor_mp_cost != 0)
     {
-        *first = value00;
+        *minor_mp_cost = value00;
     }
 
-    if (second != 0)
+    if (minor_hp_cost != 0)
     {
-        *second = value02;
+        *minor_hp_cost = value02;
     }
 
-    if (seventh != 0)
+    if (major_mp_cost != 0)
     {
-        *seventh = value04;
+        *major_mp_cost = value04;
     }
 
-    if (eighth != 0)
+    if (major_hp_cost != 0)
     {
-        *eighth = value06;
+        *major_hp_cost = value06;
     }
 
-    if (third != 0)
+    if (cp_cost != 0)
     {
-        *third = value10;
+        *cp_cost = value10;
     }
 
-    if (fourth != 0)
+    if (minor_fury_cost != 0)
     {
-        *fourth = value11;
+        *minor_fury_cost = value11;
     }
 
-    if (sixth != 0)
+    if (major_fury_cost != 0)
     {
-        *sixth = value12;
+        *major_fury_cost = value12;
     }
 
-    if (fifth != 0)
+    if (major_damage_scale != 0)
     {
-        *fifth = value08;
+        *major_damage_scale = value08;
     }
 
-    return 1;
+    return true;
 }
 
 /**
@@ -5393,11 +5395,11 @@ s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 repla
     }
     else if (replace == 0)
     {
-        s32 index = func_0040AF10(id, code);
+        s32 index = lib_find_symbology(id, code);
 
         if (func_0040A9B0(code))
         {
-            s32 skill = func_0040AE00(id, 0x90);
+            s32 skill = lib_find_battle_skill(id, 0x90);
 
             if (skill >= 0 && lib_equipment_symbology_mastery(this, index) != 0 &&
                 lib_equipment_battle_skill_mastery(this, skill) != 0)
@@ -5408,7 +5410,7 @@ s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 repla
 
         if (func_0040A970(code))
         {
-            s32 skill = func_0040AE00(id, 0x91);
+            s32 skill = lib_find_battle_skill(id, 0x91);
 
             if (skill >= 0 && lib_equipment_symbology_mastery(this, index) != 0 &&
                 lib_equipment_battle_skill_mastery(this, skill) != 0)
@@ -5431,7 +5433,7 @@ s32 LibCharacterEquipment::func_00409DA0(s32 id, s32 code, s32 amount, s32 repla
  */
 s32 lib_learn_new_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, s32 level)
 {
-    s32 index = func_0040AF10(id, code);
+    s32 index = lib_find_symbology(id, code);
 
     if (lib_equipment_symbology_mastery(equipment, index) != 0)
     {
@@ -5488,7 +5490,7 @@ void lib_learn_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, s32
     {
         for (i = 0; i < 3; i++)
         {
-            if (lib_equipment_symbology_mastery(equipment, func_0040AF10(id, D_001B6198[i])) == 0)
+            if (lib_equipment_symbology_mastery(equipment, lib_find_symbology(id, D_001B6198[i])) == 0)
             {
                 equipment->func_0040A9F0(id, D_001B6198[i], 0, level, 1);
             }
@@ -5498,7 +5500,7 @@ void lib_learn_symbology(LibCharacterEquipment* equipment, s32 id, s32 code, s32
     {
         for (i = 0; i < 3; i++)
         {
-            if (lib_equipment_symbology_mastery(equipment, func_0040AF10(id, D_001B619C[i])) == 0)
+            if (lib_equipment_symbology_mastery(equipment, lib_find_symbology(id, D_001B619C[i])) == 0)
             {
                 equipment->func_0040A9F0(id, D_001B619C[i], 0, level, 1);
             }
@@ -5561,7 +5563,7 @@ s32 LibCharacterEquipment::func_0040A9F0(s32 list_id, s32 code, s32 flag, s32 am
 
     if (flag == 0)
     {
-        index = func_0040AF10(list_id, code);
+        index = lib_find_symbology(list_id, code);
 
         if (index == -1)
         {
@@ -5572,7 +5574,7 @@ s32 LibCharacterEquipment::func_0040A9F0(s32 list_id, s32 code, s32 flag, s32 am
     }
     else
     {
-        index = func_0040AE00(list_id, code);
+        index = lib_find_battle_skill(list_id, code);
 
         if (index == -1)
         {
@@ -5608,15 +5610,14 @@ s32 LibCharacterEquipment::func_0040A9F0(s32 list_id, s32 code, s32 flag, s32 am
 }
 
 /**
- * @brief Find a code in one of the ten code tables at D_001B64D0.
- * @param id One-based code table ID.
- * @param code Code to look for: 129 through 154 in the high codes, 30 through 128 (or 1 through 29 for tables 2 and 9) in
- * the low codes.
- * @return The code's position, counting the 26 high codes first, or -1 when it isn't found.
+ * @brief Find an ability in the list of battle skills a character can have.
+ * @param character_id Character number.
+ * @param ability Ability; Sophia's and Adray's lists hold spells too.
+ * @return Place in the list, where the 26 support skills come first, or -1 if the character can't have it.
  */
-s32 func_0040AE00(s32 id, s32 code)
+s32 lib_find_battle_skill(s32 character_id, s32 ability)
 {
-    s32 index = id - 1;
+    s32 index = character_id - 1;
 
     if (index < 0 || index >= LIB_CODE_LIST_COUNT)
     {
@@ -5627,15 +5628,15 @@ s32 func_0040AE00(s32 id, s32 code)
     s32 count;
     s32 base;
 
-    if (code >= 129 && code < 155)
+    if (ability >= 129 && ability < 155)
     {
         entry = D_001B64D0[index].high_codes;
         base = 0;
         count = 26;
     }
-    else if (code >= 30 && code <= 128 || (id - 1 == 1 || id - 1 == 8) && code > 0 && code < 30)
+    else if (ability >= 30 && ability <= 128 || (character_id - 1 == 1 || character_id - 1 == 8) && ability > 0 && ability < 30)
     {
-        entry = D_001B64D0[id - 1].low_codes;
+        entry = D_001B64D0[character_id - 1].low_codes;
         count = 16;
         base = 26;
     }
@@ -5646,7 +5647,7 @@ s32 func_0040AE00(s32 id, s32 code)
 
     for (s32 i = 0; i < count; i++)
     {
-        if (entry->code == code)
+        if (entry->code == ability)
         {
             return i + base;
         }
@@ -5658,14 +5659,14 @@ s32 func_0040AE00(s32 id, s32 code)
 }
 
 /**
- * @brief Find a code in one of the ten code lists at D_001B64CC.
- * @param id One-based code list ID.
- * @param code Code to look for.
- * @return Index of the code's entry in the list, or -1 for an invalid ID or a code that isn't listed.
+ * @brief Find a spell in the list of symbology a character can learn.
+ * @param character_id Character number.
+ * @param spell Spell.
+ * @return Place in the list, or -1 if the character can't learn it.
  */
-s32 func_0040AF10(s32 id, s32 code)
+s32 lib_find_symbology(s32 character_id, s32 spell)
 {
-    s32 index = id - 1;
+    s32 index = character_id - 1;
 
     if (index < 0 || index >= LIB_CODE_LIST_COUNT)
     {
@@ -5676,7 +5677,7 @@ s32 func_0040AF10(s32 id, s32 code)
 
     for (s32 i = 0; i < LIB_CODE_LIST_ENTRY_COUNT; i++)
     {
-        if (entry->code == code)
+        if (entry->code == spell)
         {
             return i;
         }

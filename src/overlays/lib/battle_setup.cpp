@@ -96,7 +96,7 @@ void LibBattleSetup::func_003F45F0(s32 slot, LibResourceRecordC4* output, LibCha
 
         if (learned)
         {
-            set_battle_skill_index(equipment, i, func_0040AE00(level, code));
+            set_battle_skill_index(equipment, i, lib_find_battle_skill(level, code));
         }
     }
 
@@ -908,10 +908,10 @@ void LibPartyRecords::func_003F64A0(s32 mode, char* first_name, char* second_nam
     second_equipment->battle_strategy = 5;
     lib_learn_symbology(first_equipment, 1, 0x1F, 8);
     lib_learn_symbology(first_equipment, 1, 0x23, 8);
-    set_battle_skill_index(first_equipment, 0, func_0040AE00(1, 0x1F));
-    set_battle_skill_index(first_equipment, 1, func_0040AE00(1, 0x1F));
-    set_battle_skill_index(first_equipment, 2, func_0040AE00(1, 0x23));
-    set_battle_skill_index(first_equipment, 3, func_0040AE00(1, 0x23));
+    set_battle_skill_index(first_equipment, 0, lib_find_battle_skill(1, 0x1F));
+    set_battle_skill_index(first_equipment, 1, lib_find_battle_skill(1, 0x1F));
+    set_battle_skill_index(first_equipment, 2, lib_find_battle_skill(1, 0x23));
+    set_battle_skill_index(first_equipment, 3, lib_find_battle_skill(1, 0x23));
 
     if (mode == 3)
     {

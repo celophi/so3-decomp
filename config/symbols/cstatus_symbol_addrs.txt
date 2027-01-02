@@ -357,7 +357,7 @@ lib_character_recalculate_stats__FP18LibCharacterRecordP21LibCharacterEquipmentP
 lib_experience_needed__FP21StatusExperienceTableiP21StatusCharacterRecordPi = 0x004028C0; // type:func absolute:True
 __ct__21StatusExperienceTableFv = 0x00402990; // type:func absolute:True
 lib_resolve_detail_entry__FPviiPiPiPiPi = 0x00408850; // type:func absolute:True
-func_004095C0__FiP18LibCharacterRecordPvPiPiPiPiPiPiPiPi = 0x004095C0; // type:func absolute:True
+lib_get_ability_costs__FiP18LibCharacterRecordPvPiPiPiPiPiPiPiPi = 0x004095C0; // type:func absolute:True
 lib_item_code_init_rectangle__FP17LibItemCodeWidgetffffUsUcUc = 0x00413F70; // type:func absolute:True
 lib_list_indicator_init__FP16LibListIndicatorfffff = 0x0041A930; // type:func absolute:True allow_duplicated:True
 lib_selection_box_init__FP15LibSelectionBoxffff = 0x0041AD10; // type:func absolute:True

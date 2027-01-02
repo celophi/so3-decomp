@@ -49,7 +49,7 @@ char* BattleCharacterNames::get_character_name(s32 character_id)
  */
 s32 play_announcer_voice(BattleState* self, s32 sound_id)
 {
-    if (self->unk2d_bits.has_announcer_voice != 0 && g_battle->settings->battle_voices != 0)
+    if (self->versus_bits.has_announcer_voice != 0 && g_battle->settings->battle_voices != 0)
     {
         return resident_sound_play(g_sound, sound_id, 7, 0, 0x7F, 0x40, 0);
     }

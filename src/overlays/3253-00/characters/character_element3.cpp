@@ -290,7 +290,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
  * @param self Attacker.
  * @param target Actor that is hit.
  * @param elements Elements of the hit.
- * @return Factor for the damage; 10 for a deadly weakness.
+ * @return Factor for the damage; DEADLY_ELEMENT_RATE for a deadly weakness.
  */
 float get_element_damage_rate(void* self, BattleActor* target, u32 elements)
 {

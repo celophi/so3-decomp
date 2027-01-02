@@ -72,7 +72,7 @@ void BattleSetup::load_announcer_voice()
             announcer_voice_allocation = 0;
             is_announcer_ready = 1;
             announcer_voice_step++;
-            g_battle->unk2d_bits.has_announcer_voice = 1;
+            g_battle->versus_bits.has_announcer_voice = 1;
         }
 
         break;

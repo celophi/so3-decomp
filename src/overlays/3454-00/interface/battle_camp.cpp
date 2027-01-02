@@ -31,8 +31,6 @@ s32 func_004C6910(void* object0, s32 value1);
 
 void func_461830(void* embedded, void* adjusted);
 
-s32 func_00408200(s32 value0, s32 value1, s32 value2, s32 value3, s32 value4, s32* value5, s32* value6, s32 value7, float* value8, s32 value9, s32 value10);
-
 /**
  * @brief Read the first controller and run the page of the battle menu that is open.
  * @param self Menu windows.
@@ -797,7 +795,7 @@ void update_symbology_page(BattleMenuWindows* self)
             self->chosen_row = choice - 1;
             find_symbol(self->equipment, self->character->character_id, self->chosen_row, &symbol);
             s32 targets = 0;
-            func_00408200(symbol, 1, 1, 0, 0, &shape, &side, 0, &range, 0, 0);
+            lib_get_spell_power(symbol, 1, 1, 0, 0, &shape, &side, 0, &range, 0, 0);
 
             if (shape == 0)
             {
@@ -1412,7 +1410,7 @@ static inline s32 first_strategy_text(s32 character_id)
 static inline s32 symbol_mp_cost(LibCharacterRecord* character, LibCharacterEquipment* equipment, s32 symbol)
 {
     s32 needed;
-    func_004095C0(symbol, character, equipment, &needed, 0, 0, 0, 0, 0, 0, 0);
+    lib_get_ability_costs(symbol, character, equipment, &needed, 0, 0, 0, 0, 0, 0, 0);
     return needed;
 }
 

@@ -9,7 +9,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
-#include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -47,7 +46,7 @@ void BattleFaytActor::record_fayt_damage_dealt(void* target, s32 unused, s32 unu
         action_counter2++;
     }
 
-    record_failed_player_hit((BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_player_damage_dealt((BattleActor*)target, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /**
@@ -374,7 +373,7 @@ u8 BattleFaytActor::update_high_heavy_attack()
                     action_counter4 = 0;
                     this->action = 0;
 
-                    if (func_0027F830((Battle277C90Object4*)this, target, 0) != 0)
+                    if (start_action_on_target((Battle277C90Object4*)this, target, 0) != 0)
                     {
                         turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
                         func_00278300(0, 0);
@@ -536,7 +535,7 @@ u8 BattleFaytActor::update_long_heavy_attack()
                         action_counter4 = 0;
                         action = next_action;
 
-                        if (func_0027F830((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
+                        if (start_action_on_target((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
                         {
                             ((BattleActor*)((void*)this))->turn_to_actor((BattleActor*)((void*)target), (float)0.1f);
                             return 1;
@@ -574,7 +573,7 @@ u8 BattleFaytActor::update_short_heavy_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 9;
-            func_0027F830((Battle277C90Object4*)this, target, 9);
+            start_action_on_target((Battle277C90Object4*)this, target, 9);
             return 1;
         }
 
@@ -806,7 +805,7 @@ u8 BattleFaytActor::update_short_light_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 3;
-            func_0027F830((Battle277C90Object4*)this, target, 3);
+            start_action_on_target((Battle277C90Object4*)this, target, 3);
             return 1;
         }
 

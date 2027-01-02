@@ -1894,7 +1894,7 @@ void BattleEnemyNelActor::update_enemy_nel_group_attack()
         if (should_enemy_nel_attack_group() == 0)
         {
             clear_vector((LibVector4*)&destination);
-            unkabc = 8.0f + 3.0f * resident_random_fraction();
+            path_time_limit = 8.0f + 3.0f * resident_random_fraction();
             set_action(1);
             start_path_to_destination();
             battle_actor_set_state((Battle2A0720Object4*)this, 1);

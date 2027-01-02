@@ -69,8 +69,6 @@ void func_003C9480(Battle3C9480Object4* self);
 
 s32 func_00402990(void* object0);
 
-s32 func_004095C0(s32 value0, void* object1, void* object2, void* object3, void* object4, void* object5, void* object6, void* object7, void* object8, void* object9, void* object10);
-
 void func_0043AEA0(void* object0, void* object1, float value2);
 
 void func_0043AEC0(void* object0, void* object1, float value2);

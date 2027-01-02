@@ -636,9 +636,9 @@ void* destroy_battle_actor(Battle2A8300Object2* self, s16 flags)
 BattleActor::BattleActor()
 {
     unkb10 = (s32)D_15F628;
-    unkab8 = 45.0f;
-    unkab0 = 0.34906584f;
-    unkabc = 11.5f;
+    path_full_look_ahead = 45.0f;
+    path_turn_step = 0.34906584f;
+    path_time_limit = 11.5f;
     ground_path = (s32)D_15ED50;
     ground_path = (s32)D_15F610;
     turn_ticks = 0.0f;

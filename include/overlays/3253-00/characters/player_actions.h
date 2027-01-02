@@ -14,10 +14,10 @@ class BattlePlayerActor;
  * @brief Start a skill on a target, or walk up to the target first when it is out of reach.
  * @param self Character that attacks.
  * @param target Target of the skill.
- * @param action Skill; 0xC, 0xD and everything from 0x12 use the ability of the current slot.
+ * @param action Action; ACTION_CHARGE, ACTION_AERIAL and those from ACTION_FIRST_ABILITY use the ability of the current slot.
  * @return Nonzero if the skill or the walk was started.
  */
-s32 func_0027F830(Battle277C90Object4* self, BattleActor* target, s32 action);
+s32 start_action_on_target(Battle277C90Object4* self, BattleActor* target, s32 action);
 
 /**
  * @brief Watch for the button that cancels an attack into an ability, and start the ability.

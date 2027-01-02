@@ -88,7 +88,7 @@ u8 BattleMirageActor::update_mirage_attack_chain()
             action_counter3 = 0;
             action = next_action;
 
-            if (func_00277C90((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
+            if (start_action_on_target((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
             {
                 turn_to_actor(target, 0.1f);
                 return 1;
@@ -200,7 +200,7 @@ void BattleMirageActor::update_attack()
             if (!(position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_00277C90((Battle277C90Object4*)this, target, 3);
+                start_action_on_target((Battle277C90Object4*)this, target, 3);
             }
             else
             {

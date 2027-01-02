@@ -2762,7 +2762,7 @@ void status_refresh_battle_skill_keys(StatusCharacterWindow* object)
                     lib_resolve_detail_entry(&static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current], selection->slots[selection->current], entry - 1,
                                   &skill_id, &mastery_points, &mastery_level, &points_to_next_level);
                     selection = object->selection;
-                    func_004095C0(skill_id, &selection->records[selection->current], &static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current],
+                    lib_get_ability_costs(skill_id, &selection->records[selection->current], &static_cast<StatusCharacterEquipment*>(selection->equipment)[selection->current],
                                   &minor_mp_cost, &minor_hp_cost, &cp_cost, &minor_fury_cost, &major_damage_scale_minus_one, 0, 0, 0);
                     object->assigned_cp += cp_cost;
                     object->battle_skill_caption_keys[index] = skill_id + STATUS_TEXT_BATTLE_SKILL_BASE;

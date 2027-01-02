@@ -225,7 +225,7 @@ public:
     s8 slot_spells[SLOT_COUNT];
     s32 read_requests[SLOT_COUNT];
     u16 part_counts[SPELL_COUNT];
-    s32 unkf0;
+    s32 next_slot;
 };
 
 #endif

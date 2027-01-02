@@ -46,7 +46,7 @@ void BattleMariaActor::check_maria_dodge_attack()
     {
         action = 4;
 
-        if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)selected_target, 4) != 0)
+        if (start_action_on_target((Battle277C90Object4*)this, (BattleActor*)selected_target, 4) != 0)
         {
             action_step = 0;
             action_counter2 = 0;
@@ -718,7 +718,7 @@ void BattleMariaActor::update_attack()
             if (!(own_position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_00277C90((Battle277C90Object4*)this, target, 3);
+                start_action_on_target((Battle277C90Object4*)this, target, 3);
                 return;
             }
 

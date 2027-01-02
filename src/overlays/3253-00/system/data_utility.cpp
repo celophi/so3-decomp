@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
-#include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/battle_field.h"
 #include "overlays/3253-00/characters/character_animation.h"
