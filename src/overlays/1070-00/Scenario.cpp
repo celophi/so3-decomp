@@ -88,7 +88,7 @@
 #include "overlays/1067-00/ChessManager.h"
 #include "overlays/lib/panel.h"
 #include "overlays/lib/movie_player.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/ReadBattleData.h"
 #include "overlays/1067-00/script_sound_commands.h"
 #include "overlays/1067-00/field_archive.h"

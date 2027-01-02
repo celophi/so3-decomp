@@ -80,7 +80,7 @@
 #include "overlays/lib/image_model.h"
 #include "main/release_queue.h"
 #include "overlays/1067-00/field_delta.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/FldCharacter.h"
 #include "overlays/1067-00/map_shapes.h"
 #include "overlays/lib/clip_region.h"

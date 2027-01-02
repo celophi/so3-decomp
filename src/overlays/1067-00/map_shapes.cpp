@@ -13,7 +13,7 @@
 #include "overlays/lib/matrix.h"
 #include "overlays/lib/matrix_vu0.h"
 #include "overlays/1067-00/map_shapes.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/MapManager.h"
 
 /** Format used for camera table-entry names. */

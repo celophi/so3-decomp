@@ -5,7 +5,7 @@
 #include "overlays/1067-00/door_state.h"
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/vector_inlines.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/scene_particles.h"
 #include "main/resident_data.h"
 #include "overlays/lib/shape.h"

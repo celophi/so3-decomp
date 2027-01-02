@@ -18,7 +18,7 @@
 #include "overlays/lib/quaternion.h"
 #include "overlays/lib/matrix.h"
 #include "overlays/lib/matrix_vu0.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/PhysicSimulationCharacter.h"
 #include "overlays/1067-00/event_actor.h"

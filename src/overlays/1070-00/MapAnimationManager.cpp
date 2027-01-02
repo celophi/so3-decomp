@@ -1,5 +1,5 @@
 #include "main/resident_data.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/keyed_animation.h"
@@ -9,14 +9,23 @@
 
 extern const char g_map_animation_manager_cpp_name[];
 
-/** @brief Destroy the animation. */
-FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
+/**
+ * @brief Destroy an animation, if there is one, and clear the pointer.
+ * @param animation Pointer to clear.
+ */
+static inline void destroy_animation(LibAnimation*& animation)
 {
     if (animation)
     {
         animation->destroy();
         animation = 0;
     }
+}
+
+/** @brief Destroy the animation. */
+FieldKeyedAnimationEntry::~FieldKeyedAnimationEntry()
+{
+    destroy_animation(animation);
 }
 
 /** @brief Load the animation once the map is active, then play it to its end. */
@@ -73,10 +82,10 @@ void FieldKeyedAnimationEntry::update()
  */
 void FieldKeyedAnimationEntry::restart(s32 value)
 {
-    frame = 0;
+    frame = 0.0f;
     unk20 = 0;
-    unk24 = (float)value;
-    playing = 1;
+    unk24 = value;
+    playing = true;
 }
 
 /**
@@ -86,14 +95,7 @@ void FieldKeyedAnimationEntry::restart(s32 value)
  */
 FieldKeyedAnimationEntry::FieldKeyedAnimationEntry(void* data, u32 key)
 {
-    frame = 0;
-    unk20 = 0;
-    unk24 = 1.0f;
-    animation = 0;
-    playing = false;
-    pending = false;
-    this->key = 0;
-    this->data = 0;
+    clear();
     this->data = data;
     this->key = key;
     pending = true;
@@ -118,8 +120,7 @@ static inline float list_frame_step()
 /** @brief Update the entries, then advance the map's own animation. */
 void FieldMapAnimationList::update()
 {
-    LibUpdateList& list = *this;
-    list.update_nodes();
+    update_nodes();
 
     if (animation)
     {
@@ -157,12 +158,7 @@ FieldMapAnimationList::~FieldMapAnimationList()
     if (animation)
     {
         animation->stop();
-
-        if (animation)
-        {
-            animation->destroy();
-            animation = 0;
-        }
+        destroy_animation(animation);
     }
 
     release_nodes();

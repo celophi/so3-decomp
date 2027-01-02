@@ -43,7 +43,7 @@
 #include "overlays/1067-00/field_random.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/MapManager.h"
-#include "overlays/1067-00/animation_entries.h"
+#include "overlays/1067-00/MapAnimationManager.h"
 #include "overlays/1067-00/height_map_object.h"
 #include "overlays/1067-00/menu_controller.h"
 #include "overlays/1067-00/window_base.h"

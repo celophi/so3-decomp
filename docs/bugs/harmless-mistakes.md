@@ -34,3 +34,6 @@ These are mistakes in the code that you probably won't ever notice.
   checks if it ran out. It'd probably crash. I don't think it can happen, though.
   If every character in the busiest map did their biggest blend at once, it'd use
   756 of 2801, and the battles I tried in PCSX2 never used more than 51 of 645.
+- When a script starts one of a map's animations, it also passes a second number.
+  The game saves it, but never uses it. My guess is that it was going to be the
+  speed. Every script passes 1, so nothing is missing.

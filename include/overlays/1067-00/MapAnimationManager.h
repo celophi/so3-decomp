@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_ANIMATION_ENTRIES_H
-#define SO3_OVERLAYS_1067_00_ANIMATION_ENTRIES_H
+#ifndef SO3_OVERLAYS_1067_00_MAP_ANIMATION_MANAGER_H
+#define SO3_OVERLAYS_1067_00_MAP_ANIMATION_MANAGER_H
 
 #include "types.h"
 #include "overlays/1067-00/field_list.h"
@@ -29,6 +29,19 @@ public:
 
     /** @brief Load the animation once the map is active, then play it to its end. */
     virtual void update();
+
+    /** @brief Reset every field, with no animation to load. */
+    void clear()
+    {
+        frame = 0.0f;
+        unk20 = 0;
+        unk24 = 1.0f;
+        animation = 0;
+        playing = false;
+        pending = false;
+        key = 0;
+        data = 0;
+    }
 
     LibAnimation* animation;
     void* data;
