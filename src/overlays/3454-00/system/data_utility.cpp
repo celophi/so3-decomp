@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_stage.h"
-#include "overlays/3454-00/characters/ally_plan.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -585,7 +584,7 @@ void BattleSetup::set_up_actor(BattleIndexedDataBlock* file, s32 handle, s16 is_
     {
         placed_player_count++;
 
-        if (g_battle->unk2d_bits.player_count >= placed_player_count)
+        if (g_battle->versus_bits.player_count >= placed_player_count)
         {
             if (placed_player_count == 1)
             {

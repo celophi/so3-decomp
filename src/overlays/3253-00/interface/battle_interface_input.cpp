@@ -59,7 +59,7 @@ struct Battle220840Object
     union
     {
     u8 unk2d;
-    Battle220840ObjectBits2d unk2d_bits;
+    Battle220840ObjectBits2d versus_bits;
     };
 };
 

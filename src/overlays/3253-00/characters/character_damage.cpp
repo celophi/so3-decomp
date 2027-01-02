@@ -564,8 +564,6 @@ extern Battle296390Absorption D_3DD4A0[];
 
 extern Battle296390Absorption D_3DD4F0[];
 
-s32 func_00408750(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9);
-
 /**
  * @brief Raise a damage value by up to a twelfth, small values by one now and then.
  * @param damage Damage to change.
@@ -607,7 +605,7 @@ static inline void limit_damage(s32& damage)
  */
 static inline void read_cost(s32 skill, BattleActor* actor, s32* cost)
 {
-    func_004095C0(skill, (void*)actor->get_equipment(), 0, 0, 0, 0, cost, 0, 0, 0);
+    lib_get_ability_costs(skill, actor->get_equipment(), 0, 0, 0, 0, cost, 0, 0, 0);
 }
 
 /**
@@ -853,7 +851,7 @@ void apply_skill_hit(BattleActor* attacker, BattleActor* target, const void* hit
         level = -level;
     }
 
-    if (func_00408750(skill, 1, level, attacker->record, &damage, 0, 0, &element, 0, 0) == 0)
+    if (lib_get_spell_power(skill, 1, level, attacker->record, &damage, 0, 0, &element, 0, 0) == 0)
     {
         return;
     }
@@ -1604,9 +1602,9 @@ static inline void play_varied_sound(BattleActor* target, s32 sound)
  * @param rate Rate, 1024 for one.
  * @return Whether there is one.
  */
-static inline s32 find_skill_rate(BattleActor* self, s32 code, s32* rate)
+static inline bool find_skill_rate(BattleActor* self, s32 code, s32* rate)
 {
-    return func_004095C0(code, (void*)self->get_equipment(), 0, 0, 0, 0, (void*)rate, 0, 0, 0);
+    return lib_get_ability_costs(code, self->get_equipment(), 0, 0, 0, 0, rate, 0, 0, 0);
 }
 
 /**
@@ -1806,7 +1804,7 @@ static inline void set_countered(BattleActor* actor, u8 value)
  * @param rate Rate, 1024 for one.
  * @return Whether there is one.
  */
-static inline s32 get_skill_rate(BattleActor* self, s32 code, s32* rate)
+static inline bool get_skill_rate(BattleActor* self, s32 code, s32* rate)
 {
     return find_skill_rate(self, code, rate);
 }
@@ -1932,7 +1930,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     s32 code = index == 0xD ? 0x6C : 0x6B;
                     s32 rate;
 
-                    if (get_skill_rate(self, code, &rate) != 0)
+                    if (get_skill_rate(self, code, &rate))
                     {
                         power = power * rate / 1024;
                     }
@@ -1942,7 +1940,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
         else if (kind == 2 && self->get_equipment() != 0)
         {
             s32 code = index;
-            index = func_0040AE00(self->record->character_id, index);
+            index = lib_find_battle_skill(self->record->character_id, index);
 
             if (index == -1)
             {
@@ -1968,7 +1966,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                 flashes = heavy;
                 s32 rate;
 
-                if (get_skill_rate(self, code, &rate) != 0)
+                if (get_skill_rate(self, code, &rate))
                 {
                     power = power * rate / 1024;
                 }
@@ -2203,7 +2201,7 @@ void battle_apply_attack_hit(BattleActor* self, BattleActor* target, const Field
                     {
                         s32 rate;
 
-                        if (get_skill_rate(self, second, &rate) != 0)
+                        if (get_skill_rate(self, second, &rate))
                         {
                             hp_rate = hp_rate * rate / 1024;
                             mp_rate = mp_rate * rate / 1024;

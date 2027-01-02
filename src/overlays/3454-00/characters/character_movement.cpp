@@ -675,10 +675,10 @@ void BattleEnemyActor::start_path_to_destination()
 {
     FieldVec4A vector;
     vu0_difference_xyz(&vector, &path_target, &path_start);
-    unkaac = 0.0f;
+    path_turn = 0.0f;
     path_angle = atan2f(vector.z, vector.x);
-    unkab4 = unkab8;
-    *(s32*)&unkac0 = 0;
+    path_look_ahead = path_full_look_ahead;
+    *(s32*)&path_time = 0;
     path_radius = radius - 4.0f;
     path_state = 0;
 }

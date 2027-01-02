@@ -240,7 +240,7 @@ void BattleSetup::set_up_next_enemy()
                 {
                     const u8* grid_position;
 
-                    if (g_battle->unk2d_bits.player_count + g_battle->unk2d_bits.other_player_count < 3)
+                    if (g_battle->versus_bits.player_count + g_battle->versus_bits.other_player_count < 3)
                     {
                         grid_position = g_versus_pair_places[place];
                     }
@@ -252,7 +252,7 @@ void BattleSetup::set_up_next_enemy()
                     x = grid_position[0] * GRID_UNIT;
                     z = grid_position[1] * GRID_UNIT;
 
-                    if (g_battle->status->stage_id == 0x1F && g_battle->unk2d_bits.player_count + g_battle->unk2d_bits.other_player_count < 3)
+                    if (g_battle->status->stage_id == 0x1F && g_battle->versus_bits.player_count + g_battle->versus_bits.other_player_count < 3)
                     {
                         z += 2800.0f;
                     }
@@ -1304,8 +1304,8 @@ void BattleSetup::read_battle_settings()
     if (status->setup_flags & BATTLE_SETUP_VERSUS)
     {
         g_battle->flags.is_versus = 1;
-        g_battle->unk2d_bits.player_count = files->buffer->player_count;
-        g_battle->unk2d_bits.other_player_count = files->buffer->other_player_count;
+        g_battle->versus_bits.player_count = files->buffer->player_count;
+        g_battle->versus_bits.other_player_count = files->buffer->other_player_count;
         set_time_limit(g_battle, files->buffer->time_limit);
 
         s32 other_player_count = files->buffer->other_player_count;
@@ -2047,7 +2047,7 @@ inline void BattleSetup::create_hud()
     else
     {
         first_player = 0;
-        panel_count = battle->unk2d_bits.player_count;
+        panel_count = battle->versus_bits.player_count;
     }
 
     for (s32 index = 0; index < panel_count; index++)

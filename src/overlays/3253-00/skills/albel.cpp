@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/battle_symbols.h"
-#include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
@@ -42,7 +41,7 @@ void BattleAlbelActor::record_albel_hit(void* hit_actor, s32 kind, s32 index, s3
         has_hit_target = 1;
     }
 
-    record_failed_player_hit((BattleActor*)hit_actor, kind, index, hp_damage, mp_damage, is_guarded);
+    record_player_damage_dealt((BattleActor*)hit_actor, kind, index, hp_damage, mp_damage, is_guarded);
 }
 
 /** @brief Run the battle skill in use, unless it was canceled into another one. */
@@ -434,7 +433,7 @@ u8 BattleAlbelActor::update_albel_sidestep_attack()
         if (!(position.y - target_position.y < 150.0f))
         {
             action = 9;
-            func_0027F830((Battle277C90Object4*)this, target, 9);
+            start_action_on_target((Battle277C90Object4*)this, target, 9);
             return 1;
         }
 

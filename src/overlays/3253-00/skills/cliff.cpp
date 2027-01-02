@@ -84,7 +84,7 @@ u8 BattleCliffActor::update_cliff_attack_chain()
             action_counter3 = 0;
             action = next_action;
 
-            if (func_0027F830((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
+            if (start_action_on_target((Battle277C90Object4*)this, target, next_action & 0xFF) != 0)
             {
                 turn_to_actor(target, 0.1f);
                 return 1;
@@ -176,7 +176,7 @@ void BattleCliffActor::update_attack()
             if (!(position.y - target_position.y < 150.0f))
             {
                 this->action = 3;
-                func_0027F830((Battle277C90Object4*)this, this->target, 3);
+                start_action_on_target((Battle277C90Object4*)this, this->target, 3);
             }
             else
             {

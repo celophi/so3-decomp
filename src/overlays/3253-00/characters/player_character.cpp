@@ -1507,7 +1507,7 @@ s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, s32* hp_output, s32* mp
         return 0;
     }
 
-    if (func_004095C0(ability, self->equipment, &mp_cost, &hp_cost, 0, 0, 0, 0, &long_mp_cost, (void*)&long_hp_cost) != 0)
+    if (lib_get_ability_costs(ability, self->equipment, &mp_cost, &hp_cost, 0, 0, 0, 0, &long_mp_cost, &long_hp_cost))
     {
         if (slot == 2 || slot == 3)
         {
@@ -1600,7 +1600,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot)
         return 0;
     }
 
-    if (func_004095C0(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0) != 0)
+    if (lib_get_ability_costs(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0))
     {
         if (slot == 2 || slot == 3)
         {
@@ -1618,7 +1618,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot)
  * @param self Character.
  * @param slot Ability slot.
  * @param target Actor to attack.
- * @param keep_height Whether the target must be high enough above the character for the ability 0x6C.
+ * @param keep_height Whether the target must be high enough above the character for ABILITY_AERIAL.
  * @param play_sound Whether a failure plays a sound.
  * @return Number of the ability, or 0 if it cannot be used.
  * TODO: My guess is that keep_height tests how far the target is above the character.
@@ -1662,7 +1662,7 @@ s32 select_dash_attack(BattlePlayerActor* self, s32 slot, BattleActor* target, b
 
         if (skill != 0)
         {
-            range += skill->unk18 * 8;
+            range += skill->selection_range * 8;
         }
         else
         {
@@ -1689,7 +1689,7 @@ s32 select_dash_attack(BattlePlayerActor* self, s32 slot, BattleActor* target, b
         {
             if (can_use_slot(self, slot) != 0)
             {
-                s32 action = func_0040AE00(self->record->character_id, ability);
+                s32 action = lib_find_battle_skill(self->record->character_id, ability);
 
                 if (action == -1)
                 {
@@ -1748,7 +1748,7 @@ static inline s32 can_use_slot(BattlePlayerActor* self, s32 slot, s32* reason)
         return 0;
     }
 
-    if (func_004095C0(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0) != 0)
+    if (lib_get_ability_costs(ability, self->equipment, 0, 0, 0, &cost, 0, &cost2, 0, 0))
     {
         if (slot == 2 || slot == 3)
         {
@@ -1829,7 +1829,7 @@ s32 select_slot_ability(BattlePlayerActor* self, u8 buttons, BattleActor* target
         {
             if (can_use_slot(self, slot, 0) != 0)
             {
-                s32 action = func_0040AE00(self->record->character_id, ability);
+                s32 action = lib_find_battle_skill(self->record->character_id, ability);
                 sound = 3;
 
                 if (action == -1)
@@ -1908,16 +1908,16 @@ void BattlePlayerActor::handle_action_buttons()
         {
             BattleActionData* attack = (BattleActionData*)self->action_data[i];
 
-            if (attack != 0 && !(attack->unk18 * 8 < gap))
+            if (attack != 0 && !(attack->selection_range * 8 < gap))
             {
                 if (can_pay_attack_fury((Battle290590Object3*)self, i, 0, 0, roll_attack_effects((Battle274A90Object3*)self, i, 1)) != 0)
                 {
-                    if (self->player_controlled != 0 && !self->func_00297650())
+                    if (self->player_controlled != 0 && !self->is_attack_banned())
                     {
                         (g_battle->app->camera)->set_camera_mode(3, 0);
                     }
 
-                    func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, i);
+                    start_action_on_target((Battle277C90Object4*)self, (BattleActor*)self->selected_target, i);
                     return;
                 }
 
@@ -1930,7 +1930,7 @@ void BattlePlayerActor::handle_action_buttons()
 
     if (select_slot_ability(self, buttons, (BattleActor*)self->selected_target, 1) == 0)
     {
-        if (self->player_controlled != 0 && !self->func_00297650())
+        if (self->player_controlled != 0 && !self->is_attack_banned())
         {
             (g_battle->app->camera)->set_camera_mode(3, 0);
         }
@@ -1944,7 +1944,7 @@ void BattlePlayerActor::handle_action_buttons()
                 show_tutorial_action_message((BattleTutorial*)(void*)(s32)g_battle->app->tutorial, 0);
             }
 
-            func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, self->ready_action - 8);
+            start_action_on_target((Battle277C90Object4*)self, (BattleActor*)self->selected_target, self->ready_action - 8);
         }
         else if (self->slot_abilities[self->ready_slot] == 108 || self->slot_abilities[self->ready_slot] == 0x6B)
         {
@@ -1955,11 +1955,11 @@ void BattlePlayerActor::handle_action_buttons()
 
             if (self->slot_abilities[self->ready_slot] == 108)
             {
-                func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 0xD);
+                start_action_on_target((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 0xD);
             }
             else
             {
-                func_0027F830((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 0xC);
+                start_action_on_target((Battle277C90Object4*)self, (BattleActor*)self->selected_target, 0xC);
             }
         }
 
@@ -2534,7 +2534,7 @@ s32 BattlePlayerActor::get_ability_mastery(s32 ability)
     s32 mastery;
     s32 signed_mastery;
     s16 character_id = record->character_id;
-    s32 skill_index = func_0040AF10(character_id, ability);
+    s32 skill_index = lib_find_symbology(character_id, ability);
 
     if (skill_index <= -1)
     {
@@ -2569,7 +2569,7 @@ s32 BattlePlayerActor::get_ability_level(s32 ability)
 {
     s32 level;
     s32 signed_level;
-    s32 skill_index = func_0040AE00(record->character_id, ability);
+    s32 skill_index = lib_find_battle_skill(record->character_id, ability);
 
     if (skill_index <= -1)
     {

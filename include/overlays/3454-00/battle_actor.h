@@ -34,6 +34,41 @@ enum BattleAuraKind
     AURA_STAR_GUARD = 64
 };
 
+/** What an actor is doing. */
+enum BattleActorState
+{
+    ACTOR_STATE_STANDING,
+    ACTOR_STATE_APPROACH,
+    ACTOR_STATE_BACK_DODGE,
+    ACTOR_STATE_DODGE,
+    ACTOR_STATE_RUN,
+    ACTOR_STATE_ATTACK,
+    ACTOR_STATE_HURT,
+    ACTOR_STATE_PUSHED,
+    ACTOR_STATE_DEFEATED,
+    ACTOR_STATE_USE_ITEM,
+    ACTOR_STATE_ABILITY,
+    ACTOR_STATE_CAST,
+    ACTOR_STATE_ENEMY_SKILL,
+    ACTOR_STATE_SPECIAL_ATTACK
+};
+
+/** Motions of a dodge, which start_dodge takes. */
+enum BattleDodgeMotion
+{
+    DODGE_MOTION_BACK = 12,
+    DODGE_MOTION_SIDE,
+    DODGE_MOTION_OTHER_SIDE
+};
+
+/** Who controls an actor. */
+enum BattleController
+{
+    CONTROLLER_FIRST_PLAYER,
+    CONTROLLER_SECOND_PLAYER,
+    CONTROLLER_COMPUTER
+};
+
 class BattleGutsGuard;
 
 class BattlePoisonEffect;
@@ -569,16 +604,16 @@ public:
     void* path;
     float path_radius;
     float path_angle;
-    float unkaac;
-    float unkab0;
-    float unkab4;
-    float unkab8;
-    float unkabc;
-    float unkac0;
-    s32 unkac4;
-    float unkac8;
-    float unkacc;
-    void* unkad0;
+    float path_turn;
+    float path_turn_step;
+    float path_look_ahead;
+    float path_full_look_ahead;
+    float path_time_limit;
+    float path_time;
+    s32 path_result;
+    float path_speed;
+    float path_climb_speed;
+    void* path_velocity;
     u8 unkad4[0xC];
     FieldVec4A last_path_position;
     FieldVec4A path_target;

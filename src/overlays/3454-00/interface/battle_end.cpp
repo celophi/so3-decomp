@@ -2121,7 +2121,7 @@ void BattleEnd::update()
 
     pressed_buttons = g_battle->pads->pads[0].pressed & g_battle->pads->pads[0].button_mask;
 
-    if (g_battle->flags.is_versus && g_battle->unk2d_bits.player_count >= 2)
+    if (g_battle->flags.is_versus && g_battle->versus_bits.player_count >= 2)
     {
         pressed_buttons |= g_battle->pads->pads[1].pressed & g_battle->pads->pads[1].button_mask;
     }
@@ -2336,7 +2336,7 @@ void BattleEnd::update()
             {
                 if (split)
                 {
-                    if (g_battle->unk2d_bits.is_versus_quit)
+                    if (g_battle->versus_bits.is_versus_quit)
                     {
                         report_time = 20.0f;
                     }
@@ -2386,7 +2386,7 @@ void BattleEnd::update()
                 }
                 else
                 {
-                    if (!g_battle->flags.is_versus || g_battle->unk2d_bits.is_versus_quit)
+                    if (!g_battle->flags.is_versus || g_battle->versus_bits.is_versus_quit)
                     {
                         report_step = 4;
                     }
@@ -2397,7 +2397,7 @@ void BattleEnd::update()
 
                         if (kind == BATTLE_OUTCOME_NO_WINNER || ((BattleStatus*)g_battle->status)->winning_player == 2)
                         {
-                            if (g_battle->unk2d_bits.player_count < 2)
+                            if (g_battle->versus_bits.player_count < 2)
                             {
                                 first = confirm_buttons | cancel_buttons;
                             }
@@ -2691,7 +2691,7 @@ void BattleEnd::update()
 
                 if (g_battle->flags.is_versus)
                 {
-                    if (g_battle->unk2d_bits.is_versus_quit)
+                    if (g_battle->versus_bits.is_versus_quit)
                     {
                         time += 65.0f;
                     }

@@ -6,10 +6,22 @@
 #include "overlays/3454-00/battle_object_ref.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_effect_body.h"
+#include "overlays/3454-00/battle_plan.h"
 
 class BattleActor;
 struct LibCharacterEquipment;
 struct BattleDataFile;
+
+/** What a player does with the two attack buttons; a long press uses the ability of a slot. */
+enum BattleAttackButton
+{
+    ATTACK_BUTTON_LIGHT = 1,
+    ATTACK_BUTTON_HEAVY = 2,
+    ATTACK_BUTTON_LIGHT_LONG = 4,
+    ATTACK_BUTTON_HEAVY_LONG = 8,
+    ATTACK_BUTTON_LIGHT_HELD = 0x10,
+    ATTACK_BUTTON_HEAVY_HELD = 0x20
+};
 
 /** Battle object with vtable D_15F660 in main data. */
 class BattlePlayerActor : public BattleActor
@@ -168,7 +180,7 @@ public:
     /**
      * @brief Find out whether a character should change its distance to reach the height of its target.
      * @param target Target actor, or null.
-     * @return 0 if the distance is right, 1 if the fitting attack has a longer reach, 2 if it has a shorter one.
+     * @return DISTANCE_ value; farther if the fitting attack has the longer reach.
      */
     s32 compare_attack_range(BattleActor* target);
 
@@ -190,7 +202,7 @@ public:
      * @param keeps_target Nonzero to keep the last target while it is near, and to store the new one.
      * @return Opponent, or null.
      */
-    BattlePlayerActor* find_ally_target(s32 keeps_target);
+    BattleActor* find_ally_target(s32 keeps_target);
 
     /** @brief Called after the actor's model was swapped; nothing to do for this actor. */
     void func_00263EB0();
@@ -202,7 +214,7 @@ public:
      * @brief Return whether an item keeps an actor from attacking.
      * @return True while the timer runs.
      */
-    bool func_00290C00();
+    bool is_attack_banned();
 
     /** @brief Empty hook that is called after an attack with an extra effect has hit. */
     void func_0029D440();
@@ -258,6 +270,36 @@ public:
      */
     u8 is_player_ability_active() const;
 
+    /**
+     * @brief Decide what a party member the player doesn't control does next.
+     *
+     * Follows the attacks of the other side and plans a guard, a dodge or a counterattack for the most important one that can still
+     * hit. Without such an attack it plans an attack, a move or a spell, or a retreat to recover.
+     */
+    void plan_ally_action();
+
+    /**
+     * @brief Plan the attack spell whose damage comes closest to the HP a target has left.
+     * @param target Opponent, or null.
+     * @return 1 if one was planned.
+     */
+    s32 plan_attack_spell(BattleActor* target);
+
+    /**
+     * @brief Plan a spell that heals, cures or revives a member of the own side.
+     * @return 1 if one was planned.
+     */
+    s32 plan_healing_spell();
+
+    /**
+     * @brief Plan a spell that strengthens the own side or weakens an opponent.
+     *
+     * The spells against opponents are used only when their average level is higher.
+     *
+     * @return 1 if one was planned.
+     */
+    s32 plan_support_spell();
+
     s32 pay_skill_step_fury(s32 skill, s32 step, s32 can_extend);
 
     /**
@@ -268,15 +310,32 @@ public:
     s32 prepare_item_use(s16 item_id);
 
     /**
-     * @brief Remember which support ability would help after a hit that did little damage.
+     * @brief Remember which support spell would help after a hit that did little damage.
      * @param target Actor that was hit.
      * @param unused Unused.
      * @param unused2 Unused.
      * @param hp_damage HP damage.
      * @param mp_damage MP damage.
-     * @param is_ignored Nonzero to ignore the hit.
+     * @param is_guarded Nonzero if the target guarded the hit.
      */
-    void record_failed_player_hit(BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_ignored);
+    void record_player_damage_dealt(BattleActor* target, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 is_guarded);
+
+    /**
+     * @brief Remember what an attacker did to a character, for the plans it makes later.
+     *
+     * It adjusts how likely a dodge is against this attack, and notes which support spells would help.
+     *
+     * @param attacker Attacker, or null.
+     * @param unused Unused.
+     * @param unused2 Unused.
+     * @param hp_damage HP damage.
+     * @param mp_damage MP damage.
+     * @param attack_kind 0 if magic hit, and another number for attacks and skills.
+     */
+    void record_player_damage_taken(BattleActor* attacker, s32 unused, s32 unused2, s32 hp_damage, s32 mp_damage, s32 attack_kind);
+
+    /** @brief Clear everything a character has planned and learned. */
+    void reset_ally_plan();
 
     /** @brief Let the effect of a rushing character fade out. */
     void release_dash_effect();
@@ -286,6 +345,33 @@ public:
      * @param equipment Equipment of the character.
      */
     void set_player_equipment(LibCharacterEquipment* equipment);
+
+    /**
+     * @brief Start what a character that the computer controls has planned.
+     * @return 1 if there was a plan to handle.
+     */
+    s32 start_ally_plan();
+
+    /**
+     * @brief Start an ability or attack that connects before the target has the full fury its aura needs.
+     * @param attack_kind BATTLE_ATTACK_ value.
+     * @param target Opponent.
+     * @param target_fury Fury of the target.
+     * @return 1 if something started.
+     */
+    s32 start_fast_attack(s32 attack_kind, BattleActor* target, float target_fury);
+
+    /**
+     * @brief Start an ability or attack on a target.
+     *
+     * It chooses an ability at random when the HP or MP allow it, and the first attack in reach otherwise.
+     *
+     * @param attack_kind BATTLE_ATTACK_ value.
+     * @param target Opponent.
+     * @param must_be_fast Whether it has to connect before the attack of the target.
+     * @return 1 if something started.
+     */
+    s32 start_planned_attack(s32 attack_kind, BattleActor* target, bool must_be_fast);
 
     /** @brief Throw a character into the air at random, with a chance of about two percent. */
     void try_random_stumble();
@@ -338,12 +424,6 @@ public:
 
     /** @brief Called before the actor's model is swapped; nothing to do for this actor. */
     void func_0026A970();
-
-    /**
-     * @brief Return whether an item keeps an actor from attacking.
-     * @return True while the timer runs.
-     */
-    bool func_00297650();
 
     /** @brief Empty hook that is called after an attack with an extra effect has hit. */
     void func_002A2CB0();
@@ -449,7 +529,7 @@ public:
     s32 input_count;
     s32 secret_command_flags;
     BattleThreatMemory threats[36][11];
-    s8 seen_states[11];
+    u8 seen_states[11];
     u8 unk2d13[0x1];
     float state_times[11];
     float action_times[36];
@@ -458,7 +538,7 @@ public:
     float hold_time;
     s32 damage_by_attacker[11];
     s32 hit_streak;
-    s32 unk2e0c;
+    s32 chained_attack_count;
 #ifndef SO3_BATTLE_3253
     s32 largest_hp_damage;
 #endif
@@ -468,16 +548,16 @@ public:
     u8 is_walking_to_evade;
     u8 is_planned_speed_known;
     u8 is_plan_running;
-    u8 unk2e1b[0x1];
+    u8 unk2e1b;
     u8 is_recovering_fury;
 #ifndef SO3_BATTLE_3253
     u8 plan_mode;
 #endif
     u8 is_evading;
-    u8 prefers_side_dodge;
+    u8 follow_up;
     u8 is_following_up;
     s8 unk2e21;
-    u8 unk2e22;
+    u8 has_attack_hit;
     u8 continues_chain;
     u8 is_chain_decided;
 #ifndef SO3_BATTLE_3253
@@ -486,11 +566,7 @@ public:
 #ifndef SO3_BATTLE_3253
     u8 unk2e26[0x2];
 #endif
-    float approach_check_timer;
-    float attack_check_timer;
-    float support_check_timer;
-    float unk2e34;
-    float reaction_check_timer;
+    float check_timers[BATTLE_CHECK_COUNT];
     float sight_range;
 #ifndef SO3_BATTLE_3253
     float plan_mode_time;
@@ -506,7 +582,7 @@ public:
     u8 active_plan_action;
     u8 unk2e52[0x2];
     BattleActor* active_plan_target;
-    BattlePlayerActor* nearest_opponent;
+    BattleActor* nearest_opponent;
     u8 unk2e5c[0x4];
     FieldVec4A last_position;
     float idle_time;
@@ -523,7 +599,7 @@ public:
     u8 attacks;
     s16 light_dodge_chance;
     s16 heavy_dodge_chance;
-    s16 approach_chance;
+    s16 fast_attack_chance;
     s16 attack_chance;
     u8 needs_healing;
     u8 wants_attack_boost;

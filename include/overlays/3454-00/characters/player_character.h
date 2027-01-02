@@ -82,7 +82,7 @@ s32 can_pay_slot_cost(BattlePlayerActor* self, s32 slot, s32* hp_output, s32* mp
  * @param self Character.
  * @param slot Ability slot.
  * @param target Actor to attack.
- * @param keep_height Whether the target must be high enough above the character for the ability 0x82.
+ * @param keep_height Whether the target must be high enough above the character for ABILITY_AERIAL.
  * @param play_sound Whether a failure plays a sound.
  * @return Number of the ability, or 0 if it cannot be used.
  * TODO: My guess is that keep_height tests how far the target is above the character.

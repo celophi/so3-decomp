@@ -271,7 +271,7 @@ void update_blocked_commands(Battle2212A0Object* self)
             blocked |= 0xF;
         }
 
-        if (((BattleEnemyActor*)member)->can_enemy_cast() == 0 || member->func_00297650())
+        if (((BattleEnemyActor*)member)->can_enemy_cast() == 0 || member->is_attack_banned())
         {
             blocked |= 1;
         }

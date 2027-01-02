@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_effect.h"
-#include "overlays/3454-00/characters/ally_plan.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_animation.h"
@@ -69,7 +68,7 @@ void BattleNelActor::record_nel_damage_dealt(void* target_actor, s32 unused, s32
         has_hit_target = 1;
     }
 
-    record_failed_player_hit((BattleActor*)target_actor, unused, unused2, hp_damage, mp_damage, is_ignored);
+    record_player_damage_dealt((BattleActor*)target_actor, unused, unused2, hp_damage, mp_damage, is_ignored);
 }
 
 /** @brief Update the ability Nel is using, unless the player cancels it into another one. */
@@ -656,7 +655,7 @@ void BattleNelActor::update_nel_rush_attack()
                 action = 4;
                 target = nearest;
 
-                if (func_00277C90((Battle277C90Object4*)this, (BattleActor*)nearest, (s32)4) != 0)
+                if (start_action_on_target((Battle277C90Object4*)this, (BattleActor*)nearest, (s32)4) != 0)
                 {
                     ((BattleEffectBody*)this)->func_002709E0((s32)0, (s32)0);
                     clear_vector((LibVector4*)&no_movement);
@@ -1021,7 +1020,7 @@ s32 BattleNelActor::start_nel_crowd_attack()
     if (near_count >= 3)
     {
         action = 5;
-        func_00277C90((Battle277C90Object4*)this, target, 5);
+        start_action_on_target((Battle277C90Object4*)this, target, 5);
         return 1;
     }
 

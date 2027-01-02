@@ -67,9 +67,33 @@ void func_003C4A60(Battle3C9480Object4* self);
 
 s32 func_00403060(void* object0);
 
-s32 func_004095C0(s32 value0, void* object1, void* object2, void* object3, void* object4, void* object5, void* object6, void* object7, void* object8, void* object9, void* object10);
+/**
+ * @brief Return the costs of an ability; see lib_get_ability_costs in lib/character.h.
+ *
+ * This version of the library doesn't take the character record.
+ */
+bool lib_get_ability_costs(s32 ability, void* detail, s32* minor_mp_cost, s32* minor_hp_cost, s32* cp_cost, s32* minor_fury_cost,
+                           s32* major_damage_scale, s32* major_fury_cost, s32* major_mp_cost, s32* major_hp_cost);
 
-s32 func_004095C0(s32 value0, void* object1, void* object2, void* object3, void* object4, void* object5, void* object6, void* object7, void* object8, void* object9);
+/**
+ * @brief Return the data of a spell, with its power for a character; see lib_get_spell_power in lib/character.h.
+ *
+ * The library of this build doesn't return the MP damage.
+ *
+ * @param spell Spell; see BattleSpell.
+ * @param mode 1 in battle, 0 for the weaker use in the menu.
+ * @param level Level of the spell.
+ * @param record Character that casts it, or null.
+ * @param power Receives the HP damage or the healing, or null.
+ * @param shape Receives 0 for one target, 1 for a whole side and another number for the area around the character, or null.
+ * @param side Receives 0 if it is for the own side and another number if it is for the enemies, or null.
+ * @param elements Receives the element flags, or null.
+ * @param range Receives the range, or null.
+ * @param cast_time Receives the time it takes to cast, or null.
+ * @return 1 when the spell can be used in this mode, otherwise 0.
+ */
+s32 lib_get_spell_power(s32 spell, s32 mode, s32 level, const LibCharacterRecord* record, s32* power, s32* shape, s32* side, u32* elements, float* range,
+                        s32* cast_time);
 
 void func_0043AEA0(void* object0, void* object1, float value2);
 

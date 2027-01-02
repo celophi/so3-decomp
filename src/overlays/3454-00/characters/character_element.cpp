@@ -88,7 +88,7 @@ s32 BattleActor::can_pay_ability_points(s32 ability, s32* hp_cost_out, s32* mp_c
     s32 mp_cost;
     LibCharacterRecord* record = this->record;
 
-    if (!!func_004095C0(ability, record, (void*)get_equipment(), &mp_cost, &hp_cost, 0, 0, 0, 0, 0, 0))
+    if (lib_get_ability_costs(ability, record, get_equipment(), &mp_cost, &hp_cost, 0, 0, 0, 0, 0, 0))
     {
         if (!(free_mp_cost_timer <= 0.0f))
         {
@@ -146,9 +146,9 @@ s32 BattleActor::can_pay_ability_points(s32 ability, s32* hp_cost_out, s32* mp_c
 s32 BattleActor::can_pay_ability_fury(s32 ability, void* cost_out)
 {
     s32 cost;
-    void* record = this->record;
+    LibCharacterRecord* record = this->record;
 
-    if (!!func_004095C0(ability, (LibCharacterRecord*)record, (void*)get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
+    if (lib_get_ability_costs(ability, record, get_equipment(), 0, 0, 0, &cost, 0, 0, 0, 0))
     {
         return can_pay_fury((float*)cost_out, cost, 1.0f);
     }
@@ -408,7 +408,7 @@ bool is_recovering_from_attack(const BattleObject6C4* actor)
  * @brief Return whether an item keeps an actor from attacking.
  * @return True while the timer runs.
  */
-bool BattlePlayerActor::func_00290C00()
+bool BattlePlayerActor::is_attack_banned()
 {
     return attack_ban_timer > 0.0f;
 }
@@ -1020,8 +1020,6 @@ struct Battle291A40SkillTable
 
 extern const Battle291A40SkillTable D_3DCEA0;
 
-s32 func_00408200(s32 value0, s32 value1, s32 value2, void* object3, void* object4, s32 value5, s32 value6, void* object7, s32 value8, s32 value9, s32 value10);
-
 /**
  * @brief Pause or resume the running animation.
  * @param self Actor.
@@ -1264,7 +1262,7 @@ s32 update_skill_cast(BattleActor* self)
                 motion->repeats_section = 1;
             }
 
-            if (func_00408200(self->cast_ability, 1, 1, (void*)self->record, 0, 0, 0, 0, 0, (s32)&duration, 0) != 0)
+            if (lib_get_spell_power(self->cast_ability, 1, 1, self->record, 0, 0, 0, 0, 0, &duration, 0) != 0)
             {
                 self->action_value2 = duration / 56.0f;
             }

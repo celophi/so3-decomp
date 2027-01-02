@@ -53,7 +53,7 @@ struct BattleActionTiming
 /** Data of one action an actor can take. */
 struct BattleActionData
 {
-    s32 unk00;
+    s32 elements;
     s32 unk04;
     s32 unk08;
     u8 unk0c[0x3];
@@ -62,7 +62,7 @@ struct BattleActionData
     u8 unk11[0x3];
     u16 min_range;
     u16 max_range;
-    u16 unk18;
+    u16 selection_range;
     u8 unk1a[0x2];
     s16 knockback_forward;
     s16 knockback_up;
@@ -72,6 +72,8 @@ struct BattleActionData
     u16 hit_interval;
     u16 hit_sound;
     u16 unk54;
+    u8 unk56[0x14];
+    u8 is_heavy;
 };
 
 /** Battle object built from an array of parts, with vtable D_15F9B0 in main data. */

@@ -1,7 +1,6 @@
 #include "overlays/3253-00/system/member_panels.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/system/packet_helpers.h"
-#include "overlays/3253-00/characters/ally_plan.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/lib/camera_context.h"

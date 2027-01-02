@@ -270,6 +270,26 @@ public:
     {
         return enemy_count;
     }
+
+    /**
+     * @brief Find the place of an actor in the list.
+     * @param actor Actor to look for.
+     * @return Place, or -1 if the actor is not listed.
+     */
+    s32 find_actor_index(const BattleActor* actor)
+    {
+        BattleActor** current = actors;
+
+        for (s32 i = 0; i < ACTOR_COUNT; current++, i++)
+        {
+            if (*current == actor)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 };
 
 struct BattleMenuWindows;
@@ -1017,7 +1037,7 @@ struct BattleState
             u8 player_count : 2;
             u8 other_player_count : 2;
             u8 bit7 : 1;
-        } unk2d_bits;
+        } versus_bits;
     };
 #endif
     s8 disabled_menu_commands;
