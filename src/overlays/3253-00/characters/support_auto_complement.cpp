@@ -1,5 +1,5 @@
 #include "overlays/3454-00/battle_motion.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "overlays/3253-00/characters/debug_reports.h"
 
 /**
@@ -26,8 +26,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
         if (entry && entry->type == LIB_ANIMATION_TYPE_ROTATION_CURVE)
         {
             saved->save(index, entry, curve);
-            replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
-            set_first_pose(replacement, curve);
+            make_stand_in(curve, replacement);
             lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
             saved++;
             count++;
@@ -39,17 +38,17 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
     if (count > 0)
     {
         void* heap = resident_exchange_allocation_heap(0);
-        u32 size = count * sizeof(FieldSavedChannelEntry);
         saved_entries = new (43, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
         {
-            memcpy(saved_entries, scratch, size);
+            memcpy(saved_entries, scratch, count * sizeof(FieldSavedChannelEntry));
         }
     }
 
-    operator delete(scratch);
+    // An array, but the game frees it with plain delete
+    delete scratch;
 }
 
 /**

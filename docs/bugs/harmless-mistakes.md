@@ -27,3 +27,10 @@ These are mistakes in the code that you probably won't ever notice.
   they can freeze in place. I got this to happen in PCSX2 by forcing it, but
   nothing in the US version does it. The closest is Sophia when you first meet
   Peppita. Her animations change while they're still loading, so she's fine.
+- When one animation blends into the next, the game sets aside memory for every
+  step of the new one, but only ever uses the first. It's usually about 1 KB, and
+  up to 38 KB for the biggest animations. It's freed when the blend ends.
+- There's a limit on how many moving parts can blend at once, and the game never
+  checks if it ran out. It'd probably crash. I don't think it can happen, though.
+  If every character in the busiest map did their biggest blend at once, it'd use
+  756 of 2801, and the battles I tried in PCSX2 never used more than 51 of 645.

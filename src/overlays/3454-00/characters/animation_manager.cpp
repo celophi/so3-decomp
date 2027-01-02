@@ -204,23 +204,25 @@ void FieldMotionBlend::restore_saved_entries()
 {
     FieldSavedChannelEntry* entry = saved_entries;
 
-    if (entry)
+    if (!entry)
     {
-        for (s32 i = 0; i < saved_count; i++, entry++)
+        return;
+    }
+
+    for (s32 i = 0; i < saved_count; i++, entry++)
+    {
+        LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
+
+        if (channel)
         {
-            LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
-
-            if (channel)
-            {
-                release_slerp_track(channel);
-            }
-
-            lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+            release_slerp_track(channel);
         }
 
-        delete[] saved_entries;
-        saved_entries = 0;
+        lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
     }
+
+    delete[] saved_entries;
+    saved_entries = 0;
 }
 
 /** @brief Put the rotation curves back. */

@@ -18,12 +18,20 @@
 #include "overlays/lib/scene_objects.h"
 #include "overlays/lib/emission.h"
 
-s32 func_004B3D60(void* object)
+/**
+ * @brief Virtual slot 0x1C; nothing calls or overrides it.
+ * @return Always zero.
+ */
+s32 LibAnimation::func_slot1C()
 {
     return 0;
 }
 
-s32 func_004B3D70(void* object)
+/**
+ * @brief Virtual slot 0x20; nothing calls or overrides it.
+ * @return Always zero.
+ */
+s32 LibAnimation::func_slot20()
 {
     return 0;
 }

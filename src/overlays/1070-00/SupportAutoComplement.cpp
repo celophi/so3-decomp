@@ -1,5 +1,4 @@
-#include "include_asm.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1070-00/debug_build.h"
@@ -15,34 +14,36 @@ void FieldMotionBlend::restore_saved_entries(LibAnimation* playing)
 {
     FieldSavedChannelEntry* entry = saved_entries;
 
-    if (entry)
+    if (!entry)
     {
-        if (playing == animation)
-        {
-            for (s32 i = 0; i < saved_count; i++, entry++)
-            {
-                LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
-
-                if (channel)
-                {
-                    release_slerp_track(channel);
-                }
-
-                lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
-            }
-        }
-        else
-        {
-            for (s32 i = 0; i < saved_count; i++, entry++)
-            {
-                // A bug in this build: these are rotation curves, and their keys belong to the animation file.
-                release_slerp_track(entry->channel);
-            }
-        }
-
-        delete[] saved_entries;
-        saved_entries = 0;
+        return;
     }
+
+    if (playing == animation)
+    {
+        for (s32 i = 0; i < saved_count; i++, entry++)
+        {
+            LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
+
+            if (channel)
+            {
+                release_slerp_track(channel);
+            }
+
+            lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < saved_count; i++, entry++)
+        {
+            // A bug in this build: these are rotation curves, and their keys belong to the animation file.
+            release_slerp_track(entry->channel);
+        }
+    }
+
+    delete[] saved_entries;
+    saved_entries = 0;
 }
 
 /** @brief Destroy the blend; its owner restores the curves first. */
@@ -74,8 +75,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
         if (entry && entry->type == LIB_ANIMATION_TYPE_ROTATION_CURVE)
         {
             saved->save(index, entry, curve);
-            replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
-            set_first_pose(replacement, curve);
+            make_stand_in(curve, replacement);
             lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
             saved++;
             count++;
@@ -87,17 +87,17 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
     if (count > 0)
     {
         void* heap = resident_exchange_allocation_heap(0);
-        u32 size = count * sizeof(FieldSavedChannelEntry);
         saved_entries = new (43, g_support_auto_complement_cpp_name) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
         {
-            memcpy(saved_entries, scratch, size);
+            memcpy(saved_entries, scratch, count * sizeof(FieldSavedChannelEntry));
         }
     }
 
-    operator delete(scratch);
+    // An array, but the game frees it with plain delete
+    delete scratch;
 }
 
 /** @brief Delete the keys unless someone else owns them. */

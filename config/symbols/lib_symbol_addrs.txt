@@ -2605,8 +2605,8 @@ func_slot08__25LibSlerpQuaternionHistoryFv = 0x004B3D40; // type:func size:0x8
 func_slot08__22LibLinearVectorHistoryFv = 0x004B3D50; // type:func size:0x8
 
 // animation_channels.cpp
-func_004B3D60__FPv = 0x004B3D60; // type:func
-func_004B3D70__FPv = 0x004B3D70; // type:func
+func_slot1C__12LibAnimationFv = 0x004B3D60; // type:func
+func_slot20__12LibAnimationFv = 0x004B3D70; // type:func
 func_004B3D80__FP12LibAnimationPCv = 0x004B3D80; // type:func
 lib_animation_read_channel_pose__FP12LibAnimationP18LibAnimationTarget = 0x004B3DE0; // type:func size:0x5D4
 lib_animation_apply__FP12LibAnimationfi = 0x004B43C0; // type:func

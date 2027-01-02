@@ -1,5 +1,4 @@
-#include "include_asm.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "sdk/main/libc_guess_0013A4C0.h"
 #include "overlays/lib/tracks.h"
 
@@ -8,23 +7,25 @@ void FieldMotionBlend::restore_saved_entries()
 {
     FieldSavedChannelEntry* entry = saved_entries;
 
-    if (entry)
+    if (!entry)
     {
-        for (s32 i = 0; i < saved_count; i++, entry++)
+        return;
+    }
+
+    for (s32 i = 0; i < saved_count; i++, entry++)
+    {
+        LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
+
+        if (channel)
         {
-            LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
-
-            if (channel)
-            {
-                release_slerp_track(channel);
-            }
-
-            lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+            release_slerp_track(channel);
         }
 
-        delete[] saved_entries;
-        saved_entries = 0;
+        lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
     }
+
+    delete[] saved_entries;
+    saved_entries = 0;
 }
 
 /** @brief Put the rotation curves back. */
@@ -57,8 +58,7 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
         if (entry && entry->type == LIB_ANIMATION_TYPE_ROTATION_CURVE)
         {
             saved->save(index, entry, curve);
-            replacement = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
-            set_first_pose(replacement, curve);
+            make_stand_in(curve, replacement);
             lib_animation_set_entry_channel(animation, index, replacement, LIB_ANIMATION_KIND_ROTATION, LIB_ANIMATION_TYPE_SLERP, entry->flags);
             count++;
             saved++;
@@ -75,17 +75,17 @@ FieldMotionBlend::FieldMotionBlend(LibAnimation* animation, float duration, void
     if (count > 0)
     {
         void* heap = resident_exchange_allocation_heap(0);
-        u32 size = count * sizeof(FieldSavedChannelEntry);
         saved_entries = new(0) FieldSavedChannelEntry[count];
         resident_exchange_allocation_heap(heap);
 
         if (saved_entries)
         {
-            memcpy(saved_entries, scratch, size);
+            memcpy(saved_entries, scratch, count * sizeof(FieldSavedChannelEntry));
         }
     }
 
-    operator delete(scratch);
+    // An array, but the game frees it with plain delete
+    delete scratch;
 }
 
 /**

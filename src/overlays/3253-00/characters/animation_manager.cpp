@@ -235,34 +235,36 @@ void FieldMotionBlend::restore_saved_entries(LibAnimation* playing)
 {
     FieldSavedChannelEntry* entry = saved_entries;
 
-    if (entry)
+    if (!entry)
     {
-        if (playing == animation)
-        {
-            for (s32 i = 0; i < saved_count; i++, entry++)
-            {
-                LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
-
-                if (channel)
-                {
-                    release_slerp_track(channel);
-                }
-
-                lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
-            }
-        }
-        else
-        {
-            for (s32 i = 0; i < saved_count; i++, entry++)
-            {
-                // A bug in this build: these are rotation curves, and their keys belong to the animation file.
-                release_slerp_track(entry->channel);
-            }
-        }
-
-        delete[] saved_entries;
-        saved_entries = 0;
+        return;
     }
+
+    if (playing == animation)
+    {
+        for (s32 i = 0; i < saved_count; i++, entry++)
+        {
+            LibTrackRoot* channel = lib_animation_channel_at(animation, entry->index, 0);
+
+            if (channel)
+            {
+                release_slerp_track(channel);
+            }
+
+            lib_animation_set_entry_channel(animation, entry->index, entry->channel, entry->kind, entry->type, entry->flags);
+        }
+    }
+    else
+    {
+        for (s32 i = 0; i < saved_count; i++, entry++)
+        {
+            // A bug in this build: these are rotation curves, and their keys belong to the animation file.
+            release_slerp_track(entry->channel);
+        }
+    }
+
+    delete[] saved_entries;
+    saved_entries = 0;
 }
 
 /** @brief Destroy the blend; its owner restores the curves first. */

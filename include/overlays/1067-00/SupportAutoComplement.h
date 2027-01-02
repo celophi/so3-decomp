@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_ANIMATION_CHANNELS_H
-#define SO3_OVERLAYS_1067_00_ANIMATION_CHANNELS_H
+#ifndef SO3_OVERLAYS_1067_00_SUPPORT_AUTO_COMPLEMENT_H
+#define SO3_OVERLAYS_1067_00_SUPPORT_AUTO_COMPLEMENT_H
 
 #include "types.h"
 #include "overlays/lib/animation.h"
@@ -74,23 +74,6 @@ static inline void release_slerp_track(LibTrackRoot* track)
     track->release();
 }
 
-/**
- * @brief Give a new slerp track one key: a rotation curve's first pose.
- * @param track Track to fill.
- * @param curve Rotation curve.
- */
-static inline void set_first_pose(LibPooledSlerpQuaternionTrack* track, LibTrackRoot* curve)
-{
-#ifdef SO3_FIELD_1070
-    track->allocate_keys(1);
-#else
-    track->allocate_keys(curve->get_key_capacity() + 1);
-#endif
-    LibVector4 pose;
-    curve->evaluate(0.0f, &pose);
-    track->append_key(&pose, 0, 0, 0.0f);
-}
-
 /** Tracks for rotations that turn straight from one key to the next. */
 extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_pool;
 
@@ -100,5 +83,24 @@ extern LibTrackPool<LibPooledSlerpQuaternionTrack>* g_slerp_quaternion_track_poo
  * @return The track with its state reset, or null when there is no pool or every slot is used.
  */
 LibPooledSlerpQuaternionTrack* slerp_quaternion_track_pool_allocate(LibTrackPool<LibPooledSlerpQuaternionTrack>* pool);
+
+/**
+ * @brief Take a slerp track from the pool and give it one key: a rotation curve's first pose.
+ * @param curve Rotation curve.
+ * @param track Receives the track.
+ */
+static inline void make_stand_in(LibTrackRoot* curve, LibPooledSlerpQuaternionTrack*& track)
+{
+    track = slerp_quaternion_track_pool_allocate(g_slerp_quaternion_track_pool);
+#ifdef SO3_FIELD_1070
+    track->allocate_keys(1);
+#else
+    // Room for the whole curve, though only one key is ever stored
+    track->allocate_keys(curve->get_key_capacity() + 1);
+#endif
+    LibVector4 pose;
+    curve->evaluate(0.0f, &pose);
+    track->append_key(&pose, 0, 0, 0.0f);
+}
 
 #endif

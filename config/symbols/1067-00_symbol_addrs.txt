@@ -264,7 +264,7 @@ __dt__15FieldMotionListFv = 0x001E8E50; // type:func
 __ct__15FieldMotionListFv = 0x001E8F50; // type:func
 __dt__15FieldUpdateListFv = 0x001E8FF0; // type:func
 
-// animation_channels.cpp
+// SupportAutoComplement.cpp
 restore_saved_entries__16FieldMotionBlendFv = 0x001E9050; // type:func
 __dt__16FieldMotionBlendFv = 0x001E9120; // type:func
 __ct__16FieldMotionBlendFP12LibAnimationfPv = 0x001E9180; // type:func

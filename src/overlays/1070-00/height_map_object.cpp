@@ -61,7 +61,7 @@
 #include "overlays/1067-00/map_object_inlines.h"
 #include "main/decode.h"
 #include "overlays/1067-00/FldSavedState.h"
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "overlays/1067-00/curve_tracks.h"
 #include "overlays/lib/tracks.h"
 #include "overlays/1067-00/BlockEffect.h"

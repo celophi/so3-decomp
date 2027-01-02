@@ -2109,7 +2109,7 @@ set_parameters__15FieldMotionListFUiUsfffff = 0x00263B20; // type:func allow_dup
 __dt__15FieldMotionListFv = 0x00263B70; // type:func
 __ct__15FieldMotionListFv = 0x00263CA0; // type:func
 
-// animation_channels.cpp
+// SupportAutoComplement.cpp
 restore_saved_entries__16FieldMotionBlendFP12LibAnimation = 0x00263D30; // type:func
 __dt__16FieldMotionBlendFv = 0x00263E50; // type:func
 __ct__16FieldMotionBlendFP12LibAnimationfPv = 0x00263EA0; // type:func

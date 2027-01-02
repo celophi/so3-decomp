@@ -1,7 +1,7 @@
 #ifndef SO3_OVERLAYS_3454_00_BATTLE_MOTION_INLINES_H
 #define SO3_OVERLAYS_3454_00_BATTLE_MOTION_INLINES_H
 
-#include "overlays/1067-00/animation_channels.h"
+#include "overlays/1067-00/SupportAutoComplement.h"
 #include "overlays/3454-00/battle_motion.h"
 
 /** @brief End the blend from the last motion, if one is running. */
