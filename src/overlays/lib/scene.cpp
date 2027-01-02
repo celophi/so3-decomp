@@ -1314,10 +1314,10 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
         func_0043AFA0(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
         break;
     case 2:
-        func_0043AF80(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
+        set_sphere_emission(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
         break;
     case 3:
-        func_0043AF60(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
+        set_sphere_shell_emission(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
         break;
     case 4:
         func_0043AF20(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
@@ -1329,7 +1329,7 @@ void* LibScene::create_emitter_entry(void* unk1, void* unk2, void* record)
         func_0043AF00(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
         break;
     case 7:
-        func_0043AEE0(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
+        set_cylinder_emission(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);
         break;
     case 8:
         func_0043AEC0(emitter, as_quadword(FieldVec4A(source->unkac, source->unkb0, source->unkb4, 1.0f)), source->unkb8);

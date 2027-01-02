@@ -69,8 +69,8 @@ void func_0043AEA0(void* object, const unsigned __int128* vector, float amount);
 /** Store a 128-bit vector and an amount. */
 void func_0043AEC0(void* object, const unsigned __int128* vector, float amount);
 
-/** Store a 128-bit vector and an amount. */
-void func_0043AEE0(void* object, const unsigned __int128* vector, float amount);
+/** Let new particles appear anywhere in an upright cylinder of a size. */
+void set_cylinder_emission(void* object, const unsigned __int128* vector, float amount);
 
 /** Store a 128-bit vector and an amount. */
 void func_0043AF00(void* object, const unsigned __int128* vector, float amount);
@@ -78,11 +78,11 @@ void func_0043AF00(void* object, const unsigned __int128* vector, float amount);
 /** Store a 128-bit vector and an amount. */
 void func_0043AF20(void* object, const unsigned __int128* vector, float amount);
 
-/** Store a 128-bit vector and an amount. */
-void func_0043AF60(void* object, const unsigned __int128* vector, float amount);
+/** Let new particles appear on the surface of a sphere of a size. */
+void set_sphere_shell_emission(void* object, const unsigned __int128* vector, float amount);
 
-/** Store a 128-bit vector and an amount. */
-void func_0043AF80(void* object, const unsigned __int128* vector, float amount);
+/** Let new particles appear anywhere in a sphere of a size. */
+void set_sphere_emission(void* object, const unsigned __int128* vector, float amount);
 
 /** Store a 128-bit vector and an amount. */
 void func_0043AFA0(void* object, const unsigned __int128* vector, float amount);

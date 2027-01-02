@@ -601,7 +601,7 @@ void BattleChimeraActor::update_skill_1()
             }
 
             float* yaw = &angle.y;
-            func_004CDA40(&angles, &self->rotation);
+            ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)&self->rotation);
             *yaw = angles.y;
             angle.z = 0.0f;
             angle.w = 1.0f;

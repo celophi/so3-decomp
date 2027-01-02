@@ -84,7 +84,7 @@ void LibTransform::update()
 
             LibVector4 angles;
             const float* camera_angles = camera->rotation_angles;
-            angles.func_004CDA40(&orientation);
+            angles.set_angles_from_quaternion(&orientation);
 
             if (draw_flags & LIB_DRAW_FACE_CAMERA_X)
             {

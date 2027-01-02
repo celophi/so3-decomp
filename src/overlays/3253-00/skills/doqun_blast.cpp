@@ -16,7 +16,6 @@
 
 class BattleActor;
 
-struct Battle3ACC50Object;
 
 /**
  * @brief Hit one actor with the blast and show the effect at the point of contact.
@@ -193,7 +192,7 @@ void BattlePeppitaActor::update_doqun_blast()
 
                     if (other != 0 && other != target && side == get_actor_side(other) && !other->is_down() &&
                         !is_out_of_battle((const BattleObjectB84*)other) &&
-                        (battle_point_near_actor((Battle3ACC50Object*)&contact, (BattleActor*)other, reach) & 0xFF))
+                        (battle_point_near_actor(&contact, (BattleActor*)other, reach) & 0xFF))
                     {
                         hit_actor_with_doqun_blast(other, 0);
                     }

@@ -104,7 +104,8 @@ public:
     s32 hp_damage;
     s32 mp_damage;
     s32 pair_index;
-    u8 unk528[0x8];
+    u8 has_missed;
+    u8 unk529[0x7];
 };
 
 /**

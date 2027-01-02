@@ -53,7 +53,7 @@ void BattleSuccubusShot::update()
 
     if (node != 0)
     {
-        func_004CDA40(&angles, node_rotation);
+        ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)node_rotation);
         angles.x += 0.31415927f * g_frame_ticks;
         angles.w = 1.0f;
 
@@ -353,7 +353,7 @@ void charm_actors_near_succubus(Battle36B840Object2* self, void* position, float
             }
 
             if (j == charmed_count && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
-                battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)((s32)actor), radius) &&
+                battle_point_near_actor(&center, (BattleActor*)((s32)actor), radius) &&
                 ((character_id = actor->record->character_id, character_id == 1) || character_id == 4 || character_id == 6 || character_id == 7))
             {
                 actor->confuse_actor();

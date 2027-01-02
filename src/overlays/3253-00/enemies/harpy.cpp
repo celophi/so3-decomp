@@ -183,7 +183,7 @@ void BattleHarpyActor::update_skill_4()
                                     {
                                         if (is_slot_used(particle_slots, slot) &&
                                             (vu0_apply_matrix(static_cast<LibGridEmitter<LibMovingCell>*>(particles)->transform_rows, &particles->get_cell(slot)->position, &particle_position),
-                                             battle_point_near_actor((Battle3ACC50Object*)&particle_position, (BattleActor*)actor, 1.0f)))
+                                             battle_point_near_actor(&particle_position, (BattleActor*)actor, 1.0f)))
                                         {
                                             battle_apply_attack_hit(this, actor, &particle_position, 1, action, 0, 0x100, 0, 0);
                                             clear_slot_used(particle_slots, slot);

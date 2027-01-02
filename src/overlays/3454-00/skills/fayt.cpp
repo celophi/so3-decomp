@@ -753,7 +753,7 @@ u8 update_long_light_attack(BattleFaytActor* self)
 
         if (!(self->action_timer < 1.0f))
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&self->position, 2, self->radius);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)&self->position, 2, self->radius);
             self->action_timer = 0.0f;
         }
     }

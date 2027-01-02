@@ -1,14 +1,9 @@
 #include "overlays/3454-00/characters/character_element3.h"
-#include "overlays/3454-00/effects/item_effect.h"
+#include "overlays/3454-00/effects/BtlItemEffect.h"
 #include "overlays/3454-00/characters/character_damage.h"
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
-
-struct Battle3C0FB0Object;
-struct Battle3C2260Object;
-struct Battle3C3900Object;
-struct Battle3C46C0Object;
 
 /**
  * @brief Start the counterattack that the factors of an actor give when it is hit.
@@ -25,8 +20,8 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
     FieldVec4A weak_position;
     BattleAddedAttackSettings full_request;
     FieldVec4A full_position;
-    BattleAddedRingShots* weak_effect;
-    BattleAddedRingShots* full_effect;
+    BattleItemLightBall* weak_effect;
+    BattleItemLightBall* full_effect;
 
     if (g_battle->status->phase <= 4)
     {
@@ -40,14 +35,9 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
             weak_request.position = &weak_position;
             weak_request.hp_damage = hp_damage >> 2;
             weak_request.mp_damage = mp_damage >> 2;
-            weak_effect = (BattleAddedRingShots*)operator new(0x3D0, 0);
+            weak_effect = new (0) BattleItemLightBall;
 
-            if (weak_effect != 0)
-            {
-                weak_effect = (BattleAddedRingShots*)func_003C3900((Battle3C3900Object*)weak_effect);
-            }
-
-            if (weak_effect != 0 && start_added_ring_shots((BattleAddedRingShots*)weak_effect, &weak_request, 8, 1) == 0)
+            if (weak_effect != 0 && weak_effect->start(&weak_request, 8, 1) == 0)
             {
                 weak_effect->destroy();
                 FlushCache(0);
@@ -63,14 +53,9 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
             full_request.hp_damage = hp_damage;
             full_request.mp_damage = mp_damage;
             full_request.position = &full_position;
-            full_effect = (BattleAddedRingShots*)operator new(0x3D0, 0);
+            full_effect = new (0) BattleItemLightBall;
 
-            if (full_effect != 0)
-            {
-                full_effect = (BattleAddedRingShots*)func_003C3900((Battle3C3900Object*)full_effect);
-            }
-
-            if (full_effect != 0 && start_added_ring_shots((BattleAddedRingShots*)full_effect, &full_request, 8, 1) == 0)
+            if (full_effect != 0 && full_effect->start(&full_request, 8, 1) == 0)
             {
                 full_effect->destroy();
                 FlushCache(0);
@@ -94,7 +79,6 @@ void BattleActor::start_counter_attack(BattleActor* attacker, s32 hp_damage, s32
  * @param hp_damage HP damage of the hit.
  * @param mp_damage MP damage of the hit.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* position, s32 hit_kind, s32 action, s32 hp_damage, s32 mp_damage)
 {
     BattleAddedAttackSettings request;
@@ -117,14 +101,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x179:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        BattleAddedRollingShot* effect_179 = new (0) BattleAddedRollingShot;
+                        BattleItemStar* effect_179 = new (0) BattleItemStar;
 
                         if (effect_179 != 0)
                         {
                             effect_179->source_attack_number = action;
                         }
 
-                        if (effect_179 != 0 && effect_179->start_added_rolling_shot(&request) == 0)
+                        if (effect_179 != 0 && effect_179->start(&request) == 0)
                         {
                             effect_179->destroy();
                             FlushCache(0);
@@ -135,19 +119,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x17A:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        BattleAddedHomingShots* effect_17a = (BattleAddedHomingShots*)operator new(0x310, 0);
-
-                        if (effect_17a != 0)
-                        {
-                            effect_17a = (BattleAddedHomingShots*)func_003C46C0((Battle3C46C0Object*)effect_17a);
-                        }
+                        BattleItemFire* effect_17a = new (0) BattleItemFire;
 
                         if (effect_17a != 0)
                         {
                             effect_17a->source_attack_number = action;
                         }
 
-                        if (effect_17a != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_17a, &request, 1) == 0)
+                        if (effect_17a != 0 && effect_17a->start(&request, 1) == 0)
                         {
                             effect_17a->destroy();
                             FlushCache(0);
@@ -158,14 +137,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x17B:
                         request.hp_damage = hp_damage;
                         request.mp_damage = mp_damage;
-                        BattleAddedDivingShot* effect_17b = new (0) BattleAddedDivingShot;
+                        BattleItemShockWave* effect_17b = new (0) BattleItemShockWave;
 
                         if (effect_17b != 0)
                         {
                             effect_17b->source_attack_number = action;
                         }
 
-                        if (effect_17b != 0 && effect_17b->start_added_diving_shot(&request) == 0)
+                        if (effect_17b != 0 && effect_17b->start(&request) == 0)
                         {
                             effect_17b->destroy();
                             FlushCache(0);
@@ -176,19 +155,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1A8:
                         request.hp_damage = hp_damage >> 3;
                         request.mp_damage = mp_damage >> 3;
-                        BattleAddedRingShots* effect_1a8 = (BattleAddedRingShots*)operator new(0x3D0, 0);
-
-                        if (effect_1a8 != 0)
-                        {
-                            effect_1a8 = (BattleAddedRingShots*)func_003C3900((Battle3C3900Object*)effect_1a8);
-                        }
+                        BattleItemLightBall* effect_1a8 = new (0) BattleItemLightBall;
 
                         if (effect_1a8 != 0)
                         {
                             effect_1a8->source_attack_number = action;
                         }
 
-                        if (effect_1a8 != 0 && start_added_ring_shots((BattleAddedRingShots*)effect_1a8, &request, 6, 0) == 0)
+                        if (effect_1a8 != 0 && effect_1a8->start(&request, 6, 0) == 0)
                         {
                             effect_1a8->destroy();
                             FlushCache(0);
@@ -199,19 +173,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1A9:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        BattleAddedHomingShots* effect_1a9 = (BattleAddedHomingShots*)operator new(0x310, 0);
-
-                        if (effect_1a9 != 0)
-                        {
-                            effect_1a9 = (BattleAddedHomingShots*)func_003C46C0((Battle3C46C0Object*)effect_1a9);
-                        }
+                        BattleItemFire* effect_1a9 = new (0) BattleItemFire;
 
                         if (effect_1a9 != 0)
                         {
                             effect_1a9->source_attack_number = action;
                         }
 
-                        if (effect_1a9 != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_1a9, &request, 3) == 0)
+                        if (effect_1a9 != 0 && effect_1a9->start(&request, 3) == 0)
                         {
                             effect_1a9->destroy();
                             FlushCache(0);
@@ -222,19 +191,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1AA:
                         request.hp_damage = hp_damage >> 3;
                         request.mp_damage = mp_damage >> 3;
-                        BattleAddedScatterShots* effect_1aa = (BattleAddedScatterShots*)operator new(0x390, 0);
-
-                        if (effect_1aa != 0)
-                        {
-                            effect_1aa = (BattleAddedScatterShots*)func_003C2260((Battle3C2260Object*)effect_1aa);
-                        }
+                        BattleItemThunder* effect_1aa = new (0) BattleItemThunder;
 
                         if (effect_1aa != 0)
                         {
                             effect_1aa->source_attack_number = action;
                         }
 
-                        if (effect_1aa != 0 && start_added_scatter_shots((BattleAddedScatterShots*)effect_1aa, &request) == 0)
+                        if (effect_1aa != 0 && effect_1aa->start(&request) == 0)
                         {
                             effect_1aa->destroy();
                             FlushCache(0);
@@ -245,19 +209,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x1AB:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        BattleAddedRollingShot* effect_1ab = (BattleAddedRollingShot*)operator new(0x300, 0);
-
-                        if (effect_1ab != 0)
-                        {
-                            effect_1ab = (BattleAddedRollingShot*)func_003C0FB0((Battle3C0FB0Object*)effect_1ab);
-                        }
+                        BattleItemIceBullet* effect_1ab = new (0) BattleItemIceBullet;
 
                         if (effect_1ab != 0)
                         {
                             effect_1ab->source_attack_number = action;
                         }
 
-                        if (effect_1ab != 0 && start_added_blast_shots((BattleAddedRollingShot*)effect_1ab, &request) == 0)
+                        if (effect_1ab != 0 && effect_1ab->start(&request) == 0)
                         {
                             effect_1ab->destroy();
                             FlushCache(0);
@@ -268,19 +227,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x28E:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        BattleAddedRingShots* effect_28e = (BattleAddedRingShots*)operator new(0x3D0, 0);
-
-                        if (effect_28e != 0)
-                        {
-                            effect_28e = (BattleAddedRingShots*)func_003C3900((Battle3C3900Object*)effect_28e);
-                        }
+                        BattleItemLightBall* effect_28e = new (0) BattleItemLightBall;
 
                         if (effect_28e != 0)
                         {
                             effect_28e->source_attack_number = action;
                         }
 
-                        if (effect_28e != 0 && start_added_ring_shots((BattleAddedRingShots*)effect_28e, &request, 6, 0) == 0)
+                        if (effect_28e != 0 && effect_28e->start(&request, 6, 0) == 0)
                         {
                             effect_28e->destroy();
                             FlushCache(0);
@@ -291,19 +245,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x28F:
                         request.hp_damage = hp_damage >> 1;
                         request.mp_damage = mp_damage >> 1;
-                        BattleAddedHomingShots* effect_28f = (BattleAddedHomingShots*)operator new(0x310, 0);
-
-                        if (effect_28f != 0)
-                        {
-                            effect_28f = (BattleAddedHomingShots*)func_003C46C0((Battle3C46C0Object*)effect_28f);
-                        }
+                        BattleItemFire* effect_28f = new (0) BattleItemFire;
 
                         if (effect_28f != 0)
                         {
                             effect_28f->source_attack_number = action;
                         }
 
-                        if (effect_28f != 0 && start_added_homing_shots((BattleAddedHomingShots*)effect_28f, &request, 3) == 0)
+                        if (effect_28f != 0 && effect_28f->start(&request, 3) == 0)
                         {
                             effect_28f->destroy();
                             FlushCache(0);
@@ -314,19 +263,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x290:
                         request.hp_damage = hp_damage >> 2;
                         request.mp_damage = mp_damage >> 2;
-                        BattleAddedScatterShots* effect_290 = (BattleAddedScatterShots*)operator new(0x390, 0);
-
-                        if (effect_290 != 0)
-                        {
-                            effect_290 = (BattleAddedScatterShots*)func_003C2260((Battle3C2260Object*)effect_290);
-                        }
+                        BattleItemThunder* effect_290 = new (0) BattleItemThunder;
 
                         if (effect_290 != 0)
                         {
                             effect_290->source_attack_number = action;
                         }
 
-                        if (effect_290 != 0 && start_added_scatter_shots((BattleAddedScatterShots*)effect_290, &request) == 0)
+                        if (effect_290 != 0 && effect_290->start(&request) == 0)
                         {
                             effect_290->destroy();
                             FlushCache(0);
@@ -337,19 +281,14 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                     case 0x291:
                         request.hp_damage = hp_damage >> 1;
                         request.mp_damage = mp_damage >> 1;
-                        BattleAddedRollingShot* effect_291 = (BattleAddedRollingShot*)operator new(0x300, 0);
-
-                        if (effect_291 != 0)
-                        {
-                            effect_291 = (BattleAddedRollingShot*)func_003C0FB0((Battle3C0FB0Object*)effect_291);
-                        }
+                        BattleItemIceBullet* effect_291 = new (0) BattleItemIceBullet;
 
                         if (effect_291 != 0)
                         {
                             effect_291->source_attack_number = action;
                         }
 
-                        if (effect_291 != 0 && start_added_blast_shots((BattleAddedRollingShot*)effect_291, &request) == 0)
+                        if (effect_291 != 0 && effect_291->start(&request) == 0)
                         {
                             effect_291->destroy();
                             FlushCache(0);
@@ -357,8 +296,8 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                         }
 
                         break;
-                    case 380:
-                        g_battle->app->item_effects->show_item_result(380, (BattleActor*)target, this, 1, 1);
+                    case 0x17C:
+                        g_battle->app->item_effects->show_item_result(0x17C, (BattleActor*)target, this, 1, 1);
                         s32 target_hp_damage = hp_damage >> 1;
 
                         if (hp_damage < 0)
@@ -373,8 +312,8 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             target_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        ::apply_effect_hit(this, (BattleActor*)target, target_hp_damage, target_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8,
-                                         action);
+                        ::apply_effect_hit(this, (BattleActor*)target, target_hp_damage, target_mp_damage, &target->position, (void*)position, ELEMENT_WIND,
+                                           action);
                         break;
                     case 0x17D:
                         g_battle->app->item_effects->show_item_result(0x17D, this, this, 1, 1);
@@ -392,7 +331,7 @@ void BattleActor::start_added_attack(BattleActor* target, const FieldVec4A* posi
                             own_mp_damage = (mp_damage + 1) >> 1;
                         }
 
-                        ::apply_effect_hit(this, this, own_hp_damage, own_mp_damage, (FieldVec4A*)((u8*)target + 0x60), (void*)position, 8, action);
+                        ::apply_effect_hit(this, this, own_hp_damage, own_mp_damage, &target->position, (void*)position, ELEMENT_WIND, action);
                         break;
                     }
                 }

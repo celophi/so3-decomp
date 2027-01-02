@@ -375,7 +375,7 @@ void BattleCommonSkillEffect::update()
             BattleActor* actor = (BattleActor*)actor_list->actors[i];
 
             if (actor != 0 && side == get_actor_side((BattleActor*)actor) && !actor->is_down() &&
-                !is_out_of_battle((const BattleObjectB84*)actor) && battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)actor, 30.0f))
+                !is_out_of_battle((const BattleObjectB84*)actor) && battle_point_near_actor(&position, (BattleActor*)actor, 30.0f))
             {
                 resident_sound_play_at(g_sound, 0xC, actor->sound_emitter, 0, 0, 0x68, 0x898);
                 void* results = g_battle->bonus_values;

@@ -486,7 +486,7 @@ void BattleEnemyAlbelActor::update_skill_2()
 
         break;
     case 2:
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
+        g_battle->app->dust_bursts->add_burst(&position, 2, radius);
         action_timer += g_frame_ticks;
         float speed_x = ee_abs(this->velocity.x);
         float speed_z = ee_abs(this->velocity.z);

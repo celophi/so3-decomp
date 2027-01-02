@@ -416,7 +416,7 @@ void BattleGrapeVineActor::create_grape_vine_root(s32 down_chance, float forward
             root_attack.object->set_window_sound(window_index, 0x18D);
         }
 
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&root_position, 0, 10.0f);
+        g_battle->app->dust_bursts->add_burst((FieldVec4A*)&root_position, 0, 10.0f);
         resident_sound_play_at(g_sound, 0x1B9, root_attack.object->sound_emitter, 0, 0, 0x7F, 0x5DC);
     }
 }
@@ -545,7 +545,7 @@ void BattleGrapeVineActor::update_skill_2()
             launch_angles.x = 0.08726646f;
             Battle340630Object3* mouth_node;
             float* angle = &launch_angles.y;
-            func_004CDA40(&angles, &rotation);
+            ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)&rotation);
             *angle = angles.y;
             launch_angles.z = 0.0f;
             launch_angles.w = 1.0f;

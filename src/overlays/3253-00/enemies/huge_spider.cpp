@@ -199,7 +199,7 @@ void BattleHugeSpiderActor::scatter_huge_spider_sticky_waves(s32 count, s32 only
     FieldVec4A angles;
     float distance;
     float angle;
-    ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&rotation);
+    ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)&rotation);
 
     float facing = angles.y;
 

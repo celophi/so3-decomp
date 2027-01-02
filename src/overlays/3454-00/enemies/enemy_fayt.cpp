@@ -1525,7 +1525,7 @@ u8 update_enemy_fayt_slide_attack(Battle30B4D0Object2* self)
 
         if (!(self->unk678 < 1.0f))
         {
-            func_003BCBE0((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)self->unk60, 2, self->unk520);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)self->unk60, 2, self->unk520);
             self->unk678 = 0.0f;
         }
     }

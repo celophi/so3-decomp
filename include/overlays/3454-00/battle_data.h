@@ -16,6 +16,7 @@ class BattleDebugTextLayer;
 #endif
 class BattleDecompressor;
 class BattleDiscError;
+class BattleGroundDust;
 class BattleMagicManager;
 class BattleOcclusionFader;
 class BattleSequencerManager;
@@ -664,7 +665,7 @@ public:
     BattleEffectTextures* effect_textures;
     BattleHitMarks* hit_marks;
     u8 unkec[0x4];
-    void* dust_bursts;
+    BattleGroundDust* dust_bursts;
 #ifndef SO3_BATTLE_3253
     class BattleVersusResult* versus_result;
 #endif

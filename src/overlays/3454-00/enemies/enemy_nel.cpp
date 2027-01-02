@@ -309,7 +309,7 @@ void BattleEnemyNelActor::update_skill_4()
         lib_quaternion_from_euler((FieldVec4B*)&this->rotation, (const float*)&angles);
         vu0_scale_xyz(&velocity2, &direction2, new_speed);
         knock_back_actor((BattleActor*)this, (FieldVec4A*)&velocity2, (s32)0, (s32)1);
-        func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 2, radius);
+        g_battle->app->dust_bursts->add_burst(&this->position, 2, radius);
         BattleUraoukaSakkouEffect* skill_effect2 = (BattleUraoukaSakkouEffect*)this->skill_effect.object;
         bool is_loaded3 = this->skill_effect.is_registered();
 
@@ -1980,7 +1980,7 @@ void BattleEnemyNelActor::update_enemy_nel_slide_attack()
     case 1:
         if (motion_player.get_frame() <= 50.0f)
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
+            g_battle->app->dust_bursts->add_burst(&position, 2, radius);
             return;
         }
 

@@ -44,7 +44,6 @@ struct Battle275090Object4;
 struct Battle2773B0Object4;
 class Battle277C90Object4;
 struct Battle290590Object3;
-struct Battle3BCBE0Object2;
 class FieldVec4A;
 
 struct BattleObjectB84;
@@ -1225,7 +1224,7 @@ void BattlePlayerActor::update_dash_attack_loop(float run_frame, float end_frame
 
         break;
     case 2:
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
+        g_battle->app->dust_bursts->add_burst(&position, 2, radius);
         action_timer += g_frame_ticks;
         float result2 = ee_abs(velocity.x);
         float result3 = ee_abs(velocity.z);
@@ -1371,7 +1370,7 @@ void BattlePlayerActor::update_dash_attack(float end_frame)
 
         break;
     case 2:
-        func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
+        g_battle->app->dust_bursts->add_burst(&position, 2, radius);
         action_timer += g_frame_ticks;
         float result2 = ee_abs(velocity.x);
         float result3 = ee_abs(velocity.z);

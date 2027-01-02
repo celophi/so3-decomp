@@ -21,7 +21,6 @@ class BattleActor;
 
 struct BattleMotionPlayer;
 
-struct Battle3ACC50Object;
 struct Battle3B1520Object;
 struct Battle3B1590Object2;
 
@@ -274,7 +273,7 @@ void BattlePressEffect::update()
 
                 if (target != 0 && side == get_actor_side(target) && *timer <= 0.0f &&
                     !target->is_down() && !is_out_of_battle((const BattleObjectB84*)target) &&
-                    battle_point_near_actor((Battle3ACC50Object*)&position, (BattleActor*)((s32)target), 140.0f))
+                    battle_point_near_actor(&position, (BattleActor*)((s32)target), 140.0f))
                 {
                     const FieldVec4A& foot = target->position;
                     FieldVec4A point = foot;

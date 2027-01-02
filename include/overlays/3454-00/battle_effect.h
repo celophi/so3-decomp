@@ -13,6 +13,7 @@ class BattleSequencer;
 class BattleShapeLines;
 class LibClass174AC0;
 class LibLight;
+class LibParticleCell;
 class LibParticleEmitter;
 class LibTrackRoot;
 
@@ -106,6 +107,27 @@ enum BattleTargetScaleMode
     SCALE_TO_LARGER_SIDE = 0,
     SCALE_TO_LARGER_SIDE_NARROW = 1,
     SCALE_EACH_SIDE = 2
+};
+
+/** Elements of a hit, one bit each, in the order of BattleActor::elemental_responses. */
+enum BattleElement
+{
+    ELEMENT_NONE = 0,
+    ELEMENT_EARTH = 0x1,
+    ELEMENT_WATER = 0x2,
+    ELEMENT_FIRE = 0x4,
+    ELEMENT_WIND = 0x8
+};
+
+/** Where BattleAddedAttackShot::set_shot_direction sends a shot, as seen from its target. */
+enum BattleShotDirection
+{
+    SHOT_FLIES_AWAY_LEVEL = 1,
+    SHOT_FLIES_TOWARD_MIRRORED = 2,
+    SHOT_FLIES_AT_TARGET = 3,
+    SHOT_FLIES_AWAY_UPWARD = 4,
+    SHOT_FLIES_AWAY_RISING = 5,
+    SHOT_FLIES_ANYWHERE = 6
 };
 
 #define EFFECT_CHILD_COUNT 4
@@ -584,7 +606,7 @@ struct BattleAddedAttackSettings
 
 class FieldVec4A;
 
-/** Battle object with vtable D_15EDC0 in main data. */
+/** Effect of an attack that an item factor adds to a hit, with vtable D_15EDC0 in main data. */
 class BattleAddedAttackShot : public BattleModelEffect
 {
 public:
@@ -600,24 +622,105 @@ public:
     }
 
     /**
+     * @brief Load the model of the effect from the common battle file.
+     * @param model A BattleItemAttackModel.
+     * @return Whether it could be loaded.
+     */
+    bool load_shot_model(s32 model);
+
+    /**
+     * @brief Move the effect and the place its sounds come from.
+     * @param place New position.
+     */
+    void place_effect(const FieldVec4A* place);
+
+    /**
+     * @brief Get one of the emitters of the effect.
+     * @param index Emitter.
+     * @return The emitter, or null.
+     */
+    LibParticleEmitter* get_shot_emitter(s32 index) const;
+
+    /**
+     * @brief Draw the particle of a shot no longer.
+     * @param cell Particle of the shot, which is forgotten.
+     * @param index Number of the particle.
+     */
+    void remove_shot_cell(LibParticleCell*& cell, u32 index);
+
+    /**
+     * @brief Fade the particle of a shot and remove it at the end.
+     * @param cell Particle of the shot, which is forgotten at the end.
+     * @param index Number of the particle.
+     * @param speed Opacity lost per frame.
+     * @param is_gone Receives whether the particle is gone.
+     */
+    void fade_shot_cell(LibParticleCell*& cell, u32 index, float speed, bool& is_gone);
+
+    /**
+     * @brief Hit an actor with a shot. Each hit does up to a sixteenth more than the damage of the effect.
+     * @param actor Actor that is hit.
+     * @param origin Position the hit comes from.
+     * @param place Place of the hit.
+     * @param element A BattleElement.
+     */
+    void hit_actor_with_shot(BattleActor* actor, FieldVec4A* origin, FieldVec4A* place, s32 element);
+
+    /**
+     * @brief Hit the actor that was found last and play the sound of the hit at it.
+     * @param origin Position the hit comes from.
+     * @param element A BattleElement.
+     * @param sound Sound number.
+     */
+    void hit_found_actor(FieldVec4A* origin, s32 element, s32 sound);
+
+    /**
+     * @brief Make room for the sounds of the effect.
+     * @param count Number of sounds that can play at once.
+     */
+    void make_sound_slots(s32 count);
+
+    /** @brief Stop the sequencer and the sounds of the effect and free its sound list. */
+    void stop_shot_sounds();
+
+    /**
+     * @brief Play a sound from the effect, unless all of its sounds are still playing.
+     * @param sound Sound number.
+     * @param pitch Pitch offset.
+     */
+    void play_shot_sound(s32 sound, s32 pitch);
+
+    /**
      * @brief Find an actor of one side near a point and remember it together with the place of the hit.
      * @param point Position to test.
      * @param side Side of the actors to test.
      * @param distance Greatest distance.
      * @return One if there is such an actor.
      */
-    u8 find_shot_hit(void* point, u8 side, float distance);
+    u8 find_shot_hit(FieldVec4A* point, u8 side, float distance);
+
+    /**
+     * @brief Get the place on the surface of an actor that faces a point, at half its height.
+     * @param actor The actor.
+     * @param output Receives the place.
+     * @param point The point.
+     */
+    void get_near_side_of_actor(const BattleActor* actor, FieldVec4A* output, const FieldVec4A* point);
+
+    /**
+     * @brief Turn the flight direction toward the target, unless the target is down.
+     * @param turn_speed Greatest turn per frame, in radians.
+     * @param shot_position Position of the shot, or null for the effect's own.
+     * @param shot_direction Current direction, or null for the effect's own.
+     */
+    void turn_shot_toward_target(float turn_speed, const FieldVec4A* shot_position, const FieldVec4A* shot_direction);
 
     /**
      * @brief Set the flight direction from where the target is.
-     *
-     * The modes are: 1 away on the level, 2 toward it but rising or falling the other way, 3 straight at it, 4 away
-     * and up, 5 away in a high arc, 6 random and up.
-     *
-     * @param mode Mode, 1 to 6. Others mean straight away from the target.
-     * @param position Position of the shot, or null for the effect's own.
+     * @param mode A BattleShotDirection.
+     * @param shot_position Position of the shot, or null for the effect's own.
      */
-    void set_shot_direction(u32 mode, const FieldVec4A* position);
+    void set_shot_direction(u32 mode, const FieldVec4A* shot_position);
 
     FieldVec4A hit_place;
     BattleActor* hit_actor;

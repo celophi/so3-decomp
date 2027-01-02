@@ -144,7 +144,7 @@ void BattleStrayerVoidEffect::update()
 
         if (spin_node != 0)
         {
-            func_004CDA40(&angles, spin_rotation);
+            ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)spin_rotation);
             float angle = angles.y + 0.12566371f * g_frame_ticks;
             angles.y = angle;
 

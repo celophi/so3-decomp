@@ -1644,7 +1644,7 @@ void BattleShockWaveModel::update()
                     if (self->unk949 != 0)
                     {
                         const LibVector4* rotation = (const LibVector4*)self->unk30;
-                        ((LibVector4*)&start_angles)->func_004CDA40(rotation);
+                        ((LibVector4*)&start_angles)->set_angles_from_quaternion(rotation);
                         vu0_load_vf1(&start_angles);
                     }
                     else

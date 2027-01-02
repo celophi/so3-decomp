@@ -551,7 +551,7 @@ void BattleStagBeetleActor::update()
                         LibTransform* target_node = (LibTransform*)this->target->sound_emitter;
                         float delta_x = target_node->transform.m[0][3] - own_node->transform.m[0][3];
                         float delta_z = target_node->transform.m[2][3] - own_node->transform.m[2][3];
-                        ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&this->rotation);
+                        ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)&this->rotation);
                         new_angles = angles;
                         new_angles.y = 1.5707964f - atan2f(delta_z, delta_x);
                         new_angles.w = 1.0f;

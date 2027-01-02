@@ -82,7 +82,7 @@ void BattleCockatriceRockfall::update()
                 self->speed.y = 0.001f;
                 self->speed.z = 0.001f;
                 ((BattleModelObject*)self)->set_model_render_mode(2);
-                func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)&self->position, 0, 20.0f);
+                g_battle->app->dust_bursts->add_burst((FieldVec4A*)&self->position, 0, 20.0f);
                 Battle32F3B0Object2* emitter = (Battle32F3B0Object2*)self->sound_emitter;
                 FieldVec4A center;
                 FieldVec4A size;

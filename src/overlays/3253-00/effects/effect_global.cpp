@@ -77,19 +77,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float
     return 0;
 }
 
-struct Battle3ACC50Object
-{
-    float unk00;
-    float unk04;
-
-    float get_unk04() const
-    {
-        return unk04;
-    }
-
-    float unk08;
-};
-
 /**
  * @brief Test whether a point is within a distance of an actor. The actor counts as an upright cylinder.
  * @param point Point to test.
@@ -97,11 +84,11 @@ struct Battle3ACC50Object
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance)
+u8 battle_point_near_actor(FieldVec4A* point, BattleActor* actor, float distance)
 {
     FieldVec4A offset = actor->position;
-    offset.x -= point->unk00;
-    offset.z -= point->unk08;
+    offset.x -= point->x;
+    offset.z -= point->z;
     float gap = ee_sqrt(offset.x * offset.x + offset.z * offset.z);
     gap -= actor->radius;
 
@@ -109,8 +96,8 @@ u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float 
     {
         float height = actor->height;
 
-        if ((!(offset.y < point->unk04) && offset.y - height <= point->unk04 + distance) ||
-            (!(point->unk04 <= offset.y) && point->unk04 - distance <= offset.y))
+        if ((!(offset.y < point->y) && offset.y - height <= point->y + distance) ||
+            (!(point->y <= offset.y) && point->y - distance <= offset.y))
         {
             return 1;
         }

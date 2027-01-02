@@ -8,7 +8,6 @@
 #include "overlays/3454-00/battle_actor.h"
 
 class BattleActor;
-struct Battle3ACC50Object;
 class BattleActor;
 class LibTransform;
 struct Battle3AD110Object2;
@@ -247,6 +246,6 @@ u8 is_actor_in_cylinder(FieldVec4A* self, BattleActor* actor, float range, float
  * @param distance Largest distance from the cylinder.
  * @return One when the point is near the actor.
  */
-u8 battle_point_near_actor(Battle3ACC50Object* point, BattleActor* actor, float distance);
+u8 battle_point_near_actor(FieldVec4A* point, BattleActor* actor, float distance);
 
 #endif

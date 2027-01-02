@@ -281,7 +281,7 @@ void BattlePorcupineActor::update_skill_1()
 
             if (!(action_timer < 8.0f))
             {
-                func_003B7F70((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 0, 40.0f);
+                g_battle->app->dust_bursts->add_burst(&position, 0, 40.0f);
                 action_timer = 0.0f;
             }
 
@@ -358,7 +358,7 @@ void BattlePorcupineActor::update_attack()
                 ((BattleActor*)self)->loop_motion_section(battle_random() % 3 + 3, 1, 1, 0);
                 self->unk2f98 = 0;
                 self->unk570++;
-                ((LibVector4*)&angles)->func_004CDA40((LibVector4*)&self->unk90);
+                ((LibVector4*)&angles)->set_angles_from_quaternion((LibVector4*)&self->unk90);
                 self->unk2f9c = angles.y;
                 break;
             case 1:
@@ -405,7 +405,7 @@ void BattlePorcupineActor::update_attack()
 
                     if (has_turned != 0)
                     {
-                        ((LibVector4*)&old_angles)->func_004CDA40((LibVector4*)&self->unk90);
+                        ((LibVector4*)&old_angles)->set_angles_from_quaternion((LibVector4*)&self->unk90);
                         new_angles = old_angles;
                         angles_copy = old_angles;
                         new_angles.y = self->unk2f9c;

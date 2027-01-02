@@ -904,7 +904,7 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
                 extent.x = 0.85f * actor->get_unk520();
                 extent.y = 0.1f * actor->get_unk698();
                 extent.z = extent.x;
-                func_0043AEE0(emitter, &extent, 0.0f);
+                set_cylinder_emission(emitter, &extent, 0.0f);
                 float radius = ee_min(actor->get_unk520(), 200.0f);
 
                 if (radius <= 25.0f)
@@ -1641,12 +1641,6 @@ struct Battle3BCBE0Object
 
 class FieldVec4A;
 
-struct Battle3BCBE0Object2
-{
-    u8 unk00[0x220];
-    Battle3BCBE0Object* unk240;
-};
-
 struct Battle3BCBE0ObjectInit : Battle3BCBE0Object
 {
     Battle3BCBE0ObjectInit()
@@ -1670,14 +1664,11 @@ struct Battle3BCBE0ObjectMade : Battle3BCBE0ObjectInit
 
 /**
  * @brief Queue a burst of dust around a position.
- * @param self Object that keeps the list.
  * @param position Center of the burst.
  * @param size Zero for a large burst, one for a medium one, two for a small one.
  * @param radius Radius of the burst.
- * TODO: My guess is that this is dust, because many callers pass the position and the radius of a character.
  */
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
-void func_003B7F70(Battle3BCBE0Object2* self, FieldVec4A* position, u8 size, float radius)
+void BattleGroundDust::add_burst(const FieldVec4A* position, u8 size, float radius)
 {
     Battle3BCBE0Object* request = new (146, g_btl_status_effect_cpp_name) Battle3BCBE0ObjectMade;
 
@@ -1738,15 +1729,15 @@ void func_003B7F70(Battle3BCBE0Object2* self, FieldVec4A* position, u8 size, flo
             break;
         }
 
-        Battle3BCBE0Object* first = self->unk240;
+        Battle3BCBE0Object* first = (Battle3BCBE0Object*)bursts;
 
         if (first != 0)
         {
             first->unk04 = request;
         }
 
-        request->unk08 = self->unk240;
-        self->unk240 = request;
+        request->unk08 = (Battle3BCBE0Object*)bursts;
+        bursts = (Battle3BCE80Object5*)request;
     }
 }
 
@@ -1795,7 +1786,7 @@ void BattleGroundDust::update()
             {
                 do
                 {
-                    func_0043AEE0(emitter, burst->unk20, 0.0f);
+                    set_cylinder_emission(emitter, burst->unk20, 0.0f);
                     float size = burst->unk34;
                     emitter->unk3a0.x = size;
                     emitter->unk3a0.y = size;

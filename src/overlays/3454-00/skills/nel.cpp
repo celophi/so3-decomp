@@ -970,7 +970,7 @@ void BattleNelActor::update_nel_long_light_attack()
     case 1:
         if (motion_player.get_frame() <= 50.0f)
         {
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&position, 2, radius);
+            g_battle->app->dust_bursts->add_burst(&position, 2, radius);
             return;
         }
 

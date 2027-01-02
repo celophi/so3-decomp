@@ -35,7 +35,6 @@ class Battle2A0720Object4;
 struct Battle2F6F40Object16;
 struct BattleGeneralAttack;
 struct Battle2F8B70Object4;
-struct Battle3BCBE0Object2;
 class FieldVec4A;
 
 struct BattleObjectB84;
@@ -996,7 +995,7 @@ void BattleEnemyMirageActor::update_skill_3()
 
             break;
         default:
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)&this->position, 2, radius);
+            g_battle->app->dust_bursts->add_burst(&this->position, 2, radius);
 
             if (!(motion_player.get_frame() < 355.0f))
             {

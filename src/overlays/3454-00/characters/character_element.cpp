@@ -711,7 +711,7 @@ u8 BattleActor::update_escape()
         switch (action_counter4)
         {
         case 0:
-            func_004CDA40(&vector2, &rotation);
+            ((LibVector4*)&vector2)->set_angles_from_quaternion((const LibVector4*)&rotation);
             vector2.y -= 3.1415927f;
             lib_quaternion_from_euler((FieldVec4B*)&vector, (const float*)&vector2);
             turn_target_rotation = vector;

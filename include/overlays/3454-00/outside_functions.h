@@ -75,9 +75,11 @@ void func_0043AEA0(void* object0, void* object1, float value2);
 
 void func_0043AEC0(void* object0, void* object1, float value2);
 
-float func_0043AEE0(void* object0, void* object1, float value2);
+void set_cylinder_emission(void* object0, void* object1, float value2);
 
-void func_0043AF60(void* object0, void* object1, float value2);
+void set_sphere_shell_emission(void* object0, void* object1, float value2);
+
+void set_sphere_emission(void* object0, void* object1, float value2);
 
 void func_00456D60(void* object0, void* object1);
 
@@ -92,8 +94,6 @@ void* func_004A85B0(void* object0);
 void func_004A8E30(s32 value0, s32 value1);
 
 void func_004ABA60(void* object0);
-
-float func_004CDA40(void* object0, void* object1);
 
 float func_004CEFD0(void* object0, void* object1);
 

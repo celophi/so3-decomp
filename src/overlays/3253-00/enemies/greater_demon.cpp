@@ -72,7 +72,7 @@ void push_actors_near_greater_demon(void* unused, FieldVec4A* position, float ra
         BattleActor* actor = characters->actors[0];
 
         if (actor != 0 && actor->is_enemy == 0 && !actor->is_down() && !is_out_of_battle((const BattleObjectB84*)actor) &&
-            actor->is_on_ground != 0 && battle_point_near_actor((Battle3ACC50Object*)&center, (BattleActor*)actor, radius))
+            actor->is_on_ground != 0 && battle_point_near_actor(&center, (BattleActor*)actor, radius))
         {
             velocity.unk00 = 0;
             velocity.unk04 = 0;

@@ -1208,15 +1208,15 @@ void BattleTriFunnelFish::shoot_tri_funnel_wave(s32 target)
 
     if (shot != 0)
     {
-        shot->unk54 = target;
-        shot->unk50 = (s32)attacker;
+        shot->target = (BattleActor*)target;
+        shot->attacker = attacker;
         s32 index = attack_index;
-        shot->unk58 = attack_kind;
-        shot->unk5c = index;
-        shot->unk60 = 20.0f;
-        shot->unk40 = direction;
+        shot->attack_kind = attack_kind;
+        shot->attack_index = index;
+        shot->hit_interval = 20.0f;
+        shot->facing = direction;
         FieldVec4A position;
-        shot->unk30 = position = this->position;
+        shot->position = position = this->position;
         FieldVec4A size;
         size.x = 50.0f;
         size.y = 50.0f;
@@ -1239,9 +1239,9 @@ void BattleTriFunnelFish::shoot_tri_funnel_wave(s32 target)
         second.unk28 = 15.0f;
         second.unk2c = 0.0f;
         second.unk30 = 0x80808080;
-        copy_wave_layer((Battle2C2A70Params*)&shot->unk70, &first);
-        copy_wave_layer((Battle2C2A70Params*)&shot->unkb0, &second);
-        shot->unkf4 = 10.0f;
+        copy_wave_layer((Battle2C2A70Params*)&shot->circles[0], &first);
+        copy_wave_layer((Battle2C2A70Params*)&shot->circles[1], &second);
+        shot->interval = 10.0f;
         bool has_failed = 1;
 
         if (shot->create() != 0)
@@ -1505,7 +1505,7 @@ void BattleTriFunnelFish::update()
         if (get_ground_height(&place) <= place.y - 20.0f)
         {
             ((Battle2C2CA0Object4*)&pool)->func_slot0C();
-            func_003BCBE0((Battle3BCBE0Object2*)g_battle->app->dust_bursts, (FieldVec4A*)((void*)&place), (s32)1, (float)5.0f);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)&place, (s32)1, (float)5.0f);
             return;
         }
 

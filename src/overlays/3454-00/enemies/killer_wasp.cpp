@@ -189,7 +189,7 @@ void BattleKillerWaspActor::update()
                 ::get_position(&own_position, this);
                 ::get_position(&offset, (const BattleKillerWaspActor*)(BattleActorBody*)grabbed_actor);
                 FieldVec4A* angles = &this->rotation;
-                func_004CDA40(&angles3, angles);
+                ((LibVector4*)&angles3)->set_angles_from_quaternion((const LibVector4*)angles);
                 angles2 = angles3;
                 angles22 = angles3;
                 float x_distance = offset.x - own_position.x;

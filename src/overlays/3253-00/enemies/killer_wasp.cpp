@@ -187,7 +187,7 @@ void BattleKillerWaspActor::update()
                 ::get_position(&offset, grabbed_actor);
                 // TODO: My guess is that the rotation came from an inline getter, its address is taken before the other argument.
                 FieldVec4A* own_rotation = &rotation;
-                func_004CDA40(&own_angles, own_rotation);
+                ((LibVector4*)&own_angles)->set_angles_from_quaternion((const LibVector4*)own_rotation);
                 angles = own_angles;
                 unused_angles = own_angles;
                 float x_distance = offset.x - own_position.x;

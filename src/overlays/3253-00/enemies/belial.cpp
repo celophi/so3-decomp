@@ -740,7 +740,7 @@ void BattleBelialActor::update_skill_1()
             shoot_belial_flight((BattleBelialActor*)self, 7, 0x5DC, 1);
             resident_sound_play_at(g_sound, 0x1D0, self->unk268, 0, 0, 0x7F, 0);
             ((BattleBelialActor*)self)->func_0031E1F0((FieldVec4A*)self->unk60);
-            func_003B7F70((Battle3BCBE0Object2*)(g_battle->app->dust_bursts), (FieldVec4A*)self->unk60, 0, 100.0f);
+            g_battle->app->dust_bursts->add_burst((FieldVec4A*)self->unk60, 0, 100.0f);
             self->unk570++;
         }
 

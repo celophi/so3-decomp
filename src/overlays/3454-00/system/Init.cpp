@@ -416,7 +416,7 @@ void BattleSetup::set_up_stage()
         BattleGroundDust* ground_dust = new (0) BattleGroundDust;
 
         this->app->dust_bursts = ground_dust;
-        ((BattleGroundDust*)this->app->dust_bursts)->start_ground_dust(&dust_color);
+        this->app->dust_bursts->start_ground_dust(&dust_color);
         step++;
     }
 }

@@ -264,7 +264,7 @@ void shoot_moth_giant_flight(Battle32B480Object4* self, float yaw_offset, float 
         pitch = 0.5235988f;
     }
 
-    func_004CDA40(&angles, self->get_unk90());
+    ((LibVector4*)&angles)->set_angles_from_quaternion((const LibVector4*)self->get_unk90());
     forward.x = -pitch;
     forward.y = yaw_offset + angles.y;
     forward.z = 0.0f;
@@ -518,7 +518,7 @@ void BattleMothGiantActor::update()
                                                 FieldVec4A hit_position;
                                                 vu0_apply_matrix(static_cast<LibGridEmitter<LibMovingCell>*>(particle_emitter)->transform_rows, &particle_emitter->get_cell(k)->position, &hit_position);
 
-                                                if (battle_point_near_actor((Battle3ACC50Object*)&hit_position, (BattleActor*)member, 1.0f))
+                                                if (battle_point_near_actor(&hit_position, (BattleActor*)member, 1.0f))
                                                 {
                                                     s32 attack_action = 5;
 

@@ -14,14 +14,12 @@
 #include "overlays/3454-00/effects/dash_effect.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
-#include "overlays/3454-00/effects/item_effect.h"
+#include "overlays/3454-00/effects/BtlItemEffect.h"
 #include "overlays/3454-00/effects/status_effect.h"
 #include "overlays/3454-00/skills/cannon_shield_object.h"
 
 class LibImageModel;
 class LibTransform;
-
-struct ConstantByteSetterOwnertext_003C1A40;
 
 class LibParticleEmitter;
 
@@ -140,18 +138,7 @@ void update_particle_burst(Battle3CA1E0Object4* self)
  */
 void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_size)
 {
-    LibParticleEmitter* first_emitter;
-    LibParticleEmitter* second_emitter;
-    Battle3BFB60Object10* emitters = (Battle3BFB60Object10*)this->emitters;
-
-    if (emitters != 0)
-    {
-        first_emitter = (LibParticleEmitter*)emitters->unk00;
-    }
-    else
-    {
-        first_emitter = 0;
-    }
+    LibParticleEmitter* first_emitter = emitters != 0 ? emitters[0] : 0;
 
     if (first_emitter != 0)
     {
@@ -159,16 +146,7 @@ void BattleBurstEffect::set_burst_particle_sizes(float first_size, float second_
         first_emitter->unk380.y = first_size;
     }
 
-    Battle3BFB60Object10* emitters2 = (Battle3BFB60Object10*)this->emitters;
-
-    if (emitters2 != 0)
-    {
-        second_emitter = (LibParticleEmitter*)emitters2->unk04;
-    }
-    else
-    {
-        second_emitter = 0;
-    }
+    LibParticleEmitter* second_emitter = emitters != 0 ? emitters[1] : 0;
 
     if (second_emitter != 0)
     {
@@ -565,6 +543,14 @@ FieldPlayerTrailEffect::~FieldPlayerTrailEffect()
 }
 #pragma pop
 
+/** Disc of ground that is pressed down and then swings until it comes to rest. */
+struct BattlePressedGround : public BattleFieldModifier
+{
+    float press_time;
+    u8 unk64[0xC];
+    float press_step;
+};
+
 /**
  * @brief Weigh the points of a mesh for a disc and work out how much it changes per step.
  * @param disc Disc that bends the mesh.
@@ -572,9 +558,9 @@ FieldPlayerTrailEffect::~FieldPlayerTrailEffect()
  */
 void func_003CB000(void* disc, void* mesh)
 {
-    FloatScaleStateView* settings = (FloatScaleStateView*)disc;
-    ((BattleFieldModifier*)disc)->BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
-    settings->unk70 = 1.0f / settings->unk60 * settings->unk28;
+    BattlePressedGround* ground = (BattlePressedGround*)disc;
+    ground->BattleFieldModifier::func_slot0C(mesh);
+    ground->press_step = 1.0f / ground->press_time * ground->unk28;
 }
 
 /** @brief Destroy a disc that bends a mesh. */
@@ -588,9 +574,8 @@ BattleRisingGround::~BattleRisingGround()
  */
 void BattleRisingGround::func_slot0C(void* mesh)
 {
-    FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
-    settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
+    BattleFieldModifier::func_slot0C(mesh);
+    unk60.x = 1.0f / unk2c * unk28;
 }
 
 /** @brief Destroy a disc that bends a mesh. */
@@ -604,9 +589,8 @@ BattleSinkingGround::~BattleSinkingGround()
  */
 void BattleSinkingGround::func_slot0C(void* mesh)
 {
-    FloatScaleStateView* settings = (FloatScaleStateView*)this;
-    BattleFieldModifier::func_slot0C((Battle3B06B0Mesh*)mesh);
-    settings->unk60 = 1.0f / settings->unk2C * settings->unk28;
+    BattleFieldModifier::func_slot0C(mesh);
+    unk60.x = 1.0f / unk2c * unk28;
 }
 
 /**
@@ -717,14 +701,13 @@ s32 func_003CB380(void* emitter)
 
 /**
  * @brief Remember that the aura has met nothing once, so that it may hit its own actor from then on.
- * @param self Aura.
+ * @param origin Unused.
  */
-void func_003CB390(ConstantByteSetterOwnertext_003C1A40* self)
+void BattleCounterAura::on_no_hit(const FieldVec4A* origin)
 {
-    self->unk528 = 0x1;
+    has_missed = 1;
 }
 
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 // TODO: Find out why only one level of the base destructors is inlined here.
 #pragma push
 #pragma inline_depth(1)
@@ -784,22 +767,20 @@ BattleDashEffect::~BattleDashEffect()
 {
 }
 
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 // TODO: Find out why only one level of the base destructors is inlined here.
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the effect. */
-BattleAddedDivingShot::~BattleAddedDivingShot()
+BattleItemShockWave::~BattleItemShockWave()
 {
 }
 #pragma pop
 
-// TODO: The vtable is stored by hand; make this a real constructor or destructor once the class is known.
 // TODO: Find out why only one level of the base destructors is inlined here.
 #pragma push
 #pragma inline_depth(1)
 /** @brief Destroy the effect. */
-BattleAddedRollingShot::~BattleAddedRollingShot()
+BattleItemStar::~BattleItemStar()
 {
 }
 #pragma pop
