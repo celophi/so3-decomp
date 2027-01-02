@@ -23,7 +23,7 @@ public:
     /** @brief Fade out the burst and leave its loop. */
     void fade_out_burst_emission();
 
-    /** @brief Fade out the effect. If it has filters, the first one is switched to its last mode. */
+    /** @brief Fade out the effect. The second color of its first filter turns transparent at once. */
     void fade_out_succubus_effect();
 
     /**

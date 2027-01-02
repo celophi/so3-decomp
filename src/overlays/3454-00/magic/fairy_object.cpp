@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/faint_light_object.h"
@@ -498,7 +497,7 @@ s32 load_fairy_light(BattleFairyLightEffect* self, void* model_data, s32 animati
 {
     bool was_added;
 
-    if (load_effect((Battle3B31B0Object2*)self, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (((BattleEffect*)self)->BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

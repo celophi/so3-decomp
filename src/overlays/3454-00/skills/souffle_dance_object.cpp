@@ -6,7 +6,6 @@
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element2.h"
 #include "overlays/3454-00/characters/character_element3.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 
 class BattleActor;
@@ -181,7 +180,7 @@ void BattleSouffleDanceEffect::update()
     }
     else
     {
-        fade_out_effect((BattleEffect*)this);
+        BattleEffect::fade_out();
 
         if (is_finished != 0)
         {
@@ -281,7 +280,7 @@ s32 BattleSouffleDanceEffect::load_souffle_dance(void* model_data, s32 animation
     FieldVec4A position;
     float interval_rate;
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

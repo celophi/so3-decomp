@@ -4,6 +4,7 @@
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_object.h"
@@ -16,7 +17,6 @@
 #include "overlays/3454-00/characters/character_placement.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/dash_effect.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -640,7 +640,7 @@ void BattleEnemyNelActor::update_skill_3()
                         effect3->hit_mode = 2;
                         effect3->pool = 2;
                         effect3->slot = slot;
-                        ((BattleFireBoltEffect*)effect3)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x2F),
+                        effect3->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records2, (s32)0x2F),
                                                      0);
                         lightning_flight.pool = 2;
                         lightning_flight.slot = slot;

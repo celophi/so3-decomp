@@ -12,7 +12,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -304,7 +303,7 @@ void BattleFreyActor::update_skill_1()
             this->attack.object->add_window(0x10, start_time2, end_time2);
             this->attack.object->set_window_sound(2, action_data->unk56);
             void* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x25), 0);
+            ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x25), 0);
         }
 
         next_step = action_step + 1;
@@ -350,7 +349,7 @@ void BattleFreyActor::update_special_attack_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x24), 0);
+            ((BattleEffect*)attack)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x24), 0);
         }
 
         action_step++;
@@ -436,7 +435,7 @@ void BattleFreyActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x23), 0);
             }
 
             action_step++;

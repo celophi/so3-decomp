@@ -1,8 +1,8 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_root_particle.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 
@@ -322,7 +322,7 @@ BattleRepeatingParticleRequest::~BattleRepeatingParticleRequest()
  */
 s32 BattleRootParticle::load_root_particle(void* model_data, s32 shape_data, s32 binds_shape)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, binds_shape) & 0xFF))
+    if (!(BattleModelEffect::load(model_data, shape_data, binds_shape) & 0xFF))
     {
         return 0;
     }

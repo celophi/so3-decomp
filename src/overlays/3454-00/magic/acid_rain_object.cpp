@@ -6,7 +6,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -164,7 +163,7 @@ u8 BattleAcidRainEffect::load(void* model_data, s32 shape_data, s32 owns_shape_d
     BattleRootParticle* smoke;
     BattleAcidRainEffect* self = (BattleAcidRainEffect*)(void*)this;
 
-    if (load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load(model_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

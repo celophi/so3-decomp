@@ -2,7 +2,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/system/Init.h"
@@ -33,7 +33,7 @@ void BattleMagicScript::create_ifrit_sword_attack()
             attack->power_rate = from_sixteenths(caster->get_chain_bonus());
         }
 
-        attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(&data, 3), battle_get_indexed_entry(&data, 4));
+        attack->attach_child(0, battle_get_indexed_entry(&data, 3), battle_get_indexed_entry(&data, 4));
         attack->add_window(4, 30.0f, 210.0f);
         attack->add_window(8, 32.0f, 212.0f);
         attack->add_window(0x10, 39.0f, 51.0f);

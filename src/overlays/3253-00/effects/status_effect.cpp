@@ -1,5 +1,4 @@
 #include "overlays/3253-00/effects/status_effect.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/system/Init.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/effects/inline_methods.h"
@@ -9,6 +8,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_object.h"
@@ -868,7 +868,7 @@ s32 start_poison_effect(Battle3BBF90Object4* self, Battle3BBF90Object5* actor)
     model->unkb0 = 1;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x3E), 0, 0) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x3E), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -1041,7 +1041,7 @@ s32 start_paralysis_effect(void* effect, void* actor)
     model->unkb0 = 1;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)(g_battle->status->common_file));
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x2F), 0, 0) == 0)
+    if (self->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x2F), 0, 0) == 0)
     {
         is_loaded = 0;
     }
@@ -1901,7 +1901,7 @@ s32 start_ground_dust(Battle3BD070Object2* self, FieldVec4A* color)
     bool is_loaded;
     set_indexed_data(&resources, (BattleIndexedDataBlock*)g_battle->status->common_file);
 
-    if (load_model_effect((Battle3B3C00Object2*)self, (void*)battle_get_indexed_entry(&resources, 0x2E), 0, 0) == 0)
+    if (((BattleModelEffect*)self)->BattleModelEffect::load((void*)battle_get_indexed_entry(&resources, 0x2E), 0, 0) == 0)
     {
         is_loaded = 0;
     }

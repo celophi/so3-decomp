@@ -225,7 +225,7 @@ void BattleRogerActor::update_turrell_mine_skill()
             effect->set_actors(this, this);
             set_origin(effect, 2, ability);
             effect->model->linked = model;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             bool has_failed = 1;
             effect->ends_itself = 1;
             effect->waits_for_particles = 1;

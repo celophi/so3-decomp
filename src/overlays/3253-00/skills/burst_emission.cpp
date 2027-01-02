@@ -181,7 +181,7 @@ void BattleMariaActor::update_burst_emission_skill()
         {
             effect->set_actors(target, this);
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             FieldVec4A position = this->position;
             effect->position = position;
             FieldVec4A rotation = this->rotation;

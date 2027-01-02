@@ -18,7 +18,6 @@
 #include "overlays/3454-00/characters/player_actions.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/status_effect.h"
@@ -1194,7 +1193,7 @@ void BattleFaytActor::update_swordless_attack()
         if (attack != 0)
         {
             attack->power_rate = from_sixteenths(get_chain_bonus());
-            attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(record, 3),
+            attack->attach_child(0, battle_get_indexed_entry(record, 3),
                                 battle_get_indexed_entry(record, 4));
             attack->follows_owner_position = 0;
             attack->follows_owner_rotation = 1;

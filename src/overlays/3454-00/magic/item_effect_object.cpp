@@ -5,6 +5,7 @@
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/ring_object.h"
 #include "overlays/3454-00/effects/sphere_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/item_effect_base.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
@@ -52,7 +53,7 @@ struct Battle375FA0Object : public Battle375FA0ObjectBase, public Battle375FA0Ob
  */
 void update_item_status_blast(Battle375FA0Object* self)
 {
-    func_003B2750((BattlePolygonFilter*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
 
     if (g_battle->status->pause_flags == 0)
     {
@@ -547,7 +548,7 @@ struct Battle3768E0Object : public Battle3768E0ObjectBase, public Battle3768E0Ob
  */
 void update_item_blast(Battle3768E0Object* self)
 {
-    func_003B2750((BattlePolygonFilter*)self);
+    ((BattleEffect*)self)->BattleEffect::update();
 
     if (g_battle->status->pause_flags == 0)
     {

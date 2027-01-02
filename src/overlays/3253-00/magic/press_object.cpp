@@ -13,7 +13,6 @@
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_element.h"
 #include "overlays/3253-00/characters/character_element3.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/battle_field_modifier.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
@@ -129,7 +128,7 @@ void BattlePressEffect::update()
                 {
                     smoke->target = this->target;
                     smoke->position = position;
-                    smoke->unk458[0] = 0;
+                    smoke->loops_motion = 0;
                     bool has_failed = true;
 
                     if (smoke->load((void*)smoke_model_data, smoke_animation_data, 0, 0) & 0xFF)
@@ -338,7 +337,7 @@ void BattlePressEffect::update()
  */
 s32 BattlePressEffect::load_press(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }
@@ -455,7 +454,7 @@ s32 BattleEffectBody::load_press_bunny(void* model_data, s32 animation_data, s32
 {
     FieldVec4A scale;
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (((BattleEffect*)this)->BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

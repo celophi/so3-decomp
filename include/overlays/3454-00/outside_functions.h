@@ -21,8 +21,6 @@ struct Battle39EEB0Object;
 struct Battle3A4380Object;
 struct Battle3AAC80Object2;
 struct Battle3B1520Object;
-class BattlePolygonFilter;
-class Battle3B3710Object4;
 struct Battle3B60D0Object2;
 class BattleGeneralAttack;
 struct Battle3C9480Object4;
@@ -63,11 +61,7 @@ void* func_003AAC80(Battle3AAC80Object2* self);
 
 void* func_003B1520(Battle3B1520Object* self);
 
-void func_003B2750(BattlePolygonFilter* self);
-
 void* func_003B3430(void* object);
-
-void func_003B3710(Battle3B3710Object4* self);
 
 void* func_003B60D0(Battle3B60D0Object2* self);
 

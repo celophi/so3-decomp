@@ -8,7 +8,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
@@ -230,7 +229,7 @@ void BattleNovasBlazeActor::update_skill_2()
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         action_step++;

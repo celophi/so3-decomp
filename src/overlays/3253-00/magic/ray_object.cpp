@@ -3,12 +3,12 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/magic/magic_common.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_emitters.h"
 #include "overlays/3454-00/battle_spark_settings.h"
 #include "overlays/3253-00/characters/base_polygon.h"
 #include "overlays/3253-00/characters/character_animation.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/change_clut_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/laser_object.h"
@@ -158,7 +158,7 @@ void BattleRayBullet::create_ray_bullet_burst()
 void BattleRayBullet::fade_out_ray_bullet()
 {
     skips_burst = 1;
-    fade_out_effect((Battle3B24E0Object6*)this);
+    BattleEffect::fade_out();
 }
 
 void turn_direction_toward(const void* self, const void* object, FieldVec4A* object2, float amount, s32 value);
@@ -212,7 +212,7 @@ s32 BattleRayBullet::load_ray_bullet(void* model_data, s32 animation_data, s32 s
     FieldVec4A position;
     FieldVec4A goal;
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }
@@ -582,7 +582,7 @@ s32 BattleRaySkyCircle::load_ray_sky_circle(void* model_data, s32 animation_data
     FieldVec4A position;
     BattleLaserSettings settings;
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

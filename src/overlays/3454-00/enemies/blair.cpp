@@ -1,6 +1,5 @@
 #include "overlays/3454-00/enemies/blair.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/system/Init.h"
 #include "overlays/3454-00/characters/enemy_character.h"
@@ -212,7 +211,7 @@ void BattleBlairActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x27), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x27), 0);
         }
 
         action_step++;
@@ -271,7 +270,7 @@ void BattleBlairActor::update_skill_1()
             float end_time2 = (float)(u32)end_frame2;
             this->attack.object->add_window(4, start_time2, end_time2);
             BattleGeneralAttack* attack3 = this->attack.object;
-            attack3->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x26), 0);
+            attack3->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x26), 0);
         }
 
         action_step++;

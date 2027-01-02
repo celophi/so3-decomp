@@ -3,12 +3,12 @@
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/battle_field_modifier.h"
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
@@ -174,7 +174,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
         attack->set_window_sound(attack->add_window(4, 32.0f, 80.0f), action_data->hit_sound);
         attack->set_window_sound(attack->add_window(8, 50.0f, 80.0f), action_data->hit_sound);
         attack->set_window_sound(attack->add_window(0x10, 65.0f, 80.0f), action_data->hit_sound);
-        ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
+        attack->start_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
     }
 
     ground_attack = (BattleGeneralAttack*)((s32)attack);

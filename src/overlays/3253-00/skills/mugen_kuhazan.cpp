@@ -1,6 +1,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -8,7 +9,6 @@
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/magic/fire_bolt_object.h"
@@ -84,7 +84,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
                 {
                     smoke->position = position;
                     smoke->rotation = rotation;
-                    smoke->unk458[0] = 0;
+                    smoke->loops_motion = 0;
                     smoke->ends_itself = 1;
                     smoke->waits_for_particles = 1;
                     bool has_failed = 1;
@@ -95,7 +95,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                         if (slot >= 0)
                         {
-                            ((BattleGeneralAttack*)smoke)->start_effect_sequencer((void*)battle_get_indexed_entry(data, 7), 0);
+                            smoke->start_sequencer((void*)battle_get_indexed_entry(data, 7), 0);
                             smoke->set_range(3, 0);
                             smoke->pool = 2;
                             smoke->slot = slot;
@@ -134,7 +134,7 @@ void BattleAlbelActor::update_albel_mugen_kuhazan()
 
                         if (slot >= 0)
                         {
-                            ((BattleFireBoltEffect*)wave)->start_model_effect_sequencer((void*)battle_get_indexed_entry(data, 8), 0);
+                            wave->start_sequencer((void*)battle_get_indexed_entry(data, 8), 0);
                             has_failed = 0;
                             wave->pool = 2;
                             wave->slot = slot;

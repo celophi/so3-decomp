@@ -199,7 +199,7 @@ void BattleCrystalStatueActor::update_attack()
                 if (is_other_object(created, 0) != 0)
                 {
                     LibTransform* joint = control_joint4;
-                    created->unk458[0] = 1;
+                    created->loops_motion = 1;
                     ((LibTransform*)attack.object->sound_emitter)->parent_transform = joint;
                     sound_handles[0] = resident_sound_play_at(g_sound, 0x1FA, sound_emitter, 0, 0, 120, 0x1000);
                     sound_handles[1] = resident_sound_play_at(g_sound, 0x23, sound_emitter, 0, 0, 0x23, 0x1000);
@@ -298,7 +298,7 @@ void BattleCrystalStatueActor::update_attack()
                 if (is_other_object(created, 0) != 0)
                 {
                     LibTransform* joint = control_joint4;
-                    created->unk458[0] = 1;
+                    created->loops_motion = 1;
                     ((LibTransform*)attack.object->sound_emitter)->parent_transform = joint;
                     sound_handles[0] = resident_sound_play_at(g_sound, 0x1FA, sound_emitter, 0, 0, 0x7F, 0x1000);
                 }

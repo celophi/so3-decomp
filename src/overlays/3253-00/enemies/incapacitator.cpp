@@ -1,6 +1,7 @@
 #include "overlays/3253-00/enemies/incapacitator.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -8,7 +9,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/system/Init.h"
 
@@ -44,7 +44,7 @@ void BattleIncapacitatorActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
         }
 
         action_step++;
@@ -96,7 +96,7 @@ void BattleIncapacitatorActor::update_skill_1()
             float last_hit_frame = (float)(u32)end_frame;
             attack->add_window(4, hit_frame, last_hit_frame);
             BattleGeneralAttack* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1C), 0);
+            attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1C), 0);
         }
 
         action_step++;
@@ -143,7 +143,7 @@ void BattleIncapacitatorActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1B), 0);
             }
 
             action_step++;

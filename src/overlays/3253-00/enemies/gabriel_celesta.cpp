@@ -20,7 +20,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -186,7 +185,7 @@ void BattleGabrielCelestaActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)((void*)attack))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2E), (s32)0);
+            attack->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2E), (s32)0);
             has_caught_actor = 0;
         }
 
@@ -382,7 +381,7 @@ void BattleGabrielCelestaActor::update_skill_2()
                 BattleGeneralAttack* attack7 = this->attack.object;
                 attack7->set_attack(1, 20);
                 BattleGeneralAttack* effect = this->attack.object;
-                ((BattleGeneralAttack*)((void*)effect))->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2F), (s32)0);
+                effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)((void*)&effect_records), (s32)0x2F), (s32)0);
             }
 
             action_step++;
@@ -485,7 +484,7 @@ void BattleGabrielCelestaActor::update_skill_1()
                 self->attack.object->set_window_sound(1, action_data->unk54);
                 self->loop_motion_section(0x3E7, 3, 3, 0);
                 BattleGeneralAttack* effect = self->attack.object;
-                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x2D), 0);
+                effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x2D), 0);
 
                 for (s32 index = 0; index < 3; index++)
                 {
@@ -578,7 +577,7 @@ void BattleGabrielCelestaActor::update_special_attack_1()
             attack->add_window(8, start_time, end_time);
             this->attack.object->set_window_sound(1, action_data->unk54);
             void* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
+            ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
         }
 
         action_step++;
@@ -635,7 +634,7 @@ void BattleGabrielCelestaActor::update_attack()
             }
 
             BattleGeneralAttack* attack2 = this->attack.object;
-            attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, id), 0);
+            attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, id), 0);
         }
 
         action_step++;

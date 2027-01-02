@@ -89,7 +89,14 @@ public:
     /** @brief Look up the body's named node once the model has been created. */
     virtual void on_model_created();
 
-    virtual void set_motion(s32 value0, float value1, s32 value2, s32 value3);
+    /**
+     * @brief Start a motion, if another one runs and the motion is loaded.
+     * @param motion Motion number.
+     * @param blend_frames Frames to blend over.
+     * @param loop Nonzero to repeat the motion.
+     * @param keeps_time Nonzero to go on at the time of the old motion.
+     */
+    virtual void set_motion(s32 motion, float blend_frames, s32 loop, s32 keeps_time);
 
     /**
      * @brief Allocate the motion slots of a body.
@@ -133,10 +140,20 @@ public:
     void set_body_motion(s32 motion, float blend_frames, bool loop, s32 keeps_time);
 
     /**
-     * @brief Turn the fog on a model on or off.
-     * @param is_enabled Nonzero to turn it on.
+     * @brief Choose the hit shape that the motions of a body may change.
+     * @param shape Hit shape.
      */
-    void set_model_fog(s32 is_enabled);
+    void set_motion_shape(FieldShapeResource* shape);
+
+    /**
+     * @brief Load a motion into a slot of a body.
+     * @param data Motion data, or 0.
+     * @param slot Slot to fill.
+     * @param motion Motion number for the slot.
+     * @param uses_in_place Nonzero to use the data where it is instead of loading it.
+     * @return Nonzero if it was loaded.
+     */
+    u8 load_motion(s32 data, u32 slot, u8 motion, s32 uses_in_place);
 
     /**
      * @brief Set one drawing flag on every part of a model, and count the models that have it.

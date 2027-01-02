@@ -9,7 +9,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/skills/magnetic_field_object.h"
@@ -65,7 +64,7 @@ void BattleMariaActor::update_magnetic_field_skill()
             effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->has_filters = 1;
             effect->position = start_position = position;
             ability_data = &this->ability_data[find_ability_slot(this->ability)];
@@ -89,7 +88,7 @@ void BattleMariaActor::update_magnetic_field_skill()
                     magnetic_field_effect.pool = 2;
                     magnetic_field_effect.slot = effect_slot;
                     magnetic_field_effect.serial = manager->get_serial((s32)2, effect_slot);
-                    ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5), (s32)0);
+                    effect->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)ability_data, (s32)5), (s32)0);
                 }
             }
 

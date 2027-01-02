@@ -1,13 +1,13 @@
 #include "overlays/3253-00/skills/gravity_bullet.h"
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/gravity_bullet_object.h"
@@ -96,7 +96,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
 
             if (shape_data != 0)
             {
-                effect->unk458[0] = 0;
+                effect->loops_motion = 0;
                 particle_data = battle_get_indexed_entry(data, 4);
                 effect->smoke_model_data = battle_get_indexed_entry(data, 3);
                 effect->smoke_particle_data = particle_data;
@@ -112,7 +112,7 @@ void BattleMariaActor::update_gravity_bullet_skill()
                         effect->pool = 2;
                         has_failed = 0;
                         effect->slot = slot;
-                        ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(data, 8), 0);
+                        effect->start_sequencer((void*)battle_get_indexed_entry(data, 8), 0);
                         gravity_bullet_effect.pool = 2;
                         gravity_bullet_effect.slot = slot;
                         gravity_bullet_effect.serial = manager->get_serial(2, slot);

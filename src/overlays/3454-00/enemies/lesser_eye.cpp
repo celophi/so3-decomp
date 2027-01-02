@@ -16,7 +16,6 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/interface/damage_draw.h"
 #include "overlays/3454-00/system/Init.h"
@@ -78,7 +77,7 @@ void BattleLesserEyeActor::update_skill_2()
         {
             shadow->set_motion(2, 0.0f, 0, 0);
             BattleGeneralAttack* shadow2 = this->shadow.object;
-            shadow2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 0);
+            shadow2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 0);
         }
 
         skill_effect.object =
@@ -370,7 +369,7 @@ void BattleLesserEyeActor::update_skill_1()
         {
             shadow->set_motion(1, 0.0f, 0, 0);
             BattleGeneralAttack* shadow2 = self->unk2fe0;
-            shadow2->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, (s32)0x27), 0);
+            shadow2->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)self->unkcc0, (s32)0x27), 0);
             BattleActionTiming* timing = (BattleActionTiming*)(self->unkbf8[self->unk561] + 0x20);
             self->unk2fe0->add_window((s8)4, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
             self->unk2fe0->target = (void*)self->unkb88;
@@ -808,7 +807,7 @@ void BattleLesserEyeActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x26), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)0x26), 0);
             }
 
             action_step++;

@@ -349,7 +349,7 @@ void BattlePeppitaActor::update_souffle_dance_skill()
 
             effect->dance_kind = dance_kind;
             effect->unk500 = battle_get_indexed_entry(record, 5);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             bool has_failed = 1;
             effect->model->linked = (LibEntryManager*)model;
 

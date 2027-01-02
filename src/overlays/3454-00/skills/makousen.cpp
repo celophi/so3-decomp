@@ -42,7 +42,7 @@ void BattleAlbelActor::update_albel_makousen()
             s32 ability = this->ability;
             effect->set_attack(2, ability);
             effect->model->linked = model;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             FieldVec4A position = this->position;
             effect->position = position;
             FieldVec4A rotation = this->rotation;

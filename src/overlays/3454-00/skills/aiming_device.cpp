@@ -63,7 +63,7 @@ void BattleMariaActor::update_aiming_device_skill()
             effect->set_actors(target, this);
             set_origin(effect, 2, ability);
             bool has_failed = 1;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->ends_itself = 1;
             effect->waits_for_particles = 1;
             effect->max_length = 1500.0f;

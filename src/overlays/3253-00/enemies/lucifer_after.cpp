@@ -21,7 +21,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
@@ -244,7 +243,7 @@ BattleLuciferAfterShot* create_luther_shot(BattleEnemyActor* self, s32 kind, con
         s32 start = battle_get_indexed_entry(data, record->unk08);
         size = battle_copy_aligned(start, battle_get_indexed_entry(data, record->unk08 + 1) - start);
         effect->has_fog = 1;
-        effect->unk458[1] = 1;
+        effect->animates_shape = 1;
         s32 first = battle_get_indexed_entry(data, record->unk00);
 
         if (effect->load((void*)first, battle_get_indexed_entry(data, record->unk04), size, 1))
@@ -593,7 +592,7 @@ void BattleLuciferAfterActor::update_skill_4()
                 attack->add_window(8, timing->start_frame, timing->end_frame);
                 this->attack.object->set_window_sound(1, data->unk54);
                 BattleGeneralAttack* sequenced_attack = this->attack.object;
-                sequenced_attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x43), 0);
+                sequenced_attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x43), 0);
             }
 
             action_step++;
@@ -852,7 +851,7 @@ void BattleLuciferAfterActor::update_skill_3()
                 BattleIndexedData* records = &effect_records;
                 skill_sequencer = start_actor_sequencer((void*)battle_get_indexed_entry(records, 0x40));
                 BattleGeneralAttack* attack = this->attack.object;
-                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x41), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(records, 0x41), 0);
             }
 
             follow_change_time = 30.0f;
@@ -1099,7 +1098,7 @@ void BattleLuciferAfterActor::update_skill_1()
                 this->attack.object->set_window_sound(1, action_data->unk54);
                 unk2fe0 = (LibTransform*)lib_find_named_entry((LibEntryManager*)this->attack.object->model, g_torus01_text);
                 BattleGeneralAttack* attack2 = this->attack.object;
-                ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x3C), 0);
+                attack2->start_sequencer((void*)battle_get_indexed_entry(records, 0x3C), 0);
             }
 
             follow_change_time = 30.0f;
@@ -1601,7 +1600,7 @@ void BattleLuciferAfterActor::update_appearance()
             {
                 BattleEffect* effect = this->wings.object;
 
-                if (((BattleGeneralAttack*)effect)->load_motion(battle_get_indexed_entry((BattleIndexedData*)files, D_3E6E80[index]), index, index & 0xFF,
+                if (((BattleEffectBody*)effect)->load_motion(battle_get_indexed_entry((BattleIndexedData*)files, D_3E6E80[index]), index, index & 0xFF,
                                 1) == 0)
                 {
                     return;

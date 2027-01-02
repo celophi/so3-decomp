@@ -9,7 +9,6 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3253-00/skills/magnetic_field_object.h"
@@ -54,7 +53,7 @@ void BattleMariaActor::update_magnetic_field_skill()
         {
             effect->set_actors(target, this);
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->has_filters = 1;
             FieldVec4A position = this->position;
             effect->position = position;
@@ -74,7 +73,7 @@ void BattleMariaActor::update_magnetic_field_skill()
                     magnetic_field_effect.pool = 2;
                     magnetic_field_effect.slot = slot;
                     magnetic_field_effect.serial = manager->get_serial(2, slot);
-                    ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(data, 4), 0);
+                    effect->start_sequencer((void*)battle_get_indexed_entry(data, 4), 0);
                 }
             }
 

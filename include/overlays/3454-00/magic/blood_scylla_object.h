@@ -38,9 +38,6 @@ public:
      */
     s32 load_blood_scylla(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data);
 
-    /** @brief Let the child effects fade out and release the effect. */
-    void release_effect_with_children();
-
     FieldVec4A drain_position;
     Battle392CD0Object* sparks;
     void* victims;

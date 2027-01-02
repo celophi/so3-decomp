@@ -71,7 +71,7 @@ BattleEffect* create_effect_from_settings(BattleEffectSettings* settings)
             animation_data = settings->animation_entry;
         }
 
-        effect->unk458[0] = settings->loops;
+        effect->loops_motion = settings->loops;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         u8 has_failed = 1;

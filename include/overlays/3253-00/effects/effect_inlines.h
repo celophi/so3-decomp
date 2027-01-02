@@ -6,36 +6,6 @@
 #include "overlays/3253-00/battle_debug.h"
 
 /**
- * @brief Allocate a block, recording where the allocation was made.
- * @param size Size in bytes.
- * @param line Source line of the allocation.
- * @param file Source file name.
- * @return The block, or zero when the heap is full.
- */
-
-/** One of the four child effects of an effect. */
-struct BattleEffectSlot
-{
-    s32 unk00;
-    s32 unk04;
-    u8 unk08[0x14];
-};
-
-/** @brief Create an effect with the default settings and no model. */
-inline BattleEffect::BattleEffect()
-{
-    unk458[0] = 1;
-    unk458[1] = 1;
-    has_child_effects = 0;
-
-    for (s32 i = 0; i < 4; i++)
-    {
-        ((BattleEffectSlot*)&unk3e0)[i].unk00 = 0;
-        ((BattleEffectSlot*)&unk3e0)[i].unk04 = 0;
-    }
-}
-
-/**
  * @brief Note a playing sound in the sound list of an effect.
  * @param sounds The list, or null.
  * @param count Number of slots.

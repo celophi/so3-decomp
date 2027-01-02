@@ -18,7 +18,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -342,7 +341,7 @@ void* BattleEarthDragonActor::create_earth_dragon_effect(Battle35CC10Object3* re
             effect->end_limit = duration;
         }
 
-        effect->unk458[0] = has_time_limit;
+        effect->loops_motion = has_time_limit;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->has_filters = 1;
@@ -585,7 +584,7 @@ void BattleEarthDragonActor::update_skill_3()
 
             if (is_other_object(aura2, 0) != 0)
             {
-                ((BattleGeneralAttack*)aura2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 1);
+                aura2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 40), 1);
             }
 
             Battle35CE90Object4* glow = (Battle35CE90Object4*)operator new(0x970, 265, g_earth_dragon_cpp_name);

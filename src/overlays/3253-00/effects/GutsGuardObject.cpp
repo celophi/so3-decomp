@@ -465,7 +465,7 @@ u8 BattleGutsGuardModel::load(void* model_data, s32 shape_data, s32 owns_shape_d
         bind_shape_resource(&shape, (void*)align_128(shape_data));
         bind_shape_transforms(&shape, &scene);
         shape_lines = new (254, g_guts_guard_object_cpp_name) BattleShapeLines((FieldShapeResource*)&shape);
-        battle_show_shape_lines((BattleShapeLines*)shape_lines);
+        battle_show_shape_lines(shape_lines);
     }
 
     lib_scene_set_fog(&scene, has_fog != 0, 0);

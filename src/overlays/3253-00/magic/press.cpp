@@ -25,7 +25,7 @@ void BattleMagicScript::create_press_effect()
         static_cast<BattleEffectOwner&>(*effect).link_owner();
         effect->set_attack(0, SPELL_PRESS);
         bool has_failed = true;
-        effect->unk458[0] = 0;
+        effect->loops_motion = 0;
 
         if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1),
                                 battle_get_indexed_entry(&data, 2), 0) & 0xFF)

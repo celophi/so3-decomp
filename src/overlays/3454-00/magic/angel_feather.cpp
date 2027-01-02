@@ -29,7 +29,7 @@ void BattleMagicScript::create_angel_feather_effects()
             effect->set_attack(0, 0x17);
             bool has_failed = true;
             effect->position = position;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
 
             if (effect->load((void*)battle_get_indexed_entry(&data, 0), battle_get_indexed_entry(&data, 1), 0, 0) & 0xFF)
             {

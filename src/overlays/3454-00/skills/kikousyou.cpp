@@ -123,7 +123,7 @@ void BattleAlbelActor::update_albel_kikousyou()
                     palm_data = &ability_data[find_ability_slot(this->ability)];
                     shape_start = battle_get_indexed_entry((BattleIndexedData*)palm_data, 4);
                     shape_data = battle_copy_aligned(shape_start, battle_get_indexed_entry((BattleIndexedData*)palm_data, 5) - shape_start);
-                    palm->unk458[0] = 0;
+                    palm->loops_motion = 0;
                     has_failed = 1;
 
                     if (shape_data != 0)

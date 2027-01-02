@@ -12,7 +12,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/interface/camera_motion.h"
@@ -170,7 +169,7 @@ void update_adray_titan_fist(BattleAdrayActor* self)
             {
                 attack->power_rate = from_sixteenths(self->get_chain_bonus());
                 attack->add_window(4, 25.0f, 42.0f);
-                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(fist_resource, (s32)0xC), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(fist_resource, (s32)0xC), 0);
                 self->titan_fist_effect.pool = attack_settings.pool;
                 self->titan_fist_effect.slot = attack_settings.slot;
                 self->titan_fist_effect.serial = attack_settings.serial;

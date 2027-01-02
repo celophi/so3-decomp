@@ -136,7 +136,7 @@ struct BattleMotionPlayer
         release();
     }
 
-    /** @brief Release the current motion and clear the slots. */
+    /** @brief Release the current motion and forget the hit shape. */
     void release();
 
     /** @brief Advance the current motion with the outputs and the speed stored for it. */
@@ -246,7 +246,7 @@ struct BattleMotionPlayer
     void set_frame(float frame);
 
     BattleMotion* motions[2];
-    void* slots;
+    FieldShapeResource* shape;
     FieldVec4A* movement;
     FieldVec4A* turn;
     BattleMotion* next_motion;

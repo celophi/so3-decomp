@@ -28,7 +28,6 @@ class LibTransform;
 
 struct BattleMotionPlayer;
 
-struct Battle270F90Object2;
 struct Battle38A980Object2;
 struct Battle38BBC0Object2;
 struct Battle3BCBE0Object2;
@@ -148,7 +147,7 @@ void update_gremlin_rabbit(Battle389DD0Object8* self)
 
     if (!has_missing_bits(g_battle->status->pause_flags, self->unk2a4))
     {
-        func_003AD2A0((BattleEffect*)self);
+        ((BattleEffect*)self)->BattleEffect::update();
 
         if (self->unk39d != 0)
         {
@@ -484,8 +483,6 @@ struct Battle38A980Object2
     float unk698;
 };
 
-u8 create_battle_model(void* object0, void* object1, void* object2, void* object3, void* object4, void* object5, s32 value6, s32 value7, s32 value8);
-
 /**
  * @brief Load the rabbit with its three animations and give it a random speed. The jump depends on the height of the target.
  * @param rabbit Rabbit to work on.
@@ -497,11 +494,11 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
     FieldVec4A start_position;
     FieldVec4A position;
     Battle38A980Object* self = (Battle38A980Object*)rabbit;
-    load_model_data((Battle270F90Object2*)self, model_data, 1);
+    load_model_data((BattleModelObject*)self, model_data, 1);
 
-    void* world = g_battle->app->display;
+    LibDisplay* display = g_battle->app->display;
 
-    if (create_battle_model(self, world, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0) == 0)
+    if (create_battle_model((BattleModelObject*)self, display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0) == 0)
     {
         return 0;
     }
@@ -517,16 +514,16 @@ s32 load_gremlin_rabbit(void* rabbit, void* model_data)
 
     void* file_index = (void*)self->unk460;
 
-    if (((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 10), 0, 0, 1) == 0 ||
-        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 9), 1, 1, 1) == 0 ||
-        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 0xB), 2, 2, 1) == 0)
+    if (((BattleEffectBody*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 10), 0, 0, 1) == 0 ||
+        ((BattleEffectBody*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 9), 1, 1, 1) == 0 ||
+        ((BattleEffectBody*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 0xB), 2, 2, 1) == 0)
     {
         return 0;
     }
 
     self->unkeb = 1;
     self->func_slot20(0, 0.0f, 0, 0);
-    ((BattleEffectBody*)self)->set_model_fog(self->unk3a3);
+    ((BattleModelObject*)self)->set_model_fog(self->unk3a3);
 
     if (self->unk3a2 != 0)
     {
@@ -1090,11 +1087,11 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
     FieldVec4A direction;
     FieldVec4A position;
     s32 drop_animation;
-    load_model_data((Battle270F90Object2*)self, (void*)model_data, 1);
+    load_model_data((BattleModelObject*)self, (void*)model_data, 1);
 
-    void* world = g_battle->app->display;
+    LibDisplay* display = g_battle->app->display;
 
-    if (create_battle_model(self, world, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0) == 0)
+    if (create_battle_model((BattleModelObject*)self, display, g_update_list, g_light_list, g_display_manager, g_renderer, 1, 2, 0) == 0)
     {
         return 0;
     }
@@ -1125,9 +1122,9 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
 
     void* file_index = (void*)self->unk460;
 
-    if (((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, drop_animation), 0, 0, 1) == 0 ||
-        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 4), 1, 1, 1) == 0 ||
-        ((BattleGeneralAttack*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 7), 2, 2, 1) == 0)
+    if (((BattleEffectBody*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, drop_animation), 0, 0, 1) == 0 ||
+        ((BattleEffectBody*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 4), 1, 1, 1) == 0 ||
+        ((BattleEffectBody*)self)->load_motion(battle_get_indexed_entry((BattleIndexedData*)file_index, 7), 2, 2, 1) == 0)
     {
         return 0;
     }
@@ -1135,7 +1132,7 @@ s32 load_gremlin_hamster(Battle38BBC0Object* self, s32 model_data)
     self->unkeb = 1;
     self->func_slot20(0, 0.0f, 0, 0);
     ((BattleEffectBody*)self)->motion_player.set_repeat(1);
-    ((BattleEffectBody*)self)->set_model_fog(self->unk3a3);
+    ((BattleModelObject*)self)->set_model_fog(self->unk3a3);
 
     if (self->unk3a2 != 0)
     {

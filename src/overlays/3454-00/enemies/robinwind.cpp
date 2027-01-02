@@ -2,6 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -11,7 +12,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
@@ -386,7 +386,7 @@ void BattleRobinwindActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 30), 0);
         }
 
         break;
@@ -454,7 +454,7 @@ void BattleRobinwindActor::update_skill_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 0);
             this->sound_handle = resident_sound_play_at(g_sound, 0x1FC, forward_attack.object->sound_emitter, 0, 0, 0x7F, 0);
         }
 

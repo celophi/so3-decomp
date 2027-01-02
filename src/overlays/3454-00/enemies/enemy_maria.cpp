@@ -16,7 +16,6 @@
 #include "overlays/3454-00/characters/enemy_behavior.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -397,7 +396,7 @@ void BattleEnemyMariaActor::update_skill_3()
             memory->set_actors(this->target, this);
             s32 action = this->action;
             memory->set_attack(1, action);
-            memory->unk458[0] = 0;
+            memory->loops_motion = 0;
             memory->model->linked = (LibEntryManager*)((s32)model);
             FieldVec4A position = this->position;
             memory->position = position;
@@ -770,7 +769,7 @@ void BattleEnemyMariaActor::update_skill_1()
                         effect->unk290 = 2;
                         has_failed = 0;
                         effect->unk294 = slot;
-                        ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 40), 0);
+                        ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 40), 0);
                         this->skill_attack.pool = 2;
                         this->skill_attack.slot = slot;
                         this->skill_attack.serial = effects->get_serial(2, slot);

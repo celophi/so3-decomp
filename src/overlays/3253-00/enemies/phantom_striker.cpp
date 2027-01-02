@@ -18,7 +18,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/multi_wave_object.h"
 #include "overlays/3253-00/system/Init.h"
@@ -150,7 +149,7 @@ void BattlePhantomStrikerActor::update_skill_4()
             attack->add_window(0x80, start_time, end_time);
             this->attack.object->set_window_sound(1, action_data->unk54);
             void* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x33), 0);
+            ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x33), 0);
         }
 
         action_step++;
@@ -213,7 +212,7 @@ void BattlePhantomStrikerActor::update_skill_3()
             attack->add_window((s8)8, (float)(u32)window_timing->unk02, (float)(u32)window_timing->unk04);
             this->attack.object->set_window_sound(1, action_data->unk54);
             void* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)50), (s32)0);
+            ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, (s32)50), (s32)0);
         }
 
         action_step++;
@@ -280,7 +279,7 @@ void BattlePhantomStrikerActor::update_skill_2()
 
         if (is_other_object(attack, 0) != 0)
         {
-            attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x31), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x31), 0);
         }
 
         action_step++;
@@ -326,7 +325,7 @@ void BattlePhantomStrikerActor::update_skill_1()
 
             if (effect != 0)
             {
-                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x30), 0);
+                ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x30), 0);
             }
 
             LibTransform* body_node = (LibTransform*)body_joint;
@@ -417,7 +416,7 @@ void BattlePhantomStrikerActor::update_special_attack_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2F), 0);
+            ((BattleEffect*)attack)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2F), 0);
         }
 
         action_step++;
@@ -484,7 +483,7 @@ void BattlePhantomStrikerActor::update_attack()
                 this->attack.object->add_window(0x10, start_time2, end_time2);
                 this->attack.object->set_window_sound(2, action_data->unk56);
                 BattleGeneralAttack* attack2 = this->attack.object;
-                attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
+                attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2D), 0);
             }
 
             action_step++;
@@ -504,7 +503,7 @@ void BattlePhantomStrikerActor::update_attack()
 
             if (is_other_object(attack, 0) != 0)
             {
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2E), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2E), 0);
             }
 
             action_step++;

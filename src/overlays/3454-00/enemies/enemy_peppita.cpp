@@ -15,7 +15,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -38,7 +37,6 @@ class BattleFairyArtsEffect;
 struct Battle2BD950Object;
 struct Battle2BE8D0Object;
 struct Battle2FBAD0Object6;
-struct Battle3B2F80Object;
 extern float D_3E3710[];
 
 /**
@@ -182,7 +180,7 @@ void BattleEnemyPeppitaActor::update_skill_4()
             s32 action = this->action;
             effect->attack_kind = 1;
             effect->attack_index = action;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->model->linked = (LibEntryManager*)((s32)model);
             effect->holder = (BattleActor*)this;
             effect->position = position;
@@ -354,7 +352,7 @@ void BattleEnemyPeppitaActor::update_skill_3()
 
         if (attack != 0)
         {
-            attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(records, 0x1F), battle_get_indexed_entry(records, 0x20));
+            attack->attach_child(0, battle_get_indexed_entry(records, 0x1F), battle_get_indexed_entry(records, 0x20));
             attack->add_window(4, 46.0f, 105.0f);
             s32 window = attack->add_window(8, 101.0f, 150.0f);
             attack->set_window_knockback_resistance(window, 0x20);

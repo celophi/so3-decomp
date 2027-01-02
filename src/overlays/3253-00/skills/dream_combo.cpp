@@ -2,6 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
@@ -9,7 +10,6 @@
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -65,7 +65,7 @@ void BattlePeppitaActor::update_dream_combo_skill()
             effect->set_actors(target, this);
             s32 ability = this->ability;
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->model->linked = (LibEntryManager*)model;
             effect->holder = this;
             s32 impact_animation = battle_get_indexed_entry(record, 4);
@@ -234,7 +234,7 @@ void BattlePeppitaActor::func_002C6FC0()
 
                     if (slot >= 0)
                     {
-                        attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(record, 3), battle_get_indexed_entry(record, 4));
+                        attack->attach_child(0, battle_get_indexed_entry(record, 3), battle_get_indexed_entry(record, 4));
                         attack->pool = 2;
                         has_failed = 0;
                         attack->slot = slot;

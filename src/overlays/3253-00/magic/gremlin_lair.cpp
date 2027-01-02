@@ -27,7 +27,7 @@ void BattleMagicScript::create_gremlin_lair_gate()
         BattleActor* caster = this->caster;
         gate->set_actors(target_actor, caster);
         gate->set_attack(0, SPELL_GREMLIN_LAIR);
-        gate->unk458[0] = 0;
+        gate->loops_motion = 0;
         s32 level = this->caster->get_ability_mastery(SPELL_GREMLIN_LAIR);
 
         if (level < 0)

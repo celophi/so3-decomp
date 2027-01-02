@@ -115,7 +115,7 @@ void* BattleShadowSavantActor::create_shadow_savant_effect(Battle321C90Object3* 
             effect->end_limit = duration;
         }
 
-        effect->unk458[0] = owns_shape_data;
+        effect->loops_motion = owns_shape_data;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->has_filters = 1;

@@ -9,7 +9,6 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -51,7 +50,7 @@ void fade_out_laser_emission(Battle2D8420Object* self)
     Battle2D8420Object2* node;
     float opacity;
     float new_opacity;
-    fade_out_effect((Battle3B24E0Object6*)self);
+    ((BattleEffect*)self)->BattleEffect::fade_out();
 
     if (self->unk39e != 0)
     {
@@ -319,7 +318,7 @@ void BattleMariaActor::update_laser_emission_skill()
         {
             effect->set_actors(target, this);
             effect->set_attack(2, ability);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->model->linked = model;
             FieldVec4A position = this->position;
             effect->position = position;

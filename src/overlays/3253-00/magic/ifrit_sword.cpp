@@ -2,7 +2,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -36,7 +36,7 @@ void BattleMagicScript::create_ifrit_sword_attack()
 
             if (slot >= 0)
             {
-                attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(&data, 3), battle_get_indexed_entry(&data, 4));
+                attack->attach_child(0, battle_get_indexed_entry(&data, 3), battle_get_indexed_entry(&data, 4));
                 attack->pool = 2;
                 attack->slot = slot;
                 has_failed = false;

@@ -2,13 +2,13 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3253-00/characters/character_animation.h"
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/battle_field_modifier.h"
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
@@ -172,7 +172,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
         vu0_begin_move_along_xyzw(&position, &direction, radius);
         attack->set_actors(target, this);
         attack->set_attack(1, 0x12);
-        attack->unk458[0] = 0;
+        attack->loops_motion = 0;
         vu0_store_moved_along_xyzw(&attack->position);
         s32 data = battle_get_indexed_entry(records, 0x14);
         data = battle_copy_aligned(data, battle_get_indexed_entry(records, 0x15) - data);
@@ -215,7 +215,7 @@ void BattleEarthPlutoActor::create_earth_pluto_ground_attack()
 
     if (attack != 0)
     {
-        attack->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
+        attack->start_sequencer((void*)battle_get_indexed_entry(records, 0x1B), 0);
     }
 }
 

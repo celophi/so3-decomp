@@ -3,6 +3,7 @@
 #include "overlays/3253-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -12,7 +13,6 @@
 #include "overlays/3253-00/characters/character_movement.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 #include "overlays/3253-00/effects/general_flight_object.h"
@@ -236,7 +236,7 @@ void BattleNelActor::update_raikouha_skill()
             start_effect->set_actors(this, this);
             s32 start_ability = this->ability;
             start_effect->set_attack(2, start_ability);
-            start_effect->unk458[0] = 0;
+            start_effect->loops_motion = 0;
             start_effect->ends_itself = 1;
             start_effect->waits_for_particles = 1;
             start_effect->follows_owner_position = 1;
@@ -369,7 +369,7 @@ void BattleNelActor::update_raikouha_skill()
                         effect->pool = 2;
                         effect->slot = effect_slot;
                         has_failed = 0;
-                        ((BattleFireBoltEffect*)effect)->start_model_effect_sequencer((void*)battle_get_indexed_entry(flight_data, 7), 0);
+                        effect->start_sequencer((void*)battle_get_indexed_entry(flight_data, 7), 0);
                         raikouha_effect.pool = 2;
                         raikouha_effect.slot = effect_slot;
                         raikouha_effect.serial = effects->get_serial(2, effect_slot);

@@ -252,7 +252,7 @@ void update_adray_chaos_tide(BattleAdrayActor* self)
             effect->position = self->position;
             effect->rotation = self->rotation;
             bool has_failed = 1;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->ends_itself = 1;
             effect->waits_for_particles = 1;
             effect->follows_owner_position = 1;

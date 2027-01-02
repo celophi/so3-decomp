@@ -3,10 +3,10 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 
 
@@ -321,10 +321,10 @@ void BattleGeneralAttack::update()
  */
 u8 BattleGeneralAttack::load_general_attack(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
-    unk458[0] = 0;
+    loops_motion = 0;
     hit_mode = 2;
     hit_target_flags = 3;
-    return (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
+    return (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
 /** @brief Create an attack without hit windows. */

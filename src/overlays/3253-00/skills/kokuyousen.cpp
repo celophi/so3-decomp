@@ -281,7 +281,7 @@ void BattleNelActor::update_kokuyousen_skill()
         {
             effect->set_actors(this->target, this);
             effect->model->linked = model;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             FieldVec4A position = this->position;
             effect->position = position;
             FieldVec4A rotation = this->rotation;

@@ -18,7 +18,6 @@
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/effects/status_effect.h"
@@ -1192,7 +1191,7 @@ void BattleFaytActor::update_swordless_attack()
 
                     if (slot >= 0)
                     {
-                        attach_child_effect((Battle3B2F80Object*)attack, 0, battle_get_indexed_entry(data, 3), battle_get_indexed_entry(data, 4));
+                        attack->attach_child(0, battle_get_indexed_entry(data, 3), battle_get_indexed_entry(data, 4));
                         attack->pool = 4;
                         attack->slot = slot;
                         attack->hit_interval = 10.0f;

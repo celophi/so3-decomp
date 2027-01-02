@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/ring_object.h"
@@ -260,7 +259,7 @@ void BattleGravityBulletEffect::update_gravity_bullet()
         return;
     }
 
-    func_003B2750((BattlePolygonFilter*)this);
+    ((BattleEffect*)this)->BattleEffect::update();
 
     if (motion_player.is_finished() == 0)
     {
@@ -360,7 +359,7 @@ struct Battle2D9350Object4
 s32 BattleGravityBulletEffect::load_gravity_bullet(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

@@ -18,6 +18,7 @@ public:
     enum
     {
         POOL_COUNT = 5,
+        EFFECT_POOL = 2,
         IMAGE_MODEL_POOL = 3,
         MODEL_EFFECT_POOL = 4
     };

@@ -976,9 +976,6 @@ struct Battle265BD0Object8
     u8 unk20c_old[0x4];
 };
 
-u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibUpdateList* object5, u8 value,
-                       s32 value2, u8 value3);
-
 s32 func_004A0470(void* object0, s32 value1);
 
 /**
@@ -1034,8 +1031,8 @@ void build_stage(Battle265BD0Object5* self, s32 file, s32 display, s32 update_li
     u32 clear_color = get_indexed_entry_type(&entries, 0);
     g_battle->app->display->set_clear_color(clear_color & 0xFF, (clear_color >> 8) & 0xFF, (clear_color >> 0x10) & 0xFF, (clear_color >> 0x18) & 0xFF);
     self->unk1ac = clear_color;
-    load_model_data((Battle270F90Object2*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);
-    create_battle_model((BattleStage*)self, (void*)display, (void*)update_list, (LibLightList*)lights, (void*)display_manager,
+    load_model_data((BattleModelObject*)self, (void*)battle_get_indexed_entry(&entries, 0), 1);
+    create_battle_model((BattleModelObject*)self, (LibDisplay*)display, (LibUpdateList*)update_list, (LibLightList*)lights, (LibDisplayManager*)display_manager,
                         (LibUpdateList*)renderer, 0, 0, 0);
     g_battle->app->unk100 = (s32)renderer->sentinel.previous;
     Battle265BD0Object2* pass = (Battle265BD0Object2*)operator new(0xB0, 192, g_field_cpp_name);

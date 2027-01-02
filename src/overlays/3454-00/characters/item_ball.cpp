@@ -7,12 +7,12 @@
 #include "overlays/3454-00/battle_item_effects.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/battle_field.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
 #include "overlays/3454-00/characters/rock_emitter.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/item_effects_sub.h"
@@ -1254,7 +1254,7 @@ struct Battle26CB40Object5
  */
 static inline bool attach_effect(Battle26CB40Object2* self, void* object, s32 value, s32 value2, s32 value3)
 {
-    if (!load_effect((Battle3B31B0Object2*)self, object, value, value2, value3))
+    if (!((BattleEffect*)self)->BattleEffect::load(object, value, value2, value3))
     {
         return false;
     }
@@ -1351,7 +1351,7 @@ s32 BattleCommonModelEffect::set_up_common_model_effect(FieldVec4A* position, s3
     follows_owner_rotation = 0;
     follows_owner_direction = 0;
 
-    if (load_effect((Battle3B31B0Object2*)this, model, motion, 0, 0) == 0)
+    if (BattleEffect::load(model, motion, 0, 0) == 0)
     {
         return 0;
     }
@@ -1365,7 +1365,7 @@ s32 BattleCommonModelEffect::set_up_common_model_effect(FieldVec4A* position, s3
 
     pool = 2;
     slot = handle;
-    unk458[0] = 1;
+    loops_motion = 1;
     ends_itself = 1;
     waits_for_particles = 1;
     end_mode = 3;

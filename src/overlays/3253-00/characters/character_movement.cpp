@@ -83,12 +83,6 @@ struct ObjAE500
     u8 unkEC;
 };
 
-struct ObjAE810
-{
-    u8 unk00[0x1F8];
-    void* unk1F8;
-};
-
 class Battle29F140Object6
 {
 public:

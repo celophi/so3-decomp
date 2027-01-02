@@ -126,7 +126,7 @@ void BattleRogerActor::update_stream_attack_skill()
             effect->model->linked = (LibEntryManager*)model;
             effect->follows_owner_position = 1;
             effect->follows_owner_rotation = 1;
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->record = ability_data;
             start_position = this->position;
             effect->position = start_position;
@@ -358,7 +358,7 @@ void BattleRogerActor::update_stream_attack_skill()
             if (dust != 0)
             {
                 dust->set_actors(this, this);
-                dust->unk458[0] = 0;
+                dust->loops_motion = 0;
                 dust_position = this->position;
                 dust->position = dust_position;
                 dust_rotation = rotation;

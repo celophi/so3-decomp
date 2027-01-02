@@ -133,6 +133,12 @@ public:
      * @param mode Draw mode.
      */
     void set_model_render_mode(u8 mode);
+
+    /**
+     * @brief Turn the fog on a model on or off.
+     * @param is_enabled Nonzero to turn it on.
+     */
+    void set_model_fog(s32 is_enabled);
 };
 
 /** Shape of a battle body: attributes, one descriptor and its records. */

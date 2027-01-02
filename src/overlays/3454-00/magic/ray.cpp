@@ -2,8 +2,8 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/battle_effect_manager.h"
 #include "overlays/3454-00/magic/ray_object.h"
@@ -136,7 +136,7 @@ void BattleMagicScript::update_ray_spell()
                     static_cast<BattleEffectOwner&>(*sky_circle).link_owner();
                     sky_circle->set_attack(0, SPELL_RAY);
                     BattleIndexedData* file_index = &data;
-                    sky_circle->unk458[0] = 0;
+                    sky_circle->loops_motion = 0;
                     sky_circle->file_index = file_index;
                     sky_circle->laser_texture = battle_get_indexed_entry(file_index, 9);
                     shape_entry = battle_get_indexed_entry(&data, 1);
@@ -161,7 +161,7 @@ void BattleMagicScript::update_ray_spell()
                             effects[0].pool = 2;
                             has_failed = 0;
                             was_added = 1;
-                            ((BattleGeneralAttack*)sky_circle)->start_effect_sequencer((void*)battle_get_indexed_entry(&data, 10),
+                            sky_circle->start_sequencer((void*)battle_get_indexed_entry(&data, 10),
                                                    0);
                         }
                     }
@@ -195,7 +195,7 @@ void BattleMagicScript::update_ray_spell()
                     {
                         ground_circle->end_mode = 3;
                         ground_circle->end_limit = 5.0f;
-                        ((BattleGeneralAttack*)ground_circle)->start_effect_sequencer((void*)battle_get_indexed_entry(&data, 11),
+                        ground_circle->start_sequencer((void*)battle_get_indexed_entry(&data, 11),
                                                0);
                     }
                 }

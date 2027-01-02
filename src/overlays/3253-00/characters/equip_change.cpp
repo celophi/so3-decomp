@@ -103,9 +103,6 @@ struct Battle263530Object5
     s32 unk1c;
 };
 
-u8 create_battle_model(BattleStage* self, void* object, void* object2, LibLightList* object3, void* object4, LibUpdateList* object5, u8 value,
-                       s32 value2, u8 value3);
-
 /**
  * @brief Once the old model is gone, build the actor's model again from the file with the new weapon.
  *
@@ -145,8 +142,8 @@ void BattleWeaponChanger::update()
         } while (joint_index < 0x19);
 
         joint->unk00 = 0;
-        load_model_data((Battle270F90Object2*)actor, (void*)self->unk24, 1);
-        create_battle_model((BattleStage*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
+        load_model_data((BattleModelObject*)actor, (void*)self->unk24, 1);
+        create_battle_model((BattleModelObject*)actor, g_battle->app->display, g_update_list, g_light_list, g_display_manager,
                             (LibUpdateList*)g_renderer, 1, 2, 0);
         ((BattleEffectBody*)actor)->set_model_fog(g_battle->app->camera->camera->fog_enabled);
         shape_data = (void*)battle_get_indexed_entry((BattleIndexedData*)&self->unk14, 2);

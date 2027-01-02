@@ -2,6 +2,7 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -10,7 +11,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/breath_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -64,7 +64,7 @@ void splash_dragon_zombie_attacker(BattleDragonZombieActor* self, BattleActor* a
 
     if (attack != 0)
     {
-        ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x1D), 0);
+        attack->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, 0x1D), 0);
         BattleActionData* action_data = (BattleActionData*)self->action_data[5];
         BattleActionTiming* entry = (BattleActionTiming*)action_data->timings;
         attack->set_window_sound(attack->add_window(4, (float)(u32)entry->start_frame, (float)(u32)entry->end_frame), action_data->hit_sound);
@@ -154,7 +154,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
                 flight->hit_mode = 1;
                 flight->pool = 2;
                 flight->slot = slot;
-                ((BattleFireBoltEffect*)flight)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
+                flight->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
                 has_failed = 0;
             }
         }

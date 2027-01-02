@@ -438,7 +438,7 @@ void BattleCliffActor::update_cliff_burst_tackle()
             FieldVec4A rotation = *(const FieldVec4A*)&((LibTransformOwner*)sound_emitter)->orientation;
             effect->rotation = rotation;
             effect->set_actors(this, this);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             bool has_failed = 1;
 
             if (effect->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), 0, 0) & 0xFF)

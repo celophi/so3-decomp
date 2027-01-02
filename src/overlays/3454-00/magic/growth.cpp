@@ -5,7 +5,6 @@
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_sequencer.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -17,7 +16,7 @@
  */
 void fade_out_growth(void* effect)
 {
-    fade_out_effect((BattleEffect*)effect);
+    ((BattleEffect*)effect)->BattleEffect::fade_out();
 
     if (((u8*)effect)[0x39D] != 0)
     {
@@ -60,7 +59,7 @@ s32 BattleGrowthEffect::load_growth(void* model_data, s32 animation_data, s32 sh
 {
     FieldVec4A scale;
 
-    if (!(load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

@@ -16,7 +16,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_flight_object.h"
@@ -467,7 +466,7 @@ void* BattleRamGuardianActor::create_ram_guardian_effect(Battle325660Object3* fi
             effect->end_limit = duration;
         }
 
-        effect->unk458[0] = owns_shape_data;
+        effect->loops_motion = owns_shape_data;
         effect->ends_itself = 1;
         effect->waits_for_particles = 1;
         effect->has_filters = 1;
@@ -567,7 +566,7 @@ void BattleRamGuardianActor::update_skill_2()
 
             if (effect != 0)
             {
-                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 1);
+                ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1D), 1);
             }
 
             create_ram_guardian_sphere(this, 0x28706080, &position, 20.0f, 0.25f, 100.0f);

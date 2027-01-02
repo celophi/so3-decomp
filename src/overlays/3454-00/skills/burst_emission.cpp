@@ -175,7 +175,7 @@ void BattleMariaActor::update_burst_emission_skill()
             effect->set_actors(target, this);
             void* manager = (void*)ability;
             effect->set_attack(2, (s32)manager);
-            effect->unk458[0] = 0;
+            effect->loops_motion = 0;
             effect->position = start_position = position;
             effect->rotation = start_rotation = rotation;
             void* ability_data = &this->ability_data[find_ability_slot(ability)];

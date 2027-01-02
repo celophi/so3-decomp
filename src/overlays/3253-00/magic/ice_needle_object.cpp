@@ -7,7 +7,6 @@
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
 #include "overlays/3253-00/characters/base_polygon.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
 
@@ -234,7 +233,7 @@ void BattleIceNeedleEffect::update()
  */
 s32 BattleIceNeedleEffect::load_ice_needle(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
-    if (!(load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(BattleModelEffect::load(model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

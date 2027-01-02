@@ -1,13 +1,13 @@
 #include "overlays/3454-00/skills/flash_chariot_object.h"
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_object.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/character_movement.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 
 /** @brief Find the node that the fast punches hit from, once the model exists. */
 void BattleFlashChariotEffect::on_model_created()
@@ -141,7 +141,7 @@ void BattleFlashChariotEffect::update()
             {
                 if (g_battle->status->phase == 4)
                 {
-                    start_effect_sequencer((void*)end_sequence, 1);
+                    start_sequencer((void*)end_sequence, 1);
                 }
 
                 third_step++;

@@ -2,11 +2,11 @@
 #include "overlays/3454-00/outside_functions.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -86,7 +86,7 @@ void BattleCannonShieldMissile::update_homing(const FieldVec4A* position, const 
  */
 void BattleSouffleDanceEffect::fade_out_cannon_shield()
 {
-    fade_out_effect((BattleEffect*)this);
+    BattleEffect::fade_out();
     state = 4;
 }
 

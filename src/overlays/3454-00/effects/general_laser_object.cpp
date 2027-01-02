@@ -7,13 +7,13 @@ class BattleFaintLightModelEntry;
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_records.h"
 #include "overlays/3454-00/battle_actor.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_laser.h"
 #include "overlays/3454-00/battle_stage.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_element.h"
 #include "overlays/3454-00/characters/character_element3.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/faint_light_object.h"
@@ -1530,7 +1530,7 @@ s32 func_003C7BF0(Battle3C7BF0Object* self, void* model_data, s32 shape_data, s3
         self->unk277 = 1;
     }
 
-    if (!(load_model_effect((Battle3B3C00Object2*)self, model_data, shape_data, owns_shape_data) & 0xFF))
+    if (!(((BattleModelEffect*)self)->BattleModelEffect::load(model_data, shape_data, owns_shape_data) & 0xFF))
     {
         return 0;
     }

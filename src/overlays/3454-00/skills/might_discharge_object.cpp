@@ -1,10 +1,10 @@
 #include "overlays/3454-00/skills/might_discharge_object.h"
 #include "overlays/3454-00/outside_functions.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_models.h"
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/characters/character_animation.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/faint_light_object.h"
 #include "overlays/3454-00/effects/multi_wave_object.h"
@@ -66,7 +66,7 @@ void fade_out_might_discharge(BattleMightDischargeEffect* self)
 
     if (self->state != 0 && self->unk36e != 0)
     {
-        fade_out_effect((BattleEffect*)self);
+        ((BattleEffect*)self)->BattleEffect::fade_out();
 
         if (self->is_finished != 0)
         {
@@ -635,7 +635,7 @@ s32 BattleMightDischargeEffect::load_might_discharge_effect(void* model_data, s3
     BattleDiscModel* glow;
     FieldVec4A position;
 
-    if (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) == 0)
+    if (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) == 0)
     {
         return 0;
     }

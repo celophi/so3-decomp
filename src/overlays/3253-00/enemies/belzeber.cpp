@@ -13,7 +13,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/enemies/lesser_eye.h"
 #include "overlays/3253-00/interface/damage_draw.h"
 #include "overlays/3253-00/system/Init.h"
@@ -114,7 +113,7 @@ void drain_all_opponents(BattleBelzeberActor* self, s32 kind)
 
         if (is_other_object(effect, 0) != 0)
         {
-            ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, sequencer_index), 0);
+            ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&self->effect_records, sequencer_index), 0);
         }
 
         ((BattleEnemyActor*)self)->enemy_play_voice(voice_id);

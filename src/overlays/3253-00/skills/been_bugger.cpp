@@ -14,7 +14,6 @@
 #include "overlays/3253-00/characters/player_actions.h"
 #include "overlays/3253-00/characters/player_character.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3454-00/battle_effect_manager.h"
@@ -90,7 +89,7 @@ s32 BattleGeneralAttack::load_been_bugger_effect(void* model_data, s32 animation
 {
     hit_mode = 2;
     hit_target_flags = 3;
-    return (load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
+    return (BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data) & 0xFF) != 0;
 }
 
 /**

@@ -5,10 +5,10 @@
 #include "overlays/3454-00/battle_flight.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/characters/base_polygon.h"
 #include "overlays/3454-00/characters/character_animation.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/enemies/succubus.h"
@@ -391,7 +391,7 @@ void BattleGeneralFlight::update()
             faded_color = this->color;
             faded_color.w *= opacity;
             battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
-            LibLight** light = (LibLight**)&lights;
+            LibLight** light = lights;
 
             for (s32 i = 0; i < 4; light++, i++)
             {
@@ -457,7 +457,7 @@ void BattleGeneralFlight::update()
 u8 BattleSophiaPachinkoShot::func_003C90A0(void* model_data, s32 animation_data, s32 shape_data, s32 owns_shape_data)
 {
     hit_override_flags |= HIT_IS_SILENT;
-    return load_effect((Battle3B31B0Object2*)this, model_data, animation_data, shape_data, owns_shape_data);
+    return BattleEffect::load(model_data, animation_data, shape_data, owns_shape_data);
 }
 
 /**
@@ -1012,7 +1012,7 @@ void BattleGeneralFlightModel::update()
             faded_color = this->color;
             faded_color.w *= opacity;
             battle_effect_body_set_color((BattleModelObject*)this, &faded_color);
-            LibLight** light = (LibLight**)&lights;
+            LibLight** light = lights;
 
             for (s32 i = 0; i < 4; light++, i++)
             {
@@ -1077,7 +1077,7 @@ void BattleGeneralFlightModel::update()
 u8 BattleSuccubusShot::func_003C9A00(void* model_data, s32 shape_data, s32 owns_shape_data)
 {
     hit_override_flags |= HIT_IS_SILENT;
-    return load_model_effect((Battle3B3C00Object2*)this, model_data, shape_data, owns_shape_data);
+    return BattleModelEffect::load(model_data, shape_data, owns_shape_data);
 }
 
 /**

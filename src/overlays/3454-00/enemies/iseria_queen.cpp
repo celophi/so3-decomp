@@ -24,7 +24,6 @@
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -1617,7 +1616,7 @@ void BattleIseriaQueenActor::update_skill_1()
                 }
 
                 BattleEffectBody* star_effect = (BattleEffectBody*)this->star_effect.object;
-                ((BattleGeneralAttack*)star_effect)->start_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&effect_records, 0x2D), 0);
+                ((BattleEffect*)star_effect)->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)&effect_records, 0x2D), 0);
             }
 
             ((BattleModelObject*)this)->set_model_render_mode(2);
@@ -1794,7 +1793,7 @@ void BattleIseriaQueenActor::update_special_attack_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
+            ((BattleEffect*)attack)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2B), 0);
         }
 
         action_step++;
@@ -1841,7 +1840,7 @@ void BattleIseriaQueenActor::update_attack()
 
         if (is_other_object(attack, 0) != 0 && this->action == 6)
         {
-            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
         }
 
         action_step++;

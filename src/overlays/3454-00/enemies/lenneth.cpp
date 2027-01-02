@@ -12,7 +12,6 @@
 #include "overlays/3454-00/characters/enemy_character.h"
 #include "overlays/3454-00/characters/enemy_character_common.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/system/Init.h"
 
@@ -48,7 +47,7 @@ void BattleLennethActor::update_skill_1()
             this->attack.object->add_window(8, start_time, end_time);
             this->attack.object->set_window_sound(1, action_data->unk54);
             BattleGeneralAttack* attack2 = this->attack.object;
-            attack2->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
+            attack2->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x22), 0);
         }
 
         action_step++;
@@ -91,7 +90,7 @@ void BattleLennethActor::update_special_attack_1()
 
         if (is_other_object(attack, 0) != 0)
         {
-            ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
+            attack->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x21), 0);
         }
 
         action_step++;
@@ -164,7 +163,7 @@ void BattleLennethActor::update_lenneth_attack(s32 unused)
             }
 
             void* attack2 = this->attack.object;
-            ((BattleGeneralAttack*)attack2)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, sequence_entry), 0);
+            ((BattleEffect*)attack2)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, sequence_entry), 0);
         }
 
         action_step++;

@@ -56,7 +56,7 @@ void BattleAlbelActor::update_albel_aura_wall()
 
             if (shape_data != 0)
             {
-                wall->unk458[0] = 0;
+                wall->loops_motion = 0;
 
                 if (wall->load((void*)battle_get_indexed_entry(data, 0), battle_get_indexed_entry(data, 1), shape_data, 1) & 0xFF)
                 {

@@ -13,7 +13,6 @@
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
 #include "overlays/3253-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/effect_owner.h"
@@ -206,7 +205,7 @@ void* create_big_foot_attack(Battle358E50Object5* self, Battle358E50Object6* rec
 
         s32 shape_data = battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08);
         s32 copied_shape_data = battle_copy_aligned(shape_data, battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk08 + 1) - shape_data);
-        attack->unk458[1] = 1;
+        attack->animates_shape = 1;
         bool has_failed = 1;
 
         if (attack->load((void*)battle_get_indexed_entry((BattleIndexedData*)records_table, records->unk00), animation_data, copied_shape_data, 1) & 0xFF)
@@ -553,7 +552,7 @@ void BattleBigFootActor::update_skill_1()
 
             if (is_other_object(target, 0) != 0)
             {
-                target->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
+                target->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x2A), 0);
             }
         }
 

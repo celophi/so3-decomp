@@ -2,6 +2,7 @@
 #include "overlays/3253-00/outside_functions.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_enemy_actor.h"
 #include "overlays/3454-00/battle_flight.h"
@@ -10,7 +11,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/breath_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
@@ -57,7 +57,7 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
         records = &self->effect_records;
         s32 data_start = battle_get_indexed_entry(records, D_3E5938[0]);
         s32 data = battle_copy_aligned(data_start, battle_get_indexed_entry(records, D_3E5938[0] + 1) - data_start);
-        attack->unk458[1] = 1;
+        attack->animates_shape = 1;
         has_failed = 1;
 
         if (attack->load((void*)battle_get_indexed_entry(records, D_3E5930[0]), battle_get_indexed_entry(records, D_3E5934[0]), data, 1) & 0xFF)
@@ -68,7 +68,7 @@ void splash_dragon_zombie_attacker(BattleEnemyActor* self, BattleActor* attacker
             {
                 attack->pool = 2;
                 attack->slot = slot;
-                attack->start_effect_sequencer((void*)battle_get_indexed_entry(records, 0x1D), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(records, 0x1D), 0);
                 BattleActionData* action_data = self->action_data[5];
                 attack->hit_interval = 80.0f;
                 BattleActionTiming* timing = &action_data->timings[0];
@@ -178,7 +178,7 @@ void BattleDragonZombieActor::shoot_dragon_zombie_flight(Battle345B10Object3* fi
                 flight->hit_mode = 1;
                 flight->pool = 2;
                 flight->slot = slot;
-                ((BattleFireBoltEffect*)flight)->start_model_effect_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
+                flight->start_sequencer((void*)battle_get_indexed_entry((BattleIndexedData*)records, 0x1D), 0);
                 has_failed = 0;
             }
         }

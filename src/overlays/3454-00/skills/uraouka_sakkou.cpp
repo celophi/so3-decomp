@@ -3,6 +3,7 @@
 #include "overlays/3454-00/battle_symbols.h"
 #include "overlays/3454-00/battle_actor.h"
 #include "overlays/3454-00/battle_attack.h"
+#include "overlays/3454-00/battle_effect.h"
 #include "overlays/3454-00/battle_effect_body.h"
 #include "overlays/3454-00/battle_player_actor.h"
 #include "overlays/3454-00/battle_sequencer.h"
@@ -12,7 +13,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/player_character.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
 #include "overlays/3454-00/effects/status_effect.h"
@@ -40,7 +40,7 @@ void BattleGeneralAttack::place_uraouka_sakkou(s32 index)
 /** @brief Start the strikes of Uraouka Sakkou: start its sounds and go to the part of the motion after the run. */
 void BattleUraoukaSakkouEffect::start_strikes()
 {
-    start_effect_sequencer(strike_sequence, 0);
+    start_sequencer(strike_sequence, 0);
     motion_player.set_repeat(0);
     motion_player.set_frame(61.0f);
     hit_interval = 15.0f;
@@ -406,7 +406,7 @@ void BattleNelActor::update_uraouka_sakkou_skill()
 
                 if (run_effect != 0)
                 {
-                    ((BattleGeneralAttack*)run_effect)->start_effect_sequencer(run_effect->strike_sequence, (s32)0);
+                    run_effect->start_sequencer(run_effect->strike_sequence, (s32)0);
                     run_effect->motion_player.set_repeat((u8)0);
                     run_effect->motion_player.set_frame((float)61.0f);
                     run_effect->hit_interval = 15.0f;

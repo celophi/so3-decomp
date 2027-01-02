@@ -15,7 +15,6 @@
 #include "overlays/3253-00/characters/enemy_character.h"
 #include "overlays/3253-00/characters/enemy_character_common.h"
 #include "overlays/3253-00/characters/enemy_plan.h"
-#include "overlays/3253-00/effects/base_polygon_object.h"
 #include "overlays/3253-00/effects/effect_global.h"
 #include "overlays/3253-00/effects/general_attack_object.h"
 #include "overlays/3253-00/system/Init.h"
@@ -611,7 +610,7 @@ void BattleMachine05Actor::update_special_attack_1()
                 BattleActionTiming* timing = (BattleActionTiming*)((s32)action_data[action] + 40);
                 created->add_window(8, (float)(u32)timing->start_frame, (float)(u32)timing->end_frame);
                 void* effect = attack.object;
-                ((BattleGeneralAttack*)effect)->start_effect_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
+                ((BattleEffect*)effect)->start_sequencer((void*)battle_get_indexed_entry(&effect_records, 0x1F), 0);
             }
         }
 

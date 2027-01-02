@@ -14,7 +14,6 @@
 #include "overlays/3454-00/characters/character_movement.h"
 #include "overlays/3454-00/characters/enemy_plan.h"
 #include "overlays/3454-00/characters/vibration_sound_sequencer.h"
-#include "overlays/3454-00/effects/base_polygon_object.h"
 #include "overlays/3454-00/effects/effect_global.h"
 #include "overlays/3454-00/effects/effect_owner.h"
 #include "overlays/3454-00/effects/general_attack_object.h"
@@ -354,7 +353,7 @@ void BattleEnemyAdrayActor::update_skill_2()
             if (attack != 0)
             {
                 attack->add_window(4, 25.0f, 42.0f);
-                ((BattleGeneralAttack*)attack)->start_effect_sequencer((void*)battle_get_indexed_entry(records2, (s32)0x37), 0);
+                attack->start_sequencer((void*)battle_get_indexed_entry(records2, (s32)0x37), 0);
                 this->titan_fist_attack.pool = settings2.pool;
                 this->titan_fist_attack.slot = settings2.slot;
                 this->titan_fist_attack.serial = settings2.serial;
@@ -567,7 +566,7 @@ void BattleEnemyAdrayActor::update_skill_1()
             effect3->position = this->position;
             effect3->rotation = rotation;
             bool has_failed = 1;
-            effect3->unk458[0] = 0;
+            effect3->loops_motion = 0;
             effect3->ends_itself = 1;
             effect3->waits_for_particles = 1;
             effect3->follows_owner_position = 1;
