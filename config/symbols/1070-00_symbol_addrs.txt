@@ -2533,7 +2533,7 @@ update__20FieldSparkEffectBaseFv = 0x0026F6A0; // type:func
 setup_model__20FieldSparkEffectBaseFP13LibImageModel = 0x0026F6F0; // type:func
 __dt__20FieldSparkEffectBaseFv = 0x0026F7A0; // type:func
 
-// animated_actor.cpp
+// AnimationCharacter.cpp
 animation_key__23FieldMotionStepCallbackFv = 0x0026F810; // type:func
 on_notify__23FieldMotionStepCallbackFPv = 0x0026F840; // type:func
 load_next_animations__18FieldAnimatedActorFv = 0x0026F8E0; // type:func

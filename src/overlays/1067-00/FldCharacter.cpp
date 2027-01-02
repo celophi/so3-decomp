@@ -632,7 +632,7 @@ static inline void fall(FieldActor* actor, float& height)
     actor->fall_speed -= FALL_DRAG * actor->fall_speed * field_ticks();
     float fallen = actor->previous_position.y + actor->fall_speed * field_ticks();
 
-    if (fallen < height || field_motion_flag(actor, ACTOR_FLAG_FALL_THROUGH))
+    if (fallen < height || actor_flags_set(actor, ACTOR_FLAG_FALL_THROUGH))
     {
         height = fallen;
     }
@@ -656,12 +656,12 @@ void FieldActor::apply_motion()
 
     if (!parent)
     {
-        if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_RIGID_BODY))
+        if (!actor_flags_set(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_RIGID_BODY))
         {
             float ground;
 
-            if (!field_motion_flag(this, ACTOR_FLAG_IGNORE_GROUND) &&
-                (field_length_squared(step) || field_motion_flag(this, ACTOR_FLAG_AIRBORNE | ACTOR_FLAG_SNAP_TO_GROUND) ||
+            if (!actor_flags_set(this, ACTOR_FLAG_IGNORE_GROUND) &&
+                (field_length_squared(step) || actor_flags_set(this, ACTOR_FLAG_AIRBORNE | ACTOR_FLAG_SNAP_TO_GROUND) ||
                  actor_kind == ACTOR_KIND_PLAYER))
             {
                 ground = query_ground_height();
@@ -672,7 +672,7 @@ void FieldActor::apply_motion()
                 ground = position.y;
             }
 
-            if (field_motion_flag(this, ACTOR_FLAG_FLYING))
+            if (actor_flags_set(this, ACTOR_FLAG_FLYING))
             {
                 if (ground < position.y)
                 {
@@ -681,7 +681,7 @@ void FieldActor::apply_motion()
             }
             else
             {
-                if (field_motion_flag(this, ACTOR_FLAG_AIRBORNE))
+                if (actor_flags_set(this, ACTOR_FLAG_AIRBORNE))
                 {
                     fall(this, ground);
                 }
@@ -873,7 +873,7 @@ void FieldActor::resolve_collisions()
     actor_flags &= ~(ACTOR_FLAG_MOVED_BY_MAP | ACTOR_FLAG_DEFLECTED | ACTOR_FLAG_HIT_MAP | ACTOR_FLAG_HIT_OBJECT);
     FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
-    if (!shape_channel || !scene || field_motion_flag(this, ACTOR_FLAG_NO_COLLISION))
+    if (!shape_channel || !scene || actor_flags_set(this, ACTOR_FLAG_NO_COLLISION))
     {
         return;
     }
@@ -895,7 +895,7 @@ void FieldActor::resolve_collisions()
     FieldVec4B trial_correction(0.0f, 0.0f, 0.0f, 0.0f);
     FieldVec4B trial_position = position;
 
-    if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_FLYING))
+    if (!actor_flags_set(this, ACTOR_FLAG_ON_EDGE | ACTOR_FLAG_FLYING))
     {
         if (field_length_squared(motion))
         {
@@ -964,7 +964,7 @@ void FieldActor::resolve_collisions()
         FieldActorContact hit = last_contact();
         FieldVec4B destination = motion + trial_correction;
 
-        if (!field_motion_flag(this, ACTOR_FLAG_ON_EDGE) &&
+        if (!actor_flags_set(this, ACTOR_FLAG_ON_EDGE) &&
             query_move(map_channel, shape, reinterpret_cast<const FieldVec4A*>(&trial_position),
                        reinterpret_cast<const FieldVec4A*>(&destination), reinterpret_cast<FieldVec4A*>(&motion), &obstacle))
         {
@@ -986,7 +986,7 @@ void FieldActor::resolve_collisions()
             FieldVec4B step = motion;
             bool stepped = false;
 
-            if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
+            if (!actor_flags_set(this, ACTOR_FLAG_FLYING))
             {
                 step.y = 0.0f;
             }
@@ -1099,7 +1099,7 @@ void FieldActor::resolve_collisions()
     transform->update_transform_matrix();
     displacement += trial_correction;
 
-    if (!field_motion_flag(this, ACTOR_FLAG_FLYING))
+    if (!actor_flags_set(this, ACTOR_FLAG_FLYING))
     {
         displacement.y = 0.0f;
     }

@@ -10,7 +10,7 @@
 #include "vu0.h"
 #include "overlays/1067-00/MapManager.h"
 #include "overlays/1067-00/field_context.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 
 /**
  * @brief Measure the vector's xyz length.

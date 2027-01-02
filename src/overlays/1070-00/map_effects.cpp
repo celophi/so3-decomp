@@ -90,7 +90,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/lib/vector.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 
 /** @brief Scroll the coordinates, then pulse the colour over a 200-tick cycle and the glow if there is one. */
 void FieldColorPulseEffect::update()

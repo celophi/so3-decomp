@@ -65,7 +65,7 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "types.h"
 #include "align.h"
 #include "overlays/lib/counted_list.h"

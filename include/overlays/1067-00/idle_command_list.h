@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_IDLE_COMMAND_LIST_H
 
 #include "types.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 
 class FieldIdleCommandList;
 

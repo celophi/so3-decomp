@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_SAVE_POINT_H
 
 #include "types.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 
 #define SAVE_POINT_ALPHA_AWAY 0.5f
 

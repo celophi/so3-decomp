@@ -229,7 +229,10 @@ public:
      * @brief Run the event a button press starts where the actor stands. Only the player has any.
      * @return Always zero.
      */
-    virtual s32 run_button_event();
+    virtual s32 run_button_event()
+    {
+        return 0;
+    }
 
     /**
      * @brief Query the scene's ground height under the actor, from 25 units lower (the y axis points down) while it is airborne.
@@ -251,7 +254,11 @@ public:
      * @return Always zero.
      */
     virtual s32 query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position,
-                              const FieldVec4A* offset, FieldVec4A* out, FieldActor** target);
+                           const FieldVec4A* offset, FieldVec4A* out, FieldActor** target)
+    {
+        *target = 0;
+        return 0;
+    }
 
     /** @brief Test this frame's motion against the field and the other actors, and keep the part of it that is free. */
     virtual void resolve_collisions();
@@ -267,7 +274,9 @@ public:
      * @param flags TRACK_UPDATE_ bits.
      * @param lean_scale How far a character leans into turns.
      */
-    virtual void start_track_mode(u8 flags, float lean_scale);
+    virtual void start_track_mode(u8 flags, float lean_scale)
+    {
+    }
 
     /** @brief Keep the current position, clear the displacement, correction, turn and alpha fade, then the commands. */
     virtual void stop_motion();
@@ -282,12 +291,19 @@ public:
      * @brief Test whether the actor is moving.
      * @return True when the displacement is nonzero.
      */
-    virtual bool is_moving() const;
+    virtual bool is_moving() const
+    {
+        return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
+    }
 
     // The older Field build (1070-00) has no command clearing.
 #ifndef SO3_FIELD_1070
     /** @brief Release the queued commands and clear their delay. */
-    virtual void clear_commands();
+    virtual void clear_commands()
+    {
+        commands.release_nodes();
+        commands.delay = 0;
+    }
 #endif
 
     /** @brief Run the actor's talk script, then set ACTOR_FLAG_IN_EVENT. */
@@ -432,12 +448,12 @@ public:
 };
 
 /**
- * @brief Test the actor's motion flags.
+ * @brief Test an actor's actor_flags.
  * @param actor Actor to test.
- * @param mask Flag bits.
+ * @param mask ACTOR_FLAG_ bits to test.
  * @return One when any of the bits is set.
  */
-static inline u8 field_motion_flag(const FieldActor* actor, u32 mask)
+static inline u8 actor_flags_set(const FieldActor* actor, u32 mask)
 {
     return (actor->actor_flags & mask) ? 1 : 0;
 }

@@ -213,10 +213,10 @@ public:
     }
 
     /**
-     * @brief Give the current animation, if any, a loop count of one and a callback to notify when it completes.
-     * @param callback Callback to notify, or null.
+     * @brief Let the current animation end after this loop.
+     * @param callback Callback to notify at the end, or null.
      */
-    void restart_current(FieldCallback* callback)
+    void finish_current(FieldCallback* callback)
     {
         FieldMotionNode* node = current;
 

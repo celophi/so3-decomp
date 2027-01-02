@@ -307,7 +307,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-O4,p"]
     },
     {
-      "source": "src/overlays/1070-00/animated_actor.cpp",
+      "source": "src/overlays/1070-00/AnimationCharacter.cpp",
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck", "-inline", "level=7", "-inline", "bottomup"]
     },
     {
@@ -611,7 +611,7 @@
       "flags": ["-DSO3_FIELD_1070", "-flag", "divbyzerocheck"]
     },
     {
-      "source": "src/overlays/1067-00/animated_actor.cpp",
+      "source": "src/overlays/1067-00/AnimationCharacter.cpp",
       "flags": ["-inline", "level=7", "-inline", "bottomup"]
     },
     {

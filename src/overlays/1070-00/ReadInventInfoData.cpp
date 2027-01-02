@@ -98,7 +98,7 @@
 #include "types.h"
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/CharacterManager.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/ParticleManager.h"
 #include "overlays/1067-00/field_shapes.h"
 #include "overlays/lib/link_system.h"

@@ -1,5 +1,5 @@
-#ifndef SO3_OVERLAYS_1067_00_ANIMATED_ACTOR_H
-#define SO3_OVERLAYS_1067_00_ANIMATED_ACTOR_H
+#ifndef SO3_OVERLAYS_1067_00_ANIMATION_CHARACTER_H
+#define SO3_OVERLAYS_1067_00_ANIMATION_CHARACTER_H
 
 #include "types.h"
 #include "overlays/1067-00/FldCharacter.h"
@@ -242,12 +242,22 @@ public:
     s32 load_next_animations();
 
     /**
+     * @brief Get the key of a motion in the actor's motion set.
+     * @param motion Number of the motion.
+     * @return Animation key.
+     */
+    u32 motion_key(u32 motion) const
+    {
+        return motion_set | (motion << 16);
+    }
+
+    /**
      * @brief Get the key of the idle motion.
      * @return Animation key.
      */
     u32 idle_motion_key() const
     {
-        return motion_set | ((uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0) << 16);
+        return motion_key(uses_alternate_idle ? MOTION_ALTERNATE_IDLE : 0);
     }
 
     /**
@@ -311,17 +321,6 @@ static inline void bind_motion_target(FieldMotionList* motion, void* target, boo
             node->channel = 0;
         }
     }
-}
-
-/**
- * @brief Test an actor's actor_flags.
- * @param actor Actor to test.
- * @param mask Bits to test.
- * @return One when any bit in mask is set.
- */
-static inline u8 actor_flags_set(FieldAnimatedActor* actor, u32 mask)
-{
-    return (actor->actor_flags & mask) ? 1 : 0;
 }
 
 // TODO: I guessed this helper; copying the vector without it changes the code in every way I tried.

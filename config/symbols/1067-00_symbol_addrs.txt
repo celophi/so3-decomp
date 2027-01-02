@@ -784,7 +784,7 @@ release__16FieldArchiveListFv = 0x002020F0; // type:func
 get_default_list_kind__16FieldArchiveListFv = 0x00202120; // type:func allow_duplicated:True
 __dt__16FieldArchiveListFv = 0x00202130; // type:func
 
-// animated_actor.cpp
+// AnimationCharacter.cpp
 animation_key__23FieldMotionStepCallbackFv = 0x00202240; // type:func allow_duplicated:True
 on_notify__23FieldMotionStepCallbackFPv = 0x00202270; // type:func allow_duplicated:True
 load_next_animations__18FieldAnimatedActorFv = 0x00202310; // type:func

@@ -45,7 +45,7 @@
 #include "main/object_list.h"
 #include "overlays/lib/scene.h"
 #include "overlays/lib/grid_frame_vu0.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/lib/vector.h"
 #include "overlays/1067-00/idle_command_list.h"
 #include "overlays/1067-00/glow_effects.h"

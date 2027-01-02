@@ -333,7 +333,7 @@ void refresh_command_list_state(FieldIdleCommandList* list)
         }
 
         list->wait_frames = 1;
-        animation->restart_current(0);
+        animation->finish_current(0);
 
         animation->flags |= MOTION_ROOT_MOTION;
         list->running = 0;
@@ -378,11 +378,11 @@ void start_queued_commands(FieldIdleCommandList* list, u32 flags)
 
         if (flags & IDLE_START_NOTIFY_LIST)
         {
-            animation->restart_current(list);
+            animation->finish_current(list);
         }
         else
         {
-            animation->restart_current(0);
+            animation->finish_current(0);
 
             animation->loop_count = 1;
             animation->callback = 0;

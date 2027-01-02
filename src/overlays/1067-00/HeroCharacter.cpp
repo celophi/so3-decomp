@@ -28,7 +28,7 @@
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/model.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/FldScenario.h"
@@ -1120,7 +1120,7 @@ void FieldPlayerActor::handle_action_button()
         return;
     }
 
-    if (field_motion_flag(this, ACTOR_FLAG_ON_EDGE))
+    if (actor_flags_set(this, ACTOR_FLAG_ON_EDGE))
     {
         return;
     }
@@ -1182,7 +1182,7 @@ void FieldPlayerActor::handle_action_button()
             continue;
         }
 
-        if (field_motion_flag(actor, ACTOR_FLAG_IN_EVENT))
+        if (actor_flags_set(actor, ACTOR_FLAG_IN_EVENT))
         {
             continue;
         }
@@ -1261,7 +1261,7 @@ void FieldPlayerActor::handle_action_button()
 
         FieldShapedObject* scene = static_cast<FieldShapedObject*>(g_field_context_ref->context->loader->current_object);
 
-        if (field_motion_flag(actor, ACTOR_FLAG_TALK_LINE_OF_SIGHT) && scene)
+        if (actor_flags_set(actor, ACTOR_FLAG_TALK_LINE_OF_SIGHT) && scene)
         {
             FieldShapeChannel* shape = scene->shape_channel;
 
@@ -1762,7 +1762,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                     if (edge_step == 5)
                     {
                         edge_step = 3;
-                        motion_list->restart_current(0);
+                        motion_list->finish_current(0);
 
                         u16 flags = MOTION_REPEAT;
 
@@ -1792,7 +1792,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
                     if (edge_step != 5)
                     {
                         edge_step = 5;
-                        motion_list->restart_current(0);
+                        motion_list->finish_current(0);
 
                         u16 flags = MOTION_REPEAT;
 
@@ -1856,7 +1856,7 @@ FieldVec4B FieldPlayerActor::move_by_velocity(const FieldVec4B& requested, s32 m
 
                     u16 key = next == -1 ? 0xFFFF : g_edge_step_animations[next * 3];
                     queue_motion(&motion_callback, this, key, next, edge_backward);
-                    motion_list->restart_current(&motion_callback);
+                    motion_list->finish_current(&motion_callback);
                 }
             }
 
