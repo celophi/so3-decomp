@@ -48,7 +48,7 @@
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/link_system.h"
 #include "overlays/lib/model.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/FldScenario.h"

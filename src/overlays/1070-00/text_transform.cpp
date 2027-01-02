@@ -18,7 +18,7 @@
 #include "overlays/lib/camera_context.h"
 #include "main/sound.h"
 #include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/HeroCharacter.h"
 #include "overlays/1067-00/window_base.h"
 #include "overlays/lib/field_runtime.h"

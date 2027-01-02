@@ -132,7 +132,7 @@
 #include "overlays/lib/camera_context.h"
 #include "overlays/1067-00/ReadInventInfoData.h"
 #include "overlays/1070-00/debug_build.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/NPCCharacter.h"
 #include "overlays/lib/indicators.h"
 #include "overlays/1067-00/SceMessage.h"
@@ -1216,52 +1216,8 @@ void FieldNamedActor::set_asleep(u8 value)
     asleep = value;
 }
 
-/**
- * @brief Run the event a button press starts where the actor stands. Only the player has any.
- * @return Always zero.
- */
-s32 FieldActor::run_button_event()
-{
-    return 0;
-}
-
-/**
- * @brief Default move query: report no free move and no actor touched.
- * @param channel Unused.
- * @param other Unused.
- * @param position Unused.
- * @param offset Unused.
- * @param out Unused.
- * @param target Receives null.
- * @return Always zero.
- */
-s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position,
-                                    const FieldVec4A* offset, FieldVec4A* out, FieldActor** target)
-{
-    *target = 0;
-    return 0;
-}
-
 /** @brief End the actor's event: clear ACTOR_FLAG_IN_EVENT. */
 void FieldActor::end_event()
 {
     actor_flags &= ~ACTOR_FLAG_IN_EVENT;
-}
-
-/**
- * @brief Start following the motion track. This class can't, so it does nothing.
- * @param flags TRACK_UPDATE_ bits.
- * @param lean_scale How far a character leans into turns.
- */
-void FieldActor::start_track_mode(u8 flags, float lean_scale)
-{
-}
-
-/**
- * @brief Test whether the actor is moving.
- * @return True when the displacement is nonzero.
- */
-bool FieldActor::is_moving() const
-{
-    return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
 }

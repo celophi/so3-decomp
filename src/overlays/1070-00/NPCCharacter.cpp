@@ -42,7 +42,7 @@
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/field_delta.h"
 #include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/SceChar.h"
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/light_actor.h"
@@ -282,7 +282,7 @@ void FieldTowedWagon::follow_owner()
     ResidentContextRef* context = g_field_context_ref;
     float ground = context->context->loader->ground_height_at(reinterpret_cast<const FieldVec4B*>(&position), 0);
 
-    if (!field_motion_flag(owner, ACTOR_FLAG_FLYING))
+    if (!actor_flags_set(owner, ACTOR_FLAG_FLYING))
     {
         drop_to_ground(this, ground);
     }
@@ -292,7 +292,7 @@ void FieldTowedWagon::follow_owner()
     offset.w = 1.0f;
     scale_xyz(offset, length / field_vector_length(offset));
 
-    if (field_motion_flag(owner, ACTOR_FLAG_FLYING))
+    if (actor_flags_set(owner, ACTOR_FLAG_FLYING))
     {
         fall_speed = FALL_SPEED_SCALE * ((hitch_position.y + offset.y - position.y) / g_frame_seconds);
     }
@@ -2251,7 +2251,7 @@ s32 FieldCharacterActor::steer_towards(const FieldVec4A* target, bool reset, Fie
             offset = reinterpret_cast<const FieldVec4B&>(*target) - reinterpret_cast<const FieldVec4B&>(position);
         }
 
-        if (field_motion_flag(this, ACTOR_FLAG_NO_COLLISION))
+        if (actor_flags_set(this, ACTOR_FLAG_NO_COLLISION))
         {
             offset.w = 1.0f;
             lib_normalize4(&offset.x);
@@ -2474,7 +2474,7 @@ static inline void count_down(float& timer)
  */
 static inline void keep_level(const FieldCharacterActor* actor, FieldVec4B& move)
 {
-    if (!field_motion_flag(actor, ACTOR_FLAG_FLYING))
+    if (!actor_flags_set(actor, ACTOR_FLAG_FLYING))
     {
         move.y = 0.0f;
     }
@@ -2534,7 +2534,7 @@ inline void FieldCharacterActor::pick_wander_target()
 
     wander_target.z = wander_center.z + random_wander_offset();
 
-    if (field_motion_flag(this, ACTOR_FLAG_FLYING))
+    if (actor_flags_set(this, ACTOR_FLAG_FLYING))
     {
         float ground =
             wander_ground_offset + g_field_context_ref->context->loader->ground_height_at(&wander_target, 0);
@@ -2624,7 +2624,7 @@ void FieldCharacterActor::step_motion()
         return;
     }
 
-    if (field_motion_flag(this, ACTOR_FLAG_AIRBORNE))
+    if (actor_flags_set(this, ACTOR_FLAG_AIRBORNE))
     {
         FieldVec4B forward(0.0f, 0.0f, 0.0f, 0.0f);
         forward.z = forward_speed;
@@ -2755,7 +2755,7 @@ void FieldCharacterActor::step_motion()
             }
 
             velocity.set(this->position);
-            track_finished = motion_track->advance(&velocity, field_motion_flag(this, ACTOR_FLAG_FLYING));
+            track_finished = motion_track->advance(&velocity, actor_flags_set(this, ACTOR_FLAG_FLYING));
 
             if (track_finished)
             {
@@ -3034,7 +3034,7 @@ bool FieldCharacterActor::update_unless_paused()
 
     if (!is_active())
     {
-        if (motions_pending && !FieldAnimatedActor::load_next_animations() && !field_motion_flag(this, ACTOR_FLAG_FLYING) && !placed_on_ground)
+        if (motions_pending && !FieldAnimatedActor::load_next_animations() && !actor_flags_set(this, ACTOR_FLAG_FLYING) && !placed_on_ground)
         {
             placed_on_ground = 1;
             position.y = query_ground_height();

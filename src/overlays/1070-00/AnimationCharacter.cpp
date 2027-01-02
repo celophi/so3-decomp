@@ -1,15 +1,34 @@
 #include "angle.h"
-#include "include_asm.h"
 #include "main/resident_data.h"
+#include "overlays/lib/heap_probe.h"
+#include "overlays/lib/quaternion.h"
 #include "overlays/lib/vector.h"
 #include "overlays/lib/vector_inlines.h"
-#include "vu0.h"
+#include "overlays/1067-00/AnimationCharacter.h"
+#include "overlays/1067-00/field_delta.h"
+#include "overlays/1067-00/field_frame.h"
 #include "overlays/1067-00/idle_command_list.h"
-#include "overlays/1067-00/FldScenario.h"
-#include "overlays/lib/quaternion.h"
+#include "overlays/1070-00/debug_build.h"
 #include "sdk/main/libm_guess_0013F3E0.h"
-#include "overlays/lib/heap_probe.h"
-#include "overlays/1067-00/animated_actor.h"
+
+extern const char g_animation_character_cpp_name[];
+/** "POS", the bone that carries the root motion channel. */
+extern const char g_motion_root_name[];
+
+#define MOTIONS_PER_FRAME 4
+#define TURN_STEP_ANGLE (PI / 4.0f)
+#define MAX_WALK_SPEED 1.25f
+#define MIN_RUN_PLAYBACK_SPEED 0.5f
+#define STEP_BLEND_TIME 8.0f
+#define COAST_TIME 8.0f
+#define MIN_STEP_LENGTH 0.001f
+#define MOTION_STATE_SHIFT 19
+#define NO_MOTION 0xFF
+#define NO_PENDING_KEY 0xFFFF
+#define COIN_TOSS_RANGE 0xFFF6
+#define MIN_LINGER_LOOPS 4
+#define END_LINGER_LOOPS 10
+#define MOVED_TOO_FAR_LENGTH 100.0f
 
 /**
  * @brief Build the animation key of a step's motion.
@@ -20,7 +39,7 @@
  */
 static inline u32 step_motion_key(const FieldAnimatedActor* actor, u32 state, const FieldMotionStep* step)
 {
-    return (state << 19) | (((u32)step->id << 16) | actor->motion_set);
+    return (state << MOTION_STATE_SHIFT) | (((u32)step->id << 16) | actor->motion_set);
 }
 
 /**
@@ -51,17 +70,6 @@ void FieldMotionStepCallback::on_notify(void* arg)
     actor->motion_step = next_step;
     actor->set_move_state(move_state);
 }
-
-/** "POS", the bone that carries the root motion channel. */
-extern const char g_motion_root_name[];
-
-#define MOTIONS_PER_FRAME 4
-#define TURN_STEP_ANGLE (PI / 4.0f)
-#define MAX_WALK_SPEED 1.25f
-#define MIN_RUN_PLAYBACK_SPEED 0.5f
-#define STEP_BLEND_TIME 8.0f
-#define COAST_TIME 8.0f
-#define MIN_STEP_LENGTH 0.001f
 
 /**
  * @brief Go on with the animation from before the unload, once it's loaded again.
@@ -113,7 +121,7 @@ s32 FieldAnimatedActor::load_next_animations()
 
     for (; *entry != BASE_MOTIONS_END && count < MOTIONS_PER_FRAME; entry++, index++)
     {
-        if (motion_list->load_animation(motion_set | ((s16)*entry << 16)))
+        if (motion_list->load_animation(motion_key(*entry)))
         {
             count++;
         }
@@ -123,17 +131,17 @@ s32 FieldAnimatedActor::load_next_animations()
 
     if (g_base_motions[index] == BASE_MOTIONS_END)
     {
+        if (motion_list->find_by_key(motion_key(MOTION_ALTERNATE_IDLE)))
+        {
+            uses_alternate_idle = 1;
+            motion_step = g_alternate_idle_step;
+        }
+
         motions_pending = 0;
         base_motions_loaded = 1;
 
         if (saved_motion.key == -1)
         {
-            if (motion_list->find_by_key(motion_set | (MOTION_ALTERNATE_IDLE << 16)))
-            {
-                uses_alternate_idle = 1;
-                motion_step = g_alternate_idle_step;
-            }
-
             motion_list->set_parameters(idle_motion_key(), MOTION_REPEAT, 0.0f, 0.0f, 0.0f,
                                          1.0f, -1.0f);
         }
@@ -146,36 +154,6 @@ s32 FieldAnimatedActor::load_next_animations()
     }
 
     return 0;
-}
-
-/**
- * @brief Make sure the actor has a motion list, moved by its root motion bone.
- * @param actor Actor to set up.
- */
-static inline void attach_motion_list(FieldAnimatedActor* actor)
-{
-    if (!actor->motion_list)
-    {
-        actor->motion_list = new (0) FieldMotionList;
-    }
-
-    actor->motion_list->actor = actor;
-    actor->root_motion_bone = lib_find_named_entry(actor->scene, g_motion_root_name);
-    bind_motion_target(actor->motion_list, actor->root_motion_bone);
-    actor->motion_list->flags = actor->saved_motion_flags;
-}
-
-/**
- * @brief Make sure the actor has an idle command list.
- * @param actor Actor to set up.
- */
-static inline void attach_idle_commands(FieldAnimatedActor* actor)
-{
-    if (!actor->idle_commands)
-    {
-        actor->idle_commands = new (0) FieldIdleCommandList;
-        actor->idle_commands->actor = actor;
-    }
 }
 
 /** @brief Stand still, playing the idle motion. */
@@ -194,6 +172,54 @@ void FieldAnimatedActor::play_idle_motion()
 }
 
 /**
+ * @brief Make sure the actor has a motion list, moved by its root motion bone.
+ * @param actor Actor to set up.
+ * @return False when the list can't be allocated.
+ */
+static inline bool attach_motion_list(FieldAnimatedActor* actor)
+{
+    if (!actor->motion_list)
+    {
+        actor->motion_list = new (308, g_animation_character_cpp_name) FieldMotionList;
+    }
+
+    if (!actor->motion_list)
+    {
+        debug_report_error(311, g_animation_character_cpp_name, 0xA077, 0, 0, 0, 0);
+        return false;
+    }
+
+    actor->motion_list->actor = actor;
+    actor->root_motion_bone = lib_find_named_entry(actor->scene, g_motion_root_name);
+    bind_motion_target(actor->motion_list, actor->root_motion_bone);
+    actor->motion_list->flags = actor->saved_motion_flags;
+    return true;
+}
+
+/**
+ * @brief Make sure the actor has an idle command list.
+ * @param actor Actor to set up.
+ * @return False when the list can't be allocated.
+ */
+static inline bool attach_idle_commands(FieldAnimatedActor* actor)
+{
+    if (!actor->idle_commands)
+    {
+        actor->idle_commands = new (329, g_animation_character_cpp_name) FieldIdleCommandList;
+
+        if (!actor->idle_commands)
+        {
+            debug_report_error(332, g_animation_character_cpp_name, 0xA086, 0, 0, 0, 0);
+            return false;
+        }
+
+        actor->idle_commands->actor = actor;
+    }
+
+    return true;
+}
+
+/**
  * @brief Copy another object and set up the animation.
  * @param other Object to copy.
  * @return One on success, otherwise zero.
@@ -205,8 +231,16 @@ s32 FieldAnimatedActor::copy_from(void* other)
         return 0;
     }
 
-    attach_motion_list(this);
-    attach_idle_commands(this);
+    if (!attach_motion_list(this))
+    {
+        return 0;
+    }
+
+    if (!attach_idle_commands(this))
+    {
+        return 0;
+    }
+
     return 1;
 }
 
@@ -253,8 +287,16 @@ s32 FieldAnimatedActor::load_resource(s32 key)
         return 0;
     }
 
-    attach_motion_list(this);
-    attach_idle_commands(this);
+    if (!attach_motion_list(this))
+    {
+        return 0;
+    }
+
+    if (!attach_idle_commands(this))
+    {
+        return 0;
+    }
+
     return 1;
 }
 
@@ -313,24 +355,16 @@ const FieldMotionStep* FieldAnimatedActor::find_next_step(s32 request, u16* flag
 }
 
 /**
- * @brief Get the running field script.
- * @return Field script.
+ * @brief Add a debug warning with two float values, cut to whole numbers.
+ * @param warning FIELD_WARNING_ value.
+ * @param first First value.
+ * @param second Second value.
  */
-static inline FieldDisplayScript* field_script()
+static inline void warn_values(u32 warning, const float& first, const float& second)
 {
-    return g_field_context_ref->context->script;
-}
+    FieldDebugState* debug = g_field_context_ref->context->debug_state;
 
-/**
- * @brief Length of a vector's x, y and z.
- * @param v Vector to measure.
- * @return The length.
- */
-static inline float vector_length(const FieldVec4B& v)
-{
-    FieldVec4A out;
-    vu0_length_xyz(&out, &v);
-    return out.x;
+    debug_warn(debug, warning, (u32)first, (u32)second);
 }
 
 /**
@@ -339,7 +373,7 @@ static inline float vector_length(const FieldVec4B& v)
  */
 static inline s32 coin_toss()
 {
-    return resident_random_range(0, 0xFFF6) & 1;
+    return resident_random_range(0, COIN_TOSS_RANGE) & 1;
 }
 
 /**
@@ -374,7 +408,7 @@ static inline float playback_speed(const FieldAnimatedActor* actor, float speed)
     s32 motion_key = actor->motion_list->current ? actor->motion_list->current->key : -1;
     u8 motion = (u32)motion_key >> 16;
 
-    if (motion != 0xFF && (motion & MOTION_RUN_BIT))
+    if (motion != NO_MOTION && (motion & MOTION_RUN_BIT))
     {
         speed -= 1.0f;
 
@@ -388,6 +422,62 @@ static inline float playback_speed(const FieldAnimatedActor* actor, float speed)
 }
 
 /**
+ * @brief Start the callback's step now, or once the current motion has looped.
+ * @param actor Actor to animate.
+ * @param way_flags STEP_ flags of the way to the step.
+ * @param blend_time Time to blend from the current motion; starting now makes it negative.
+ */
+static inline void start_or_queue_step(FieldAnimatedActor* actor, u16 way_flags, float& blend_time)
+{
+    if (way_flags & STEP_STARTS_NOW)
+    {
+        // TODO: I guessed this pointer; passing the address directly swaps two instructions.
+        float* start_frame = &blend_time;
+        blend_time = -blend_time;
+        actor->step_callback.on_notify(start_frame);
+        actor->motion_list->finish_current(0);
+    }
+    else
+    {
+        s32 loops = 1;
+
+        if (way_flags & STEP_LINGERS)
+        {
+            loops = resident_random_range(MIN_LINGER_LOOPS, END_LINGER_LOOPS);
+        }
+
+        queue_next_step(actor, loops);
+    }
+}
+
+/**
+ * @brief Get the callback waiting for the current motion to end.
+ * @param actor Actor to test.
+ * @return The callback, or null when there is none.
+ */
+static inline FieldKeyedCallback* pending_callback(const FieldAnimatedActor* actor)
+{
+    FieldMotionNode* node = actor->motion_list->current;
+    return node ? static_cast<FieldKeyedCallback*>(node->callback) : 0;
+}
+
+/**
+ * @brief Slow down a gliding actor; nothing sets coast_speed, so actors really stop at once.
+ * @param actor Actor to slow down.
+ * @param distance Receives the distance the actor glides this frame.
+ */
+static inline void coast(FieldAnimatedActor* actor, float& distance)
+{
+    actor->coast_speed -= actor->coast_speed / COAST_TIME * field_frame_ticks();
+    distance = actor->coast_speed;
+
+    if (actor->coast_speed < MIN_STEP_LENGTH)
+    {
+        actor->coast_speed = 0.0f;
+    }
+}
+
+/**
  * @brief Play the walking animation for a velocity and get how far it moves the actor.
  * @param velocity Direction to walk in, with length 1 for walking and 2 for running.
  * @param mode Unused; the player's input passes one.
@@ -395,9 +485,7 @@ static inline float playback_speed(const FieldAnimatedActor* actor, float speed)
  */
 FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 mode)
 {
-    u16 way_flags;
     s32 state;
-    float blend_time;
 
     if (!motion_list)
     {
@@ -423,17 +511,19 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         return moved;
     }
 
-    float target_speed = vector_length(velocity);
+    float target_speed = field_vector_length(velocity);
     u16 request = 0;
     state = move_state;
     const FieldMotionStep* following = motion_step->next;
     bool turns = false;
     const FieldMotionStep* idle = idle_step();
 
+    // What the actor wants to do next
     if (move_state != MOVE_STATE_TALKING)
     {
         if (target_speed == 0.0f)
         {
+            // Turning on the spot only needs steps when it's far enough
             if (!actor_flags_set(this, ACTOR_FLAG_NO_TURN_ANIMATION) && turn_duration != 0.0f && !g_field_context_ref->context->transition_active)
             {
                 LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(reinterpret_cast<FieldVec4B&>(rotation));
@@ -505,8 +595,9 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         request |= STEP_REQUEST_CONTINUE;
     }
 
-    FieldKeyedCallback* pending = motion_list->current ? static_cast<FieldKeyedCallback*>(motion_list->current->callback) : 0;
-    u32 current_key = 0xFFFF;
+    // Go on to the next step, unless one that starts or talks is still waiting
+    FieldKeyedCallback* pending = pending_callback(this);
+    u32 current_key = NO_PENDING_KEY;
     u16 pending_request;
 
     if (pending)
@@ -517,11 +608,12 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
 
     if (transform && (!following || !pending || (pending_request & (STEP_REQUEST_STOP | STEP_REQUEST_CONTINUE))))
     {
+        u16 way_flags;
         const FieldMotionStep* next = find_next_step(request, &way_flags, state, 1);
 
         if (next)
         {
-            u32 key = (state << 19) | (motion_set | (next->id << 16));
+            u32 key = (state << MOTION_STATE_SHIFT) | motion_key(next->id);
 
             if (key != current_key)
             {
@@ -530,12 +622,11 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
                     motion_list->current->flags.repeat = 0;
                 }
 
-                blend_time = 0.0f;
+                float blend_time = 0.0f;
 
                 if ((way_flags & STEP_BLENDS) || turns ||
                     (following->id && move_state != state &&
-                     (actor_kind != ACTOR_KIND_PLAYER || (actor_kind == ACTOR_KIND_PLAYER && !field_script()->event_active)) &&
-                     !(actor_flags & ACTOR_FLAG_INSTANT_STATE_CHANGE)) ||
+                     !(type_flags & FIELD_TYPE_PLAYER) && !(actor_flags & ACTOR_FLAG_INSTANT_STATE_CHANGE)) ||
                     ((motion_step->flags & STEP_MOVES) && !(next->flags & STEP_MOVES)))
                 {
                     blend_time = STEP_BLEND_TIME;
@@ -547,26 +638,7 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
                 }
 
                 step_callback.set(this, next, request, blend_time, state);
-
-                if (way_flags & STEP_STARTS_NOW)
-                {
-                    // TODO: I guessed this pointer; passing the address directly swaps two instructions.
-                    float* start_frame = &blend_time;
-                    blend_time = -blend_time;
-                    step_callback.on_notify(start_frame);
-                    motion_list->restart_current(0);
-                }
-                else
-                {
-                    s32 loops = 1;
-
-                    if (way_flags & STEP_LINGERS)
-                    {
-                        loops = resident_random_range(4, 10);
-                    }
-
-                    queue_next_step(this, loops);
-                }
+                start_or_queue_step(this, way_flags, blend_time);
             }
         }
     }
@@ -575,23 +647,16 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         target_speed = 0.0f;
     }
 
+    // How far the motion moves the actor this frame
     speed = target_speed;
     FieldVec4B moved = vector_ref(FieldVec4A(0.0f, 0.0f, 0.0f, 1.0f));
-    target_speed = playback_speed(this, target_speed);
-    FieldVec4B step = motion_list->advance_selected(0, target_speed);
+    FieldVec4B step = motion_list->advance_selected(0, playback_speed(this, target_speed));
 
-    if (!(__s_abs(step.z) < MIN_STEP_LENGTH))
+    if (__s_abs(step.z) >= MIN_STEP_LENGTH)
     {
         if (speed == 0.0f)
         {
-            // Nothing in the game sets coast_speed, so an actor stops at once instead of gliding.
-            float ticks = g_frame_ticks;
-            step.z = coast_speed = coast_speed - coast_speed / COAST_TIME * ticks;
-
-            if (coast_speed < MIN_STEP_LENGTH)
-            {
-                coast_speed = 0.0f;
-            }
+            coast(this, step.z);
         }
 
         LibMatrix44Value rotation_matrix = lib_quaternion_to_matrix(root_rotation);
@@ -601,29 +666,27 @@ FieldVec4B FieldAnimatedActor::move_by_velocity(const FieldVec4B& velocity, s32 
         lib_transform_vector(&rotation_matrix, &step, &moved);
         moved.y = step.z * (velocity.y / speed);
 
-        if (!(speed <= 0.0f))
+        if (field_vector_length(moved) > MOVED_TOO_FAR_LENGTH)
         {
-            facing = reinterpret_cast<const FieldVec4A&>(velocity);
+            warn_values(FIELD_WARNING_MOVED_TOO_FAR_Z_AND_STEP, moved.z, step.z);
+            warn_values(FIELD_WARNING_MOVED_TOO_FAR_X_AND_Y, moved.x, moved.y);
         }
-        else if (!(step.z < MIN_STEP_LENGTH))
+
+        if (speed > 0.0f)
         {
-            facing = reinterpret_cast<FieldVec4A&>(moved);
+            facing = velocity;
+        }
+        else if (step.z >= MIN_STEP_LENGTH)
+        {
+            facing = moved;
         }
     }
-    else if (!(speed <= 0.0f))
+    else if (speed > 0.0f)
     {
-        facing = reinterpret_cast<const FieldVec4A&>(velocity);
+        facing = velocity;
     }
 
     return moved;
-}
-
-/**
- * @brief Adjust the movement state for the ground; only the player does.
- * @param state MOVE_STATE_ value to change.
- */
-void FieldAnimatedActor::update_movement_state(s32* state)
-{
 }
 
 /** @brief Update the actor, its idle commands and its animation. */
@@ -673,55 +736,4 @@ FieldAnimatedActor::FieldAnimatedActor()
     attach_idle_commands(this);
 
     set_type_bits(FIELD_TYPE_ANIMATED);
-}
-
-/**
- * @brief Run the event a button press starts where the actor stands. Only the player has any.
- * @return Always zero.
- */
-s32 FieldActor::run_button_event()
-{
-    return 0;
-}
-
-/**
- * @brief Default move query: report no free move and no actor touched.
- * @param channel Unused.
- * @param other Unused.
- * @param position Unused.
- * @param offset Unused.
- * @param out Unused.
- * @param target Receives null.
- * @return Always zero.
- */
-s32 FieldActor::query_move(FieldShapeChannel* channel, FieldShapeResource* other, const FieldVec4A* position,
-                                    const FieldVec4A* offset, FieldVec4A* out, FieldActor** target)
-{
-    *target = 0;
-    return 0;
-}
-
-/**
- * @brief Start following the motion track. This class can't, so it does nothing.
- * @param flags TRACK_UPDATE_ bits.
- * @param lean_scale How far a character leans into turns.
- */
-void FieldActor::start_track_mode(u8 flags, float lean_scale)
-{
-}
-
-/**
- * @brief Test whether the actor is moving.
- * @return True when the displacement is nonzero.
- */
-bool FieldActor::is_moving() const
-{
-    return displacement.x != 0.0f || displacement.y != 0.0f || displacement.z != 0.0f;
-}
-
-/** @brief Release the queued commands and clear the delay before the next one. */
-void FieldActor::clear_commands()
-{
-    commands.release_nodes();
-    commands.delay = 0;
 }

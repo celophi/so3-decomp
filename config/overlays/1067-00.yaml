@@ -68,7 +68,7 @@ segments:
       - [0x21EE0, cpp, follow_camera]
       - [0x22890, cpp, idle_command_list]
       - [0x23390, cpp, FldSavedState]
-      - [0x24EC0, cpp, animated_actor]
+      - [0x24EC0, cpp, AnimationCharacter]
       - [0x266F0, cpp, field_object]
       - [0x283A0, cpp, shadow_object]
       - [0x2A200, cpp, animation_entries]

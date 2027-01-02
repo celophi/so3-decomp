@@ -2,7 +2,7 @@
 #define SO3_OVERLAYS_1067_00_NPC_CHARACTER_H
 
 #include "types.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/event_shapes.h"
 
 class FieldCharacterActor;

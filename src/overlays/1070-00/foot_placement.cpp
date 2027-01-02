@@ -89,7 +89,7 @@
 #include "overlays/lib/counted_list.h"
 #include "overlays/1067-00/CharacterManager.h"
 #include "overlays/lib/vector.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 
 /**
  * @brief Test a flag of the actor's current motion step.

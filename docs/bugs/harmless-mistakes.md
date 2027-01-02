@@ -15,3 +15,15 @@ These are mistakes in the code that you probably won't ever notice.
   color starts from the wrong place.
 - In battle, files waiting to be loaded are numbered in order. The code that
   starts the numbers over can lose track of that order.
+- Characters were supposed to slide to a stop. The code for it is there, but
+  nothing ever gives it a starting speed, so they just stop.
+- That same code divides by zero. The PS2 turns the result into 0, but a PC
+  port could get a NaN from it.
+- Both standing animations have a way to go straight into talking, but it's
+  listed under a number the game never asks for. Talking starts a different way,
+  so it still works.
+- Some characters have their own standing animation. The game only checks for it
+  while their animations load, so if a scene changes their animations after that,
+  they can freeze in place. I got this to happen in PCSX2 by forcing it, but
+  nothing in the US version does it. The closest is Sophia when you first meet
+  Peppita. Her animations change while they're still loading, so she's fine.

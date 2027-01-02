@@ -85,7 +85,7 @@
 #include "overlays/lib/shape_vu0.h"
 #include "overlays/lib/transform_inlines.h"
 #include "overlays/lib/link_system.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/CharacterFace.h"
 #include "overlays/1067-00/SceSystem.h"
 #include "overlays/1067-00/BattleSwitcher.h"

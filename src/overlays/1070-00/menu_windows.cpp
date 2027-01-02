@@ -78,7 +78,7 @@
 #include "sdk/main/libm_guess_0013F3E0.h"
 #include "sdk/main/libc_0013CA60.h"
 #include "overlays/1067-00/field_frame.h"
-#include "overlays/1067-00/animated_actor.h"
+#include "overlays/1067-00/AnimationCharacter.h"
 #include "overlays/1067-00/SceChar.h"
 #include "overlays/lib/light.h"
 #include "overlays/1067-00/light_actor.h"
